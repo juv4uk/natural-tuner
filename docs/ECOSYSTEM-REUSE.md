@@ -28,7 +28,9 @@ Natural Tuner самостійно володіє:
 
 CML — власник спільного compiler/Compute IR у Lisp-екосистемі. Поточний браузерний DSP не потребує lowering через CML: Web Audio API вже є правильним runtime для мікрофона й realtime UI.
 
-У переглянутому CML README зафіксовано, що exact rationals не підтримуються поточним target representation. Тому не передаємо профільні ratio у CML як float і не заявляємо, що CML зараз може бути точним музичним oracle. Майбутній CML/WASI batch-validator має приймати numerator/denominator як окремі цілі поля й отримати власні позитивні/негативні тести до інтеграції.
+У CML треба розрізняти backend capabilities. Його C backend має upstream-driven exact-rational test path (`tests/exact_rational_upstream_authority_test.rs`), де очікувані відповіді читаються з pinned SENS/Lisp conformance corpus, а не дублюються локальними тестами. WASI adapter компілює через цей C backend, а `docs/wasi-backend.md` описує bounded `Rational` support: signed 64-bit numerator/denominator, compile-time rejection для denominator понад `INT64_MAX`, named runtime error при arithmetic overflow. Водночас CML README прямо обмежує exact rationals у freestanding x86 target representation; батьківська задача #105 лишається ширшою за один C backend witness. Тому попередня загальна фраза «CML не підтримує exact rationals» була надто широкою.
+
+Natural Tuner JSON v1 задає numerator/denominator як positive reduced safe integers (до `Number.MAX_SAFE_INTEGER`), що чисельно вкладається в межі signed 64-bit WASI representation. Але поки не оголошуємо CML/WASI перевіряльником профілів: у переглянутому `tests/wasi_backend_test.rs` є SENS/COND/integer witnesses, але немає явного upstream-driven rational WASI end-to-end witness, який перевіряє наш формат. Наступний спільний крок — окремий fixture/bridge, де ratios з Natural Tuner перетворюються на bounded rational source, а expected values беруться з SENS-owned witness.
 
 ### wsm-os-lisp
 
@@ -38,7 +40,7 @@ CML — власник спільного compiler/Compute IR у Lisp-екоси
 
 ### wsm-lazarus
 
-Перевірено дерево `juv4uk/wsm-lazarus` (2296 entries у main на момент перевірки). Виявлені спектрально-орієнтовані GUI/energy artifacts не є готовим browser audio pitch/MIDI компонентом. Тому не копіюємо нерелевантний GUI або energy benchmark код у вебзастосунок. Повернемося до цієї лінії, якщо з'явиться окремий Lazarus desktop frontend або спільна перевірювана бібліотека раціональних профілів.
+Перевірено дерево `juv4uk/wsm-lazarus` (2296 entries у main на момент перевірки). Важлива пастка назви: `gui/domain-spectrum.lpr` — це спектр точних двійкових доменів SENS з `.sens/.t5m`, не акустичний FFT або музичний спектроаналізатор. Його LCL графічний каркас може стати орієнтиром для окремого desktop frontend, але доменна логіка не переноситься в Natural Tuner. Перевірений `wasi/wasi-profile.snapshot.json` прямо позначений proposal, `ratified: false`; не використовуємо його як затверджений runtime ABI.
 
 ## Спільний формат на майбутнє
 
@@ -65,3 +67,13 @@ CML — власник спільного compiler/Compute IR у Lisp-екоси
 - [wsm-os-lisp ADR-009](https://github.com/juv4uk/wsm-os-lisp/blob/main/docs/ADR-009-OPEN-LANGUAGE-AND-CODE-REUSE.md) — відкрита мовна політика й повторне використання.
 - [wsm-os-lisp ADR-010](https://github.com/juv4uk/wsm-os-lisp/blob/main/docs/ADR-010-RUST-WASI-SUBSTRATE-WITNESS.md) — WASI substrate witness.
 - [wsm-lazarus](https://github.com/juv4uk/wsm-lazarus) — перевірене дерево для пошуку повторно використовуваних GUI/audio/math компонентів.
+
+
+## Поточні підтверджені межі повторного використання
+
+| Джерело | Перевірене напрацювання | Як використовує Natural Tuner |
+|---|---|---|
+| SENS | Власні conformance fixtures та вимога не дублювати semantic answer keys | Орієнтир для перевірки даних та provenance; не переносити мовну семантику SENS у музику |
+| CML | C backend exact-rational witness із upstream-owned expected values; bounded rational у WASI docs | Кандидат на окремий cross-backend fixture для JSON профілів; поки не production dependency |
+| wsm-os-lisp | WASI substrate witness і відкритий вибір мови компонентів | Орієнтир для пакування майбутнього офлайн-валідатора; не browser runtime |
+| wsm-lazarus | LCL GUI patterns; точна назва `domain-spectrum` перевірена за кодом | Можливий desktop frontend; не аудіо FFT бібліотека і не ратифікований WASI ABI |
