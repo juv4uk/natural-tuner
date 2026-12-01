@@ -87,3 +87,8 @@ Natural Tuner зберігає вимірювання в браузерному 
 ## Порівняння інтервалів та CML
 
 Natural Tuner `src/core/interval.ts` дає приклад використання exact integer ratio arithmetic поза compiler stack: відношення між двома ступенями формується добутком чисельників/знаменників із `BigInt` та скорочується НСД; частоти й cents лишаються похідними. Контрольні пари з профілів для можливого CML/WASI witness: `3/2` (C4→G4), `81/80` (D4-low→D4-high), `25/24`, `10/9`, `15/8`. У CML очікувані відповіді мають і далі надходити зі SENS-owned conformance witness, а не з Natural Tuner.
+
+
+## Акордовий harmonic-convergence модуль
+
+Natural Tuner додав `src/core/chord.ts`: найнижчий спільний обертон обчислюється через точний `BigInt` LCM/GCD. Наприклад, 5-limit C4:E4:G4 = 1:5/4:3/2 має часткові номери 15:12:10; A3:C4:E4 = 1:6/5:3/2 має 6:5:4. Ця логіка придатна для незалежного CML/FPC/WASI port як integer-rational utility, але не має підміняти аудіо FFT amplitude measurements. SENS remains authority for any language-level semantic conformance fixture.
