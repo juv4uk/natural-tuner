@@ -47,7 +47,7 @@ The current profile is explicitly a project choice, not a claim that there is on
 | B4 | 15/8 | 486 Hz |
 | C5 | 2/1 | 518.4 Hz |
 
-See [the tuning model](docs/TUNING_MODEL.md) and [architecture](docs/ARCHITECTURE.md).
+See [the tuning model](docs/TUNING_MODEL.md), [architecture](docs/ARCHITECTURE.md), and [the FaaR video analysis](docs/FAAR_VIDEO_ANALYSIS.md).
 
 ## Planned
 
@@ -60,4 +60,4 @@ See [the tuning model](docs/TUNING_MODEL.md) and [architecture](docs/ARCHITECTUR
 
 ## License
 
-No license has been selected yet. Until a license is added, all rights are reserved by default.
+This repository uses the project's **ВОЛЬНІСТЬ** license text. Read [LICENSE](LICENSE). It is a custom project license, not an SPDX-standard license identifier; automated license scanners may classify it as `Other`.
