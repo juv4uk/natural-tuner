@@ -35,6 +35,16 @@ describe('UI contract', () => {
     expect(main).toContain('frequencyToDialAngle(frequencyHz, dialReferenceC4Hz)');
   });
 
+  it('provides profile JSON import and export controls', () => {
+    expect(html).toContain('id="export-profile"');
+    expect(html).toContain('id="import-profile"');
+    expect(html).toContain('id="profile-file"');
+    expect(main).toContain('parseProfileDefinition(await file.text())');
+    expect(main).toContain('serializeProfileDefinition(definition)');
+    expect(main).toContain('importedProfileDefinitions.push(definition)');
+    expect(main).toContain('profiles = resolveProfiles(referenceA4Hz)');
+  });
+
   it('allows pointer and keyboard selection of a specific dial intonation', () => {
     expect(main).toContain("marker.setAttribute('role', 'button')");
     expect(main).toContain("marker.setAttribute('tabindex', '0')");
