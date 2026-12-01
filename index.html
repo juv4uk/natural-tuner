@@ -169,6 +169,43 @@
           </div>
           <p id="interval-description" class="profile-source" role="status">Порівнюються дві ноти активного профілю. Відношення обчислюється з точних раціональних значень, биття — з фактичної різниці частот.</p>
         </section>
+        <section class="panel chord-panel" aria-labelledby="chord-title">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">HARMONIC CONVERGENCE</p>
+              <h2 id="chord-title">Спільні обертони акорду</h2>
+            </div>
+            <span class="tag">теоретична модель</span>
+          </div>
+          <div class="chord-controls">
+            <label class="field">
+              <span>Голос 1</span>
+              <select id="chord-first"></select>
+            </label>
+            <label class="field">
+              <span>Голос 2</span>
+              <select id="chord-second"></select>
+            </label>
+            <label class="field">
+              <span>Голос 3</span>
+              <select id="chord-third"></select>
+            </label>
+            <button id="play-chord" class="button button-primary" type="button">Прослухати акорд</button>
+          </div>
+          <div class="chord-summary">
+            <div>
+              <span class="muted-label">Найнижчий спільний обертон</span>
+              <strong id="chord-common-frequency">3888.00 Hz</strong>
+            </div>
+            <div>
+              <span class="muted-label">Відношення до тоніки</span>
+              <strong id="chord-common-ratio">15/1</strong>
+            </div>
+          </div>
+          <p class="muted-label">Який частковий тон кожного голосу збігається</p>
+          <div id="chord-partials" class="chord-partials"></div>
+          <p id="chord-status" class="profile-source" role="status">Спільний обертон обчислюється з точних раціональних відношень. Його фактична гучність залежить від інструмента й перевіряється в панелі FFT.</p>
+        </section>
         <section class="panel spectrum-panel" aria-labelledby="spectrum-title">
           <div class="panel-heading">
             <div><p class="eyebrow">PARTIALS</p><h2 id="spectrum-title">Гармоніки</h2></div>
