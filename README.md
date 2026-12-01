@@ -25,10 +25,15 @@ Browser-based tuner for just intonation, harmonic relationships, and custom natu
 - Deviation of every degree from twelve-tone equal temperament.
 - Six profiles: 5-limit C major, C-based chromatic 5-limit, A-based chromatic 5-limit (from `docs/data/nat-tuning-table.csv`), Pythagorean C major, 5-limit A minor, 7-limit C major.
 - Separate positions for alternative intonations (`10/9` vs `9/8`, `16/15` vs `25/24`, `45/32` vs `64/45`, `9/5` vs `16/9`).
+- Installable PWA shell with offline caching for the app shell and local JS/CSS assets; first load requires network and GitHub Pages activation.
 - A persistent local measurement history (up to 500 entries) with instrument, fingering, mouthpiece, reed, temperature, humidity, and notes.
 - CSV export with exact target-ratio numerator/denominator, profile provenance, YIN/MPM/autocorrelation readings and periodicity, beat rate, and measurement conditions.
 - A short in-session measurement log.
 - Unit tests for ratios, cents, profiles, note naming, pitch detection, FFT partials, MPM/autocorrelation, CSV import, profile JSON round trips, measurement persistence/CSV serialization, full-circle dial geometry, exact interval comparison, chord harmonics, and UI contracts.
+
+## PWA and GitHub Pages
+
+See [PWA and offline mode](docs/PWA.md). The base-path build is checked by CI with `npm run build:pages`. The initial GitHub Pages publish needs the repository Pages source set to **GitHub Actions** once in Settings → Pages.
 
 ## Run locally
 
