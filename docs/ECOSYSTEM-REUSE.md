@@ -40,7 +40,7 @@ Natural Tuner JSON v1 задає numerator/denominator як positive reduced saf
 
 ### wsm-lazarus
 
-Перевірено дерево `juv4uk/wsm-lazarus` (2296 entries у main на момент перевірки). Важлива пастка назви: `gui/domain-spectrum.lpr` — це спектр точних двійкових доменів SENS з `.sens/.t5m`, не акустичний FFT або музичний спектроаналізатор. Його LCL графічний каркас може стати орієнтиром для окремого desktop frontend, але доменна логіка не переноситься в Natural Tuner. Перевірений `wasi/wasi-profile.snapshot.json` прямо позначений proposal, `ratified: false`; не використовуємо його як затверджений runtime ABI.
+Перевірено дерево `juv4uk/wsm-lazarus` (2296 entries у main на момент перевірки). Важлива пастка назви: `gui/domain-spectrum.lpr` — це спектр точних двійкових доменів SENS з `.sens/.t5m`, не акустичний FFT або музичний спектроаналізатор. Його LCL GUI patterns можна використати як орієнтир окремого desktop frontend, але доменна логіка не переноситься. Окремого Pascal CSV/JSON/rational unit за назвами дерева не виявлено, тому цього циклу копіювати код не було звідки. `wasi/wasi-profile.snapshot.json` позначений proposal, `ratified: false`; це не затверджений runtime ABI.
 
 ## Спільний формат на майбутнє
 
@@ -77,3 +77,8 @@ Natural Tuner JSON v1 задає numerator/denominator як positive reduced saf
 | CML | C backend exact-rational witness із upstream-owned expected values; bounded rational у WASI docs | Кандидат на окремий cross-backend fixture для JSON профілів; поки не production dependency |
 | wsm-os-lisp | WASI substrate witness і відкритий вибір мови компонентів | Орієнтир для пакування майбутнього офлайн-валідатора; не browser runtime |
 | wsm-lazarus | LCL GUI patterns; точна назва `domain-spectrum` перевірена за кодом | Можливий desktop frontend; не аудіо FFT бібліотека і не ратифікований WASI ABI |
+
+
+## Історія вимірювань / CSV
+
+Natural Tuner зберігає вимірювання в браузерному `localStorage` і експортує стабільний CSV із чисельником/знаменником ratio в окремих колонках. Для наступного cross-repo споживача: CML/WASI може бути кандидатом на офлайн-перевірку rational pairs у межах bounded i64; SENS-owned witness має залишатися семантичним джерелом expected values. У wsm-lazarus перевіреної CSV/JSON/rational бібліотеки не знайдено, тому поки не додаємо штучної залежності. Майбутній Lazarus GUI може імпортувати цей CSV як звичайний data file, незалежно від SENS `.sens/.t5m` GUI.
