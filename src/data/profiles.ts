@@ -112,8 +112,39 @@ const cMajorSevenLimit: ProfileDefinition = {
   ],
 };
 
+const cMajorFiveLimitChromatic: ProfileDefinition = {
+  id: 'c-major-5-limit-chromatic',
+  name: 'C-мажор · 5-limit, 12 ступенів',
+  description:
+    'Хроматичний 5-limit: усі дванадцять позицій, включно з півтонами. Альтернативи — 25/24, 9/8, 64/45, 16/9.',
+  tonicLabel: 'C4',
+  anchor: { numerator: 5, denominator: 3 },
+  source:
+    'Стандартний 5-limit хроматизм: 16/15, 6/5, 45/32, 8/5, 9/5; альтернативні півтони й тритони — окремі позиції.',
+  notes: [
+    note('c4', 'I', 'C4', 4, 1, 1, 'Тоніка'),
+    note('cs4', '♯I', 'C♯4', 4, 16, 15, 'Малий півтон 16:15'),
+    note('cs4-alt', '♯I', 'C♯4 · 25/24', 4, 25, 24, 'Великий півтон 25:24', true),
+    note('d4-low', 'II', 'D4 · нижня', 4, 10, 9, 'Малий цілий тон 10:9'),
+    note('d4-high', 'II', 'D4 · верхня', 4, 9, 8, 'Великий цілий тон 9:8', true),
+    note('eb4', '♭III', 'E♭4', 4, 6, 5, 'Мала терція 6:5'),
+    note('e4', 'III', 'E4', 4, 5, 4, 'Чиста велика терція 5:4'),
+    note('f4', 'IV', 'F4', 4, 4, 3, 'Чиста кварта 4:3'),
+    note('fs4', '♯IV', 'F♯4', 4, 45, 32, 'Тритон 45:32'),
+    note('fs4-alt', '♯IV', 'F♯4 · 64/45', 4, 64, 45, 'Обернений тритон 64:45', true),
+    note('g4', 'V', 'G4', 4, 3, 2, 'Чиста квінта 3:2'),
+    note('ab4', '♭VI', 'A♭4', 4, 8, 5, 'Мала секста 8:5'),
+    note('a4', 'VI', 'A4', 4, 5, 3, 'Опорна нота: чиста велика секста 5:3'),
+    note('bb4', '♭VII', 'B♭4', 4, 9, 5, 'Мала септима 9:5'),
+    note('bb4-alt', '♭VII', 'B♭4 · 16/9', 4, 16, 9, 'Піфагорійська мала септима 16:9', true),
+    note('b4', 'VII', 'B4', 4, 15, 8, 'Велика септима 15:8'),
+    note('c5', 'I', 'C5', 5, 2, 1, 'Октава 2:1'),
+  ],
+};
+
 export const profileDefinitions: ProfileDefinition[] = [
   cMajorFiveLimit,
+  cMajorFiveLimitChromatic,
   cMajorPythagorean,
   aMinorFiveLimit,
   cMajorSevenLimit,
