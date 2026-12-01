@@ -108,6 +108,14 @@ describe('UI contract', () => {
     expect(main).toContain('chord.map((note) => note.frequencyHz)');
   });
 
+  it('integrates autocorrelation as a third independent estimator', () => {
+    expect(main).toContain("import { detectPitchAutocorrelation } from './audio/autocorrelation'");
+    expect(main).toContain('frameCounter % 4 === 0');
+    expect(main).toContain('lastAutocorrelationFrequency = autocorrelation?.frequencyHz ?? null');
+    expect(main).toContain('YIN ${formatHz(measuredHz)} Hz');
+    expect(html).toContain('YIN · MPM · автокореляція');
+  });
+
   it('allows pointer and keyboard selection of a specific dial intonation', () => {
     expect(main).toContain("marker.setAttribute('role', 'button')");
     expect(main).toContain("marker.setAttribute('tabindex', '0')");
