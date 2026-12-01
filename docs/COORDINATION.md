@@ -28,6 +28,7 @@
 | Порівняння інтервалів двох нот із точним ratio та биттям | `src/core/interval.ts`, `tests/interval.test.ts`, `index.html`, `src/main.ts`, `src/styles.css` | ChatGPT session | готово · 81 тест · CI зелений · 2026-12-01 |
 | Акордовий аналіз: найнижча спільна гармоніка раціональних ступенів | `src/core/chord.ts`, `tests/chord.test.ts`, `index.html`, `src/main.ts`, `src/styles.css` | ChatGPT session | готово · 87 тестів · CI зелений · 2026-12-01 |
 | Третій оцінювач висоти: autocorrelation vs YIN/MPM | `src/audio/autocorrelation.ts`, `tests/autocorrelation.test.ts`, `src/main.ts`, `index.html`, `src/styles.css`, `src/core/measurement.ts`, `tests/measurement.test.ts` | ChatGPT session | готово · 97 тестів · CI зелений · 2026-12-01 |
+| PWA, service worker та GitHub Pages deploy | `public/manifest.webmanifest`, `public/service-worker.js`, `src/main.ts`, `index.html`, `package.json`, `.github/workflows/deploy-pages.yml`, `tests/pwa.test.ts` | ChatGPT session | активна · 2026-12-01 |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно |
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
