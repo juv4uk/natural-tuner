@@ -22,7 +22,7 @@ Browser-based tuner for just intonation, harmonic relationships, and custom natu
 - Six profiles: 5-limit C major, C-based chromatic 5-limit, A-based chromatic 5-limit (from `docs/data/nat-tuning-table.csv`), Pythagorean C major, 5-limit A minor, 7-limit C major.
 - Separate positions for alternative intonations (`10/9` vs `9/8`, `16/15` vs `25/24`, `45/32` vs `64/45`, `9/5` vs `16/9`).
 - A short in-session measurement log.
-- Unit tests for ratios, cents, profiles, note naming, pitch detection, FFT partials, MPM, and the CSV table.
+- Unit tests for ratios, cents, profiles, note naming, pitch detection, FFT partials, MPM, CSV import, and full-circle dial geometry.
 
 ## Run locally
 
