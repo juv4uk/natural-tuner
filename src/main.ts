@@ -17,7 +17,7 @@ import { detectPitchMpm } from './audio/mpm';
 import { computeSpectrum, findHarmonics } from './audio/spectrum';
 import { TonePlayer } from './audio/tone';
 
-const byId = <T extends HTMLElement>(id: string): T => {
+const byId = <T extends Element>(id: string): T => {
   const element = document.getElementById(id);
   if (!element) throw new Error(`Missing UI element: #${id}`);
   return element as T;
