@@ -69,6 +69,27 @@ describe('UI contract', () => {
     expect(measurement).toContain("'mpmFrequencyHz'");
   });
 
+  it('exposes exact interval comparison and simultaneous playback controls', () => {
+    for (const id of [
+      'interval-first',
+      'interval-second',
+      'interval-ratio',
+      'interval-cents',
+      'interval-deviation',
+      'interval-beat',
+      'interval-frequencies',
+      'interval-direction',
+      'interval-description',
+      'play-interval',
+    ]) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    expect(main).toContain('compareNotes(first, second)');
+    expect(main).toContain('comparison.ratioText');
+    expect(main).toContain('comparison.beatHz');
+    expect(main).toContain('playTones(`');
+  });
+
   it('allows pointer and keyboard selection of a specific dial intonation', () => {
     expect(main).toContain("marker.setAttribute('role', 'button')");
     expect(main).toContain("marker.setAttribute('tabindex', '0')");
