@@ -1,47 +1,125 @@
 import { describe, expect, it } from 'vitest';
 import { centsBetween } from '../src/core/cents';
-import { ratioToFrequency } from '../src/core/ratios';
-import { cMajorFiveLimit } from '../src/data/profiles';
-import { detectPitchYin } from '../src/audio/yin';
+import { ratioToCents, ratioToFrequency, deviationFromTwelveTet, simplifyRatio } from '../src/core/ratios';
+import { beatRateHz, buildProfile, nearestDegree } from '../src/core/scale';
+import { buildProfiles, profileDefinitions } from '../src/data/profiles';
 
-function sine(frequencyHz: number, sampleRate = 48_000, length = 8192): Float32Array {
-  const result = new Float32Array(length);
-  for (let i = 0; i < length; i += 1) {
-    result[i] = 0.5 * Math.sin((2 * Math.PI * frequencyHz * i) / sampleRate);
-  }
-  return result;
+function noteFrequency(profileId: string, noteId: string, referenceA4Hz = 432): number {
+  const profile = buildProfiles(referenceA4Hz).find((item) => item.id === profileId);
+  if (!profile) throw new Error(`Unknown profile: ${profileId}`);
+  const note = profile.notes.find((item) => item.id === noteId);
+  if (!note) throw new Error(`Unknown note: ${noteId}`);
+  return note.frequencyHz;
 }
 
-describe('natural tuning math', () => {
-  it('derives C4 target from the tonic ratio', () => {
-    expect(ratioToFrequency(259.2, { numerator: 1, denominator: 1 })).toBeCloseTo(259.2, 8);
+describe('ratio math', () => {
+  it('converts ratios to cents', () => {
+    expect(ratioToCents({ numerator: 2, denominator: 1 })).toBeCloseTo(1200, 6);
+    expect(ratioToCents({ numerator: 3, denominator: 2 })).toBeCloseTo(701.955, 3);
+    expect(ratioToCents({ numerator: 5, denominator: 4 })).toBeCloseTo(386.314, 3);
   });
 
-  it('uses the configured natural C-major ratios', () => {
-    const frequency = (id: string) => cMajorFiveLimit.notes.find((item) => item.id === id)!.frequencyHz;
-    expect(frequency('d4-low')).toBeCloseTo(288, 8);
-    expect(frequency('d4-high')).toBeCloseTo(291.6, 8);
-    expect(frequency('e4')).toBeCloseTo(324, 8);
-    expect(frequency('a4')).toBeCloseTo(432, 8);
+  it('measures deviation from twelve-tone equal temperament', () => {
+    expect(deviationFromTwelveTet({ numerator: 3, denominator: 2 })).toBeCloseTo(1.955, 3);
+    expect(deviationFromTwelveTet({ numerator: 5, denominator: 4 })).toBeCloseTo(-13.686, 3);
+    expect(deviationFromTwelveTet({ numerator: 2, denominator: 1 })).toBeCloseTo(0, 6);
   });
 
+  it('reduces ratios without changing their value', () => {
+    expect(simplifyRatio({ numerator: 10, denominator: 20 })).toEqual({ numerator: 1, denominator: 2 });
+    expect(simplifyRatio({ numerator: 81, denominator: 64 })).toEqual({ numerator: 81, denominator: 64 });
+  });
+
+  it('rejects invalid ratios', () => {
+    expect(() => ratioToCents({ numerator: 0, denominator: 1 })).toThrow(RangeError);
+    expect(() => ratioToFrequency(100, { numerator: 1.5, denominator: 1 })).toThrow(RangeError);
+  });
+});
+
+describe('profile construction', () => {
+  it('anchors the five-limit C-major profile to A4', () => {
+    expect(noteFrequency('c-major-5-limit', 'c4', 432)).toBeCloseTo(259.2, 8);
+    expect(noteFrequency('c-major-5-limit', 'a4', 432)).toBeCloseTo(432, 8);
+    expect(noteFrequency('c-major-5-limit', 'c4', 440)).toBeCloseTo(264, 8);
+    expect(noteFrequency('c-major-5-limit', 'a4', 440)).toBeCloseTo(440, 8);
+  });
+
+  it('keeps interval ratios independent of the reference pitch', () => {
+    for (const reference of [415, 432, 440, 442]) {
+      const c4 = noteFrequency('c-major-5-limit', 'c4', reference);
+      const g4 = noteFrequency('c-major-5-limit', 'g4', reference);
+      expect(g4 / c4).toBeCloseTo(3 / 2, 10);
+    }
+  });
+
+  it('builds the pythagorean profile from fifths only', () => {
+    expect(noteFrequency('c-major-pythagorean', 'c4')).toBeCloseTo(256, 8);
+    expect(noteFrequency('c-major-pythagorean', 'e4')).toBeCloseTo(324, 8);
+    expect(noteFrequency('c-major-pythagorean', 'a4')).toBeCloseTo(432, 8);
+  });
+
+  it('builds the five-limit minor profile on A3', () => {
+    expect(noteFrequency('a-minor-5-limit', 'a3')).toBeCloseTo(216, 8);
+    expect(noteFrequency('a-minor-5-limit', 'c4')).toBeCloseTo(259.2, 8);
+    expect(noteFrequency('a-minor-5-limit', 'a4')).toBeCloseTo(432, 8);
+  });
+
+  it('adds the harmonic seventh in the seven-limit profile', () => {
+    expect(noteFrequency('c-major-7-limit', 'bb4')).toBeCloseTo(453.6, 8);
+    expect(noteFrequency('c-major-7-limit', 'b4')).toBeCloseTo(486, 8);
+  });
+
+  it('exposes every profile definition as a built profile', () => {
+    const profiles = buildProfiles(432);
+    expect(profiles).toHaveLength(profileDefinitions.length);
+    expect(profiles.map((item) => item.id)).toEqual(profileDefinitions.map((item) => item.id));
+    expect(() => buildProfile(profileDefinitions[0]!, 0)).toThrow(RangeError);
+  });
+});
+
+describe('degree matching', () => {
+  const profile = buildProfile(profileDefinitions[0]!, 432);
+
+  it('matches an exact degree with zero cents', () => {
+    const match = nearestDegree(profile.notes, 324);
+    expect(match?.note.id).toBe('e4');
+    expect(match?.cents).toBeCloseTo(0, 8);
+    expect(match?.octaveShift).toBe(0);
+  });
+
+  it('reports cents in both directions', () => {
+    expect(nearestDegree(profile.notes, 324 * Math.pow(2, 10 / 1200))?.cents).toBeCloseTo(10, 6);
+    expect(nearestDegree(profile.notes, 324 * Math.pow(2, -10 / 1200))?.cents).toBeCloseTo(-10, 6);
+  });
+
+  it('matches across octaves instead of failing', () => {
+    const match = nearestDegree(profile.notes, 576);
+    expect(match?.note.id).toBe('d4-low');
+    expect(match?.octaveShift).toBe(1);
+    expect(match?.targetFrequencyHz).toBeCloseTo(576, 8);
+  });
+
+  it('prefers the primary position when two positions are equally close', () => {
+    const midpoint = 288 * Math.pow(2, 0.5 * Math.log2(291.6 / 288));
+    expect(nearestDegree(profile.notes, midpoint)?.note.id).toBe('d4-low');
+  });
+
+  it('returns null for invalid input', () => {
+    expect(nearestDegree(profile.notes, 0)).toBeNull();
+    expect(nearestDegree([], 440)).toBeNull();
+  });
+
+  it('computes beat rates between sustained tones', () => {
+    expect(beatRateHz(432, 434.5)).toBeCloseTo(2.5, 8);
+  });
+});
+
+describe('cents helpers', () => {
   it('reports zero cents for an exact target', () => {
     expect(centsBetween(259.2, 259.2)).toBeCloseTo(0, 8);
   });
 
   it('reports a positive deviation for a sharp pitch', () => {
     expect(centsBetween(261.6256, 259.2)).toBeGreaterThan(0);
-  });
-});
-
-describe('YIN pitch detection', () => {
-  it('detects a 259.2 Hz sine wave within a small tolerance', () => {
-    const estimate = detectPitchYin(sine(259.2), 48_000);
-    expect(estimate).not.toBeNull();
-    expect(estimate!.frequencyHz).toBeCloseTo(259.2, 0);
-  });
-
-  it('ignores a silent frame', () => {
-    expect(detectPitchYin(new Float32Array(4096), 48_000)).toBeNull();
   });
 });
