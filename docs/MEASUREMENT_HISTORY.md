@@ -29,7 +29,7 @@
 
 ## CSV v1
 
-UTF-8 з BOM, рядки CRLF, усі клітинки взяті в подвійні лапки; внутрішні лапки подвоюються. Заголовки — стабільні англомовні ключі для імпорту в таблиці та програмні пайплайни:
+UTF-8 з BOM, рядки CRLF, усі клітинки взяті в подвійні лапки; внутрішні лапки подвоюються. Текстові клітинки з потенційним spreadsheet-formula prefix (`=`, `+`, `-`, `@`, навіть після пробілів) отримують початковий апостроф для захисту від CSV formula injection; числові поля не змінюються. Заголовки — стабільні англомовні ключі для імпорту в таблиці та програмні пайплайни:
 
 ```csv
 "id","capturedAt","profileId","profileName","profileSource","referenceA4Hz","tonicLabel","targetId","targetLabel","targetRatioNumerator","targetRatioDenominator","targetFrequencyHz","measuredFrequencyHz","measuredPitch12Tet","centsDeviation","yinPeriodicity","mpmFrequencyHz","beatHz","instrument","fingering","mouthpiece","reed","reedStrength","temperatureC","humidityPercent","notes"
