@@ -318,3 +318,18 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) {
   .dial-needle { transition: none; }
 }
+
+.dial-note-marker {
+  cursor: pointer;
+  outline: none;
+}
+
+.dial-note-marker:focus-visible .dial-note-dot {
+  stroke: #fff;
+  stroke-width: 4;
+}
+
+.dial-note-marker:focus-visible .dial-note-label {
+  fill: #fff;
+  stroke-width: 3.2px;
+}
