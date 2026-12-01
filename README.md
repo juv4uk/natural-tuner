@@ -18,6 +18,7 @@ Browser-based tuner for just intonation, harmonic relationships, and custom natu
 - Import custom tuning profiles from JSON v1 and export the active profile. Imported profiles remain in the current page session; export them to keep a portable copy.
 - Target frequency in Hz, exact rational ratio, and cents deviation.
 - Measured beat rate against the current target, and sustained reference tones (tonic, target, or both).
+- Two-note interval comparison: exact ratio B/A, signed cents, deviation from 12-TET, beat rate, and simultaneous playback.
 - Harmonic panel: measured partials against `n × f₀`, each with its own cents deviation and relative level.
 - Frame-quality readout from the detector's periodicity.
 - Deviation of every degree from twelve-tone equal temperament.
