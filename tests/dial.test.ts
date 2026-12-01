@@ -51,6 +51,20 @@ describe('full-octave circular dial geometry', () => {
     expect(frequencyToDialAngle(440, c4)).toBeCloseTo(265.308, 2);
   });
 
+  it('renders every built-in profile without losing any note identity', () => {
+    for (const item of profiles) {
+      const positions = buildDialPositions(item);
+      const renderedIds = positions.flatMap((position) => position.notes.map((note) => note.id)).sort();
+      const profileIds = item.notes.map((note) => note.id).sort();
+
+      expect(positions.length, item.id).toBeGreaterThan(0);
+      expect(renderedIds, item.id).toEqual(profileIds);
+      expect(positions.map((position) => position.angleDeg), item.id).toEqual(
+        [...positions.map((position) => position.angleDeg)].sort((a, b) => a - b),
+      );
+    }
+  });
+
   it('rejects invalid frequencies and reports profiles without C4', () => {
     expect(() => frequencyToDialAngle(0, 259.2)).toThrow(RangeError);
     expect(() => frequencyToDialAngle(440, Number.NaN)).toThrow(RangeError);
