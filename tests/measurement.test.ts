@@ -25,6 +25,8 @@ const sample: MeasurementRecord = {
   centsDeviation: -1.204,
   yinPeriodicity: 0.94,
   mpmFrequencyHz: 287.9,
+  autocorrelationFrequencyHz: 287.85,
+  autocorrelationPeriodicity: 0.91,
   beatHz: 0.2,
   instrument: 'Тенор-саксофон',
   fingering: 'ліва рука: 1-2-3',
@@ -76,6 +78,26 @@ describe('measurement history and CSV export', () => {
     expect(csv).toContain(`"'=HYPERLINK(""https://example.invalid"",""click"")"`);
     expect(csv).toContain(`"' @SUM(1,2)"`);
     expect(csv).toContain('"-1.204"');
+  });
+
+  it('migrates older v1 records with no autocorrelation fields', () => {
+    const legacy = { ...sample } as Partial<MeasurementRecord>;
+    delete legacy.autocorrelationFrequencyHz;
+    delete legacy.autocorrelationPeriodicity;
+    const [restored] = parseMeasurementRecords(JSON.stringify([legacy]));
+    expect(restored?.autocorrelationFrequencyHz).toBeNull();
+    expect(restored?.autocorrelationPeriodicity).toBeNull();
+  });
+
+  it('rejects invalid autocorrelation readings', () => {
+    expect(() => parseMeasurementRecords(JSON.stringify([{
+      ...sample,
+      autocorrelationFrequencyHz: 0,
+    }]))).toThrow(/greater than zero/);
+    expect(() => parseMeasurementRecords(JSON.stringify([{
+      ...sample,
+      autocorrelationPeriodicity: 1.2,
+    }]))).toThrow(/between 0 and 1/);
   });
 
   it('rejects non-JSON, non-array, and oversized histories', () => {
