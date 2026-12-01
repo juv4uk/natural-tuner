@@ -1,0 +1,161 @@
+import type { ProfileDefinition, ProfileNoteDefinition } from './scale';
+import type { RationalRatio } from './ratios';
+
+const FORMAT_ID = 'natural-tuner-profile';
+const FORMAT_VERSION = 1;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function assertOnlyKeys(
+  value: Record<string, unknown>,
+  allowed: readonly string[],
+  label: string,
+): void {
+  const unexpected = Object.keys(value).filter((key) => !allowed.includes(key));
+  if (unexpected.length > 0) {
+    throw new TypeError(`${label} contains unsupported field(s): ${unexpected.join(', ')}.`);
+  }
+}
+
+function assertNonEmptyString(value: unknown, label: string): asserts value is string {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw new TypeError(`${label} must be a non-empty string.`);
+  }
+}
+
+function assertPositiveInteger(value: unknown, label: string): asserts value is number {
+  if (!Number.isSafeInteger(value) || (value as number) <= 0) {
+    throw new TypeError(`${label} must be a positive safe integer.`);
+  }
+}
+
+function greatestCommonDivisor(first: number, second: number): number {
+  let a = first;
+  let b = second;
+  while (b !== 0) {
+    const remainder = a % b;
+    a = b;
+    b = remainder;
+  }
+  return a;
+}
+
+function parseRatio(value: unknown, label: string): RationalRatio {
+  if (!isRecord(value)) throw new TypeError(`${label} must be a ratio object.`);
+  assertOnlyKeys(value, ['numerator', 'denominator'], label);
+  assertPositiveInteger(value.numerator, `${label}.numerator`);
+  assertPositiveInteger(value.denominator, `${label}.denominator`);
+  if (greatestCommonDivisor(value.numerator, value.denominator) !== 1) {
+    throw new TypeError(`${label} must be reduced to lowest terms.`);
+  }
+  return { numerator: value.numerator, denominator: value.denominator };
+}
+
+function validateDefinition(value: unknown): ProfileDefinition {
+  if (!isRecord(value)) throw new TypeError('Profile document must be a JSON object.');
+  assertOnlyKeys(
+    value,
+    ['id', 'name', 'description', 'tonicLabel', 'anchor', 'source', 'notes'],
+    'profile',
+  );
+
+  assertNonEmptyString(value.id, 'profile.id');
+  assertNonEmptyString(value.name, 'profile.name');
+  assertNonEmptyString(value.description, 'profile.description');
+  assertNonEmptyString(value.tonicLabel, 'profile.tonicLabel');
+  assertNonEmptyString(value.source, 'profile.source');
+
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value.id)) {
+    throw new TypeError('profile.id must use lowercase kebab-case.');
+  }
+
+  const anchor = parseRatio(value.anchor, 'profile.anchor');
+  if (!Array.isArray(value.notes) || value.notes.length === 0) {
+    throw new TypeError('profile.notes must contain at least one note.');
+  }
+
+  const ids = new Set<string>();
+  const notes = value.notes.map((item, index): ProfileNoteDefinition => {
+    const label = `profile.notes[${index}]`;
+    if (!isRecord(item)) throw new TypeError(`${label} must be an object.`);
+    assertOnlyKeys(item, ['id', 'degree', 'label', 'octave', 'ratio', 'context', 'isAlternative'], label);
+    assertNonEmptyString(item.id, `${label}.id`);
+    assertNonEmptyString(item.degree, `${label}.degree`);
+    assertNonEmptyString(item.label, `${label}.label`);
+
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(item.id)) {
+      throw new TypeError(`${label}.id must use lowercase kebab-case.`);
+    }
+    if (ids.has(item.id)) throw new TypeError(`Duplicate note id: ${item.id}.`);
+    ids.add(item.id);
+
+    if (!Number.isSafeInteger(item.octave) || (item.octave as number) < 0 || (item.octave as number) > 10) {
+      throw new TypeError(`${label}.octave must be an integer from 0 through 10.`);
+    }
+    if (item.context !== undefined && typeof item.context !== 'string') {
+      throw new TypeError(`${label}.context must be a string when supplied.`);
+    }
+    if (item.isAlternative !== undefined && typeof item.isAlternative !== 'boolean') {
+      throw new TypeError(`${label}.isAlternative must be a boolean when supplied.`);
+    }
+
+    return {
+      id: item.id,
+      degree: item.degree,
+      label: item.label,
+      octave: item.octave as number,
+      ratio: parseRatio(item.ratio, `${label}.ratio`),
+      ...(item.context === undefined ? {} : { context: item.context }),
+      ...(item.isAlternative === undefined ? {} : { isAlternative: item.isAlternative }),
+    };
+  });
+
+  return {
+    id: value.id,
+    name: value.name,
+    description: value.description,
+    tonicLabel: value.tonicLabel,
+    anchor,
+    source: value.source,
+    notes,
+  };
+}
+
+/** Serialize a declarative profile; resolved Hz values are intentionally excluded. */
+export function serializeProfileDefinition(definition: ProfileDefinition, space = 2): string {
+  const validated = validateDefinition(definition);
+  return JSON.stringify(
+    {
+      format: FORMAT_ID,
+      version: FORMAT_VERSION,
+      ...validated,
+    },
+    null,
+    space,
+  );
+}
+
+/** Parse and validate a portable v1 profile without rounding rational terms. */
+export function parseProfileDefinition(json: string): ProfileDefinition {
+  let document: unknown;
+  try {
+    document = JSON.parse(json) as unknown;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : 'unknown JSON parse error';
+    throw new SyntaxError(`Invalid profile JSON: ${detail}`);
+  }
+
+  if (!isRecord(document)) throw new TypeError('Profile document must be a JSON object.');
+  assertOnlyKeys(
+    document,
+    ['format', 'version', 'id', 'name', 'description', 'tonicLabel', 'anchor', 'source', 'notes'],
+    'document',
+  );
+  if (document.format !== FORMAT_ID) throw new TypeError(`Unsupported profile format: ${String(document.format)}.`);
+  if (document.version !== FORMAT_VERSION) throw new TypeError(`Unsupported profile format version: ${String(document.version)}.`);
+
+  const { format: _format, version: _version, ...definition } = document;
+  return validateDefinition(definition);
+}
