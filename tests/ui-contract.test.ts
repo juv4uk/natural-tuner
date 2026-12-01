@@ -90,6 +90,24 @@ describe('UI contract', () => {
     expect(main).toContain('playTones(`');
   });
 
+  it('exposes three-voice chord harmonic convergence controls', () => {
+    for (const id of [
+      'chord-first',
+      'chord-second',
+      'chord-third',
+      'chord-common-ratio',
+      'chord-common-frequency',
+      'chord-partials',
+      'chord-status',
+      'play-chord',
+    ]) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    expect(main).toContain('analyzeChordHarmonicConvergence(selected, profile.tonicFrequencyHz)');
+    expect(main).toContain('tone.partialNumber');
+    expect(main).toContain('chord.map((note) => note.frequencyHz)');
+  });
+
   it('allows pointer and keyboard selection of a specific dial intonation', () => {
     expect(main).toContain("marker.setAttribute('role', 'button')");
     expect(main).toContain("marker.setAttribute('tabindex', '0')");
