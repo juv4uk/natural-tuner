@@ -48,6 +48,13 @@ h2 { margin: 0; font-size: 1.35rem; letter-spacing: -.035em; }
 .measured-note.is-out-of-profile { color: var(--warn); }
 .detected-note { margin-top: 5px; color: var(--accent); font-size: .74rem; font-variant-numeric: tabular-nums; }
 .detected-note:empty { display: none; }
+.analysis-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.07); color: var(--muted); font-size: .7rem; font-variant-numeric: tabular-nums; }
+.quality-chip { padding: 3px 9px; color: var(--muted); background: #293743; border-radius: 999px; font-weight: 700; }
+.quality-chip.is-good { color: #a7f3d0; background: rgba(16,145,107,.2); }
+.quality-chip.is-weak { color: #ffd8a8; background: rgba(180,120,40,.18); }
+.estimator-note.is-mismatch { color: var(--warn); }
+.beat-readout { margin-left: auto; color: var(--accent); }
+.beat-readout:empty { display: none; }
 .cents-readout { display: flex; align-items: baseline; gap: 5px; color: var(--accent); }
 .cents-readout strong { font-size: 1.65rem; font-variant-numeric: tabular-nums; }
 .cents-readout span { color: var(--muted); font-size: .75rem; }
@@ -91,6 +98,19 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 .scale-frequency, .scale-deviation { text-align: right; }
 .scale-deviation { color: var(--warn); }
 .profile-source { margin: 14px 0 0; color: var(--muted); font-size: .7rem; line-height: 1.5; border-top: 1px solid rgba(255,255,255,.07); padding-top: 12px; }
+.spectrum-status { margin: -4px 0 16px; color: var(--muted); font-size: .78rem; }
+.harmonics-head, .harmonic-row { display: grid; grid-template-columns: 32px 96px 96px 62px 1fr; align-items: center; gap: 12px; }
+.harmonics-head { padding: 0 13px 8px; color: var(--muted); font-size: .66rem; letter-spacing: .06em; text-transform: uppercase; }
+.harmonics-head span:nth-child(2), .harmonics-head span:nth-child(3), .harmonics-head span:nth-child(4) { text-align: right; }
+.harmonic-row { padding: 9px 13px; border-radius: 9px; background: rgba(255,255,255,.025); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.harmonic-row.is-fundamental { background: rgba(125,211,199,.07); }
+.harmonic-index { color: var(--muted); font-weight: 750; }
+.harmonic-row.is-fundamental .harmonic-index { color: var(--accent); }
+.harmonic-expected, .harmonic-measured, .harmonic-cents { text-align: right; color: var(--muted); }
+.harmonic-measured { color: var(--text); }
+.harmonic-cents { color: var(--warn); }
+.harmonic-level { height: 6px; overflow: hidden; border-radius: 999px; background: rgba(255,255,255,.06); }
+.harmonic-level > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, rgba(125,211,199,.35), var(--accent)); }
 .text-button { padding: 7px 0; color: var(--accent); border: 0; background: transparent; cursor: pointer; font-size: .78rem; }
 .log-empty { padding: 18px; color: var(--muted); text-align: center; font-size: .82rem; border: 1px dashed var(--line); border-radius: 10px; }
 .log-row { display: grid; grid-template-columns: 88px 120px 1fr; gap: 12px; padding: 11px 4px; border-bottom: 1px solid rgba(255,255,255,.07); font-size: .8rem; font-variant-numeric: tabular-nums; }
@@ -107,6 +127,8 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   .scale-head { grid-template-columns: 1fr 52px 92px 52px; gap: 7px; padding: 0 8px 8px; font-size: .58rem; }
   .scale-row { grid-template-columns: 1fr 52px 92px 52px; gap: 7px; padding: 10px 8px; }
   .scale-ratio, .scale-frequency, .scale-deviation { font-size: .72rem; }
+  .harmonics-head, .harmonic-row { grid-template-columns: 24px 72px 76px 46px 1fr; gap: 7px; padding-left: 8px; padding-right: 8px; }
+  .harmonic-row { font-size: .72rem; }
   .log-row { grid-template-columns: 65px 100px 1fr; gap: 7px; font-size: .72rem; }
   .footer { flex-direction: column; }
 }
