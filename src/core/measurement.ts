@@ -206,7 +206,10 @@ export function serializeMeasurementRecords(records: readonly MeasurementRecord[
 }
 
 function csvCell(value: string | number | null): string {
-  const text = value === null ? '' : String(value);
+  let text = value === null ? '' : String(value);
+  if (typeof value === 'string' && /^[\\s]*[=+@-]/u.test(text)) {
+    text = `'${text}`;
+  }
   return `"${text.replace(/"/gu, '""')}"`;
 }
 
