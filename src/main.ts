@@ -85,6 +85,7 @@ function formatHz(frequencyHz: number, digits = 2): string {
 }
 
 function tagFor(profile: TuningProfile): string {
+  if (profile.id.includes('chromatic')) return '12 ступенів';
   if (profile.id.includes('pythagorean')) return '3-limit';
   if (profile.id.includes('7-limit')) return '7-limit';
   return '5-limit';
@@ -204,6 +205,7 @@ function renderPitch(frequencyHz: number | null) {
   if (frequencyHz === null) {
     measuredFrequency.innerHTML = '—.— <small>Hz</small>';
     measuredNote.textContent = 'Очікування сигналу';
+    measuredNote.classList.remove('is-out-of-profile');
     detectedNote.textContent = '';
     centsValue.textContent = '—';
     meterNeedle.style.left = '50%';
@@ -223,12 +225,16 @@ function renderPitch(frequencyHz: number | null) {
 
   lastPlayedTargetHz = targetHz;
   const reference = currentTarget;
+  const outOfProfile = match !== null && Math.abs(cents) > 50;
   measuredFrequency.innerHTML = `${formatHz(frequencyHz)} <small>Hz</small>`;
   const octaveNote =
     match && match.octaveShift !== 0
       ? ` · октава ${match.octaveShift > 0 ? '+' : ''}${match.octaveShift}`
       : '';
-  measuredNote.textContent = `Ціль ${reference.label} · ${formatHz(targetHz, 3)} Hz${octaveNote}`;
+  measuredNote.textContent = outOfProfile
+    ? `Поза профілем · найближчий ${reference.label} ${formatCents(cents)}¢`
+    : `Ціль ${reference.label} · ${formatHz(targetHz, 3)} Hz${octaveNote}`;
+  measuredNote.classList.toggle('is-out-of-profile', outOfProfile);
   centsValue.textContent = `${formatCents(cents)}¢`;
 
   const tempered = nearestEqualTemperedPitch(frequencyHz, profile.referenceFrequencyHz);
