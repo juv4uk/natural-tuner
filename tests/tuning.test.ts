@@ -114,6 +114,48 @@ describe('degree matching', () => {
   });
 });
 
+describe('chromatic profile', () => {
+  const definition = profileDefinitions.find((item) => item.id === 'c-major-5-limit-chromatic');
+  if (!definition) throw new Error('Missing chromatic profile definition');
+  const profile = buildProfile(definition, 432);
+
+  it('covers every one of the twelve semitone positions exactly once', () => {
+    const positions = profile.notes
+      .filter((item) => !item.isAlternative && item.centsFromTonic < 1200)
+      .map((item) => Math.round(item.centsFromTonic / 100));
+    expect(positions).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  });
+
+  it('places the black keys at their five-limit frequencies', () => {
+    const frequency = (id: string) => profile.notes.find((item) => item.id === id)!.frequencyHz;
+    expect(frequency('cs4')).toBeCloseTo(276.48, 8);
+    expect(frequency('eb4')).toBeCloseTo(311.04, 8);
+    expect(frequency('fs4')).toBeCloseTo(364.5, 8);
+    expect(frequency('ab4')).toBeCloseTo(414.72, 8);
+    expect(frequency('bb4')).toBeCloseTo(466.56, 8);
+  });
+
+  it('matches a played semitone to the right position', () => {
+    expect(nearestDegree(profile.notes, 276.48)?.note.id).toBe('cs4');
+    expect(nearestDegree(profile.notes, 311.04)?.note.id).toBe('eb4');
+    expect(nearestDegree(profile.notes, 414.72)?.note.id).toBe('ab4');
+  });
+
+  it('keeps the alternative semitone as its own position', () => {
+    expect(nearestDegree(profile.notes, 270)?.note.id).toBe('cs4-alt');
+    expect(nearestDegree(profile.notes, 270)?.cents).toBeCloseTo(0, 8);
+  });
+
+  it('stays within half a semitone of some position across the octave', () => {
+    for (let cents = 0; cents < 1200; cents += 10) {
+      const frequencyHz = 259.2 * Math.pow(2, cents / 1200);
+      const match = nearestDegree(profile.notes, frequencyHz);
+      expect(match).not.toBeNull();
+      expect(Math.abs(match!.cents)).toBeLessThanOrEqual(56);
+    }
+  });
+});
+
 describe('cents helpers', () => {
   it('reports zero cents for an exact target', () => {
     expect(centsBetween(259.2, 259.2)).toBeCloseTo(0, 8);

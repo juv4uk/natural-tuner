@@ -45,6 +45,7 @@ h2 { margin: 0; font-size: 1.35rem; letter-spacing: -.035em; }
 .frequency { font-size: clamp(2.3rem, 7vw, 4rem); font-weight: 750; line-height: 1; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
 .frequency small { color: var(--muted); font-size: 1rem; letter-spacing: 0; }
 .measured-note { margin-top: 9px; color: var(--muted); font-size: .84rem; }
+.measured-note.is-out-of-profile { color: var(--warn); }
 .detected-note { margin-top: 5px; color: var(--accent); font-size: .74rem; font-variant-numeric: tabular-nums; }
 .detected-note:empty { display: none; }
 .cents-readout { display: flex; align-items: baseline; gap: 5px; color: var(--accent); }

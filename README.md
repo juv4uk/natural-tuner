@@ -2,17 +2,18 @@
 
 Browser-based tuner for just intonation, harmonic relationships, and custom natural tuning profiles.
 
-**Current status:** prototype `0.2.0`. Reference pitch and interval system are independent: any profile can be resolved against `A4 = 415 / 432 / 440 / 442 Hz` or a custom value.
+**Current status:** prototype `0.3.0`. Reference pitch and interval system are independent: any profile can be resolved against `A4 = 415 / 432 / 440 / 442 Hz` or a custom value.
 
-## What works in 0.2.0
+## What works in 0.3.0
 
 - Live microphone input in a modern browser.
 - Fundamental-frequency estimate using YIN, with octave-error correction and median smoothing.
 - Automatic nearest-degree detection (with an octave-aware match) or manual target selection.
+- A warning when the played pitch is outside the active profile instead of a misleading cents value.
 - Target frequency in Hz, exact rational ratio, and cents deviation.
 - Deviation of every degree from twelve-tone equal temperament.
-- Four profiles: 5-limit C major, Pythagorean C major, 5-limit A minor, 7-limit C major.
-- Separate D4 positions at `10/9` (288 Hz) and `9/8` (291.6 Hz).
+- Five profiles: 5-limit C major, chromatic 5-limit C major (all twelve semitones), Pythagorean C major, 5-limit A minor, 7-limit C major.
+- Separate positions for alternative intonations (`10/9` vs `9/8`, `16/15` vs `25/24`, `45/32` vs `64/45`, `9/5` vs `16/9`).
 - Sustained reference tones: tonic, target, or both (to hear the beat rate).
 - A short in-session measurement log.
 - Unit tests for ratios, cents, profiles, note naming, and pitch detection.
@@ -42,6 +43,7 @@ A profile stores ratios to its tonic plus an **anchor**: the ratio of `A4` to th
 | Profile | Tonic | Anchor `A4 : tonic` | Reference `A4` | Tonic frequency |
 |---|---|---:|---:|---:|
 | C-major · 5-limit | C4 | 5/3 | 432 Hz | 259.20 Hz |
+| C-major · 5-limit, 12 degrees (chromatic) | C4 | 5/3 | 432 Hz | 259.20 Hz |
 | C-major · 3-limit (Pythagorean) | C4 | 27/16 | 432 Hz | 256.00 Hz |
 | A-minor · 5-limit | A3 | 2/1 | 432 Hz | 216.00 Hz |
 | C-major · 7-limit | C4 | 5/3 | 432 Hz | 259.20 Hz |
@@ -61,6 +63,30 @@ A profile stores ratios to its tonic plus an **anchor**: the ratio of `A4` to th
 | C5 | 2/1 | 518.4 Hz | 0¢ |
 
 These are project profiles, not claims that one universal just-intonation scale exists. The last column shows the size of each pure interval compared with an equal-tempered semitone count; it is not the absolute deviation of a played note from `A4 = 432 Hz`.
+
+### Chromatic 5-limit profile at `A4 = 432 Hz`
+
+| Position | Ratio to C4 | Frequency | vs 12-TET |
+|---|---:|---:|---:|
+| C4 | 1/1 | 259.20 Hz | 0¢ |
+| C♯4 | 16/15 | 276.48 Hz | +11.73¢ |
+| C♯4 · alternative | 25/24 | 270.00 Hz | −29.33¢ |
+| D4 · lower | 10/9 | 288.00 Hz | −17.60¢ |
+| D4 · upper | 9/8 | 291.60 Hz | +3.91¢ |
+| E♭4 | 6/5 | 311.04 Hz | +15.64¢ |
+| E4 | 5/4 | 324.00 Hz | −13.69¢ |
+| F4 | 4/3 | 345.60 Hz | −1.96¢ |
+| F♯4 | 45/32 | 364.50 Hz | −9.78¢ |
+| F♯4 · alternative | 64/45 | 368.64 Hz | +9.78¢ |
+| G4 | 3/2 | 388.80 Hz | +1.96¢ |
+| A♭4 | 8/5 | 414.72 Hz | +13.69¢ |
+| A4 | 5/3 | 432.00 Hz | −15.64¢ |
+| B♭4 | 9/5 | 466.56 Hz | +17.60¢ |
+| B♭4 · alternative | 16/9 | 460.80 Hz | −3.91¢ |
+| B4 | 15/8 | 486.00 Hz | −11.73¢ |
+| C5 | 2/1 | 518.40 Hz | 0¢ |
+
+With this profile every semitone has an exact rational position, so a chromatic passage is measured against a real interval rather than the nearest white key.
 
 See [the tuning model](docs/TUNING_MODEL.md), [architecture](docs/ARCHITECTURE.md), [the FaaR video analysis](docs/FAAR_VIDEO_ANALYSIS.md), and [the roadmap](docs/ROADMAP.md).
 
