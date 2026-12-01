@@ -142,9 +142,36 @@ const cMajorFiveLimitChromatic: ProfileDefinition = {
   ],
 };
 
+const aChromaticFiveLimit: ProfileDefinition = {
+  id: 'a-chromatic-5-limit',
+  name: 'A-мінор · 5-limit, 12 ступенів',
+  description:
+    'Хроматична таблиця від A3: натуральні ступені A-мінор, дієзи переважно +25/24. Інша енгармоніка, ніж у C-хроматиці.',
+  tonicLabel: 'A3',
+  anchor: { numerator: 2, denominator: 1 },
+  source:
+    'Таблиця docs/data/nat-tuning-table.csv: 12 позицій × 10 октав від A0 = 27 Гц; A4 = 432 Гц.',
+  notes: [
+    note('a3', 'I', 'A3', 3, 1, 1, 'Тоніка'),
+    note('as3', '♯I', 'A♯3', 3, 25, 24, 'Хроматичний півтон 25:24'),
+    note('b3', 'II', 'B3', 3, 9, 8, 'Великий цілий тон 9:8'),
+    note('c4', '♭III', 'C4', 4, 6, 5, 'Мала терція 6:5'),
+    note('cs4', 'III', 'C♯4', 4, 5, 4, 'Велика терція 5:4'),
+    note('d4', 'IV', 'D4', 4, 4, 3, 'Чиста кварта 4:3'),
+    note('ds4', '♯IV', 'D♯4', 4, 45, 32, 'Тритон 45:32'),
+    note('e4', 'V', 'E4', 4, 3, 2, 'Чиста квінта 3:2'),
+    note('f4', '♭VI', 'F4', 4, 8, 5, 'Мала секста 8:5'),
+    note('fs4', 'VI', 'F♯4', 4, 5, 3, 'Велика секста 5:3'),
+    note('g4', '♭VII', 'G4', 4, 9, 5, 'Мала септима 9:5'),
+    note('gs4', 'VII', 'G♯4', 4, 15, 8, 'Велика септима 15:8'),
+    note('a4', 'I', 'A4', 4, 2, 1, 'Октава 2:1 · опорна A4'),
+  ],
+};
+
 export const profileDefinitions: ProfileDefinition[] = [
   cMajorFiveLimit,
   cMajorFiveLimitChromatic,
+  aChromaticFiveLimit,
   cMajorPythagorean,
   aMinorFiveLimit,
   cMajorSevenLimit,
