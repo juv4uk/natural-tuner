@@ -27,7 +27,7 @@
 | Розбір відео FaaR | `docs/FAAR_VIDEO_ANALYSIS.md` | паралельний агент | вільний, але не переписуй висновки без джерел |
 | Порівняння інтервалів двох нот із точним ratio та биттям | `src/core/interval.ts`, `tests/interval.test.ts`, `index.html`, `src/main.ts`, `src/styles.css` | ChatGPT session | готово · 81 тест · CI зелений · 2026-12-01 |
 | Акордовий аналіз: найнижча спільна гармоніка раціональних ступенів | `src/core/chord.ts`, `tests/chord.test.ts`, `index.html`, `src/main.ts`, `src/styles.css` | ChatGPT session | готово · 87 тестів · CI зелений · 2026-12-01 |
-| Третій оцінювач висоти: autocorrelation vs YIN/MPM | `src/audio/autocorrelation.ts`, `tests/autocorrelation.test.ts`, `src/main.ts`, `index.html`, `src/styles.css`, `src/core/measurement.ts`, `tests/measurement.test.ts` | ChatGPT session | активна · 2026-12-01 |
+| Третій оцінювач висоти: autocorrelation vs YIN/MPM | `src/audio/autocorrelation.ts`, `tests/autocorrelation.test.ts`, `src/main.ts`, `index.html`, `src/styles.css`, `src/core/measurement.ts`, `tests/measurement.test.ts` | ChatGPT session | готово · 97 тестів · CI зелений · 2026-12-01 |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно |
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
@@ -35,10 +35,10 @@
 ## Поточний стан
 
 - Версія: `0.4.0`.
-- Тести: 87 (`npm test`); CI на SHA `ae4921c0` підтвердив `npm run build`.
+- Тести: 97 (`npm test`); CI на SHA `47afe329` підтвердив `npm run build`.
 - Готово: блоки 1–2 (ядро строю, хроматика, FFT-гармоніки, MPM, біття).
 - Блок 3: історія/експорт вимірювань і профілів JSON готові; довільний CSV-імпорт ще відкритий.
-- Блок 4: двонотне й триголосе порівняння готове; наступне — третій оцінювач, PWA й деплой.
+- Блок 4: двонотне/триголосе порівняння та три оцінювачі висоти готові; наступне — PWA й деплой.
 
 ## Як ділити великі задачі
 
