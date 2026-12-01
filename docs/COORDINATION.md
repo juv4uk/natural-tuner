@@ -16,7 +16,7 @@
 
 | Область | Файли | Хто | Статус |
 |---|---|---|---|
-| Круговий 360° циферблат CarlTune-style, дані з активного профілю | `src/core/dial.ts`, `tests/dial.test.ts`, `index.html`, `src/main.ts`, `src/styles.css` | ChatGPT session | активна · 2026-12-01 |
+| Круговий 360° циферблат CarlTune-style, дані з активного профілю | `src/core/dial.ts`, `tests/dial.test.ts`, `index.html`, `src/main.ts`, `src/styles.css` | ChatGPT session | готово · CI зелений · 2026-12-01 |
 | Ядро строю, профілі, UI тюнера | `src/core/*`, `src/data/profiles.ts`, `src/main.ts`, `index.html`, `src/styles.css` | основний агент | вільно з `0.4.0` |
 | Аналіз звуку | `src/audio/yin.ts`, `src/audio/mpm.ts`, `src/audio/spectrum.ts` | основний агент | вільно з `0.4.0` |
 | Дані та таблиця `nat.csv` | `docs/data/*`, `public/data/*`, `tests/table-import.test.ts` | — | вільно |
@@ -28,7 +28,7 @@
 ## Поточний стан
 
 - Версія: `0.4.0`.
-- Тести: 51 (`npm test`).
+- Тести: 58 (`npm test`); останній CI на `main` також підтвердив `npm run build`.
 - Готово: блоки 1–2 (ядро строю, хроматика, FFT-гармоніки, MPM, біття).
 - Наступне: блок 3 (історія вимірювань, експорт CSV/JSON, імпорт профілів) і блок 4 (режим порівняння інтервалів, третій оцінювач, PWA, деплой).
 
