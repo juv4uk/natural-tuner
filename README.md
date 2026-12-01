@@ -42,6 +42,14 @@ npm test
 npm run build
 ```
 
+## Portable profile format
+
+Tuning profiles can be exported/imported as exact-rational JSON v1. The format keeps numerator and denominator as positive reduced safe integers, stores provenance, and leaves the reference A4 frequency separate from interval ratios.
+
+- [Format specification](docs/PROFILE_FORMAT.md)
+- [JSON Schema](docs/profile-format-v1.schema.json)
+- [Validated serializer/parser](src/core/profile-io.ts)
+
 ## Tuning profiles
 
 A profile stores ratios to its tonic plus an **anchor**: the ratio of `A4` to that tonic. The reference pitch therefore scales the whole profile without touching the intervals, and `A4` always lands exactly on the chosen reference.
