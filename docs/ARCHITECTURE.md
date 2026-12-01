@@ -92,3 +92,13 @@
 - FFT-спектр лишається окремою оцінкою парціалів кожен восьмий кадр.
 - Розбіжність MPM/ACF порівнюється з YIN у центах. Якщо YIN не має стабільного сигналу, додаткові показання очищуються, щоб не показувати застарілу оцінку.
 - Для аудиту всі три частоти та ACF periodicity записуються до журналу; старі v1 записи без ACF автоматично мігрують із null.
+
+
+## PWA та публікація
+
+- `public/manifest.webmanifest` задає standalone app identity, відносний `start_url`/`scope` та PNG/SVG іконки.
+- `public/service-worker.js` визначає межу застосунку від `self.registration.scope`, кешує shell і його локальні ресурси; навігація — network-first із кешованим fallback, статичні ресурси — cache-first.
+- `src/main.ts` реєструє worker лише в production secure context, використовуючи `import.meta.env.BASE_URL`, тому той самий bundle працює в корені preview і в `/natural-tuner/` на GitHub Pages.
+- `npm run build:pages` збирає production output із base path `/natural-tuner/`; звичайний CI перевіряє і звичайний build, і Pages build.
+- GitHub Pages source ще не ввімкнено: `actions/configure-pages@v5` отримав 404 для Pages site. Потрібен одноразовий власницький крок Settings → Pages → Source: GitHub Actions; див. `docs/PWA.md`.
+- Реальний browser offline/microphone smoke-test ще не виконувався, бо локальні Desktop Commander пристрої офлайн і Pages site не опубліковано.
