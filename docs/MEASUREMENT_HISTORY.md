@@ -12,7 +12,7 @@
 - ідентичність, назву й provenance активного профілю;
 - опорну A4, тоніку, цільову ноту та точний дріб цілі (чисельник/знаменник);
 - цільову й виміряну частоти, визначену 12-TET назву, відхилення в центах;
-- YIN periodicity, незалежну оцінку MPM (або null), розраховану частоту биття;
+- YIN periodicity, незалежні оцінки MPM та autocorrelation (частота або null), ACF periodicity (або null), розраховану частоту биття;
 - контекст: інструмент, аплікатуру, муштук, тростину, міцність тростини, температуру, вологість і довільні примітки.
 
 Контекст зчитується в момент створення запису. Тому перед серією вимірювань заповни відповідні поля; подальше редагування полів не змінює старі записи.
@@ -32,15 +32,15 @@
 UTF-8 з BOM, рядки CRLF, усі клітинки взяті в подвійні лапки; внутрішні лапки подвоюються. Текстові клітинки з потенційним spreadsheet-formula prefix (`=`, `+`, `-`, `@`, навіть після пробілів) отримують початковий апостроф для захисту від CSV formula injection; числові поля не змінюються. Заголовки — стабільні англомовні ключі для імпорту в таблиці та програмні пайплайни:
 
 ```csv
-"id","capturedAt","profileId","profileName","profileSource","referenceA4Hz","tonicLabel","targetId","targetLabel","targetRatioNumerator","targetRatioDenominator","targetFrequencyHz","measuredFrequencyHz","measuredPitch12Tet","centsDeviation","yinPeriodicity","mpmFrequencyHz","beatHz","instrument","fingering","mouthpiece","reed","reedStrength","temperatureC","humidityPercent","notes"
+"id","capturedAt","profileId","profileName","profileSource","referenceA4Hz","tonicLabel","targetId","targetLabel","targetRatioNumerator","targetRatioDenominator","targetFrequencyHz","measuredFrequencyHz","measuredPitch12Tet","centsDeviation","yinPeriodicity","mpmFrequencyHz","autocorrelationFrequencyHz","autocorrelationPeriodicity","beatHz","instrument","fingering","mouthpiece","reed","reedStrength","temperatureC","humidityPercent","notes"
 ```
 
-Порожній контекст або відсутній MPM/температура/вологість експортується як порожня клітинка. Ratios лишаються двома точними цілими числами; не перетворюй їх на десяткове число, якщо плануєш знову працювати з інтонацією.
+Порожній контекст або відсутній MPM/ACF/температура/вологість експортується як порожня клітинка. Журнал старого формату без ACF читається сумісно; нові поля отримують null. Ratios лишаються двома точними цілими числами; не перетворюй їх на десяткове число, якщо плануєш знову працювати з інтонацією.
 
 ## Межі та відтворюваність
 
 - CSV — журнал спостережень, а не профіль строю. Для перенесення математичної системи використовуй [JSON Profile v1](PROFILE_FORMAT.md).
 - Значення cents і beatHz — похідні від виміряної/цільової частоти; raw Hz та точний дріб цілі теж збережені.
-- MPM може бути null, коли в кадрі ще немає незалежної оцінки.
+- MPM та autocorrelation можуть бути null, коли в кадрі ще немає незалежної оцінки або періодичність не пройшла поріг.
 - Умови, які не введені користувачем, лишаються null/порожніми — застосунок не вигадує їх.
 - Ідентифікація інструмента або тростини — вільний текст, не стандартизований каталог.
