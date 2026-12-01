@@ -2,9 +2,9 @@
 
 Browser-based tuner for just intonation, harmonic relationships, and custom natural tuning profiles.
 
-**Current status:** prototype `0.3.0`. Reference pitch and interval system are independent: any profile can be resolved against `A4 = 415 / 432 / 440 / 442 Hz` or a custom value.
+**Current status:** prototype `0.3.1`. Reference pitch and interval system are independent: any profile can be resolved against `A4 = 415 / 432 / 440 / 442 Hz` or a custom value.
 
-## What works in 0.3.0
+## What works in 0.3.x
 
 - Live microphone input in a modern browser.
 - Fundamental-frequency estimate using YIN, with octave-error correction and median smoothing.
@@ -12,11 +12,11 @@ Browser-based tuner for just intonation, harmonic relationships, and custom natu
 - A warning when the played pitch is outside the active profile instead of a misleading cents value.
 - Target frequency in Hz, exact rational ratio, and cents deviation.
 - Deviation of every degree from twelve-tone equal temperament.
-- Five profiles: 5-limit C major, chromatic 5-limit C major (all twelve semitones), Pythagorean C major, 5-limit A minor, 7-limit C major.
+- Six profiles: 5-limit C major, C-based chromatic 5-limit, A-based chromatic 5-limit (from `docs/data/nat-tuning-table.csv`), Pythagorean C major, 5-limit A minor, 7-limit C major.
 - Separate positions for alternative intonations (`10/9` vs `9/8`, `16/15` vs `25/24`, `45/32` vs `64/45`, `9/5` vs `16/9`).
 - Sustained reference tones: tonic, target, or both (to hear the beat rate).
 - A short in-session measurement log.
-- Unit tests for ratios, cents, profiles, note naming, and pitch detection.
+- Unit tests for ratios, cents, profiles, note naming, pitch detection, and the CSV table.
 
 ## Run locally
 
@@ -44,6 +44,7 @@ A profile stores ratios to its tonic plus an **anchor**: the ratio of `A4` to th
 |---|---|---:|---:|---:|
 | C-major · 5-limit | C4 | 5/3 | 432 Hz | 259.20 Hz |
 | C-major · 5-limit, 12 degrees (chromatic) | C4 | 5/3 | 432 Hz | 259.20 Hz |
+| A-minor · 5-limit, 12 degrees (`nat.csv`) | A3 | 2/1 | 432 Hz | 216.00 Hz |
 | C-major · 3-limit (Pythagorean) | C4 | 27/16 | 432 Hz | 256.00 Hz |
 | A-minor · 5-limit | A3 | 2/1 | 432 Hz | 216.00 Hz |
 | C-major · 7-limit | C4 | 5/3 | 432 Hz | 259.20 Hz |
@@ -87,6 +88,28 @@ These are project profiles, not claims that one universal just-intonation scale 
 | C5 | 2/1 | 518.40 Hz | 0¢ |
 
 With this profile every semitone has an exact rational position, so a chromatic passage is measured against a real interval rather than the nearest white key.
+
+### A-based chromatic table (`docs/data/nat-tuning-table.csv`)
+
+The shipped table defines 12 positions over 10 octaves from `A0 = 27 Hz`, with `A4 = 432 Hz`:
+
+| Position | Ratio to A3 | Frequency (A3 octave) |
+|---|---:|---:|
+| A3 | 1/1 | 216.00 Hz |
+| A♯3 | 25/24 | 225.00 Hz |
+| B3 | 9/8 | 243.00 Hz |
+| C4 | 6/5 | 259.20 Hz |
+| C♯4 | 5/4 | 270.00 Hz |
+| D4 | 4/3 | 288.00 Hz |
+| D♯4 | 45/32 | 303.75 Hz |
+| E4 | 3/2 | 324.00 Hz |
+| F4 | 8/5 | 345.60 Hz |
+| F♯4 | 5/3 | 360.00 Hz |
+| G4 | 9/5 | 388.80 Hz |
+| G♯4 | 15/8 | 405.00 Hz |
+| A4 | 2/1 | 432.00 Hz |
+
+This is a different enharmonic spelling from the C-based chromatic profile, not a correction of it: here a sharp is usually `25/24` above its natural (`C♯4 = 270 Hz`), while the C-based profile uses `16/15` (`C♯4 = 276.48 Hz`). The natural notes agree in both (`C4`, `D4`, `E4`, `F4`, `G4`, `A4`), so the difference is exactly the choice of accidental. A test reads the CSV and checks every cell against the built profile.
 
 See [the tuning model](docs/TUNING_MODEL.md), [architecture](docs/ARCHITECTURE.md), [the FaaR video analysis](docs/FAAR_VIDEO_ANALYSIS.md), and [the roadmap](docs/ROADMAP.md).
 
