@@ -45,6 +45,29 @@ describe('UI contract', () => {
     expect(main).toContain('profiles = resolveProfiles(referenceA4Hz)');
   });
 
+  it('collects instrument conditions and provides persistent CSV history controls', () => {
+    for (const id of [
+      'context-instrument',
+      'context-fingering',
+      'context-mouthpiece',
+      'context-reed',
+      'context-reed-strength',
+      'context-temperature',
+      'context-humidity',
+      'context-notes',
+      'measurement-count',
+      'measurement-storage-status',
+      'export-measurements',
+    ]) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    expect(main).toContain('localStorage.getItem(MEASUREMENT_STORAGE_KEY)');
+    expect(main).toContain('localStorage.setItem(MEASUREMENT_STORAGE_KEY');
+    expect(main).toContain('serializeMeasurementCsv(measurementHistory)');
+    expect(main).toContain('record.targetRatioNumerator');
+    expect(main).toContain('record.mpmFrequencyHz');
+  });
+
   it('allows pointer and keyboard selection of a specific dial intonation', () => {
     expect(main).toContain("marker.setAttribute('role', 'button')");
     expect(main).toContain("marker.setAttribute('tabindex', '0')");
