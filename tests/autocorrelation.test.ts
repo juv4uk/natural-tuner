@@ -27,9 +27,11 @@ describe('normalized autocorrelation pitch estimator', () => {
   it('rejects silence, short frames, and non-periodic noise', () => {
     expect(detectPitchAutocorrelation(new Float32Array(4096), 48000)).toBeNull();
     expect(detectPitchAutocorrelation(new Float32Array(128).fill(0.1), 48000)).toBeNull();
-    const noise = Float32Array.from({ length: 4096 }, (_, index) =>
-      Math.sin(index * 12.9898) * Math.sin(index * 78.233),
-    );
+    let state = 123456789;
+    const noise = Float32Array.from({ length: 4096 }, () => {
+      state = (1664525 * state + 1013904223) >>> 0;
+      return (state / 0xffffffff) * 2 - 1;
+    });
     expect(detectPitchAutocorrelation(noise, 48000)).toBeNull();
   });
 
