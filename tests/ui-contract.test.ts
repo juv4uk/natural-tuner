@@ -25,4 +25,13 @@ describe('UI contract', () => {
     expect(html).toContain('<html lang="uk">');
     expect(html).toContain('localhost');
   });
+
+  it('uses a full 360-degree octave dial instead of the linear cents meter', () => {
+    expect(html).toContain('id="pitch-dial"');
+    expect(html).toContain('id="dial-note-markers"');
+    expect(html).toContain('id="dial-needle"');
+    expect(html).not.toContain('class="meter-track"');
+    expect(main).toContain('buildDialPositions(profile)');
+    expect(main).toContain('frequencyToDialAngle(frequencyHz, dialReferenceC4Hz)');
+  });
 });
