@@ -4,6 +4,7 @@ import { correctOctaveError, nearestEqualTemperedPitch } from './core/notes';
 import { beatRateHz, nearestDegree } from './core/scale';
 import type { TuningNote, TuningProfile } from './core/scale';
 import { formatRatio } from './core/ratios';
+import { buildDialPositions, findC4ReferenceFrequency, frequencyToDialAngle } from './core/dial';
 import {
   DEFAULT_PROFILE_ID,
   DEFAULT_REFERENCE_A4_HZ,
@@ -42,7 +43,11 @@ const targetFrequency = byId<HTMLElement>('target-frequency');
 const targetRatio = byId<HTMLElement>('target-ratio');
 const tonicFrequency = byId<HTMLElement>('tonic-frequency');
 const referenceFrequency = byId<HTMLElement>('reference-frequency');
-const meterNeedle = byId<HTMLDivElement>('meter-needle');
+const dialTicks = byId<SVGGElement>('dial-ticks');
+const dialMarkers = byId<SVGGElement>('dial-note-markers');
+const dialNeedle = byId<SVGGElement>('dial-needle');
+const dialNote = byId<HTMLDivElement>('dial-note');
+const dialDescription = byId<SVGDescElement>('dial-description');
 const errorMessage = byId<HTMLParagraphElement>('error-message');
 const log = byId<HTMLDivElement>('measurement-log');
 const scaleTable = byId<HTMLDivElement>('scale-table');
@@ -65,6 +70,7 @@ let activeProfileId = DEFAULT_PROFILE_ID;
 let autoTarget = true;
 let manualTargetId = 'c4';
 let currentTarget: TuningNote = activeProfile().notes[0]!;
+let dialReferenceC4Hz: number | null = findC4ReferenceFrequency(activeProfile());
 let lastPlayedTargetHz: number | null = null;
 
 let audioContext: AudioContext | null = null;
@@ -164,6 +170,7 @@ function syncTargetControls() {
   targetRatio.textContent = formatRatio(currentTarget.ratio);
   targetMode.textContent = autoTarget ? 'авто' : 'вручну';
   targetMode.classList.toggle('is-auto', autoTarget);
+  highlightDialTarget();
 }
 
 function renderScale() {
@@ -212,6 +219,105 @@ function highlightScale() {
   }
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function dialPoint(angleDeg: number, radius: number): { x: number; y: number } {
+  const radians = ((angleDeg - 90) * Math.PI) / 180;
+  return {
+    x: 180 + Math.cos(radians) * radius,
+    y: 180 + Math.sin(radians) * radius,
+  };
+}
+
+function svgElement<K extends keyof SVGElementTagNameMap>(name: K): SVGElementTagNameMap[K] {
+  return document.createElementNS(SVG_NS, name);
+}
+
+function renderDialProfile() {
+  const profile = activeProfile();
+  dialReferenceC4Hz = findC4ReferenceFrequency(profile);
+  dialTicks.replaceChildren();
+  dialMarkers.replaceChildren();
+
+  for (let angle = 0; angle < 360; angle += 5) {
+    const major = angle % 30 === 0;
+    const start = dialPoint(angle, major ? 135 : 142);
+    const end = dialPoint(angle, 153);
+    const tick = svgElement('line');
+    tick.setAttribute('x1', start.x.toFixed(2));
+    tick.setAttribute('y1', start.y.toFixed(2));
+    tick.setAttribute('x2', end.x.toFixed(2));
+    tick.setAttribute('y2', end.y.toFixed(2));
+    tick.setAttribute('class', major ? 'dial-tick dial-tick-major' : 'dial-tick');
+    dialTicks.append(tick);
+  }
+
+  if (dialReferenceC4Hz === null) {
+    dialDescription.textContent = `Профіль ${profile.name} не містить позиції C4; кутову карту C4–C5 побудувати неможливо.`;
+    dialNote.textContent = 'Немає C4';
+    return;
+  }
+
+  for (const position of buildDialPositions(profile)) {
+    const marker = svgElement('g');
+    marker.classList.add('dial-note-marker');
+    marker.dataset.noteIds = position.notes.map((note) => note.id).join(',');
+
+    const start = dialPoint(position.angleDeg, 135);
+    const end = dialPoint(position.angleDeg, 153);
+    const stem = svgElement('line');
+    stem.setAttribute('x1', start.x.toFixed(2));
+    stem.setAttribute('y1', start.y.toFixed(2));
+    stem.setAttribute('x2', end.x.toFixed(2));
+    stem.setAttribute('y2', end.y.toFixed(2));
+    stem.classList.add('dial-note-stem');
+
+    const dot = svgElement('circle');
+    dot.setAttribute('cx', end.x.toFixed(2));
+    dot.setAttribute('cy', end.y.toFixed(2));
+    dot.setAttribute('r', '4.2');
+    dot.classList.add('dial-note-dot');
+
+    const labelPoint = dialPoint(position.angleDeg, 173);
+    const label = svgElement('text');
+    label.setAttribute('x', labelPoint.x.toFixed(2));
+    label.setAttribute('y', labelPoint.y.toFixed(2));
+    label.setAttribute('text-anchor', 'middle');
+    label.setAttribute('dominant-baseline', 'middle');
+    label.classList.add('dial-note-label');
+    label.textContent = position.label;
+
+    const title = svgElement('title');
+    title.textContent = position.notes
+      .map((note) => `${note.label} · ${formatRatio(note.ratio)} · ${formatHz(note.frequencyHz, 3)} Hz`)
+      .join(' / ');
+    marker.setAttribute('aria-label', title.textContent);
+
+    marker.append(title, stem, dot, label);
+    dialMarkers.append(marker);
+  }
+
+  dialDescription.textContent =
+    `Повна октава C4–C5 профілю ${profile.name}. C4 = ${formatHz(dialReferenceC4Hz, 3)} Hz, C5 = ${formatHz(dialReferenceC4Hz * 2, 3)} Hz. Нотні мітки розташовані за частотами активного профілю, не рівномірними півтонами.`;
+  highlightDialTarget();
+}
+
+function highlightDialTarget() {
+  for (const marker of dialMarkers.querySelectorAll<SVGGElement>('.dial-note-marker')) {
+    const noteIds = (marker.dataset.noteIds ?? '').split(',');
+    marker.classList.toggle('is-target', noteIds.includes(currentTarget.id));
+  }
+}
+
+function moveDialNeedle(frequencyHz: number | null) {
+  if (frequencyHz === null || dialReferenceC4Hz === null) {
+    dialNeedle.style.transform = 'rotate(0deg)';
+    return;
+  }
+  const angle = frequencyToDialAngle(frequencyHz, dialReferenceC4Hz);
+  dialNeedle.style.transform = `rotate(${angle.toFixed(3)}deg)`;
+}
+
 function renderPitch(frequencyHz: number | null) {
   if (frequencyHz === null) {
     measuredFrequency.innerHTML = '—.— <small>Hz</small>';
@@ -219,8 +325,8 @@ function renderPitch(frequencyHz: number | null) {
     measuredNote.classList.remove('is-out-of-profile');
     detectedNote.textContent = '';
     centsValue.textContent = '—';
-    meterNeedle.style.left = '50%';
-    meterNeedle.classList.remove('needle-sharp', 'needle-flat');
+    dialNote.textContent = dialReferenceC4Hz === null ? 'Немає C4' : '—';
+    moveDialNeedle(null);
     renderEstimators(null);
     return;
   }
@@ -250,12 +356,12 @@ function renderPitch(frequencyHz: number | null) {
   centsValue.textContent = `${formatCents(cents)}¢`;
 
   const tempered = nearestEqualTemperedPitch(frequencyHz, profile.referenceFrequencyHz);
+  dialNote.textContent = tempered.label;
   detectedNote.textContent = `12-TET: ${tempered.label} ${formatCents(tempered.cents)}¢ · ${reference.label} ${formatCents(cents)}¢`;
-
-  const bounded = Math.max(-50, Math.min(50, cents));
-  meterNeedle.style.left = `${50 + bounded}%`;
-  meterNeedle.classList.toggle('needle-sharp', cents > 3);
-  meterNeedle.classList.toggle('needle-flat', cents < -3);
+  moveDialNeedle(frequencyHz);
+  dialDescription.textContent = dialReferenceC4Hz === null
+    ? `Поточний профіль ${profile.name} не містить C4.`
+    : `Виміряно ${formatHz(frequencyHz, 3)} Hz (${tempered.label}); кут на октавному колі C4–C5 оновлюється за частотою. Активна ціль: ${reference.label}, ${formatHz(targetHz, 3)} Hz, ${formatCents(cents)}¢.`;
 }
 
 function addLog(frequencyHz: number, cents: number, targetLabel: string) {
@@ -288,6 +394,7 @@ function renderAll() {
   renderTargetOptions();
   syncTargetControls();
   renderScale();
+  renderDialProfile();
 }
 
 /* ----- reference pitch ---------------------------------------------------- */
