@@ -15,7 +15,7 @@ Browser-based tuner for just intonation, harmonic relationships, and custom natu
 
 ## Run locally
 
-Requirements: Node.js 20 or newer and npm.
+Requirements: Node.js 26.13.1 and npm 11 (`nvm use` picks it up from `.nvmrc`).
 
 ```sh
 npm install
