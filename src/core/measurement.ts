@@ -27,6 +27,8 @@ export interface MeasurementRecord extends MeasurementContext {
   centsDeviation: number;
   yinPeriodicity: number;
   mpmFrequencyHz: number | null;
+  autocorrelationFrequencyHz: number | null;
+  autocorrelationPeriodicity: number | null;
   beatHz: number;
 }
 
@@ -51,6 +53,8 @@ const CSV_COLUMNS: readonly (keyof MeasurementRecord)[] = [
   'centsDeviation',
   'yinPeriodicity',
   'mpmFrequencyHz',
+  'autocorrelationFrequencyHz',
+  'autocorrelationPeriodicity',
   'beatHz',
   'instrument',
   'fingering',
@@ -93,6 +97,8 @@ const NUMBER_FIELDS: readonly (keyof MeasurementRecord)[] = [
 
 const OPTIONAL_NUMBER_FIELDS: readonly (keyof MeasurementRecord)[] = [
   'mpmFrequencyHz',
+  'autocorrelationFrequencyHz',
+  'autocorrelationPeriodicity',
   'temperatureC',
   'humidityPercent',
 ];
@@ -117,25 +123,31 @@ function validateMeasurement(value: unknown, index: number): MeasurementRecord {
   const label = `measurements[${index}]`;
   if (!isRecord(value)) throw new TypeError(`${label} must be an object.`);
 
+  // Backward-compatible v1 migration: older stored records did not carry ACF fields.
+  const normalized: Record<string, unknown> = {
+    ...value,
+    autocorrelationFrequencyHz: value.autocorrelationFrequencyHz ?? null,
+    autocorrelationPeriodicity: value.autocorrelationPeriodicity ?? null,
+  };
   const allowed = new Set<string>([
     ...STRING_FIELDS,
     ...NUMBER_FIELDS,
     ...OPTIONAL_NUMBER_FIELDS,
   ]);
-  const unexpected = Object.keys(value).filter((key) => !allowed.has(key));
+  const unexpected = Object.keys(normalized).filter((key) => !allowed.has(key));
   if (unexpected.length > 0) {
     throw new TypeError(`${label} contains unsupported field(s): ${unexpected.join(', ')}.`);
   }
 
   for (const field of STRING_FIELDS) {
-    if (typeof value[field] !== 'string') {
+    if (typeof normalized[field] !== 'string') {
       throw new TypeError(`${label}.${field} must be a string.`);
     }
   }
-  for (const field of NUMBER_FIELDS) assertFiniteNumber(value[field], `${label}.${field}`);
-  for (const field of OPTIONAL_NUMBER_FIELDS) assertOptionalNumber(value[field], `${label}.${field}`);
+  for (const field of NUMBER_FIELDS) assertFiniteNumber(normalized[field], `${label}.${field}`);
+  for (const field of OPTIONAL_NUMBER_FIELDS) assertOptionalNumber(normalized[field], `${label}.${field}`);
 
-  const record = value as unknown as MeasurementRecord;
+  const record = normalized as unknown as MeasurementRecord;
   if (!Number.isFinite(Date.parse(record.capturedAt))) {
     throw new TypeError(`${label}.capturedAt must be an ISO-compatible date.`);
   }
@@ -149,6 +161,13 @@ function validateMeasurement(value: unknown, index: number): MeasurementRecord {
     throw new RangeError(`${label}.yinPeriodicity must be between 0 and 1.`);
   }
   if (record.beatHz < 0) throw new RangeError(`${label}.beatHz cannot be negative.`);
+  if (record.autocorrelationFrequencyHz !== null && record.autocorrelationFrequencyHz <= 0) {
+    throw new RangeError(`${label}.autocorrelationFrequencyHz must be greater than zero.`);
+  }
+  if (record.autocorrelationPeriodicity !== null &&
+      (record.autocorrelationPeriodicity < 0 || record.autocorrelationPeriodicity > 1)) {
+    throw new RangeError(`${label}.autocorrelationPeriodicity must be between 0 and 1.`);
+  }
   if (record.humidityPercent !== null && (record.humidityPercent < 0 || record.humidityPercent > 100)) {
     throw new RangeError(`${label}.humidityPercent must be between 0 and 100.`);
   }
@@ -171,6 +190,8 @@ function validateMeasurement(value: unknown, index: number): MeasurementRecord {
     centsDeviation: record.centsDeviation,
     yinPeriodicity: record.yinPeriodicity,
     mpmFrequencyHz: record.mpmFrequencyHz,
+    autocorrelationFrequencyHz: record.autocorrelationFrequencyHz,
+    autocorrelationPeriodicity: record.autocorrelationPeriodicity,
     beatHz: record.beatHz,
     instrument: record.instrument,
     fingering: record.fingering,
