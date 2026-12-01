@@ -13,7 +13,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run --config vitest.config.ts",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "build:pages": "tsc -b && vite build --base=/natural-tuner/"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
