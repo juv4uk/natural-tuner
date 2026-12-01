@@ -91,6 +91,13 @@ With this profile every semitone has an exact rational position, so a chromatic 
 
 ### A-based chromatic table (`docs/data/nat-tuning-table.csv`)
 
+The table is committed as data, not only embedded in code:
+
+- canonical file: [`docs/data/nat-tuning-table.csv`](docs/data/nat-tuning-table.csv)
+- served copy: [`public/data/nat-tuning-table.csv`](public/data/nat-tuning-table.csv) → `/data/nat-tuning-table.csv` in a build
+- format and access notes: [`docs/data/README.md`](docs/data/README.md)
+- raw URL for agents: `https://raw.githubusercontent.com/juv4uk/natural-tuner/main/docs/data/nat-tuning-table.csv`
+
 The shipped table defines 12 positions over 10 octaves from `A0 = 27 Hz`, with `A4 = 432 Hz`:
 
 | Position | Ratio to A3 | Frequency (A3 octave) |

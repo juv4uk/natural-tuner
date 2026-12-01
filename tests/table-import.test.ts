@@ -73,4 +73,12 @@ describe('nat.csv tuning table', () => {
     expect(cSharp.frequencyHz).toBeCloseTo(276.48, 9); // 16/15 above C
     expect(aSharpC.frequencyHz).toBeCloseTo(270, 9); // 25/24 above C
   });
+
+  it('serves the same table from public/ without drift', () => {
+    const published = fileURLToPath(new URL('../public/data/nat-tuning-table.csv', import.meta.url));
+    const normalize = (value: string) => value.replace(/\r\n/g, '\n');
+    expect(normalize(readFileSync(published, 'utf8'))).toBe(
+      normalize(readFileSync(fileURLToPath(new URL('../docs/data/nat-tuning-table.csv', import.meta.url)), 'utf8')),
+    );
+  });
 });
