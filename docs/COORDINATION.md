@@ -22,7 +22,7 @@
 | UI імпорт/експорт власних профілів JSON | `index.html`, `src/main.ts`, `src/styles.css`, `tests/ui-contract.test.ts` | ChatGPT session | готово · CI зелений · 2026-12-01 |
 | Ядро строю, профілі, UI тюнера | `src/core/*`, `src/data/profiles.ts`, `src/main.ts`, `index.html`, `src/styles.css` | основний агент | вільно з `0.4.0` |
 | Аналіз звуку | `src/audio/yin.ts`, `src/audio/mpm.ts`, `src/audio/spectrum.ts` | основний агент | вільно з `0.4.0` |
-| Історія вимірювань + контекст інструмента + CSV-експорт | `src/core/measurement.ts`, `tests/measurement.test.ts`, `index.html`, `src/main.ts`, `src/styles.css` | ChatGPT session | активна · 2026-12-01 |
+| Історія вимірювань + контекст інструмента + CSV-експорт | `src/core/measurement.ts`, `tests/measurement.test.ts`, `index.html`, `src/main.ts`, `src/styles.css` | ChatGPT session | готово · 74 тести · CI зелений · 2026-12-01 |
 | Дані та таблиця `nat.csv` | `docs/data/*`, `public/data/*`, `tests/table-import.test.ts` | — | вільно |
 | Розбір відео FaaR | `docs/FAAR_VIDEO_ANALYSIS.md` | паралельний агент | вільний, але не переписуй висновки без джерел |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно |
@@ -32,9 +32,10 @@
 ## Поточний стан
 
 - Версія: `0.4.0`.
-- Тести: 67 (`npm test`); CI на актуальному `main` підтвердив `npm run build`.
+- Тести: 74 (`npm test`); CI на SHA `96a2bb61` підтвердив `npm run build`.
 - Готово: блоки 1–2 (ядро строю, хроматика, FFT-гармоніки, MPM, біття).
-- Наступне: блок 3 (історія вимірювань, експорт CSV/JSON, імпорт профілів) і блок 4 (режим порівняння інтервалів, третій оцінювач, PWA, деплой).
+- Блок 3: історія/експорт вимірювань і профілів JSON готові; довільний CSV-імпорт ще відкритий.
+- Наступне: блок 4 — порівняння інтервалів та акордів, третій оцінювач, PWA й деплой.
 
 ## Як ділити великі задачі
 
