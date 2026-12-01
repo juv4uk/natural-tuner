@@ -70,6 +70,7 @@ const autoTargetInput = byId<HTMLInputElement>('auto-target');
 const startButton = byId<HTMLButtonElement>('start-button');
 const stopButton = byId<HTMLButtonElement>('stop-button');
 const audioStatus = byId<HTMLSpanElement>('audio-status');
+const connectionStatus = byId<HTMLElement>('connection-status');
 const measuredFrequency = byId<HTMLDivElement>('measured-frequency');
 const measuredNote = byId<HTMLDivElement>('measured-note');
 const detectedNote = byId<HTMLDivElement>('detected-note');
@@ -1197,6 +1198,28 @@ window.addEventListener('pagehide', () => {
   stopTones();
 });
 
+function updateConnectionStatus(): void {
+  const online = navigator.onLine;
+  connectionStatus.textContent = online ? 'Онлайн' : 'Офлайн · кеш';
+  connectionStatus.classList.toggle('is-offline', !online);
+  connectionStatus.title = online
+    ? 'Мережа доступна. Застосунок також кешується для офлайн-роботи.'
+    : 'Мережа недоступна. Відкриті ресурси доступні з локального кешу.';
+}
+
+function registerPwa(): void {
+  updateConnectionStatus();
+  window.addEventListener('online', updateConnectionStatus);
+  window.addEventListener('offline', updateConnectionStatus);
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator) || !window.isSecureContext) return;
+  const baseUrl = new URL(import.meta.env.BASE_URL, window.location.origin);
+  const workerUrl = new URL('service-worker.js', baseUrl);
+  navigator.serviceWorker.register(workerUrl, { scope: baseUrl.pathname }).catch((error: unknown) => {
+    console.warn('Не вдалося зареєструвати офлайн-кеш Natural Tuner.', error);
+  });
+}
+
+registerPwa();
 renderMeasurementHistory();
 renderAll();
 renderPitch(null);
