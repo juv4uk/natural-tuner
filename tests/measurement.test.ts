@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import {
+  MAX_MEASUREMENT_RECORDS,
+  parseMeasurementRecords,
+  serializeMeasurementCsv,
+  serializeMeasurementRecords,
+  type MeasurementRecord,
+} from '../src/core/measurement';
+
+const sample: MeasurementRecord = {
+  id: '2026-12-01T19:30:00.000Z',
+  capturedAt: '2026-12-01T19:30:00.000Z',
+  profileId: 'c-major-5-limit',
+  profileName: 'C-мажор · 5-limit JI',
+  profileSource: 'Project profile',
+  referenceA4Hz: 432,
+  tonicLabel: 'C4',
+  targetId: 'd4-low',
+  targetLabel: 'D4 · нижня',
+  targetRatioNumerator: 10,
+  targetRatioDenominator: 9,
+  targetFrequencyHz: 288,
+  measuredFrequencyHz: 287.8,
+  measuredPitch12Tet: 'D4',
+  centsDeviation: -1.204,
+  yinPeriodicity: 0.94,
+  mpmFrequencyHz: 287.9,
+  beatHz: 0.2,
+  instrument: 'Тенор-саксофон',
+  fingering: 'ліва рука: 1-2-3',
+  mouthpiece: 'теноровий',
+  reed: 'Vandoren',
+  reedStrength: '2.5',
+  temperatureC: 21.5,
+  humidityPercent: 48,
+  notes: 'стабільний тон, середній тиск',
+};
+
+describe('measurement history and CSV export', () => {
+  it('round-trips a complete measurement without losing context or rational target', () => {
+    const json = serializeMeasurementRecords([sample]);
+    expect(parseMeasurementRecords(json)).toEqual([sample]);
+  });
+
+  it('exports a UTF-8 BOM and stable CSV columns with escaped quotes and commas', () => {
+    const csv = serializeMeasurementCsv([sample]);
+    expect(csv.charCodeAt(0)).toBe(0xfeff);
+    expect(csv).toContain('"targetRatioNumerator","targetRatioDenominator"');
+    expect(csv).toContain('"D4 · нижня"');
+    expect(csv).toContain('"ліва рука: 1-2-3"');
+    expect(csv).toContain('"стабільний тон, середній тиск"');
+  });
+
+  it('preserves optional missing instrument conditions as empty CSV cells', () => {
+    const row = {
+      ...sample,
+      instrument: '',
+      fingering: '',
+      temperatureC: null,
+      humidityPercent: null,
+      mpmFrequencyHz: null,
+    };
+    const csv = serializeMeasurementCsv([row]);
+    expect(csv).toContain('""');
+    expect(parseMeasurementRecords(serializeMeasurementRecords([row]))).toEqual([row]);
+  });
+
+  it('rejects non-JSON, non-array, and oversized histories', () => {
+    expect(() => parseMeasurementRecords('{')).toThrow(SyntaxError);
+    expect(() => parseMeasurementRecords('{}')).toThrow(/array/);
+    const oversized = JSON.stringify(Array.from({ length: MAX_MEASUREMENT_RECORDS + 1 }, () => sample));
+    expect(() => parseMeasurementRecords(oversized)).toThrow(/cannot exceed/);
+  });
+
+  it('rejects invalid measurements and unknown fields', () => {
+    expect(() => parseMeasurementRecords(JSON.stringify([{ ...sample, measuredFrequencyHz: 0 }]))).toThrow(/greater than zero/);
+    expect(() => parseMeasurementRecords(JSON.stringify([{ ...sample, yinPeriodicity: 1.4 }]))).toThrow(/between 0 and 1/);
+    expect(() => parseMeasurementRecords(JSON.stringify([{ ...sample, humidityPercent: 120 }]))).toThrow(/between 0 and 100/);
+    expect(() => parseMeasurementRecords(JSON.stringify([{ ...sample, secretField: 'unexpected' }]))).toThrow(/unsupported field/);
+  });
+});
