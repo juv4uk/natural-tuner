@@ -69,7 +69,7 @@ export function detectPitchAutocorrelation(
   let maximum = -1;
   let maximumLag = -1;
 
-  for (let lag = minLag; lag <= maxLag; lag += 1) {
+  for (let lag = 2; lag <= maxLag; lag += 1) {
     let sum = 0;
     let leftEnergy = 0;
     let rightEnergy = 0;
@@ -86,13 +86,23 @@ export function detectPitchAutocorrelation(
     const normalization = Math.sqrt(leftEnergy * rightEnergy);
     const correlation = normalization > 0 ? sum / normalization : 0;
     correlations[lag] = correlation;
-    if (correlation > maximum) {
+    if (lag >= minLag && correlation > maximum) {
       maximum = correlation;
       maximumLag = lag;
     }
   }
 
   if (maximumLag < 0 || maximum < threshold) return null;
+
+  // If an earlier strong peak exists below the allowed minimum lag, the
+  // signal is likely above maxFrequencyHz and its later period multiple
+  // would be a false in-range subharmonic.
+  for (let lag = 3; lag < minLag; lag += 1) {
+    const previous = correlations[lag - 1]!;
+    const current = correlations[lag]!;
+    const next = correlations[lag + 1]!;
+    if (current >= threshold && current >= previous && current >= next) return null;
+  }
 
   // Prefer the earliest strong local maximum to reduce period-multiple errors.
   const strongThreshold = Math.max(threshold, maximum * 0.96);
