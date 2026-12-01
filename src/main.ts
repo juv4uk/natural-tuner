@@ -882,9 +882,13 @@ function stabilize(frequencyHz: number): number {
 
 function renderEstimators(measuredHz: number | null) {
   if (measuredHz === null) {
+    lastMpmFrequency = null;
+    lastAutocorrelationFrequency = null;
+    lastAutocorrelationPeriodicity = 0;
     frameQuality.textContent = 'кадр —';
     frameQuality.className = 'quality-chip';
     estimatorNote.textContent = 'YIN · MPM · автокореляція';
+    estimatorNote.title = 'Очікування стабільного сигналу від мікрофона.';
     estimatorNote.classList.remove('is-mismatch');
     beatReadout.textContent = '';
     return;
