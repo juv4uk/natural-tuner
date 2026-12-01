@@ -132,3 +132,189 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   .log-row { grid-template-columns: 65px 100px 1fr; gap: 7px; font-size: .72rem; }
   .footer { flex-direction: column; }
 }
+
+
+/* ----- full-octave Natural Tuner dial ------------------------------------ */
+
+.meter-wrap {
+  display: grid;
+  justify-items: center;
+  padding: 8px 0 12px;
+}
+
+.dial-stage {
+  position: relative;
+  width: min(100%, 480px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+
+.pitch-dial {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.dial-ring {
+  fill: none;
+}
+
+.dial-ring-outer {
+  stroke: rgba(125,211,199,.68);
+  stroke-width: 1.8;
+}
+
+.dial-ring-inner {
+  stroke: rgba(154,171,182,.2);
+  stroke-width: 1;
+  stroke-dasharray: 2 6;
+}
+
+.dial-tick {
+  stroke: rgba(154,171,182,.48);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.dial-tick-major {
+  stroke: rgba(238,244,247,.76);
+  stroke-width: 1.8;
+}
+
+.dial-note-marker {
+  cursor: default;
+}
+
+.dial-note-stem {
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.dial-note-dot {
+  fill: var(--accent);
+  stroke: var(--panel);
+  stroke-width: 2;
+}
+
+.dial-note-label {
+  fill: var(--text);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .015em;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 2.4px;
+  stroke-linejoin: round;
+}
+
+.dial-note-marker.is-target .dial-note-stem {
+  stroke: #fff;
+  stroke-width: 2.8;
+}
+
+.dial-note-marker.is-target .dial-note-dot {
+  fill: #fff;
+  stroke: var(--accent-strong);
+  stroke-width: 3;
+}
+
+.dial-note-marker.is-target .dial-note-label {
+  fill: var(--accent);
+}
+
+.dial-needle {
+  pointer-events: none;
+  transform-box: view-box;
+  transform-origin: center;
+  transition: transform .09s cubic-bezier(.2,.8,.2,1);
+}
+
+.dial-needle-line {
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 5px rgba(0,0,0,.55));
+}
+
+.dial-needle-hub {
+  fill: var(--accent-strong);
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+
+.dial-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  width: 70%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 8px 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(24,36,46,.98) 0 69%, rgba(24,36,46,.86) 78%, rgba(24,36,46,0) 100%);
+  text-align: center;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.dial-note {
+  color: var(--text);
+  font-size: clamp(1.55rem, 5vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dial-center .frequency {
+  margin-top: 4px;
+  font-size: clamp(1.3rem, 4vw, 2.1rem);
+  line-height: 1.1;
+}
+
+.dial-center .frequency small {
+  font-size: .8rem;
+}
+
+.dial-center .measured-note {
+  max-width: 100%;
+  margin-top: 4px;
+  font-size: clamp(.62rem, 1.8vw, .76rem);
+  line-height: 1.25;
+}
+
+.dial-center .detected-note {
+  max-width: 100%;
+  margin-top: 3px;
+  font-size: clamp(.56rem, 1.55vw, .68rem);
+  line-height: 1.2;
+}
+
+.dial-center .cents-readout {
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.dial-center .cents-readout strong {
+  font-size: clamp(1.15rem, 3.5vw, 1.55rem);
+}
+
+.meter-wrap > .analysis-line {
+  width: min(100%, 480px);
+  margin-top: 4px;
+}
+
+@media (max-width: 640px) {
+  .meter-wrap { padding-top: 4px; }
+  .dial-stage { width: min(100%, 410px); }
+  .dial-note-label { font-size: 10px; }
+  .dial-center { width: 72%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dial-needle { transition: none; }
+}
