@@ -22,6 +22,11 @@ describe('UI contract', () => {
     expect(missing).toEqual([]);
   });
 
+  it('declares connection state for the base-aware PWA runtime', () => {
+    expect(html).toContain('id="connection-status"');
+    expect(main).toContain('function updateConnectionStatus()');
+    expect(main).toContain("window.addEventListener('offline', updateConnectionStatus)");
+  });
   it('keeps the document language and microphone hint in place', () => {
     expect(html).toContain('<html lang="uk">');
     expect(html).toContain('localhost');
