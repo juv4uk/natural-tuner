@@ -2,21 +2,24 @@
 
 Browser-based tuner for just intonation, harmonic relationships, and custom natural tuning profiles.
 
-**Current status:** prototype `0.3.1`. Reference pitch and interval system are independent: any profile can be resolved against `A4 = 415 / 432 / 440 / 442 Hz` or a custom value.
+**Current status:** prototype `0.4.0`. Reference pitch and interval system are independent: any profile can be resolved against `A4 = 415 / 432 / 440 / 442 Hz` or a custom value.
 
-## What works in 0.3.x
+## What works in 0.4.0
 
 - Live microphone input in a modern browser.
 - Fundamental-frequency estimate using YIN, with octave-error correction and median smoothing.
+- An independent MPM estimate shown next to YIN, so a shared octave error or a noise-driven reading becomes visible instead of silently agreeing.
 - Automatic nearest-degree detection (with an octave-aware match) or manual target selection.
 - A warning when the played pitch is outside the active profile instead of a misleading cents value.
 - Target frequency in Hz, exact rational ratio, and cents deviation.
+- Measured beat rate against the current target, and sustained reference tones (tonic, target, or both).
+- Harmonic panel: measured partials against `n × f₀`, each with its own cents deviation and relative level.
+- Frame-quality readout from the detector's periodicity.
 - Deviation of every degree from twelve-tone equal temperament.
 - Six profiles: 5-limit C major, C-based chromatic 5-limit, A-based chromatic 5-limit (from `docs/data/nat-tuning-table.csv`), Pythagorean C major, 5-limit A minor, 7-limit C major.
 - Separate positions for alternative intonations (`10/9` vs `9/8`, `16/15` vs `25/24`, `45/32` vs `64/45`, `9/5` vs `16/9`).
-- Sustained reference tones: tonic, target, or both (to hear the beat rate).
 - A short in-session measurement log.
-- Unit tests for ratios, cents, profiles, note naming, pitch detection, and the CSV table.
+- Unit tests for ratios, cents, profiles, note naming, pitch detection, FFT partials, MPM, and the CSV table.
 
 ## Run locally
 

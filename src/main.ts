@@ -12,6 +12,8 @@ import {
   profileDefinitions,
 } from './data/profiles';
 import { detectPitchYin } from './audio/yin';
+import { detectPitchMpm } from './audio/mpm';
+import { computeSpectrum, findHarmonics } from './audio/spectrum';
 import { TonePlayer } from './audio/tone';
 
 const byId = <T extends HTMLElement>(id: string): T => {
@@ -49,6 +51,11 @@ const playTonicButton = byId<HTMLButtonElement>('play-tonic');
 const playTargetButton = byId<HTMLButtonElement>('play-target');
 const playBothButton = byId<HTMLButtonElement>('play-both');
 const stopToneButton = byId<HTMLButtonElement>('stop-tone');
+const frameQuality = byId<HTMLElement>('frame-quality');
+const estimatorNote = byId<HTMLElement>('estimator-note');
+const beatReadout = byId<HTMLElement>('beat-readout');
+const spectrumStatus = byId<HTMLParagraphElement>('spectrum-status');
+const harmonicsTable = byId<HTMLDivElement>('harmonics-table');
 
 const tonePlayer = new TonePlayer();
 
@@ -70,6 +77,10 @@ let lastLogAt = 0;
 let lastStableFrequency: number | null = null;
 let lastValidAt = 0;
 let octaveSuspectFrames = 0;
+let lastYinPeriodicity = 0;
+let lastMpmFrequency: number | null = null;
+let lastAnalysisAt = 0;
+let frameCounter = 0;
 
 function activeProfile(): TuningProfile {
   return profiles.find((item) => item.id === activeProfileId) ?? profiles[0]!;
@@ -210,6 +221,7 @@ function renderPitch(frequencyHz: number | null) {
     centsValue.textContent = '—';
     meterNeedle.style.left = '50%';
     meterNeedle.classList.remove('needle-sharp', 'needle-flat');
+    renderEstimators(null);
     return;
   }
 
@@ -395,30 +407,150 @@ function stabilize(frequencyHz: number): number {
   return octaveSuspectFrames < 3 ? lastStableFrequency : folded;
 }
 
+function renderEstimators(measuredHz: number | null) {
+  if (measuredHz === null) {
+    frameQuality.textContent = 'кадр —';
+    frameQuality.className = 'quality-chip';
+    estimatorNote.textContent = 'YIN · MPM';
+    estimatorNote.classList.remove('is-mismatch');
+    beatReadout.textContent = '';
+    return;
+  }
+
+  const targetHz = lastPlayedTargetHz ?? currentTarget.frequencyHz;
+  const quality = Math.round(lastYinPeriodicity * 100);
+  frameQuality.textContent = `кадр ${quality}%`;
+  frameQuality.className = `quality-chip${quality >= 80 ? ' is-good' : quality < 55 ? ' is-weak' : ''}`;
+
+  if (lastMpmFrequency === null) {
+    estimatorNote.textContent = `YIN ${formatHz(measuredHz)} Hz · MPM шукає…`;
+    estimatorNote.classList.remove('is-mismatch');
+  } else {
+    const delta = 1200 * Math.log2(lastMpmFrequency / measuredHz);
+    estimatorNote.textContent = `YIN ${formatHz(measuredHz)} · MPM ${formatHz(lastMpmFrequency)} Hz · Δ ${formatCents(delta)}¢`;
+    estimatorNote.classList.toggle('is-mismatch', Math.abs(delta) > 10);
+  }
+
+  const beat = beatRateHz(measuredHz, targetHz);
+  beatReadout.textContent = beat <= 0.02 ? 'биття ≈ 0' : beat < 20 ? `биття ${beat.toFixed(2)} Hz` : '';
+}
+
+function renderHarmonics(samples: Float32Array, sampleRate: number, fundamentalHz: number | null) {
+  const spectrum = computeSpectrum(samples, sampleRate);
+  if (!spectrum) {
+    harmonicsTable.replaceChildren();
+    spectrumStatus.textContent = 'Кадр закороткий для спектра.';
+    return;
+  }
+  if (fundamentalHz === null || fundamentalHz <= 0) {
+    harmonicsTable.replaceChildren();
+    spectrumStatus.textContent = 'Немає стабільної висоти — парціали не з чим порівнювати.';
+    return;
+  }
+
+  const peaks = findHarmonics(spectrum, fundamentalHz, 8);
+  harmonicsTable.replaceChildren();
+  if (peaks.length === 0) {
+    spectrumStatus.textContent = 'Піків не знайдено.';
+    return;
+  }
+
+  for (const peak of peaks) {
+    const row = document.createElement('div');
+    row.className = `harmonic-row${peak.partial === 1 ? ' is-fundamental' : ''}`;
+
+    const index = document.createElement('span');
+    index.className = 'harmonic-index';
+    index.textContent = String(peak.partial);
+
+    const expected = document.createElement('span');
+    expected.className = 'harmonic-expected';
+    expected.textContent = `${formatHz(peak.expectedHz, 1)} Hz`;
+
+    const measured = document.createElement('span');
+    measured.className = 'harmonic-measured';
+    measured.textContent = `${formatHz(peak.peakHz, 1)} Hz`;
+
+    const cents = document.createElement('span');
+    cents.className = 'harmonic-cents';
+    cents.textContent = `${formatCents(peak.cents)}¢`;
+    cents.title = 'Відхилення парціала від ідеального n × f₀';
+
+    const level = document.createElement('div');
+    level.className = 'harmonic-level';
+    const bar = document.createElement('span');
+    bar.style.width = `${Math.max(2, Math.min(100, ((peak.relativeDb + 40) / 40) * 100))}%`;
+    level.append(bar);
+
+    row.append(index, expected, measured, cents, level);
+    harmonicsTable.append(row);
+  }
+
+  const weakFundamental = peaks[0]!.relativeDb < -20;
+  spectrumStatus.textContent = `${peaks.length} парціалів · f₀ ${formatHz(fundamentalHz)} Hz · ${spectrum.binHz.toFixed(1)} Hz/бін${weakFundamental ? ' · основний тон слабкий' : ''}`;
+}
+
+function clearAnalysis() {
+  lastMpmFrequency = null;
+  lastYinPeriodicity = 0;
+  frameCounter = 0;
+  lastAnalysisAt = 0;
+  harmonicsTable.replaceChildren();
+  spectrumStatus.textContent = 'Увімкни мікрофон, щоб побачити парціали виміряного тону.';
+  renderEstimators(null);
+}
+
 function tick() {
   if (!analyser || !sampleBuffer || !audioContext) return;
   analyser.getFloatTimeDomainData(sampleBuffer);
-  const estimate = detectPitchYin(sampleBuffer, audioContext.sampleRate, {
-    minFrequencyHz: 65,
-    maxFrequencyHz: 1000,
-    threshold: 0.16,
-  });
+  frameCounter += 1;
+  const now = Date.now();
 
-  if (estimate && estimate.periodicity >= 0.55) {
-    recentFrequencies.push(stabilize(estimate.frequencyHz));
-    if (recentFrequencies.length > 5) recentFrequencies.shift();
-    const smoothed = median(recentFrequencies);
-    lastStableFrequency = smoothed;
-    lastValidAt = Date.now();
-    renderPitch(smoothed);
-    const match = autoTarget ? nearestDegree(activeProfile().notes, smoothed) : null;
-    const note = match ? match.note : selectedNote();
-    const cents = match ? match.cents : centsBetween(smoothed, note.frequencyHz);
-    addLog(smoothed, cents, note.label);
-  } else if (lastValidAt !== 0 && Date.now() - lastValidAt > 900) {
-    lastValidAt = 0;
-    renderPitch(null);
+  if (now - lastAnalysisAt >= 30) {
+    lastAnalysisAt = now;
+    const sampleRate = audioContext.sampleRate;
+    const analysisSamples =
+      sampleBuffer.length > 4096 ? sampleBuffer.subarray(sampleBuffer.length - 4096) : sampleBuffer;
+    const estimate = detectPitchYin(analysisSamples, sampleRate, {
+      minFrequencyHz: 65,
+      maxFrequencyHz: 1000,
+      threshold: 0.16,
+    });
+
+    let liveFrequency: number | null = null;
+    if (estimate && estimate.periodicity >= 0.55) {
+      lastYinPeriodicity = estimate.periodicity;
+      recentFrequencies.push(stabilize(estimate.frequencyHz));
+      if (recentFrequencies.length > 5) recentFrequencies.shift();
+      const smoothed = median(recentFrequencies);
+      lastStableFrequency = smoothed;
+      lastValidAt = now;
+      liveFrequency = smoothed;
+      renderPitch(smoothed);
+      const match = autoTarget ? nearestDegree(activeProfile().notes, smoothed) : null;
+      const note = match ? match.note : selectedNote();
+      const cents = match ? match.cents : centsBetween(smoothed, note.frequencyHz);
+      addLog(smoothed, cents, note.label);
+    } else if (lastValidAt !== 0 && now - lastValidAt > 900) {
+      lastValidAt = 0;
+      lastStableFrequency = null;
+      renderPitch(null);
+    }
+
+    if (frameCounter % 2 === 0) {
+      const mpm = detectPitchMpm(analysisSamples, sampleRate, {
+        minFrequencyHz: 65,
+        maxFrequencyHz: 1000,
+      });
+      lastMpmFrequency = mpm ? mpm.frequencyHz : null;
+      renderEstimators(liveFrequency ?? lastStableFrequency);
+    }
+
+    if (frameCounter % 8 === 0) {
+      renderHarmonics(sampleBuffer, sampleRate, liveFrequency ?? lastStableFrequency);
+    }
   }
+
   animationFrame = requestAnimationFrame(tick);
 }
 
@@ -447,7 +579,7 @@ async function startMicrophone() {
     await audioContext.resume();
     const source = audioContext.createMediaStreamSource(stream);
     analyser = audioContext.createAnalyser();
-    analyser.fftSize = 4096;
+    analyser.fftSize = 8192;
     analyser.smoothingTimeConstant = 0;
     source.connect(analyser);
     sampleBuffer = new Float32Array(analyser.fftSize);
@@ -455,6 +587,7 @@ async function startMicrophone() {
     lastStableFrequency = null;
     lastValidAt = 0;
     octaveSuspectFrames = 0;
+    clearAnalysis();
     setStatus(true, 'Мікрофон активний');
     animationFrame = requestAnimationFrame(tick);
   } catch (error) {
@@ -477,6 +610,7 @@ function stopMicrophone() {
   lastStableFrequency = null;
   lastValidAt = 0;
   renderPitch(null);
+  clearAnalysis();
   setStatus(false, 'Мікрофон вимкнено');
 }
 
