@@ -121,7 +121,7 @@ The shipped table defines 12 positions over 10 octaves from `A0 = 27 Hz`, with `
 
 This is a different enharmonic spelling from the C-based chromatic profile, not a correction of it: here a sharp is usually `25/24` above its natural (`C♯4 = 270 Hz`), while the C-based profile uses `16/15` (`C♯4 = 276.48 Hz`). The natural notes agree in both (`C4`, `D4`, `E4`, `F4`, `G4`, `A4`), so the difference is exactly the choice of accidental. A test reads the CSV and checks every cell against the built profile.
 
-See [the tuning model](docs/TUNING_MODEL.md), [architecture](docs/ARCHITECTURE.md), [the FaaR video analysis](docs/FAAR_VIDEO_ANALYSIS.md), and [the roadmap](docs/ROADMAP.md).
+See [the tuning model](docs/TUNING_MODEL.md), [architecture](docs/ARCHITECTURE.md), [the FaaR video analysis](docs/FAAR_VIDEO_ANALYSIS.md), [the roadmap](docs/ROADMAP.md), and [coordination notes](docs/COORDINATION.md).
 
 ## Planned
 
