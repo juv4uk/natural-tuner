@@ -11,6 +11,9 @@ Browser-based tuner for just intonation, harmonic relationships, and custom natu
 - An independent MPM estimate shown next to YIN, so a shared octave error or a noise-driven reading becomes visible instead of silently agreeing.
 - Automatic nearest-degree detection (with an octave-aware match) or manual target selection.
 - A warning when the played pitch is outside the active profile instead of a misleading cents value.
+- Full 360° CarlTune-inspired octave dial: one revolution is C4 → C5, with note positions calculated from the active profile's actual frequencies rather than equal 12-TET spacing.
+- Live radial pointer for the measured pitch; selected profile degree is highlighted independently.
+- Alternative intonations remain separate markers (for example D4 10/9 and 9/8); octave-equivalent notes share a dial position.
 - Target frequency in Hz, exact rational ratio, and cents deviation.
 - Measured beat rate against the current target, and sustained reference tones (tonic, target, or both).
 - Harmonic panel: measured partials against `n × f₀`, each with its own cents deviation and relative level.
