@@ -91,6 +91,14 @@
               <span>Автовизначення ступеня</span>
             </label>
           </div>
+          <div class="profile-file-actions">
+            <div class="profile-file-buttons">
+              <button id="export-profile" class="chip" type="button">Експорт JSON</button>
+              <button id="import-profile" class="chip" type="button">Імпорт JSON</button>
+              <input id="profile-file" type="file" accept=".json,application/json" hidden />
+            </div>
+            <span id="profile-io-status" class="tone-status" aria-live="polite">Власні профілі можна переносити у JSON.</span>
+          </div>
           <div class="target-card">
             <div><span class="muted-label">Цільова частота</span><strong id="target-frequency">259.200 Hz</strong></div>
             <div><span class="muted-label">Співвідношення</span><strong id="target-ratio">1/1</strong></div>
