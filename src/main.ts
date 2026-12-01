@@ -17,6 +17,7 @@ import {
 } from './data/profiles';
 import { detectPitchYin } from './audio/yin';
 import { detectPitchMpm } from './audio/mpm';
+import { detectPitchAutocorrelation } from './audio/autocorrelation';
 import { computeSpectrum, findHarmonics } from './audio/spectrum';
 import { TonePlayer } from './audio/tone';
 import {
@@ -135,6 +136,8 @@ let lastValidAt = 0;
 let octaveSuspectFrames = 0;
 let lastYinPeriodicity = 0;
 let lastMpmFrequency: number | null = null;
+let lastAutocorrelationFrequency: number | null = null;
+let lastAutocorrelationPeriodicity = 0;
 let lastAnalysisAt = 0;
 let frameCounter = 0;
 
@@ -683,6 +686,8 @@ function makeMeasurementRecord(
     centsDeviation: cents,
     yinPeriodicity: lastYinPeriodicity,
     mpmFrequencyHz: lastMpmFrequency,
+    autocorrelationFrequencyHz: lastAutocorrelationFrequency,
+    autocorrelationPeriodicity: lastAutocorrelationFrequency === null ? null : lastAutocorrelationPeriodicity,
     beatHz: beatRateHz(frequencyHz, target.frequencyHz),
     ...context,
   };
@@ -879,7 +884,7 @@ function renderEstimators(measuredHz: number | null) {
   if (measuredHz === null) {
     frameQuality.textContent = 'кадр —';
     frameQuality.className = 'quality-chip';
-    estimatorNote.textContent = 'YIN · MPM';
+    estimatorNote.textContent = 'YIN · MPM · автокореляція';
     estimatorNote.classList.remove('is-mismatch');
     beatReadout.textContent = '';
     return;
@@ -890,14 +895,25 @@ function renderEstimators(measuredHz: number | null) {
   frameQuality.textContent = `кадр ${quality}%`;
   frameQuality.className = `quality-chip${quality >= 80 ? ' is-good' : quality < 55 ? ' is-weak' : ''}`;
 
+  const comparisons: string[] = [`YIN ${formatHz(measuredHz)} Hz`];
+  const deltas: number[] = [];
   if (lastMpmFrequency === null) {
-    estimatorNote.textContent = `YIN ${formatHz(measuredHz)} Hz · MPM шукає…`;
-    estimatorNote.classList.remove('is-mismatch');
+    comparisons.push('MPM шукає…');
   } else {
     const delta = 1200 * Math.log2(lastMpmFrequency / measuredHz);
-    estimatorNote.textContent = `YIN ${formatHz(measuredHz)} · MPM ${formatHz(lastMpmFrequency)} Hz · Δ ${formatCents(delta)}¢`;
-    estimatorNote.classList.toggle('is-mismatch', Math.abs(delta) > 10);
+    deltas.push(delta);
+    comparisons.push(`MPM ${formatHz(lastMpmFrequency)} Hz (${formatCents(delta)}¢)`);
   }
+  if (lastAutocorrelationFrequency === null) {
+    comparisons.push('автокореляція шукає…');
+  } else {
+    const delta = 1200 * Math.log2(lastAutocorrelationFrequency / measuredHz);
+    deltas.push(delta);
+    comparisons.push(`AC ${formatHz(lastAutocorrelationFrequency)} Hz (${formatCents(delta)}¢)`);
+  }
+  estimatorNote.textContent = comparisons.join(' · ');
+  estimatorNote.title = `Періодичність YIN: ${(lastYinPeriodicity * 100).toFixed(0)}%; автокореляція: ${(lastAutocorrelationPeriodicity * 100).toFixed(0)}%.`;
+  estimatorNote.classList.toggle('is-mismatch', deltas.some((delta) => Math.abs(delta) > 10));
 
   const beat = beatRateHz(measuredHz, targetHz);
   beatReadout.textContent = beat <= 0.02 ? 'биття ≈ 0' : beat < 20 ? `биття ${beat.toFixed(2)} Hz` : '';
@@ -960,6 +976,8 @@ function renderHarmonics(samples: Float32Array, sampleRate: number, fundamentalH
 
 function clearAnalysis() {
   lastMpmFrequency = null;
+  lastAutocorrelationFrequency = null;
+  lastAutocorrelationPeriodicity = 0;
   lastYinPeriodicity = 0;
   frameCounter = 0;
   lastAnalysisAt = 0;
@@ -1016,6 +1034,17 @@ function tick() {
         maxFrequencyHz: 1000,
       });
       lastMpmFrequency = mpm ? mpm.frequencyHz : null;
+      renderEstimators(liveFrequency ?? lastStableFrequency);
+    }
+
+    if (frameCounter % 4 === 0) {
+      const autocorrelation = detectPitchAutocorrelation(analysisSamples, sampleRate, {
+        minFrequencyHz: 65,
+        maxFrequencyHz: 1000,
+        threshold: 0.65,
+      });
+      lastAutocorrelationFrequency = autocorrelation?.frequencyHz ?? null;
+      lastAutocorrelationPeriodicity = autocorrelation?.periodicity ?? 0;
       renderEstimators(liveFrequency ?? lastStableFrequency);
     }
 
