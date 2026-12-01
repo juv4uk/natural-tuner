@@ -288,10 +288,11 @@ function renderDialProfile() {
     label.textContent = position.label;
 
     const title = svgElement('title');
-    title.textContent = position.notes
+    const markerDescription = position.notes
       .map((note) => `${note.label} · ${formatRatio(note.ratio)} · ${formatHz(note.frequencyHz, 3)} Hz`)
       .join(' / ');
-    marker.setAttribute('aria-label', title.textContent);
+    title.textContent = markerDescription;
+    marker.setAttribute('aria-label', markerDescription);
 
     marker.append(title, stem, dot, label);
     dialMarkers.append(marker);
