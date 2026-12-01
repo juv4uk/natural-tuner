@@ -19,6 +19,7 @@ Browser-based tuner for just intonation, harmonic relationships, and custom natu
 - Target frequency in Hz, exact rational ratio, and cents deviation.
 - Measured beat rate against the current target, and sustained reference tones (tonic, target, or both).
 - Two-note interval comparison: exact ratio B/A, signed cents, deviation from 12-TET, beat rate, and simultaneous playback.
+- Three-voice chord harmonic convergence: exact lowest common overtone and the partial number contributed by each note; theoretical result is kept distinct from measured FFT amplitudes.
 - Harmonic panel: measured partials against `n × f₀`, each with its own cents deviation and relative level.
 - Frame-quality readout from the detector's periodicity.
 - Deviation of every degree from twelve-tone equal temperament.
@@ -27,7 +28,7 @@ Browser-based tuner for just intonation, harmonic relationships, and custom natu
 - A persistent local measurement history (up to 500 entries) with instrument, fingering, mouthpiece, reed, temperature, humidity, and notes.
 - CSV export with exact target-ratio numerator/denominator, profile provenance, YIN/MPM readings, beat rate, and measurement conditions.
 - A short in-session measurement log.
-- Unit tests for ratios, cents, profiles, note naming, pitch detection, FFT partials, MPM, CSV import, profile JSON round trips, measurement persistence/CSV serialization, full-circle dial geometry, and UI contracts.
+- Unit tests for ratios, cents, profiles, note naming, pitch detection, FFT partials, MPM, CSV import, profile JSON round trips, measurement persistence/CSV serialization, full-circle dial geometry, exact interval comparison, chord harmonics, and UI contracts.
 
 ## Run locally
 
