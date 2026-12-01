@@ -8,7 +8,7 @@ Browser-based tuner for just intonation, harmonic relationships, and custom natu
 
 - Live microphone input in a modern browser.
 - Fundamental-frequency estimate using YIN, with octave-error correction and median smoothing.
-- An independent MPM estimate shown next to YIN, so a shared octave error or a noise-driven reading becomes visible instead of silently agreeing.
+- Two independent cross-checks alongside YIN: MPM (NSDF) and normalized autocorrelation. Their deviations are shown against the YIN reading; neither silently replaces the primary stabilized estimate.
 - Automatic nearest-degree detection (with an octave-aware match) or manual target selection.
 - A warning when the played pitch is outside the active profile instead of a misleading cents value.
 - Full 360° CarlTune-inspired octave dial: one revolution is C4 → C5, with note positions calculated from the active profile's actual frequencies rather than equal 12-TET spacing.
@@ -26,9 +26,9 @@ Browser-based tuner for just intonation, harmonic relationships, and custom natu
 - Six profiles: 5-limit C major, C-based chromatic 5-limit, A-based chromatic 5-limit (from `docs/data/nat-tuning-table.csv`), Pythagorean C major, 5-limit A minor, 7-limit C major.
 - Separate positions for alternative intonations (`10/9` vs `9/8`, `16/15` vs `25/24`, `45/32` vs `64/45`, `9/5` vs `16/9`).
 - A persistent local measurement history (up to 500 entries) with instrument, fingering, mouthpiece, reed, temperature, humidity, and notes.
-- CSV export with exact target-ratio numerator/denominator, profile provenance, YIN/MPM readings, beat rate, and measurement conditions.
+- CSV export with exact target-ratio numerator/denominator, profile provenance, YIN/MPM/autocorrelation readings and periodicity, beat rate, and measurement conditions.
 - A short in-session measurement log.
-- Unit tests for ratios, cents, profiles, note naming, pitch detection, FFT partials, MPM, CSV import, profile JSON round trips, measurement persistence/CSV serialization, full-circle dial geometry, exact interval comparison, chord harmonics, and UI contracts.
+- Unit tests for ratios, cents, profiles, note naming, pitch detection, FFT partials, MPM/autocorrelation, CSV import, profile JSON round trips, measurement persistence/CSV serialization, full-circle dial geometry, exact interval comparison, chord harmonics, and UI contracts.
 
 ## Run locally
 
