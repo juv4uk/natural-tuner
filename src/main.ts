@@ -17,6 +17,15 @@ import { detectPitchYin } from './audio/yin';
 import { detectPitchMpm } from './audio/mpm';
 import { computeSpectrum, findHarmonics } from './audio/spectrum';
 import { TonePlayer } from './audio/tone';
+import {
+  MAX_MEASUREMENT_RECORDS,
+  MEASUREMENT_STORAGE_KEY,
+  parseMeasurementRecords,
+  serializeMeasurementCsv,
+  serializeMeasurementRecords,
+  type MeasurementContext,
+  type MeasurementRecord,
+} from './core/measurement';
 
 const byId = <T extends Element>(id: string): T => {
   const element = document.getElementById(id);
@@ -55,6 +64,17 @@ const dialNote = byId<HTMLDivElement>('dial-note');
 const dialDescription = byId<SVGDescElement>('dial-description');
 const errorMessage = byId<HTMLParagraphElement>('error-message');
 const log = byId<HTMLDivElement>('measurement-log');
+const measurementCount = byId<HTMLElement>('measurement-count');
+const measurementStorageStatus = byId<HTMLElement>('measurement-storage-status');
+const exportMeasurementsButton = byId<HTMLButtonElement>('export-measurements');
+const instrumentInput = byId<HTMLInputElement>('context-instrument');
+const fingeringInput = byId<HTMLInputElement>('context-fingering');
+const mouthpieceInput = byId<HTMLInputElement>('context-mouthpiece');
+const reedInput = byId<HTMLInputElement>('context-reed');
+const reedStrengthInput = byId<HTMLInputElement>('context-reed-strength');
+const temperatureInput = byId<HTMLInputElement>('context-temperature');
+const humidityInput = byId<HTMLInputElement>('context-humidity');
+const measurementNotesInput = byId<HTMLInputElement>('context-notes');
 const scaleTable = byId<HTMLDivElement>('scale-table');
 const toneStatus = byId<HTMLElement>('tone-status');
 const playTonicButton = byId<HTMLButtonElement>('play-tonic');
@@ -76,6 +96,7 @@ let activeProfileId = DEFAULT_PROFILE_ID;
 let autoTarget = true;
 let manualTargetId = 'c4';
 let currentTarget: TuningNote = activeProfile().notes[0]!;
+let measurementHistory: MeasurementRecord[] = loadMeasurementHistory();
 let dialReferenceC4Hz: number | null = findC4ReferenceFrequency(activeProfile());
 let lastPlayedTargetHz: number | null = null;
 
@@ -414,26 +435,142 @@ function renderPitch(frequencyHz: number | null) {
     : `Виміряно ${formatHz(frequencyHz, 3)} Hz (${tempered.label}); кут на октавному колі C4–C5 оновлюється за частотою. Активна ціль: ${reference.label}, ${formatHz(targetHz, 3)} Hz, ${formatCents(cents)}¢.`;
 }
 
-function addLog(frequencyHz: number, cents: number, targetLabel: string) {
-  const now = Date.now();
+function loadMeasurementHistory(): MeasurementRecord[] {
+  try {
+    const stored = window.localStorage.getItem(MEASUREMENT_STORAGE_KEY);
+    return stored ? parseMeasurementRecords(stored) : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistMeasurementHistory(): void {
+  try {
+    window.localStorage.setItem(MEASUREMENT_STORAGE_KEY, serializeMeasurementRecords(measurementHistory));
+    measurementStorageStatus.textContent = 'Журнал зберігається локально в цьому браузері.';
+  } catch {
+    measurementStorageStatus.textContent = 'Не вдалося зберегти журнал у сховищі браузера; CSV-експорт усе ще доступний для поточної сесії.';
+  }
+}
+
+function renderMeasurementHistory(): void {
+  log.replaceChildren();
+  measurementCount.textContent = `${measurementHistory.length} ${measurementHistory.length === 1 ? 'запис' : 'записів'}`;
+  exportMeasurementsButton.disabled = measurementHistory.length === 0;
+
+  if (measurementHistory.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'log-empty';
+    empty.textContent = 'Після запуску мікрофона тут з’являться вимірювання.';
+    log.append(empty);
+    return;
+  }
+
+  for (const record of measurementHistory.slice(0, 20)) {
+    const row = document.createElement('div');
+    row.className = 'log-row';
+    const time = document.createElement('span');
+    time.textContent = new Date(record.capturedAt).toLocaleString('uk-UA', {
+      day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+    });
+    const pitch = document.createElement('strong');
+    pitch.textContent = `${formatHz(record.measuredFrequencyHz, 2)} Hz`;
+    const context = [record.instrument, record.fingering].filter(Boolean).join(' · ');
+    const detail = document.createElement('span');
+    detail.textContent = `${record.profileName} · ${record.targetLabel} · ${formatCents(record.centsDeviation)}¢${context ? ` · ${context}` : ''}`;
+    row.title = [
+      record.profileSource,
+      record.mouthpiece,
+      record.reed,
+      record.reedStrength,
+      record.temperatureC === null ? '' : `${record.temperatureC} °C`,
+      record.humidityPercent === null ? '' : `${record.humidityPercent}% RH`,
+      record.notes,
+    ].filter(Boolean).join(' · ');
+    row.append(time, pitch, detail);
+    log.append(row);
+  }
+}
+
+function optionalContextNumber(input: HTMLInputElement, label: string): number | null {
+  if (input.value.trim() === '') return null;
+  const value = Number(input.value);
+  if (!Number.isFinite(value)) throw new TypeError(`${label}: введіть коректне число.`);
+  return value;
+}
+
+function readMeasurementContext(): MeasurementContext {
+  const temperatureC = optionalContextNumber(temperatureInput, 'Температура');
+  const humidityPercent = optionalContextNumber(humidityInput, 'Вологість');
+  if (temperatureC !== null && (temperatureC < -50 || temperatureC > 70)) {
+    throw new RangeError('Температура має бути в межах від −50 до 70 °C.');
+  }
+  if (humidityPercent !== null && (humidityPercent < 0 || humidityPercent > 100)) {
+    throw new RangeError('Вологість має бути в межах від 0 до 100%.');
+  }
+  return {
+    instrument: instrumentInput.value.trim(),
+    fingering: fingeringInput.value.trim(),
+    mouthpiece: mouthpieceInput.value.trim(),
+    reed: reedInput.value.trim(),
+    reedStrength: reedStrengthInput.value.trim(),
+    temperatureC,
+    humidityPercent,
+    notes: measurementNotesInput.value.trim(),
+  };
+}
+
+function makeMeasurementRecord(
+  frequencyHz: number,
+  cents: number,
+  target: TuningNote,
+): MeasurementRecord {
+  const profile = activeProfile();
+  const capturedAt = new Date().toISOString();
+  const tempered = nearestEqualTemperedPitch(frequencyHz, profile.referenceFrequencyHz);
+  const context = readMeasurementContext();
+  return {
+    id: capturedAt,
+    capturedAt,
+    profileId: profile.id,
+    profileName: profile.name,
+    profileSource: profile.source,
+    referenceA4Hz: referenceA4Hz,
+    tonicLabel: profile.tonicLabel,
+    targetId: target.id,
+    targetLabel: target.label,
+    targetRatioNumerator: target.ratio.numerator,
+    targetRatioDenominator: target.ratio.denominator,
+    targetFrequencyHz: target.frequencyHz,
+    measuredFrequencyHz: frequencyHz,
+    measuredPitch12Tet: tempered.label,
+    centsDeviation: cents,
+    yinPeriodicity: lastYinPeriodicity,
+    mpmFrequencyHz: lastMpmFrequency,
+    beatHz: beatRateHz(frequencyHz, target.frequencyHz),
+    ...context,
+  };
+}
+
+function addLog(record: MeasurementRecord): void {
+  const now = Date.parse(record.capturedAt);
   if (now - lastLogAt < 1800) return;
   lastLogAt = now;
-  log.querySelector('.log-empty')?.remove();
-  const row = document.createElement('div');
-  row.className = 'log-row';
-  const time = document.createElement('span');
-  time.textContent = new Date(now).toLocaleTimeString('uk-UA', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-  const pitch = document.createElement('strong');
-  pitch.textContent = `${formatHz(frequencyHz)} Hz`;
-  const detail = document.createElement('span');
-  detail.textContent = `${targetLabel} · ${formatCents(cents)}¢`;
-  row.append(time, pitch, detail);
-  log.prepend(row);
-  while (log.children.length > 20) log.lastElementChild?.remove();
+  measurementHistory = [record, ...measurementHistory].slice(0, MAX_MEASUREMENT_RECORDS);
+  persistMeasurementHistory();
+  renderMeasurementHistory();
+}
+
+function exportMeasurementHistory(): void {
+  if (measurementHistory.length === 0) return;
+  const csv = serializeMeasurementCsv(measurementHistory);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `natural-tuner-measurements-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function renderAll() {
@@ -688,7 +825,12 @@ function tick() {
       const match = autoTarget ? nearestDegree(activeProfile().notes, smoothed) : null;
       const note = match ? match.note : selectedNote();
       const cents = match ? match.cents : centsBetween(smoothed, note.frequencyHz);
-      addLog(smoothed, cents, note.label);
+      try {
+        addLog(makeMeasurementRecord(smoothed, cents, note));
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : 'невідома помилка';
+        measurementStorageStatus.textContent = detail;
+      }
     } else if (lastValidAt !== 0 && now - lastValidAt > 900) {
       lastValidAt = 0;
       lastStableFrequency = null;
@@ -837,16 +979,18 @@ profileFileInput.addEventListener('change', () => void importProfileFile());
 startButton.addEventListener('click', () => void startMicrophone());
 stopButton.addEventListener('click', stopMicrophone);
 byId<HTMLButtonElement>('clear-log').addEventListener('click', () => {
-  log.replaceChildren();
-  const empty = document.createElement('div');
-  empty.className = 'log-empty';
-  empty.textContent = 'Журнал очищено.';
-  log.append(empty);
+  measurementHistory = [];
+  lastLogAt = 0;
+  persistMeasurementHistory();
+  renderMeasurementHistory();
+  measurementStorageStatus.textContent = 'Журнал очищено з локального сховища.';
 });
+exportMeasurementsButton.addEventListener('click', exportMeasurementHistory);
 window.addEventListener('pagehide', () => {
   stopMicrophone();
   stopTones();
 });
 
+renderMeasurementHistory();
 renderAll();
 renderPitch(null);
