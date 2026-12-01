@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101820" />
+    <meta name="description" content="Natural Tuner — тюнер для натурального строю та власних систем інтонування." />
+    <title>Natural Tuner</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Natural Tuner — головна">
+          <span class="brand-mark">N</span>
+          <span>Natural Tuner</span>
+        </a>
+        <span class="version">prototype 0.1.0</span>
+      </header>
+      <main class="layout">
+        <section class="intro">
+          <p class="eyebrow">JUST INTONATION WORKBENCH</p>
+          <h1>Налаштовуй за співвідношеннями,<br /><em>а не за компромісом.</em></h1>
+          <p class="lead">Вимірювання висоти звуку та порівняння з обраними натуральними інтервалами.</p>
+        </section>
+        <section class="panel tuner-panel" aria-labelledby="tuner-title">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">LIVE PITCH</p>
+              <h2 id="tuner-title">Тюнер</h2>
+            </div>
+            <span id="audio-status" class="status status-idle">Мікрофон вимкнено</span>
+          </div>
+          <div class="meter-wrap" aria-live="polite">
+            <div class="meter-scale"><span>♭</span><span>IN TUNE</span><span>♯</span></div>
+            <div class="meter-track"><div id="meter-needle" class="meter-needle"></div></div>
+            <div class="meter-labels"><span>−50¢</span><span>0¢</span><span>+50¢</span></div>
+            <div class="pitch-readout">
+              <div>
+                <div id="measured-frequency" class="frequency">—.— <small>Hz</small></div>
+                <div id="measured-note" class="measured-note">Очікування сигналу</div>
+              </div>
+              <div class="cents-readout">
+                <strong id="cents-value">—</strong>
+                <span>cent</span>
+              </div>
+            </div>
+          </div>
+          <div class="controls">
+            <label class="field">
+              <span>Натуральний профіль</span>
+              <select id="profile-select">
+                <option value="c-major-5-limit">C-мажор · 5-limit JI</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Цільова нота / позиція</span>
+              <select id="target-select"></select>
+            </label>
+          </div>
+          <div class="target-card">
+            <div><span class="muted-label">Цільова частота</span><strong id="target-frequency">259.200 Hz</strong></div>
+            <div><span class="muted-label">Співвідношення</span><strong id="target-ratio">1/1</strong></div>
+            <div><span class="muted-label">Опора A4</span><strong id="reference-frequency">432 Hz</strong></div>
+          </div>
+          <div class="actions">
+            <button id="start-button" class="button button-primary" type="button">Увімкнути мікрофон</button>
+            <button id="stop-button" class="button button-secondary" type="button" disabled>Зупинити</button>
+          </div>
+          <p id="permission-note" class="hint">Мікрофон працює локально в браузері. Потрібен дозвіл і захищене з'єднання HTTPS або localhost.</p>
+          <p id="error-message" class="error" role="alert" hidden></p>
+        </section>
+        <section class="panel profile-panel" aria-labelledby="profile-title">
+          <div class="panel-heading">
+            <div><p class="eyebrow">ACTIVE SCALE</p><h2 id="profile-title">Натуральний C-мажор</h2></div>
+            <span class="tag">5-limit</span>
+          </div>
+          <div id="scale-table" class="scale-table"></div>
+        </section>
+        <section class="panel notes-panel" aria-labelledby="notes-title">
+          <div class="panel-heading">
+            <div><p class="eyebrow">MEASUREMENT LOG</p><h2 id="notes-title">Останні вимірювання</h2></div>
+            <button id="clear-log" class="text-button" type="button">Очистити</button>
+          </div>
+          <div id="measurement-log" class="log-empty">Після запуску мікрофона тут з'являться вимірювання.</div>
+        </section>
+        <footer class="footer">
+          <span>Natural Tuner · 0.1.0</span>
+          <span>Показання — вимірювання, не автоматична корекція звуку.</span>
+        </footer>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
