@@ -73,8 +73,8 @@ describe('measurement history and CSV export', () => {
       centsDeviation: -1.204,
     };
     const csv = serializeMeasurementCsv([unsafe]);
-    expect(csv).toContain(""'=HYPERLINK(""https://example.invalid"",""click"")"");
-    expect(csv).toContain(""' @SUM(1,2)"");
+    expect(csv).toContain(`"'=HYPERLINK(""https://example.invalid"",""click"")"`);
+    expect(csv).toContain(`"' @SUM(1,2)"`);
     expect(csv).toContain('"-1.204"');
   });
 
