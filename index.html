@@ -122,6 +122,53 @@
           <p id="permission-note" class="hint">Мікрофон працює локально в браузері. Потрібен дозвіл і захищене з'єднання HTTPS або localhost.</p>
           <p id="error-message" class="error" role="alert" hidden></p>
         </section>
+        <section class="panel interval-panel" aria-labelledby="interval-title">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">TWO-NOTE COMPARISON</p>
+              <h2 id="interval-title">Порівняння інтервалів</h2>
+            </div>
+            <span class="tag">точне ratio · центи · биття</span>
+          </div>
+          <div class="interval-controls">
+            <label class="field">
+              <span>Перша нота · A</span>
+              <select id="interval-first"></select>
+            </label>
+            <label class="field">
+              <span>Друга нота · B</span>
+              <select id="interval-second"></select>
+            </label>
+            <button id="play-interval" class="button button-primary" type="button">Прослухати інтервал</button>
+          </div>
+          <div class="interval-results">
+            <div>
+              <span class="muted-label">Точне відношення B / A</span>
+              <strong id="interval-ratio">3/2</strong>
+            </div>
+            <div>
+              <span class="muted-label">Розмір інтервалу</span>
+              <strong id="interval-cents">+702.0¢</strong>
+            </div>
+            <div>
+              <span class="muted-label">Відхилення від 12-TET</span>
+              <strong id="interval-deviation">+2.0¢</strong>
+            </div>
+            <div>
+              <span class="muted-label">Биття при одночасному звучанні</span>
+              <strong id="interval-beat">129.60 Hz</strong>
+            </div>
+            <div>
+              <span class="muted-label">Частота A → B</span>
+              <strong id="interval-frequencies">259.20 → 388.80 Hz</strong>
+            </div>
+            <div>
+              <span class="muted-label">Напрямок / кроки 12-TET</span>
+              <strong id="interval-direction">Вгору · 7 півтонів</strong>
+            </div>
+          </div>
+          <p id="interval-description" class="profile-source" role="status">Порівнюються дві ноти активного профілю. Відношення обчислюється з точних раціональних значень, биття — з фактичної різниці частот.</p>
+        </section>
         <section class="panel spectrum-panel" aria-labelledby="spectrum-title">
           <div class="panel-heading">
             <div><p class="eyebrow">PARTIALS</p><h2 id="spectrum-title">Гармоніки</h2></div>
