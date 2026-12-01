@@ -35,6 +35,12 @@ Browser-based tuner for just intonation, harmonic relationships, and custom natu
 
 See [PWA and offline mode](docs/PWA.md). The base-path build is checked by CI with `npm run build:pages`. The initial GitHub Pages publish needs the repository Pages source set to **GitHub Actions** once in Settings → Pages.
 
+## PWA та GitHub Pages
+
+PWA shell і service worker реалізовані; CI перевіряє звичайний production build і `npm run build:pages`. Перше відкриття потребує мережі, після успішного кешування оболонка доступна офлайн. Для першої публікації один раз встанови **Settings → Pages → Source → GitHub Actions**. Докладно: [docs/PWA.md](docs/PWA.md).
+
+Очікувана адреса після успішного deploy: `https://juv4uk.github.io/natural-tuner/`.
+
 ## Run locally
 
 Requirements: Node.js 26.13.1 and npm 11 (`nvm use` picks it up from `.nvmrc`).
