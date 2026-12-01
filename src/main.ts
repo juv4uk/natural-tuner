@@ -1,8 +1,9 @@
 import './styles.css';
 import { centsBetween, formatCents } from './core/cents';
 import { correctOctaveError, nearestEqualTemperedPitch } from './core/notes';
-import { beatRateHz, nearestDegree } from './core/scale';
-import type { TuningNote, TuningProfile } from './core/scale';
+import { beatRateHz, buildProfile, nearestDegree } from './core/scale';
+import type { ProfileDefinition, TuningNote, TuningProfile } from './core/scale';
+import { parseProfileDefinition, serializeProfileDefinition } from './core/profile-io';
 import { formatRatio } from './core/ratios';
 import { buildDialPositions, findC4ReferenceFrequency, frequencyToDialAngle } from './core/dial';
 import {
@@ -27,6 +28,10 @@ const profileSelect = byId<HTMLSelectElement>('profile-select');
 const profileTitle = byId<HTMLElement>('profile-title');
 const profileTag = byId<HTMLElement>('profile-tag');
 const profileSource = byId<HTMLElement>('profile-source');
+const exportProfileButton = byId<HTMLButtonElement>('export-profile');
+const importProfileButton = byId<HTMLButtonElement>('import-profile');
+const profileFileInput = byId<HTMLInputElement>('profile-file');
+const profileIoStatus = byId<HTMLElement>('profile-io-status');
 const targetSelect = byId<HTMLSelectElement>('target-select');
 const targetMode = byId<HTMLElement>('target-mode');
 const referenceSelect = byId<HTMLSelectElement>('reference-select');
@@ -65,7 +70,8 @@ const harmonicsTable = byId<HTMLDivElement>('harmonics-table');
 const tonePlayer = new TonePlayer();
 
 let referenceA4Hz = DEFAULT_REFERENCE_A4_HZ;
-let profiles: TuningProfile[] = buildProfiles(referenceA4Hz);
+const importedProfileDefinitions: ProfileDefinition[] = [];
+let profiles: TuningProfile[] = resolveProfiles(referenceA4Hz);
 let activeProfileId = DEFAULT_PROFILE_ID;
 let autoTarget = true;
 let manualTargetId = 'c4';
@@ -87,6 +93,24 @@ let lastYinPeriodicity = 0;
 let lastMpmFrequency: number | null = null;
 let lastAnalysisAt = 0;
 let frameCounter = 0;
+
+function resolveProfiles(referenceHz: number): TuningProfile[] {
+  return [
+    ...buildProfiles(referenceHz),
+    ...importedProfileDefinitions.map((definition) => buildProfile(definition, referenceHz)),
+  ];
+}
+
+function allProfileDefinitions(): ProfileDefinition[] {
+  return [...profileDefinitions, ...importedProfileDefinitions];
+}
+
+function addProfileOption(definition: ProfileDefinition): void {
+  const option = document.createElement('option');
+  option.value = definition.id;
+  option.textContent = definition.name;
+  profileSelect.append(option);
+}
 
 function activeProfile(): TuningProfile {
   return profiles.find((item) => item.id === activeProfileId) ?? profiles[0]!;
@@ -110,12 +134,7 @@ function tagFor(profile: TuningProfile): string {
 
 /* ----- profile options ---------------------------------------------------- */
 
-for (const definition of profileDefinitions) {
-  const option = document.createElement('option');
-  option.value = definition.id;
-  option.textContent = definition.name;
-  profileSelect.append(option);
-}
+for (const definition of profileDefinitions) addProfileOption(definition);
 profileSelect.value = activeProfileId;
 
 for (const preset of REFERENCE_PITCH_PRESETS) {
@@ -418,6 +437,7 @@ function addLog(frequencyHz: number, cents: number, targetLabel: string) {
 }
 
 function renderAll() {
+  profileSelect.value = activeProfileId;
   const profile = activeProfile();
   currentTarget = profile.notes.find((item) => item.id === currentTarget.id) ?? profile.notes[0]!;
   manualTargetId = currentTarget.id;
@@ -433,7 +453,7 @@ function renderAll() {
 function applyReference(referenceHz: number) {
   const previousId = currentTarget.id;
   referenceA4Hz = referenceHz;
-  profiles = buildProfiles(referenceA4Hz);
+  profiles = resolveProfiles(referenceA4Hz);
   const profile = activeProfile();
   currentTarget = profile.notes.find((item) => item.id === previousId) ?? profile.notes[0]!;
   manualTargetId = currentTarget.id;
@@ -751,6 +771,68 @@ function stopMicrophone() {
   clearAnalysis();
   setStatus(false, 'Мікрофон вимкнено');
 }
+
+function showProfileIoError(message: string): void {
+  errorMessage.textContent = message;
+  errorMessage.hidden = false;
+  profileIoStatus.textContent = 'Помилка імпорту/експорту профілю';
+}
+
+function exportActiveProfile(): void {
+  const definition = allProfileDefinitions().find((item) => item.id === activeProfileId);
+  if (!definition) {
+    showProfileIoError('Не вдалося знайти визначення активного профілю.');
+    return;
+  }
+  try {
+    const json = serializeProfileDefinition(definition);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${definition.id}.natural-tuner.json`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    profileIoStatus.textContent = `Експортовано: ${definition.name}`;
+    errorMessage.hidden = true;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : 'невідома помилка';
+    showProfileIoError(`Не вдалося експортувати профіль: ${detail}`);
+  }
+}
+
+async function importProfileFile(): Promise<void> {
+  const file = profileFileInput.files?.[0];
+  if (!file) return;
+  errorMessage.hidden = true;
+  try {
+    const definition = parseProfileDefinition(await file.text());
+    if (allProfileDefinitions().some((item) => item.id === definition.id)) {
+      throw new Error(`Профіль з ID "${definition.id}" уже існує. Змініть ID у JSON або приберіть дублікат.`);
+    }
+
+    importedProfileDefinitions.push(definition);
+    profiles = resolveProfiles(referenceA4Hz);
+    addProfileOption(definition);
+    activeProfileId = definition.id;
+    currentTarget = activeProfile().notes[0]!;
+    manualTargetId = currentTarget.id;
+    profileSelect.value = activeProfileId;
+    stopTones();
+    renderAll();
+    renderPitch(lastStableFrequency);
+    profileIoStatus.textContent = `Імпортовано: ${definition.name}`;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : 'невідома помилка';
+    showProfileIoError(`Не вдалося імпортувати JSON-профіль: ${detail}`);
+  } finally {
+    profileFileInput.value = '';
+  }
+}
+
+exportProfileButton.addEventListener('click', exportActiveProfile);
+importProfileButton.addEventListener('click', () => profileFileInput.click());
+profileFileInput.addEventListener('change', () => void importProfileFile());
 
 startButton.addEventListener('click', () => void startMicrophone());
 stopButton.addEventListener('click', stopMicrophone);
