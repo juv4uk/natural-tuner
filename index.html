@@ -31,18 +31,34 @@
             <span id="audio-status" class="status status-idle">Мікрофон вимкнено</span>
           </div>
           <div class="meter-wrap" aria-live="polite">
-            <div class="meter-scale"><span>♭</span><span>IN TUNE</span><span>♯</span></div>
-            <div class="meter-track"><div id="meter-needle" class="meter-needle"></div></div>
-            <div class="meter-labels"><span>−50¢</span><span>0¢</span><span>+50¢</span></div>
-            <div class="pitch-readout">
-              <div>
+            <div class="dial-stage">
+              <svg
+                id="pitch-dial"
+                class="pitch-dial"
+                viewBox="0 0 360 360"
+                role="img"
+                aria-labelledby="pitch-dial-title dial-description"
+              >
+                <title id="pitch-dial-title">Кругова карта натурального строю</title>
+                <desc id="dial-description">Повне коло від C4 до C5. Положення нот визначаються частотними відношеннями активного профілю.</desc>
+                <circle class="dial-ring dial-ring-outer" cx="180" cy="180" r="154" />
+                <circle class="dial-ring dial-ring-inner" cx="180" cy="180" r="132" />
+                <g id="dial-ticks" aria-hidden="true"></g>
+                <g id="dial-note-markers"></g>
+                <g id="dial-needle" class="dial-needle" aria-hidden="true">
+                  <line class="dial-needle-line" x1="180" y1="180" x2="180" y2="38" />
+                  <circle class="dial-needle-hub" cx="180" cy="180" r="8" />
+                </g>
+              </svg>
+              <div class="dial-center">
+                <div id="dial-note" class="dial-note">—</div>
                 <div id="measured-frequency" class="frequency">—.— <small>Hz</small></div>
                 <div id="measured-note" class="measured-note">Очікування сигналу</div>
                 <div id="detected-note" class="detected-note"></div>
-              </div>
-              <div class="cents-readout">
-                <strong id="cents-value" aria-live="polite">—</strong>
-                <span>cent</span>
+                <div class="cents-readout">
+                  <strong id="cents-value" aria-live="polite">—</strong>
+                  <span>cent</span>
+                </div>
               </div>
             </div>
             <div class="analysis-line">
