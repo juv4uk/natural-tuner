@@ -28,7 +28,7 @@
 | Порівняння інтервалів двох нот із точним ratio та биттям | `src/core/interval.ts`, `tests/interval.test.ts`, `index.html`, `src/main.ts`, `src/styles.css` | ChatGPT session | готово · 81 тест · CI зелений · 2026-12-01 |
 | Акордовий аналіз: найнижча спільна гармоніка раціональних ступенів | `src/core/chord.ts`, `tests/chord.test.ts`, `index.html`, `src/main.ts`, `src/styles.css` | ChatGPT session | готово · 87 тестів · CI зелений · 2026-12-01 |
 | Третій оцінювач висоти: autocorrelation vs YIN/MPM | `src/audio/autocorrelation.ts`, `tests/autocorrelation.test.ts`, `src/main.ts`, `index.html`, `src/styles.css`, `src/core/measurement.ts`, `tests/measurement.test.ts` | ChatGPT session | готово · 97 тестів · CI зелений · 2026-12-01 |
-| PWA, service worker та GitHub Pages deploy | `public/manifest.webmanifest`, `public/service-worker.js`, `src/main.ts`, `index.html`, `package.json`, `.github/workflows/deploy-pages.yml`, `tests/pwa.test.ts` | ChatGPT session | активна · 2026-12-01 |
+| PWA shell, manifest, icons, service worker та base-path CI | `public/manifest.webmanifest`, `public/service-worker.js`, `public/icons/*`, `src/main.ts`, `index.html`, `package.json`, `tests/pwa.test.ts`, `.github/workflows/ci.yml` | ChatGPT session | реалізовано · CI перевіряє build:pages · 2026-12-01 |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно |
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
@@ -36,10 +36,10 @@
 ## Поточний стан
 
 - Версія: `0.4.0`.
-- Тести: 97 (`npm test`); CI на SHA `47afe329` підтвердив `npm run build`.
+- Тести: 102 (`npm test`); CI на актуальному SHA перевіряє `npm run build` і `npm run build:pages`.
 - Готово: блоки 1–2 (ядро строю, хроматика, FFT-гармоніки, MPM, біття).
 - Блок 3: історія/експорт вимірювань і профілів JSON готові; довільний CSV-імпорт ще відкритий.
-- Блок 4: двонотне/триголосе порівняння та три оцінювачі висоти готові; наступне — PWA й деплой.
+- Блок 4: двонотне/триголосе порівняння й три оцінювачі готові. PWA shell готовий; перший GitHub Pages deploy очікує одноразового вибору Source = GitHub Actions у Settings → Pages.
 
 ## Як ділити великі задачі
 
