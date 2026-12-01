@@ -65,6 +65,19 @@ describe('measurement history and CSV export', () => {
     expect(parseMeasurementRecords(serializeMeasurementRecords([row]))).toEqual([row]);
   });
 
+  it('escapes spreadsheet formula prefixes in untrusted text only', () => {
+    const unsafe = {
+      ...sample,
+      instrument: '=HYPERLINK("https://example.invalid","click")',
+      notes: ' @SUM(1,2)',
+      centsDeviation: -1.204,
+    };
+    const csv = serializeMeasurementCsv([unsafe]);
+    expect(csv).toContain(""'=HYPERLINK(""https://example.invalid"",""click"")"");
+    expect(csv).toContain(""' @SUM(1,2)"");
+    expect(csv).toContain('"-1.204"');
+  });
+
   it('rejects non-JSON, non-array, and oversized histories', () => {
     expect(() => parseMeasurementRecords('{')).toThrow(SyntaxError);
     expect(() => parseMeasurementRecords('{}')).toThrow(/array/);
