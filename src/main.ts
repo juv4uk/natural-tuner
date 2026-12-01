@@ -5,6 +5,7 @@ import { beatRateHz, buildProfile, nearestDegree } from './core/scale';
 import type { ProfileDefinition, TuningNote, TuningProfile } from './core/scale';
 import { parseProfileDefinition, serializeProfileDefinition } from './core/profile-io';
 import { formatRatio } from './core/ratios';
+import { compareNotes } from './core/interval';
 import { buildDialPositions, findC4ReferenceFrequency, frequencyToDialAngle } from './core/dial';
 import {
   DEFAULT_PROFILE_ID,
@@ -43,6 +44,16 @@ const profileFileInput = byId<HTMLInputElement>('profile-file');
 const profileIoStatus = byId<HTMLElement>('profile-io-status');
 const targetSelect = byId<HTMLSelectElement>('target-select');
 const targetMode = byId<HTMLElement>('target-mode');
+const intervalFirstSelect = byId<HTMLSelectElement>('interval-first');
+const intervalSecondSelect = byId<HTMLSelectElement>('interval-second');
+const intervalRatio = byId<HTMLElement>('interval-ratio');
+const intervalCents = byId<HTMLElement>('interval-cents');
+const intervalDeviation = byId<HTMLElement>('interval-deviation');
+const intervalBeat = byId<HTMLElement>('interval-beat');
+const intervalFrequencies = byId<HTMLElement>('interval-frequencies');
+const intervalDirection = byId<HTMLElement>('interval-direction');
+const intervalDescription = byId<HTMLElement>('interval-description');
+const playIntervalButton = byId<HTMLButtonElement>('play-interval');
 const referenceSelect = byId<HTMLSelectElement>('reference-select');
 const referenceCustom = byId<HTMLInputElement>('reference-custom');
 const autoTargetInput = byId<HTMLInputElement>('auto-target');
@@ -96,6 +107,8 @@ let activeProfileId = DEFAULT_PROFILE_ID;
 let autoTarget = true;
 let manualTargetId = 'c4';
 let currentTarget: TuningNote = activeProfile().notes[0]!;
+let intervalFirstId = 'c4';
+let intervalSecondId = 'g4';
 let measurementHistory: MeasurementRecord[] = loadMeasurementHistory();
 let dialReferenceC4Hz: number | null = findC4ReferenceFrequency(activeProfile());
 let lastPlayedTargetHz: number | null = null;
@@ -251,6 +264,61 @@ function renderScale() {
     });
     scaleTable.append(row);
   }
+}
+
+function selectedIntervalNotes(): [TuningNote, TuningNote] {
+  const notes = activeProfile().notes;
+  const first = notes.find((note) => note.id === intervalFirstId) ?? notes[0]!;
+  const second = notes.find((note) => note.id === intervalSecondId) ??
+    notes[Math.min(4, notes.length - 1)]!;
+  return [first, second];
+}
+
+function updateIntervalComparison(): void {
+  const [first, second] = selectedIntervalNotes();
+  const comparison = compareNotes(first, second);
+  intervalRatio.textContent = comparison.ratioText;
+  intervalCents.textContent = `${formatCents(comparison.cents)}¢`;
+  intervalDeviation.textContent = `${formatCents(comparison.twelveTetDeviationCents)}¢`;
+  intervalBeat.textContent = `${comparison.beatHz.toFixed(2)} Hz`;
+  intervalFrequencies.textContent =
+    `${formatHz(first.frequencyHz, 3)} → ${formatHz(second.frequencyHz, 3)} Hz`;
+  const direction = comparison.direction === 'ascending'
+    ? 'Вгору'
+    : comparison.direction === 'descending'
+      ? 'Вниз'
+      : 'Унісон';
+  const semitones = comparison.twelveTetSemitones;
+  intervalDirection.textContent =
+    `${direction} · ${semitones > 0 ? '+' : ''}${semitones} півтонів`;
+  intervalDescription.textContent =
+    `B / A = ${comparison.ratioText}; ${first.label} → ${second.label}. Точний ratio береться з дробів профілю; cents і биття обчислюються з фактичних Hz.`;
+}
+
+function renderIntervalOptions(): void {
+  const notes = activeProfile().notes;
+  if (!notes.some((note) => note.id === intervalFirstId)) intervalFirstId = notes[0]!.id;
+  if (!notes.some((note) => note.id === intervalSecondId)) {
+    intervalSecondId = notes[Math.min(4, notes.length - 1)]!.id;
+  }
+  if (intervalFirstId === intervalSecondId && notes.length > 1) {
+    intervalSecondId = notes[1]!.id;
+  }
+
+  const populate = (select: HTMLSelectElement, selectedId: string) => {
+    select.replaceChildren();
+    for (const note of notes) {
+      const option = document.createElement('option');
+      option.value = note.id;
+      option.textContent = `${note.label} · ${formatRatio(note.ratio)} · ${formatHz(note.frequencyHz, 2)} Hz${note.isAlternative ? ' · альтернатива' : ''}`;
+      select.append(option);
+    }
+    select.value = selectedId;
+  };
+
+  populate(intervalFirstSelect, intervalFirstId);
+  populate(intervalSecondSelect, intervalSecondId);
+  updateIntervalComparison();
 }
 
 function highlightScale() {
@@ -583,6 +651,7 @@ function renderAll() {
   syncTargetControls();
   renderScale();
   renderDialProfile();
+  renderIntervalOptions();
 }
 
 /* ----- reference pitch ---------------------------------------------------- */
@@ -682,6 +751,21 @@ playBothButton.addEventListener('click', () => {
 });
 
 stopToneButton.addEventListener('click', stopTones);
+
+intervalFirstSelect.addEventListener('change', () => {
+  intervalFirstId = intervalFirstSelect.value;
+  updateIntervalComparison();
+});
+
+intervalSecondSelect.addEventListener('change', () => {
+  intervalSecondId = intervalSecondSelect.value;
+  updateIntervalComparison();
+});
+
+playIntervalButton.addEventListener('click', () => {
+  const [first, second] = selectedIntervalNotes();
+  playTones(`${first.label} → ${second.label}`, [first.frequencyHz, second.frequencyHz]);
+});
 
 /* ----- microphone --------------------------------------------------------- */
 
