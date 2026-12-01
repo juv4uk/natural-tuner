@@ -34,4 +34,14 @@ describe('UI contract', () => {
     expect(main).toContain('buildDialPositions(profile)');
     expect(main).toContain('frequencyToDialAngle(frequencyHz, dialReferenceC4Hz)');
   });
+
+  it('allows pointer and keyboard selection of a specific dial intonation', () => {
+    expect(main).toContain("marker.setAttribute('role', 'button')");
+    expect(main).toContain("marker.setAttribute('tabindex', '0')");
+    expect(main).toContain("marker.addEventListener('click', activate)");
+    expect(main).toContain("marker.addEventListener('keydown'");
+    expect(main).toContain("event.key === 'Enter' || event.key === ' '");
+    expect(main).toContain('lastStableFrequency ?? currentTarget.frequencyHz');
+    expect(main).toContain('marker.setAttribute(\'aria-pressed\', String(isTarget))');
+  });
 });
