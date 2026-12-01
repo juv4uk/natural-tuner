@@ -147,9 +147,54 @@
         </section>
         <section class="panel notes-panel" aria-labelledby="notes-title">
           <div class="panel-heading">
-            <div><p class="eyebrow">MEASUREMENT LOG</p><h2 id="notes-title">Останні вимірювання</h2></div>
-            <button id="clear-log" class="text-button" type="button">Очистити</button>
+            <div>
+              <p class="eyebrow">MEASUREMENT LOG</p>
+              <h2 id="notes-title">Журнал вимірювань</h2>
+              <span id="measurement-count" class="muted-label">0 записів</span>
+            </div>
+            <div class="log-actions">
+              <button id="export-measurements" class="chip" type="button" disabled>Експорт CSV</button>
+              <button id="clear-log" class="text-button" type="button">Очистити</button>
+            </div>
           </div>
+          <div class="measurement-context">
+            <p class="muted-label">Контекст вимірювання · зберігається разом із кожним записом</p>
+            <div class="context-grid">
+              <label class="field">
+                <span>Інструмент</span>
+                <input id="context-instrument" type="text" placeholder="Тенор-саксофон, зафун…" />
+              </label>
+              <label class="field">
+                <span>Аплікатура / позиція</span>
+                <input id="context-fingering" type="text" placeholder="Наприклад, C4 · усі отвори закриті" />
+              </label>
+              <label class="field">
+                <span>Муштук</span>
+                <input id="context-mouthpiece" type="text" placeholder="Модель / розмір" />
+              </label>
+              <label class="field">
+                <span>Тростина</span>
+                <input id="context-reed" type="text" placeholder="Виробник / модель" />
+              </label>
+              <label class="field">
+                <span>Міцність тростини</span>
+                <input id="context-reed-strength" type="text" placeholder="Наприклад, 2.5" />
+              </label>
+              <label class="field">
+                <span>Температура, °C</span>
+                <input id="context-temperature" type="number" min="-50" max="70" step="0.1" placeholder="Необов'язково" />
+              </label>
+              <label class="field">
+                <span>Вологість, %</span>
+                <input id="context-humidity" type="number" min="0" max="100" step="1" placeholder="Необов'язково" />
+              </label>
+              <label class="field context-wide">
+                <span>Примітки / умови</span>
+                <input id="context-notes" type="text" placeholder="Амбушур, прогрів, приміщення, стабільність…" />
+              </label>
+            </div>
+          </div>
+          <p id="measurement-storage-status" class="measurement-storage-status" role="status">Журнал зберігається локально в цьому браузері.</p>
           <div id="measurement-log" class="log-empty">Після запуску мікрофона тут з'являться вимірювання.</div>
         </section>
         <footer class="footer">
