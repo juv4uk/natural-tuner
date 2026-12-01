@@ -20,7 +20,7 @@ import { TonePlayer } from './audio/tone';
 const byId = <T extends Element>(id: string): T => {
   const element = document.getElementById(id);
   if (!element) throw new Error(`Missing UI element: #${id}`);
-  return element as T;
+  return element as unknown as T;
 };
 
 const profileSelect = byId<HTMLSelectElement>('profile-select');
