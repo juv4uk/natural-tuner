@@ -112,7 +112,10 @@ describe('UI contract', () => {
     expect(main).toContain("import { detectPitchAutocorrelation } from './audio/autocorrelation'");
     expect(main).toContain('frameCounter % 4 === 0');
     expect(main).toContain('lastAutocorrelationFrequency = autocorrelation?.frequencyHz ?? null');
+    expect(main).toContain('lastAutocorrelationFrequency = null');
     expect(main).toContain('YIN ${formatHz(measuredHz)} Hz');
+    expect(measurement).toContain("'autocorrelationFrequencyHz'");
+    expect(measurement).toContain("'autocorrelationPeriodicity'");
     expect(html).toContain('YIN · MPM · автокореляція');
   });
 
