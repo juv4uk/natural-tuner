@@ -109,6 +109,19 @@ Their sum is 2700°. The digit sum of 2700 is 9. This arithmetic identity does n
 
 The golden ratio φ = (1 + √5) / 2 is irrational. It can be explored as a compositional or proportional idea, but it is not a low-integer rational ratio in the 5-limit harmonic vocabulary. A chord generated using φ should be stored as a separate experimental profile, not merged silently into the five-limit profile.
 
+### Cosmic microwave background and “the same harmonics”
+
+The transcript says that the cosmic microwave background has “the same harmonics” as the musical examples. This wording is too broad to treat as an established equivalence.
+
+The CMB is electromagnetic microwave radiation. However, temperature and polarization patterns in the CMB do preserve a measurable imprint of acoustic oscillations in the early photon–baryon plasma. NASA describes the peaks in the microwave-background power spectrum as signatures of early-universe sound waves; the Planck collaboration likewise analyses a series of acoustic peaks in the CMB power spectra.
+
+That is a real and fascinating connection between oscillatory mathematics and cosmology, but it is not the same physical system as an air column, reed, or vibrating string. It does not establish that a musical tuning table or the number 432 Hz is a cosmological constant.
+
+References:
+- NASA LAMBDA, “Microwave Background Power Spectrum”: https://lambda.gsfc.nasa.gov/education/graphic_history/power_spectrum.html
+- ESA, “Cosmic Microwave Background (CMB) radiation”: https://www.esa.int/articles/about-us/directorates/science/cosmic-microwave-background-cmb-radiation
+- Planck 2018 results I, section 6.3 “Baryon acoustic oscillations”: https://doi.org/10.1051/0004-6361/201833880
+
 ### “Natural tuning” is not one universal table
 
 Just intonation describes systems built from rational frequency ratios, but there are choices: 3-limit, 5-limit, 7-limit and extended systems; alternate whole tones such as 10/9 and 9/8; and multiple possible chromatic spellings/positions. A fixed twelve-position table is one design choice, not a universal law of all natural tuning.
