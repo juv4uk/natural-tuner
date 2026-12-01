@@ -6,6 +6,7 @@ import type { ProfileDefinition, TuningNote, TuningProfile } from './core/scale'
 import { parseProfileDefinition, serializeProfileDefinition } from './core/profile-io';
 import { formatRatio } from './core/ratios';
 import { compareNotes } from './core/interval';
+import { analyzeChordHarmonicConvergence } from './core/chord';
 import { buildDialPositions, findC4ReferenceFrequency, frequencyToDialAngle } from './core/dial';
 import {
   DEFAULT_PROFILE_ID,
@@ -54,6 +55,14 @@ const intervalFrequencies = byId<HTMLElement>('interval-frequencies');
 const intervalDirection = byId<HTMLElement>('interval-direction');
 const intervalDescription = byId<HTMLElement>('interval-description');
 const playIntervalButton = byId<HTMLButtonElement>('play-interval');
+const chordFirstSelect = byId<HTMLSelectElement>('chord-first');
+const chordSecondSelect = byId<HTMLSelectElement>('chord-second');
+const chordThirdSelect = byId<HTMLSelectElement>('chord-third');
+const chordCommonRatio = byId<HTMLElement>('chord-common-ratio');
+const chordCommonFrequency = byId<HTMLElement>('chord-common-frequency');
+const chordPartials = byId<HTMLDivElement>('chord-partials');
+const chordStatus = byId<HTMLElement>('chord-status');
+const playChordButton = byId<HTMLButtonElement>('play-chord');
 const referenceSelect = byId<HTMLSelectElement>('reference-select');
 const referenceCustom = byId<HTMLInputElement>('reference-custom');
 const autoTargetInput = byId<HTMLInputElement>('auto-target');
@@ -109,6 +118,7 @@ let manualTargetId = 'c4';
 let currentTarget: TuningNote = activeProfile().notes[0]!;
 let intervalFirstId = 'c4';
 let intervalSecondId = 'g4';
+let chordNoteIds = ['c4', 'e4', 'g4'];
 let measurementHistory: MeasurementRecord[] = loadMeasurementHistory();
 let dialReferenceC4Hz: number | null = findC4ReferenceFrequency(activeProfile());
 let lastPlayedTargetHz: number | null = null;
@@ -215,6 +225,64 @@ function renderTargetOptions() {
     targetSelect.append(option);
   }
   targetSelect.value = currentTarget.id;
+}
+
+function selectedChordNotes(): TuningNote[] {
+  const profile = activeProfile();
+  return chordNoteIds.map((id) => profile.notes.find((note) => note.id === id) ?? profile.notes[0]!);
+}
+
+function renderChordOptions(): void {
+  const notes = activeProfile().notes;
+  const used = new Set<string>();
+  chordNoteIds = chordNoteIds.map((id, index) => {
+    if (notes.some((note) => note.id === id) && !used.has(id)) {
+      used.add(id);
+      return id;
+    }
+    const replacement = notes.find((note) => !used.has(note.id)) ?? notes[index]!;
+    used.add(replacement.id);
+    return replacement.id;
+  });
+
+  const selects = [chordFirstSelect, chordSecondSelect, chordThirdSelect];
+  selects.forEach((select, index) => {
+    select.replaceChildren();
+    for (const note of notes) {
+      const option = document.createElement('option');
+      option.value = note.id;
+      option.textContent = `${note.label} · ${formatRatio(note.ratio)} · ${formatHz(note.frequencyHz, 2)} Hz${note.isAlternative ? ' · альтернатива' : ''}`;
+      select.append(option);
+    }
+    select.value = chordNoteIds[index]!;
+  });
+
+  updateChordAnalysis();
+}
+
+function updateChordAnalysis(): void {
+  const profile = activeProfile();
+  const selected = selectedChordNotes();
+  const analysis = analyzeChordHarmonicConvergence(selected, profile.tonicFrequencyHz);
+  chordCommonRatio.textContent = analysis.commonRatioText;
+  chordCommonFrequency.textContent = `${formatHz(analysis.commonFrequencyHz, 2)} Hz`;
+  chordPartials.replaceChildren();
+
+  for (const tone of analysis.tones) {
+    const row = document.createElement('div');
+    row.className = 'chord-partial-row';
+    const note = document.createElement('strong');
+    note.textContent = tone.note.label;
+    const partial = document.createElement('span');
+    partial.textContent = `× ${tone.partialNumber}`;
+    const frequency = document.createElement('span');
+    frequency.textContent = `${formatHz(tone.harmonicFrequencyHz, 2)} Hz`;
+    row.append(note, partial, frequency);
+    chordPartials.append(row);
+  }
+
+  chordStatus.textContent =
+    `Найнижчий спільний обертон: ${analysis.tones.map((tone) => `${tone.note.label} × ${tone.partialNumber}`).join(' = ')}. Це геометричний збіг ідеального гармонічного ряду; амплітуду кожного парціала визначає реальний інструмент.`;
 }
 
 function syncTargetControls() {
@@ -652,6 +720,7 @@ function renderAll() {
   renderScale();
   renderDialProfile();
   renderIntervalOptions();
+  renderChordOptions();
 }
 
 /* ----- reference pitch ---------------------------------------------------- */
@@ -765,6 +834,26 @@ intervalSecondSelect.addEventListener('change', () => {
 playIntervalButton.addEventListener('click', () => {
   const [first, second] = selectedIntervalNotes();
   playTones(`${first.label} → ${second.label}`, [first.frequencyHz, second.frequencyHz]);
+});
+
+chordFirstSelect.addEventListener('change', () => {
+  chordNoteIds[0] = chordFirstSelect.value;
+  updateChordAnalysis();
+});
+
+chordSecondSelect.addEventListener('change', () => {
+  chordNoteIds[1] = chordSecondSelect.value;
+  updateChordAnalysis();
+});
+
+chordThirdSelect.addEventListener('change', () => {
+  chordNoteIds[2] = chordThirdSelect.value;
+  updateChordAnalysis();
+});
+
+playChordButton.addEventListener('click', () => {
+  const chord = selectedChordNotes();
+  playTones(chord.map((note) => note.label).join(' + '), chord.map((note) => note.frequencyHz));
 });
 
 /* ----- microphone --------------------------------------------------------- */
