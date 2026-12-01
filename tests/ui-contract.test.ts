@@ -11,6 +11,7 @@ function read(relativePath: string): string {
 describe('UI contract', () => {
   const html = read('index.html');
   const main = read('src/main.ts');
+  const measurement = read('src/core/measurement.ts');
 
   const referenced = [...main.matchAll(/byId<[^>]*>\('([^']+)'\)/g)].map((match) => match[1]!);
   const declared = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]));
@@ -64,8 +65,8 @@ describe('UI contract', () => {
     expect(main).toContain('localStorage.getItem(MEASUREMENT_STORAGE_KEY)');
     expect(main).toContain('localStorage.setItem(MEASUREMENT_STORAGE_KEY');
     expect(main).toContain('serializeMeasurementCsv(measurementHistory)');
-    expect(main).toContain('record.targetRatioNumerator');
-    expect(main).toContain('record.mpmFrequencyHz');
+    expect(measurement).toContain("'targetRatioNumerator'");
+    expect(measurement).toContain("'mpmFrequencyHz'");
   });
 
   it('allows pointer and keyboard selection of a specific dial intonation', () => {
