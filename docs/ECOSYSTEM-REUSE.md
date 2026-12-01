@@ -82,3 +82,8 @@ Natural Tuner JSON v1 задає numerator/denominator як positive reduced saf
 ## Історія вимірювань / CSV
 
 Natural Tuner зберігає вимірювання в браузерному `localStorage` і експортує стабільний CSV із чисельником/знаменником ratio в окремих колонках. Для наступного cross-repo споживача: CML/WASI може бути кандидатом на офлайн-перевірку rational pairs у межах bounded i64; SENS-owned witness має залишатися семантичним джерелом expected values. У wsm-lazarus перевіреної CSV/JSON/rational бібліотеки не знайдено, тому поки не додаємо штучної залежності. Майбутній Lazarus GUI може імпортувати цей CSV як звичайний data file, незалежно від SENS `.sens/.t5m` GUI.
+
+
+## Порівняння інтервалів та CML
+
+Natural Tuner `src/core/interval.ts` дає приклад використання exact integer ratio arithmetic поза compiler stack: відношення між двома ступенями формується добутком чисельників/знаменників із `BigInt` та скорочується НСД; частоти й cents лишаються похідними. Контрольні пари з профілів для можливого CML/WASI witness: `3/2` (C4→G4), `81/80` (D4-low→D4-high), `25/24`, `10/9`, `15/8`. У CML очікувані відповіді мають і далі надходити зі SENS-owned conformance witness, а не з Natural Tuner.
