@@ -262,6 +262,8 @@ function renderDialProfile() {
     const marker = svgElement('g');
     marker.classList.add('dial-note-marker');
     marker.dataset.noteIds = position.notes.map((note) => note.id).join(',');
+    marker.setAttribute('role', 'button');
+    marker.setAttribute('tabindex', '0');
 
     const start = dialPoint(position.angleDeg, 135);
     const end = dialPoint(position.angleDeg, 153);
@@ -292,7 +294,33 @@ function renderDialProfile() {
       .map((note) => `${note.label} · ${formatRatio(note.ratio)} · ${formatHz(note.frequencyHz, 3)} Hz`)
       .join(' / ');
     title.textContent = markerDescription;
-    marker.setAttribute('aria-label', markerDescription);
+    marker.setAttribute('aria-label', `Вибрати ${position.label}: ${markerDescription}`);
+    marker.setAttribute('aria-pressed', String(position.notes.some((note) => note.id === currentTarget.id)));
+
+    const activate = () => {
+      const referenceHz = lastStableFrequency ?? currentTarget.frequencyHz;
+      const selected = position.notes.reduce((best, candidate) =>
+        Math.abs(Math.log2(candidate.frequencyHz / referenceHz)) <
+        Math.abs(Math.log2(best.frequencyHz / referenceHz))
+          ? candidate
+          : best
+      );
+      autoTarget = false;
+      autoTargetInput.checked = false;
+      manualTargetId = selected.id;
+      currentTarget = selected;
+      syncTargetControls();
+      highlightScale();
+      renderPitch(lastStableFrequency);
+    };
+
+    marker.addEventListener('click', activate);
+    marker.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        activate();
+      }
+    });
 
     marker.append(title, stem, dot, label);
     dialMarkers.append(marker);
@@ -306,7 +334,9 @@ function renderDialProfile() {
 function highlightDialTarget() {
   for (const marker of dialMarkers.querySelectorAll<SVGGElement>('.dial-note-marker')) {
     const noteIds = (marker.dataset.noteIds ?? '').split(',');
-    marker.classList.toggle('is-target', noteIds.includes(currentTarget.id));
+    const isTarget = noteIds.includes(currentTarget.id);
+    marker.classList.toggle('is-target', isTarget);
+    marker.setAttribute('aria-pressed', String(isTarget));
   }
 }
 
