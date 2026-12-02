@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAX_MEASUREMENT_RECORDS,
+  hasMovableSa,
+  measurementSaSnapshot,
   parseMeasurementRecords,
   serializeMeasurementCsv,
   serializeMeasurementRecords,
@@ -39,6 +41,65 @@ const sample: MeasurementRecord = {
   humidityPercent: 48,
   notes: 'стабільний тон, середній тиск',
 };
+
+describe('Sa snapshots for measurement history', () => {
+  const western = {
+    id: 'c-major-5-limit',
+    tonicFrequencyHz: 259.2,
+    saSource: 'a4-anchor' as const,
+  };
+  const raga = {
+    id: 'raga-yaman-5lim',
+    raga: {},
+    tonicFrequencyHz: 259.2,
+    saSource: 'manual' as const,
+  };
+
+  it('does not label a fixed Western pitch as Sa', () => {
+    expect(hasMovableSa(western)).toBe(false);
+    expect(measurementSaSnapshot(western)).toEqual({
+      saFrequencyHz: null,
+      saSource: null,
+    });
+    expect(measurementSaSnapshot(western, 261.6)).toEqual({
+      saFrequencyHz: null,
+      saSource: null,
+    });
+  });
+
+  it('records a raga base with its original provenance', () => {
+    expect(hasMovableSa(raga)).toBe(true);
+    expect(measurementSaSnapshot(raga)).toEqual({
+      saFrequencyHz: 259.2,
+      saSource: 'manual',
+    });
+  });
+
+  it('records confirmed instrument Sa instead of an older manual value', () => {
+    expect(measurementSaSnapshot(raga, 261.63)).toEqual({
+      saFrequencyHz: 261.63,
+      saSource: 'measured',
+    });
+  });
+
+  it('recognizes Indian 12/22-grid profiles as movable Sa bases', () => {
+    const grid = {
+      id: 'indian-22-shruti',
+      tonicFrequencyHz: 260,
+      saSource: 'a4-anchor' as const,
+    };
+    expect(hasMovableSa(grid)).toBe(true);
+    expect(measurementSaSnapshot(grid)).toEqual({
+      saFrequencyHz: 260,
+      saSource: 'a4-anchor',
+    });
+  });
+
+  it('rejects a non-positive captured Sa', () => {
+    expect(() => measurementSaSnapshot(raga, 0)).toThrow(/positive finite/);
+    expect(() => measurementSaSnapshot(raga, Number.NaN)).toThrow(/positive finite/);
+  });
+});
 
 describe('measurement history and CSV export', () => {
   it('round-trips a complete measurement without losing context or rational target', () => {
