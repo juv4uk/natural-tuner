@@ -111,6 +111,7 @@ function clearCapturedMeasurements(): void {
   trialMpmInput.value = '';
   trialAutocorrelationInput.value = '';
   trialFftInput.value = '';
+  if (seriesFitLine) seriesFitLine.textContent = '';
 }
 
 function markCaptureMeasurementsEdited(): void {
@@ -476,6 +477,7 @@ async function captureBansaxTrial(): Promise<void> {
     source = audioContext.createMediaStreamSource(stream);
     analyser = audioContext.createAnalyser();
     analyser.fftSize = 8192;
+    const analyserNode = analyser;
     analyser.smoothingTimeConstant = 0;
     source.connect(analyser);
 
@@ -552,7 +554,7 @@ async function captureBansaxTrial(): Promise<void> {
       mediaTrackSampleRateHz: typeof trackSettings?.sampleRate === 'number'
         ? trackSettings.sampleRate
         : null,
-      analyserFftSize: analyser.fftSize,
+      analyserFftSize: analyserFftSize: analyserNode.fftSize,
       estimatorWindowSamples,
       spectrumWindowSamples,
       captureDurationMs: Math.max(1, Math.round(performance.now() - startedAt)),
@@ -620,7 +622,7 @@ async function captureBansaxTrial(): Promise<void> {
       : `Не вдалося отримати стабільну оцінку. ${estimatorFrameCounts} · FFT-піків: ${peaks.length}. Перевір рівень сигналу й повтори запис.${processingNote}`;
     captureStatus.classList.toggle('is-error', available.length === 0);
     trialStatus.textContent = available.length > 0
-      ? 'Автоматичні оцінки заповнено медіанами кадрів. Перевір спектр і вручну обери основну частоту F₀.'
+      ? 'Автоматичні оцінки заповнено логарифмічними медіанами стабільних кадрів. Перевір спектр і вручну обери основну частоту F₀.'
       : 'Немає достатньо стабільних оцінок. Ручний запис усе ще доступний.';
     trialStatus.classList.toggle('is-error', available.length === 0);
   } catch (error) {
