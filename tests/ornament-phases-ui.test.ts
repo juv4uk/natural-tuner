@@ -5,9 +5,11 @@ import { describe, expect, it } from 'vitest';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const html = readFileSync(`${root}/index.html`, 'utf8');
 const main = readFileSync(`${root}/src/main.ts`, 'utf8');
+const chart = readFileSync(`${root}/src/core/trace-chart.ts`, 'utf8');
+const ornament = readFileSync(`${root}/src/core/ornament.ts`, 'utf8');
 
-describe('Ornament phase review UI', () => {
-  it('keeps the DTW reference comparison alongside CPN/STA and phase analysis', () => {
+describe('Integrated Ornament Lab overlays', () => {
+  it('keeps the DTW reference comparison alongside the contour analysis', () => {
     expect(html).toContain('id="ornament-save-reference"');
     expect(html).toContain('id="ornament-compare"');
     expect(html).toContain('id="ornament-compare-rms"');
@@ -16,36 +18,51 @@ describe('Ornament phase review UI', () => {
     expect(main).toContain('renderOrnamentComparison(points)');
   });
 
-  it('exposes the shared CPN/STA contour plot and its measured components', () => {
-    expect(html).toContain('id="pitch-contour-chart"');
-    expect(html).toContain('id="pitch-contour-status"');
-    expect(html).toContain('id="pitch-contour-components"');
-    expect(main).toContain("import { analyzePitchContourComponents } from './core/pitch-contour-components'");
-    expect(main).toContain('function renderPitchContourComponents');
-    expect(main).toContain('analysis.constantPitchNotes');
-    expect(main).toContain('analysis.stationaryPoints');
-    expect(main).toContain('analysis.gaps');
+  it('uses one SVG with CPN and STA overlay layers, not a duplicate chart', () => {
+    expect(html).toContain('id="ornament-chart"');
+    expect(html).toContain('id="ornament-chart-cpn"');
+    expect(html).toContain('id="ornament-chart-traces"');
+    expect(html).toContain('id="ornament-chart-sta"');
+    expect(html).not.toContain('id="pitch-contour-chart"');
+    expect(main).toContain('function renderOrnamentChart');
+    expect(main).toContain('ornamentChartCpn.replaceChildren');
+    expect(main).toContain('ornamentChartSta.replaceChildren');
+    expect(main).toContain('buildTraceChart(points, analysis.phases, 720, 220, contour');
   });
 
-  it('exposes pauses, peak local glide speed and phase count', () => {
-    for (const id of ['ornament-pauses', 'ornament-peak-glide', 'ornament-phase-count']) {
-      expect(html, id).toContain(`id="${id}"`);
-      expect(main, id).toContain(`'${id}'`);
+  it('projects CPN bands and STA markers using the same cents/time scale', () => {
+    expect(chart).toContain('constantPitchBands');
+    expect(chart).toContain('stationaryMarkers');
+    expect(chart).toContain('centsFrom(firstHz, note.medianFrequencyHz)');
+    expect(chart).toContain('centsFrom(firstHz, point.frequencyHz)');
+    expect(chart).toContain('toX(note.startTimeMs)');
+    expect(chart).toContain('toX(point.timeMs)');
+  });
+
+  it('uses one shared absolute 100 ms ceiling in both analyses', () => {
+    expect(main).toContain('DEFAULT_MAX_INTERPOLATION_GAP_MS');
+    expect(main).toContain('maxInterpolationGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS');
+    expect(main).toContain('maxGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS');
+    expect(ornament).toContain('DEFAULT_MAX_INTERPOLATION_GAP_MS = 100');
+  });
+
+  it('shows measured CPN/STA data as annotations and a list, not a second graph', () => {
+    expect(html).toContain('id="pitch-contour-results"');
+    expect(html).toContain('id="pitch-contour-status"');
+    expect(html).toContain('id="pitch-contour-components"');
+    expect(main).toContain('function renderPitchContourComponents');
+    expect(main).toContain('contour.constantPitchNotes.map');
+    expect(main).toContain('contour.stationaryPoints.map');
+    expect(main).toContain('maxGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS');
+  });
+
+  it('reports pauses, pause duration and peak local glide rate', () => {
+    for (const id of ['ornament-pauses', 'ornament-pause-duration', 'ornament-peak-glide', 'ornament-phase-count']) {
+      expect(html).toContain(`id="${id}"`);
     }
     expect(main).toContain('analysis.pauseCount');
     expect(main).toContain('analysis.totalPauseDurationMs');
     expect(main).toContain('analysis.peakLocalGlideRateCentsPerSecond');
-  });
-
-  it('renders the phases already detected by the ornament analysis core', () => {
-    expect(html).toContain('id="ornament-phase-details"');
-    expect(html).toContain('id="ornament-phases"');
-    expect(main).toContain('function renderOrnamentPhases');
-    expect(main).toContain('analysis.phases');
-    expect(main).toContain("phase.kind === 'gap'");
-    expect(main).toContain("phase.kind === 'hold'");
-    expect(main).toContain("phase.direction === 'ascending'");
-    expect(main).toContain("phase.direction === 'descending'");
   });
 
   it('preserves the measured phase order and exact time boundaries', () => {
@@ -55,24 +72,15 @@ describe('Ornament phase review UI', () => {
     expect(main).toContain('fragment.append(item)');
   });
 
-  it('uses one shared absolute gap ceiling for CPN/STA and phase analysis', () => {
-    expect(main).toContain('DEFAULT_MAX_INTERPOLATION_GAP_MS');
-    expect(main).toContain('maxInterpolationGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS');
-    expect(main).toContain('maxGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS');
-    expect(main).toContain('analysis.phases.filter((phase) => phase.kind === \'gap\')');
-    expect(main).toContain('gapTransitions.has(`${previous.timeMs}:${point.timeMs}`)');
-    expect(main).not.toContain('typicalPitchSampleIntervalMs');
-  });
-
-  it('does not estimate a pitch path or rate across a gap', () => {
+  it('does not infer interval or speed across a gap', () => {
     expect(main).toContain('Траєкторія невідома; інтервал і швидкість не обчислюються.');
     expect(main).toContain('phase.intervalCents === null');
     expect(main).toContain('phase.meanRateCentsPerSecond === null');
   });
 
   it('describes modulation as a measured candidate, not a gesture or reed diagnosis', () => {
-    expect(main).toContain('кандидат періодичної модуляції');
-    expect(main).toContain('не визначає назву прикраси');
+    expect(main).toContain('Кандидат періодичної модуляції');
+    expect(main).toContain('не автоматична назва прикраси');
     expect(main).not.toContain('нестабільну тростину');
     expect(main).not.toContain('поза смугою жестів');
   });
