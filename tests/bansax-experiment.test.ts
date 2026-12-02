@@ -13,14 +13,15 @@ import {
   summarizeBansaxTrials,
   trialFrequencyHz,
   updateBansaxSession,
+  type BansaxTrial,
 } from '../src/core/bansax-experiment';
 
 function trial(
   mode: 'low' | 'middle' | 'high',
   repeatIndex: number,
   fundamentalHz: number,
-  overrides: Record<string, unknown> = {},
-) {
+  overrides: Partial<BansaxTrial> = {},
+): BansaxTrial {
   return {
     id: `${mode}-${repeatIndex}`,
     mode,
