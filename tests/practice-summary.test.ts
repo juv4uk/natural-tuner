@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MeasurementRecord } from '../src/core/measurement';
-import { practiceInstruments, summarisePractice } from '../src/core/practice-summary';
+import { practiceInstruments, serializePracticeSummaryCsv, summarisePractice } from '../src/core/practice-summary';
 
 function record(overrides: Partial<MeasurementRecord> & { centsDeviation: number }): MeasurementRecord {
   return {
@@ -201,6 +201,52 @@ describe('practice summary by time window', () => {
     const result = summarisePractice(mixed, { instrument: 'флейта', sinceIso: daysAgo(7) });
     expect(result).toHaveLength(1);
     expect(result[0]!.meanCents).toBeCloseTo(5, 9);
+  });
+});
+
+describe('practice summary export', () => {
+  const rows = summarisePractice([8, 9, 7].map((cents) => record({ centsDeviation: cents })));
+  const plain = { instrument: null, windowDays: null, anchoredOn: null };
+
+  it('starts with a BOM so a spreadsheet reads Cyrillic', () => {
+    expect(serializePracticeSummaryCsv(rows, plain).charCodeAt(0)).toBe(0xfeff);
+  });
+
+  it('writes one header and one line per degree', () => {
+    const lines = serializePracticeSummaryCsv(rows, plain).trimEnd().split('\r\n');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain('"mean_cents"');
+  });
+
+  it('carries the provenance, because a number without it means nothing', () => {
+    const csv = serializePracticeSummaryCsv(rows, {
+      instrument: 'флейта', windowDays: 7, anchoredOn: '2026-12-03T12:00:00.000Z',
+    });
+    expect(csv).toContain('"флейта"');
+    expect(csv).toContain('"7"');
+    expect(csv).toContain('"2026-12-03T12:00:00.000Z"');
+  });
+
+  it('writes the ratio as the profile writes it, not as a decimal', () => {
+    expect(serializePracticeSummaryCsv(rows, plain)).toContain('"5/4"');
+  });
+
+  it('does not let a degree label become a spreadsheet formula', () => {
+    const hostile = [{ ...rows[0]!, label: '=HYPERLINK("http://example.invalid")' }];
+    const csv = serializePracticeSummaryCsv(hostile, plain);
+    expect(csv).toContain('"\'=HYPERLINK');
+  });
+
+  it('escapes a quote inside a label instead of breaking the row', () => {
+    const quoted = [{ ...rows[0]!, label: 'Ga "tivra"' }];
+    const csv = serializePracticeSummaryCsv(quoted, plain);
+    expect(csv).toContain('"Ga ""tivra"""');
+  });
+
+  it('produces an empty but valid file when there is nothing to summarise', () => {
+    const lines = serializePracticeSummaryCsv([], plain).trimEnd().split('\r\n');
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('"degree"');
   });
 });
 
