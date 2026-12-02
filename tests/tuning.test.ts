@@ -192,3 +192,33 @@ describe('note names and their ratios agree', () => {
     expect(step.label).toContain('♭');
   });
 });
+
+describe('every scale has its own degrees as primary', () => {
+  it('does not mark the only instance of a degree as an alternative', () => {
+    // A scale with no primary third is not a scale. The Pythagorean profile
+    // flagged its only E (81/64) as an alternative, so the degree a player
+    // reaches for was filed away as a variant of nothing.
+    // Scoped to the Western scales, whose degrees are Roman numerals and where
+    // every degree is meant to be playable. The shruti lattice is a different
+    // model: there each position has its own degree name and a second position
+    // for the same svara is legitimately marked as an alternative.
+    const roman = /^[IV]+$/;
+    for (const definition of profileDefinitions) {
+      const profile = buildProfile(definition, 432);
+      if (!profile.notes.every((note) => roman.test(note.degree))) continue;
+      const primaries = new Set(profile.notes.filter((n) => !n.isAlternative).map((n) => n.degree));
+      const all = new Set(profile.notes.map((n) => n.degree));
+      for (const degree of all) {
+        expect(primaries.has(degree), `${definition.id}: degree ${degree} has no primary note`).toBe(true);
+      }
+    }
+  });
+
+  it('names 64/45 as a flat, because it is a diminished fifth', () => {
+    const chromatic = profileDefinitions.find((item) => item.id === 'c-major-5-limit-chromatic')!;
+    const profile = buildProfile(chromatic, 432);
+    const dim = profile.notes.find((note) => note.id === 'fs4-alt')!;
+    expect(dim.centsFromTonic).toBeCloseTo(609.77, 1); // G♭, not F♯ (590.22)
+    expect(dim.label).toContain('♭');
+  });
+});
