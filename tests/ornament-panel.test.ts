@@ -58,9 +58,10 @@ describe('Ornament panel', () => {
     expect(tick.slice(0, 120)).toContain('smoothed');
   });
 
-  it('does not name a gesture, because a single number cannot', () => {
+  it('does not assign a musical gesture name from one number', () => {
     expect(html).toContain('Жест не називається автоматично');
-    expect(main).toContain('Назву жесту визначає контекст');
+    expect(main).toContain('Кандидат періодичної модуляції');
+    expect(main).toContain('не автоматична назва прикраси');
   });
 
   it('reports modulation as a measured candidate without diagnosing the reed', () => {
