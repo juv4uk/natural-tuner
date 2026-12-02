@@ -65,6 +65,7 @@
 | Назва інструмента: Бансакс / Bansax — у паспорті, README, UI, усіх документах | `docs/BANSAX.md` (перейменовано з `SAXOPHONE_BANSURI.md`), `README.md`, `index.html`, `docs/*.md` | агент (поточна сесія) | готово · 418 тестів · UI smoke і діал-перевірка зелені · 2026-12-03 |
 | Частота відсікання отворів у калькуляторі — межа керованості висоти | `src/core/bore.ts`, `tests/bore-cutoff.test.ts`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-03) | у роботі |
 | Попередження про регістровий злам (дванадцятий, не октава) | `src/core/register-break.ts`, `tests/register-break.test.ts`, `src/main.ts`, `index.html`, `src/styles.css` | агент-помічник (сесія 2026-12-03) | у роботі |
+| Реліз 0.5.0: версія в усіх місцях, CHANGELOG, тег і GitHub Release | `package.json`, `index.html`, `android/app/build.gradle`, `CHANGELOG.md`, `docs/COORDINATION.md`, `docs/ROADMAP.md` | агент-помічник (сесія 2026-12-03) | у роботі |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
 | Лабораторія контрольованих вимірювань Бансакса: паспорт сесії, нульова геометрія, тростина й умови, три режими окремо, повтори, медіана YIN/MPM/AC, розкид у ¢, JSON/CSV і безпечне керування архівом | `bansax-lab.html`, `src/bansax-lab.ts`, `src/core/bansax-experiment.ts`, `tests/bansax-experiment.test.ts`, `tests/pwa.test.ts`, `scripts/ui-smoke.mjs`, `public/manifest.webmanifest`, `public/service-worker.js` | ChatGPT session | готово · PR #137 злитий · CI run 46970263278 і Pages deploy 46970263238 успішні · 2026-12-02 |
 
@@ -75,7 +76,7 @@
 
 ## Поточний стан
 
-- Версія: `0.4.0`.
+- Версія: `0.5.0`.
 - Основна гілка містить squash merge commit `54aee44` (PR #9: уточнення акустичної моделі Бансакса); PR #2 та PR #5 також злиті.
 - CI на `main`: успішні `npm ci`, `npm test`, `npm run build`, `npm run build:pages`.
 - Блоки 1–2 (ядро строю, хроматика, FFT-гармоніки, MPM, біття) готові.
