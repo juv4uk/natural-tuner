@@ -110,6 +110,51 @@ try {
   // 1. The bundle loaded at all. Conflict markers or a syntax error land here.
   check(errors.length === 0, `the page reported errors: ${errors.join(' | ')}`);
 
+  // 1a. The tuner drone selector is a real control: every choice changes the
+  // sounding drone immediately, without requiring a second Play click.
+  const droneChoices = await page.$eval('#drone-companion option', (nodes) =>
+    nodes.map((node) => node.value),
+  );
+  check(
+    JSON.stringify(droneChoices) === JSON.stringify(['pa', 'ma', 'none']),
+    `expected Pa/Ma/none drone choices, found ${JSON.stringify(droneChoices)}`,
+  );
+
+  await page.click('#play-drone');
+  await page.waitForFunction(
+    () => document.querySelector('#tone-status')?.textContent?.includes('Pa'),
+    { timeout: 10_000 },
+  );
+  const paDroneStatus = await page.$eval('#tone-status', (node) => node.textContent);
+  check(paDroneStatus.includes('Pa'), `default drone did not play Pa: ${paDroneStatus}`);
+
+  await page.select('#drone-companion', 'ma');
+  await page.waitForFunction(
+    () => document.querySelector('#tone-status')?.textContent?.includes('Ma'),
+    { timeout: 10_000 },
+  );
+  const maDroneStatus = await page.$eval('#tone-status', (node) => node.textContent);
+  check(
+    maDroneStatus.includes('Ma') && !maDroneStatus.includes('Pa'),
+    `switching to Ma did not replace Pa immediately: ${maDroneStatus}`,
+  );
+
+  await page.select('#drone-companion', 'none');
+  await page.waitForFunction(
+    () => document.querySelector('#tone-status')?.textContent?.includes("Sa + Sa'"),
+    { timeout: 10_000 },
+  );
+  const saOnlyStatus = await page.$eval('#tone-status', (node) => node.textContent);
+  check(
+    saOnlyStatus.includes("Sa + Sa'") && !saOnlyStatus.includes('Pa') && !saOnlyStatus.includes('Ma'),
+    `Sa-only drone still contains a companion: ${saOnlyStatus}`,
+  );
+  await page.click('#stop-tone');
+  await page.waitForFunction(
+    () => document.querySelector('#tone-status')?.textContent?.includes('Звук зупинено'),
+    { timeout: 10_000 },
+  );
+
   const options = await page.$$eval('#profile-select option', (nodes) =>
     nodes.map((node) => ({ value: node.value, text: node.textContent.trim() })),
   );
