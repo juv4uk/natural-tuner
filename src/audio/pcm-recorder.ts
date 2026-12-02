@@ -139,9 +139,20 @@ export class PcmAudioRecorder {
     this.recording = true;
     this.processor = processor;
     this.silentOutput = silentOutput;
-    this.source.connect(processor);
-    processor.connect(silentOutput);
-    silentOutput.connect(this.context.destination);
+    try {
+      this.source.connect(processor);
+      processor.connect(silentOutput);
+      silentOutput.connect(this.context.destination);
+    } catch (error) {
+      this.recording = false;
+      processor.onaudioprocess = null;
+      try { this.source.disconnect(processor); } catch { /* Best-effort cleanup. */ }
+      try { processor.disconnect(); } catch { /* Best-effort cleanup. */ }
+      try { silentOutput.disconnect(); } catch { /* Best-effort cleanup. */ }
+      this.processor = null;
+      this.silentOutput = null;
+      throw error;
+    }
   }
 
   /** Stop capture and return a WAV Blob, or null when no samples were received. */
