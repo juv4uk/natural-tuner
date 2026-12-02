@@ -244,9 +244,9 @@ describe('Bansax experiment protocol', () => {
       frameIntervalMs: 120,
       totalFrameCount: 21,
       estimators: {
-        yin: { status: 'stable' as const, frameCount: 20, spreadP95P05Cents: 4.2, octaveFlipDetected: false },
-        mpm: { status: 'unstable' as const, frameCount: 18, spreadP95P05Cents: 1_199.5, octaveFlipDetected: true },
-        autocorrelation: { status: 'stable' as const, frameCount: 19, spreadP95P05Cents: 6.1, octaveFlipDetected: false },
+        yin: { status: 'stable' as const, frequencyHz: 177.5, frameCount: 20, madCents: 1.2, percentileSpreadCents: 4.2, outlierFrameCount: 0, largestGapCents: 1.5 },
+        mpm: { status: 'octave-flip' as const, frequencyHz: null, frameCount: 18, madCents: 600, percentileSpreadCents: 1_199.5, outlierFrameCount: 0, largestGapCents: 1_200 },
+        autocorrelation: { status: 'stable' as const, frequencyHz: 177.4, frameCount: 19, madCents: 1.8, percentileSpreadCents: 6.1, outlierFrameCount: 0, largestGapCents: 2.4 },
       },
       audioProcessing: {
         echoCancellationRequested: false,
@@ -264,7 +264,8 @@ describe('Bansax experiment protocol', () => {
     const restored = parseBansaxLabArchive(serializeBansaxLabArchive(archive));
     const restoredProvenance = restored.sessions[0]!.trials[0]!.captureProvenance;
     expect(restoredProvenance).toEqual(captureProvenance);
-    expect(restoredProvenance?.estimators.mpm.octaveFlipDetected).toBe(true);
+    expect(restoredProvenance?.estimators.mpm.status).toBe('octave-flip');
+    expect(restoredProvenance?.estimators.mpm.frequencyHz).toBeNull();
 
     const csv = bansaxSessionToCsv(restored.sessions[0]!);
     expect(csv.split(String.fromCharCode(13, 10))[0]!.split(';')).toContain('capture_provenance_json');
