@@ -381,7 +381,7 @@ try {
       input.dispatchEvent(new Event('change', { bubbles: true }));
     });
 
-    // The next two repeats use the updated session conditions, not the first trial's snapshot.
+    // The next two repeats use the updated session conditions and form a separate group.
     for (const [index, value] of ['177.4', '177.8'].entries()) {
       await page.$eval('#trial-repeat', (input, repeat) => { input.value = String(repeat); }, index + 2);
       await page.$eval('#trial-fundamental', (input, hz) => { input.value = hz; }, value);
@@ -398,6 +398,12 @@ try {
       const firstTrial = archive?.sessions?.[0]?.trials?.[0];
       return {
         summary: document.querySelector('#summary-cards').textContent,
+        groups: [...document.querySelectorAll('#summary-cards .lab-summary-card')].map((card) => ({
+          count: card.querySelector('.lab-completion')?.textContent?.trim() ?? '',
+          title: card.querySelector('h3')?.textContent?.trim() ?? '',
+          conditions: card.querySelector('.lab-summary-conditions')?.textContent ?? '',
+          median: card.querySelector('.lab-summary-frequency')?.textContent?.trim() ?? '',
+        })),
         rows: document.querySelectorAll('#trial-rows tr').length,
         firstRowText: document.querySelector('#trial-rows tr')?.textContent ?? '',
         bodyLength: archive?.sessions?.[0]?.geometry?.straightBodyLengthMm,
@@ -409,7 +415,13 @@ try {
       };
     });
     check(labSaved.rows === 3, `Bansax lab should list three repeats, found ${labSaved.rows}`);
-    check(labSaved.summary.includes('3/3'), 'Bansax lab did not mark three repeats complete');
+    check(labSaved.groups.length === 2,
+      `Bansax lab should keep different conditions in separate summary groups, found ${labSaved.groups.length}`);
+    check(labSaved.groups[0]?.count === '1/3' && labSaved.groups[1]?.count === '2/3',
+      'Bansax groups did not preserve their independent repeat counts: ' + JSON.stringify(labSaved.groups));
+    check(labSaved.groups[0]?.conditions.includes('корпус 440 мм')
+      && labSaved.groups[1]?.conditions.includes('корпус 452 мм'),
+      'Bansax summary cards did not identify their conditions: ' + JSON.stringify(labSaved.groups));
     check(labSaved.bodyLength === 452, `Bansax session geometry was not updated: ${labSaved.bodyLength}`);
     check(labSaved.storedRepeats === 3, `Bansax local archive has ${labSaved.storedRepeats} repeats`);
     check(labSaved.captureProvenance?.audioContextSampleRateHz > 0, 'Bansax repeat lost its audio-context sample rate');
@@ -425,6 +437,15 @@ try {
       'Second Bansax row did not show the updated 452 mm body length');
     await page.reload({ waitUntil: 'networkidle0', timeout: 60_000 });
     check((await page.$eval('#trial-count', (node) => node.textContent)).includes('3'), 'Bansax repeats did not survive reload');
+    const reloadedGroups = await page.$eval('#summary-cards .lab-summary-card', (cards) =>
+      cards.map((card) => ({
+        count: card.querySelector('.lab-completion')?.textContent?.trim() ?? '',
+        conditions: card.querySelector('.lab-summary-conditions')?.textContent ?? '',
+      })),
+    );
+    check(reloadedGroups.length === 2 && reloadedGroups[0]?.count === '1/3'
+      && reloadedGroups[1]?.count === '2/3',
+      'Bansax conditions groups did not survive reload: ' + JSON.stringify(reloadedGroups));
     check((await page.$eval('#trial-rows tr', (node) => node.textContent)).includes('Мікрофон'),
       'Bansax capture provenance did not survive reload into the journal');
     const reloadedRowTexts = await page.$$eval('#trial-rows tr', (rows) => rows.map((row) => row.textContent ?? ''));
