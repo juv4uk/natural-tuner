@@ -313,16 +313,22 @@ try {
     check(captured.stopDisabled, 'Bansax capture Stop remained enabled after the capture completed');
 
     // Confirm F₀ by hand, save this microphone-derived repeat with its provenance.
+    await page.$eval('#trial-repeat', (input) => { input.value = '1'; });
     await page.$eval('#trial-fundamental', (input) => { input.value = '177.5'; });
     await page.click('#trial-form button[type="submit"]');
+    const microphoneSaveStatus = await page.$eval('#trial-status', (node) => node.textContent);
+    check(microphoneSaveStatus.startsWith('Повтор збережено.'), 'Bansax microphone repeat was not saved: ' + microphoneSaveStatus);
 
     // The next two repeats are manual and must not inherit the first capture metadata.
-    for (const value of ['177.4', '177.8']) {
+    for (const [index, value] of ['177.4', '177.8'].entries()) {
+      await page.$eval('#trial-repeat', (input, repeat) => { input.value = String(repeat); }, index + 2);
       await page.$eval('#trial-fundamental', (input, hz) => { input.value = hz; }, value);
       await page.$eval('#trial-yin', (input, hz) => { input.value = hz; }, value);
       await page.$eval('#trial-mpm', (input, hz) => { input.value = hz; }, value);
       await page.$eval('#trial-autocorrelation', (input, hz) => { input.value = hz; }, value);
       await page.click('#trial-form button[type="submit"]');
+      const saveStatus = await page.$eval('#trial-status', (node) => node.textContent);
+      check(saveStatus.startsWith('Повтор збережено.'), `Bansax repeat ${index + 2} was not saved: ${saveStatus}`);
     }
     const labSaved = await page.evaluate(() => {
       const raw = localStorage.getItem('natural-tuner.bansax-lab.v1');
