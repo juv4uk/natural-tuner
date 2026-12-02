@@ -920,3 +920,19 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   font-size: .76rem;
   line-height: 1.45;
 }
+
+/* Попередження про регістровий злам: це не примітка, а причина, чому жест
+   неможливий, тому тримаємо окремим рядком над таблицею результатів. */
+.ornament-register-break {
+  grid-column: 1 / -1;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.ornament-register-break.is-crossing {
+  background: color-mix(in srgb, #d9822b 18%, transparent);
+  font-weight: 600;
+}
