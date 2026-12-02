@@ -157,7 +157,33 @@ try {
   check(after.ratio === before.ratio, 'a manual Sa changed the interval ratio');
   check(after.source.includes('вручну'), `the Sa provenance badge says "${after.source}", expected "вручну"`);
 
-  // 4. A Western profile hides the Sa field again: it has no movable Sa.
+  // 4. The selected raga and explicit Sa travel from the tuner to practice.
+  const practiceHref = await page.$eval('#raga-practice-link', (node) => node.href);
+  const practiceUrl = new URL(practiceHref);
+  check(practiceUrl.pathname.endsWith('/raga-practice.html'), 'the raga practice link points to the wrong page');
+  check(practiceUrl.searchParams.get('raga') === ragas[0].value, 'the hand-off lost the selected raga');
+  check(practiceUrl.searchParams.get('sa') === '300.00', 'the hand-off lost the manual Sa');
+  check(practiceUrl.searchParams.get('sa-source') === 'manual', 'the hand-off lost Sa provenance');
+
+  await page.goto(practiceHref, { waitUntil: 'networkidle0', timeout: 60_000 });
+  const handedOffSa = await page.evaluate(() => ({
+    readout: document.querySelector('#sa-readout').textContent,
+    source: document.querySelector('#sa-source-badge').textContent,
+    steps: document.querySelectorAll('#sequence-steps .sequence-step').length,
+  }));
+  check(handedOffSa.readout.includes('300.00'), `practice did not receive the selected Sa: ${handedOffSa.readout}`);
+  check(handedOffSa.source.includes('вручну'), `practice did not preserve Sa provenance: ${handedOffSa.source}`);
+  check(handedOffSa.steps === 7, `Yaman aroha should show 7 swaras after hand-off, found ${handedOffSa.steps}`);
+
+  // Without an explicit Sa, the tuner must not substitute the A4 anchor.
+  await page.goto(origin + '/index.html', { waitUntil: 'networkidle0', timeout: 60_000 });
+  await page.select('#profile-select', ragas[0].value);
+  const unassignedSaHref = await page.$eval('#raga-practice-link', (node) => node.href);
+  const unassignedSaUrl = new URL(unassignedSaHref);
+  check(!unassignedSaUrl.searchParams.has('sa'), 'the hand-off silently substituted the A4 anchor for Sa');
+  check((await page.$eval('#raga-practice-hint', (node) => node.textContent)).includes('A4'), 'the no-Sa hint does not distinguish A4 from Sa');
+
+  // 5. A Western profile hides the Sa field and raga panel again.
   await page.select('#profile-select', 'c-major-5-limit');
   const western = await page.evaluate(() => ({
     saHidden: document.querySelector('#sa-field').hidden,
