@@ -38,7 +38,7 @@ describe('Bansax microphone capture aggregation', () => {
       frame({ yinHz: 177.5, mpmHz: 177.7, autocorrelationHz: 177.4 }),
       frame({ yinHz: 400, yinPeriodicity: 0.31, mpmHz: 177.6, autocorrelationHz: 177.5 }),
       frame({ yinHz: 177.4, mpmClarity: 0.2, autocorrelationPeriodicity: 0.4 }),
-      frame({ yinHz: Number.NaN, yinPeriodicity: 1, mpmHz: null }),
+      frame({ yinHz: Number.NaN, yinPeriodicity: 1, mpmHz: null, autocorrelationHz: null }),
     ];
 
     const result = summarizeBansaxCaptureFrames(frames);
