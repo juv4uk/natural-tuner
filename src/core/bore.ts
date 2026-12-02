@@ -333,3 +333,39 @@ export function mouthpieceEquivalentLength(
   }
   return (4 * volumeCm3 * 1e-6) / (Math.PI * boreDiameterM ** 2);
 }
+
+/**
+ * Частота відсікання: вище неї отвори перестають керувати висотою.
+ *
+ * Наближення Бенада (у формулюванні Вулфа): `fc = 0.11 · (b/a) · v / √(s·t)`,
+ * де `b` — радіус отвору, `a` — радіус каналу, `s` — половина типової відстані
+ * між отворами, `t` — типова ефективна довжина отвору, тобто стінка плюс
+ * півтора радіуса отвору (`t = wall + 1.5·b`).
+ *
+ * Навіщо це в додатку: вище `fc` отвори перестають бути відкритими кінцями —
+ * повітря в них не встигає реагувати, — і нота втрачає аплікатуру. Для нашого
+ * каналу 25,2 мм з отворами 10 мм і кроком 40 мм це лежить у районі 800 Гц,
+ * тобто **верх нашого діапазону саме там і ламається**.
+ *
+ * Це оцінка, а не вимірювання: `s` і `t` — типові величини, і результат
+ * чутливий до них. Тому функція вимагає їх явно, а не вгадує.
+ */
+export function cutoffFrequencyHz(options: {
+  boreRadiusM: number;
+  holeRadiusM: number;
+  wallThicknessM: number;
+  /** Половина типової відстані між сусідніми отворами, м. */
+  halfSpacingM: number;
+  speedOfSoundMps?: number;
+}): number {
+  const { boreRadiusM, holeRadiusM, wallThicknessM, halfSpacingM } = options;
+  const speed = options.speedOfSoundMps ?? speedOfSound();
+  if (!(boreRadiusM > 0) || !(holeRadiusM > 0) || !(halfSpacingM > 0)) {
+    throw new RangeError('Радіуси й відстань мусять бути додатними.');
+  }
+  if (wallThicknessM < 0) {
+    throw new RangeError('Товщина стінки не може бути відʼємною.');
+  }
+  const effectiveHoleLength = wallThicknessM + 1.5 * holeRadiusM;
+  return (0.11 * (holeRadiusM / boreRadiusM) * speed) / Math.sqrt(halfSpacingM * effectiveHoleLength);
+}
