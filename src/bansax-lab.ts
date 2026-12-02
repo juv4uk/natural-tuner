@@ -707,6 +707,8 @@ for (const input of [
 }
 
 sessionSelect.addEventListener('change', () => {
+  if (captureButton.disabled) cancelBansaxCapture();
+  else discardPendingCaptureMetadata('змінено активну сесію');
   try {
     archive = setActiveBansaxSession(archive, sessionSelect.value);
     persistArchive();
@@ -720,6 +722,8 @@ sessionSelect.addEventListener('change', () => {
 });
 
 newSessionButton.addEventListener('click', () => {
+  if (captureButton.disabled) cancelBansaxCapture();
+  else discardPendingCaptureMetadata('створено нову сесію');
   try {
     const now = new Date().toISOString();
     const session = createBansaxSession({
