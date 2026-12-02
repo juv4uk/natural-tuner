@@ -3,7 +3,7 @@ import { SequenceTonePlayer } from './audio/sequence-player';
 import { TonePlayer } from './audio/tone';
 import { buildDrone, type DroneCompanion } from './core/drone';
 import { resolveRagaSequence, type RagaSequenceKind, type RagaSequenceStep } from './core/raga-sequence';
-import { buildProfile, type TuningProfile } from './core/scale';
+import { buildProfile, type SaSource, type TuningProfile } from './core/scale';
 import { DEFAULT_REFERENCE_A4_HZ } from './data/profiles';
 import { ragaProfiles } from './data/ragas';
 
@@ -15,6 +15,7 @@ function byId<T extends HTMLElement>(id: string): T {
 
 const ragaSelect = byId<HTMLSelectElement>('raga-select');
 const saInput = byId<HTMLInputElement>('sa-frequency');
+const saSourceBadge = byId<HTMLElement>('sa-source-badge');
 const durationSelect = byId<HTMLSelectElement>('note-duration');
 const thaatElement = byId<HTMLElement>('raga-thaat');
 const nameElement = byId<HTMLElement>('raga-name');
@@ -44,6 +45,7 @@ let droneStarting = false;
 let currentProfile: TuningProfile | null = null;
 let currentSequence: RagaSequenceStep[] = [];
 let currentKind: RagaSequenceKind = 'aroha';
+let currentSaSource: Exclude<SaSource, 'a4-anchor'> = 'manual';
 
 function selectedDefinition() {
   return ragaProfiles.find((profile) => profile.id === ragaSelect.value) ?? ragaProfiles[0]!;
@@ -194,6 +196,7 @@ function updateProfile(): void {
     setDroneButtons(false);
     currentSequence = [];
     saReadout.textContent = 'Sa не задана';
+    saSourceBadge.textContent = 'не задано';
     playbackStatus.className = 'playback-status';
     playbackStatus.textContent = 'Уведіть фактично обрану Sa (50–1000 Гц). A4 не підставляється замість Sa.';
     makeEmptySequence('Уведіть Sa, щоб побачити точні частоти ступенів.');
@@ -204,10 +207,13 @@ function updateProfile(): void {
   const definition = selectedDefinition();
   currentProfile = buildProfile(definition, DEFAULT_REFERENCE_A4_HZ, {
     saFrequencyHz,
-    saSource: 'manual',
+    saSource: currentSaSource,
   });
   setDroneButtons(false);
   saReadout.textContent = 'Sa = ' + saFrequencyHz.toFixed(2) + ' Гц';
+  saSourceBadge.textContent = currentSaSource === 'measured' ? 'виміряно в тюнері'
+    : currentSaSource === 'imported' ? 'перенесено з імпорту'
+    : 'введено вручну';
   playbackStatus.className = 'playback-status';
   playbackStatus.textContent = 'Sa прийнята для цієї вправи. Оберіть ароху, авароху або pakad.';
   try {
@@ -293,6 +299,10 @@ function restoreUrlState(): void {
   if (requestedRaga && ragaProfiles.some((profile) => profile.id === requestedRaga)) {
     ragaSelect.value = requestedRaga;
   }
+  const requestedSource = url.searchParams.get('sa-source');
+  if (requestedSource === 'measured' || requestedSource === 'imported' || requestedSource === 'manual') {
+    currentSaSource = requestedSource;
+  }
   const requestedSa = url.searchParams.get('sa');
   if (requestedSa !== null) {
     const parsedSa = Number(requestedSa);
@@ -309,8 +319,10 @@ function syncUrlState(): void {
   const parsedSa = rawSa === '' ? Number.NaN : Number(rawSa);
   if (Number.isFinite(parsedSa) && parsedSa >= 50 && parsedSa <= 1_000) {
     url.searchParams.set('sa', rawSa);
+    url.searchParams.set('sa-source', currentSaSource);
   } else {
     url.searchParams.delete('sa');
+    url.searchParams.delete('sa-source');
   }
   window.history.replaceState(null, '', url);
 }
@@ -336,6 +348,7 @@ ragaSelect.addEventListener('change', () => {
   syncUrlState();
 });
 saInput.addEventListener('input', () => {
+  currentSaSource = 'manual';
   updateProfile();
   syncUrlState();
 });
