@@ -108,6 +108,66 @@ describe('Bansax experiment protocol', () => {
     expect(summaries.map((entry) => entry.factor)).toEqual(['baseline', 'air-pressure']);
   });
 
+  it('starts a new comparison group when the saved geometry, reed or environment changes', () => {
+    let session = createBansaxSession({ now: '2026-12-03T18:00:00.000Z', id: 'condition-groups' });
+    session = updateBansaxSession(session, {
+      geometry: { ...session.geometry, straightBodyLengthMm: 440 },
+      reed: { ...session.reed, makeModel: 'Тростина A' },
+      environment: { temperatureC: 20, humidityPercent: 40 },
+    });
+    session = addBansaxTrial(session, trial('low', 1, 177.5, { id: 'body-440-1' }));
+
+    // A changed condition set starts its own repeat series, so repeat 1 is valid again.
+    session = updateBansaxSession(session, {
+      geometry: { ...session.geometry, straightBodyLengthMm: 452 },
+    });
+    session = addBansaxTrial(session, trial('low', 1, 181, { id: 'body-452-1' }));
+    session = addBansaxTrial(session, trial('low', 2, 181.2, { id: 'body-452-2' }));
+
+    session = updateBansaxSession(session, {
+      reed: { ...session.reed, makeModel: 'Тростина B' },
+    });
+    session = addBansaxTrial(session, trial('low', 1, 182, { id: 'reed-b-1' }));
+
+    session = updateBansaxSession(session, {
+      environment: { temperatureC: 22, humidityPercent: 40 },
+    });
+    session = addBansaxTrial(session, trial('low', 1, 183, { id: 'temperature-22-1' }));
+
+    const summaries = summarizeBansaxTrials(session.trials);
+    expect(summaries).toHaveLength(4);
+    expect(summaries.map((entry) => entry.repeatCount).sort()).toEqual([1, 1, 1, 2]);
+    expect(summaries.map((entry) => entry.conditionsSnapshot?.geometry.straightBodyLengthMm).sort())
+      .toEqual([440, 452, 452, 452]);
+    expect(summaries.map((entry) => entry.conditionsSnapshot?.reed.makeModel).sort())
+      .toEqual(['Тростина A', 'Тростина A', 'Тростина B', 'Тростина B']);
+    expect(summaries.map((entry) => entry.conditionsSnapshot?.environment.temperatureC).sort())
+      .toEqual([20, 20, 20, 22]);
+
+    expect(() => addBansaxTrial(
+      session,
+      trial('low', 1, 184, { id: 'duplicate-in-same-condition' }),
+    )).toThrow(/вже є/u);
+  });
+
+  it('keeps legacy trials with unknown conditions separate from known snapshots', () => {
+    const legacy = trial('low', 1, 177.5, {
+      id: 'legacy-low-1',
+      conditionsSnapshot: null,
+    });
+    const session = createBansaxSession({ now: '2026-12-03T18:00:00.000Z', id: 'known-condition' });
+    const known = addBansaxTrial(
+      session,
+      trial('low', 1, 181, { id: 'known-low-1' }),
+    ).trials[0]!;
+
+    const summaries = summarizeBansaxTrials([legacy, known]);
+    expect(summaries).toHaveLength(2);
+    expect(summaries.filter((entry) => entry.conditionsSnapshot === null)).toHaveLength(1);
+    expect(summaries.find((entry) => entry.conditionsSnapshot === null)?.medianHz).toBe(177.5);
+    expect(summaries.find((entry) => entry.conditionsSnapshot !== null)?.medianHz).toBe(181);
+  });
+
   it('computes estimator consensus and the disagreement in cents', () => {
     const entry = {
       ...trial('low', 1, 177.5),
