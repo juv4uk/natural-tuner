@@ -18,12 +18,15 @@ describe('Indian tuning profiles', () => {
   });
 
   it('is built from the three steps of the 22-shruti reconstruction', () => {
-    // 25/24 (70.7¢) and 256/243 (111.7¢) between neighbouring degrees of the
-    // twelve; 81/80 (21.5¢) between a degree and its alt position.
+    // 25/24 (70.7¢) is the komal→shuddha Ga interval; 81/80 (21.5¢) separates
+    // a degree and its nearby alternative. 256/243 (90.2¢) is Sa→lower komal Re.
     const semitoneDown = cents(raga, 'suddha-ga') - cents(raga, 'komal-ga');
     expect(semitoneDown).toBeCloseTo(70.7, 1); // 6/5 → 5/4 is 25/24
     const wholeTone = cents(raga, 'suddha-ma') - cents(raga, 'suddha-ga');
-    expect(wholeTone).toBeCloseTo(111.7, 1); // 5/4 → 4/3 is 256/243
+    expect(wholeTone).toBeCloseTo(111.7, 1); // 5/4 → 4/3 is 16/15
+
+    const lowerKomalRe = cents(shruti, 'komal-re-lower');
+    expect(lowerKomalRe).toBeCloseTo(90.2, 1); // Sa → 256/243 lower komal Re
 
     const komalRe = shruti.notes.filter((note) => note.degree.startsWith('komal Re'));
     expect(komalRe).toHaveLength(2);

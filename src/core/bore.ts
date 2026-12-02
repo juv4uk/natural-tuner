@@ -90,7 +90,7 @@ export function openEndCorrection(boreRadiusM: number, flanged = false): number 
  *
  *     h′ = t + 1.5·b           (ефективна глибина «димаря»)
  *     ℓ_h = h′·(a/b)²          (інерція отвору, приведена до каналу)
- *     ℓ_d = (L_фіз − x) + δ    (довжина каналу нижче отвору)
+ *     ℓ_d ≈ (L_eff − x) + δ  (наближення довжини нижче отвору)
  *     Δℓ = ℓ_d·ℓ_h/(ℓ_d + ℓ_h)
  *
  * Спрощена форма `Δℓ ≈ ℓ_h` дає для нашого корпуса 69 мм замість 35 мм — це
@@ -101,16 +101,18 @@ export function holeEndCorrection(options: {
   holeRadiusM: number;
   wallThicknessM: number;
   effectiveLengthM: number;
-  positionFromOpenEndM: number;
+  positionFromReedEndM: number;
 }): number {
-  const { boreRadiusM, holeRadiusM, wallThicknessM, effectiveLengthM, positionFromOpenEndM } = options;
+  const { boreRadiusM, holeRadiusM, wallThicknessM, effectiveLengthM, positionFromReedEndM } = options;
   if (boreRadiusM <= 0 || holeRadiusM <= 0) {
     throw new RangeError('Радіуси мусять бути додатними.');
   }
   const hPrime = wallThicknessM + 1.5 * holeRadiusM;
   const holeInertance = hPrime * (boreRadiusM / holeRadiusM) ** 2;
-  const belowHole = Math.max(effectiveLengthM - positionFromOpenEndM, 1e-9)
-    + openEndCorrection(boreRadiusM);
+  // L_eff is an acoustic estimate, not the measured physical reed→bell path.
+  // Treating L_eff - x as the downstream segment is a first-order approximation only.
+  const remainingAcousticLength = Math.max(effectiveLengthM - positionFromReedEndM, 1e-9);
+  const belowHole = remainingAcousticLength + openEndCorrection(boreRadiusM);
   return (belowHole * holeInertance) / (belowHole + holeInertance);
 }
 
@@ -130,31 +132,35 @@ export interface HolePosition {
   ratio: { numerator: number; denominator: number };
   /** Частота ступеня, Гц. */
   frequencyHz: number;
-  /** Відстань від відкритого торця, м. */
-  fromOpenEndM: number;
-  /** Те саме в міліметрах — те, чим міряють. */
-  fromOpenEndMm: number;
+  /** Акустична відстань від reed-end datum, м. */
+  acousticDistanceFromReedM: number;
+  /** Те саме в міліметрах; не фізична мітка від дзвона. */
+  acousticDistanceFromReedMm: number;
 }
 
 /**
  * Положення отворів для набору відношень.
  *
- * Коли відкритий отвір стає новим кінцем труби, ефективна довжина дорівнює
- * відстані від нього до закритого кінця. Отже для ступеня `r` ця відстань —
- * `L_eff / r`, і саме вона є координатою отвору від відкритого торця:
+ * Коли бічний отвір стає акустичним відкритим кінцем, довжина активного
+ * циліндричного сегмента вимірюється від майже закритого reed/mouthpiece datum
+ * до центра цього отвору. Для ступеня з відношенням `r = f/f0` ідеалізована
+ * координата дорівнює:
  *
- *     x = L_eff / r
+ *     x_reed = L_eff / r
  *
- * Перевірка на октаві: `r = 2` дає `x = L_eff / 2` — половина труби, як і
- * мусить бути в закритого циліндра.
+ * Це **акустична відстань від reed-end**, а не фізична відстань від відкритого
+ * дзвона. Акустична нульова точка біля тростини може не збігатися з фізичним
+ * торцем PE100 або стиком мундштука; кінцеві поправки й перехідник мають бути
+ * виміряні/калібровані окремо.
  *
- * **Не** `L_eff · (1 − 1/r)`: ця формула збігається з правильною лише для
- * октави й дає 33 % замість 67 % для квінти. Помилка тим небезпечніша, що
- * виглядає правдоподібно.
+ * Перевірка на октаві: `r = 2` дає `x_reed = L_eff / 2`. Для квінти `r=3/2`
+ * відстань від reed-end дорівнює `2L_eff/3`; її доповнення до ідеальної
+ * акустичної довжини — `L_eff/3` від bell-end. Це дві різні координатні
+ * системи, їх не можна підписувати одним полем.
  *
- * Відлік від відкритого торця, а не від мундштука: свердлять з того боку, який
- * видно, і саме ця відстань не залежить від того, наскільки глибоко сидить
- * тростина.
+ * Результат — теоретична акустична координата для планування досліду, не
+ * свердлильний шаблон. Для фізичної мітки від дзвона потрібна окремо виміряна
+ * відстань між reed datum і дзвоном та перевірена поправка зібраного вузла.
  */
 export function holePositions(
   effectiveLengthM: number,
@@ -168,7 +174,7 @@ export function holePositions(
   const fundamentalHz = fundamentalFromEffectiveLength(effectiveLengthM, speedOfSoundMps);
 
   return ratios
-    // Відношення 1/1 — це сам відкритий торець: усі отвори закриті, труба
+    // Відношення 1/1 — це базова частота повної труби з усіма закритими отворами, труба
     // працює на всю довжину. Свердлити там нічого, тому такий ступінь не стає
     // отвором, а лишається підписом на корпусі.
     .filter((entry) => entry.numerator / entry.denominator > 1 + 1e-12)
@@ -177,7 +183,7 @@ export function holePositions(
         throw new RangeError(`Відношення ${entry.label} мусить бути додатним.`);
       }
       const ratio = entry.numerator / entry.denominator;
-      let fromOpenEndM = effectiveLengthM / ratio;
+      let acousticDistanceFromReedM = effectiveLengthM / ratio;
       if (geometry) {
         // Δℓ залежить від положення, а положення — від Δℓ. Кілька наближень
         // сходяться швидко; без цього отвір стоїть на 30 мм не там, де треба.
@@ -187,20 +193,20 @@ export function holePositions(
             holeRadiusM: geometry.holeDiameterM / 2,
             wallThicknessM: geometry.wallThicknessM,
             effectiveLengthM,
-            positionFromOpenEndM: fromOpenEndM,
+            positionFromReedEndM: acousticDistanceFromReedM,
           });
-          fromOpenEndM = effectiveLengthM / ratio - correction;
+          acousticDistanceFromReedM = effectiveLengthM / ratio - correction;
         }
       }
       return {
         label: entry.label,
         ratio: { numerator: entry.numerator, denominator: entry.denominator },
         frequencyHz: fundamentalHz * ratio,
-        fromOpenEndM,
-        fromOpenEndMm: fromOpenEndM * 1000,
+        acousticDistanceFromReedM,
+        acousticDistanceFromReedMm: acousticDistanceFromReedM * 1000,
       };
     })
-    .sort((a, b) => a.fromOpenEndM - b.fromOpenEndM);
+    .sort((a, b) => a.acousticDistanceFromReedM - b.acousticDistanceFromReedM);
 }
 
 /**
