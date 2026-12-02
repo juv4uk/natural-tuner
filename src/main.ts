@@ -1376,7 +1376,7 @@ function tick() {
         traceRecorder.add(performance.now() - traceStartedAt, smoothed);
       }
       renderPitch(smoothed);
-      const match = autoTarget ? nearestDegree(activeProfile().notes, smoothed) : null;
+      const match = autoTarget ? nearestDegree(selectableNotes(activeProfile()), smoothed) : null;
       const note = match ? match.note : selectedNote();
       const cents = match ? match.cents : centsBetween(smoothed, note.frequencyHz);
       try {
