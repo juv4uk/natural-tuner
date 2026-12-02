@@ -136,6 +136,27 @@ describe('UI contract', () => {
     expect(main).toContain('chord.map((note) => note.frequencyHz)');
   });
 
+  it('defaults to the chromatic 5-limit profile and filters routine note choices', () => {
+    expect(main).toContain("const CHROMATIC_PROFILE_ID = 'c-major-5-limit-chromatic'");
+    expect(main).toContain("12 півтонів");
+    expect(main).toContain('selectableNotes(profile)');
+    expect(main).toContain('buildDialPositions(displayProfile)');
+  });
+
+  it('provides separate Stop controls for interval and chord playback', () => {
+    for (const id of [
+      'stop-interval',
+      'interval-playback-status',
+      'stop-chord',
+      'chord-playback-status',
+    ]) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    expect(main).toContain("stopIntervalButton.addEventListener('click', stopTones)");
+    expect(main).toContain("stopChordButton.addEventListener('click', stopTones)");
+    expect(main).toContain('tonePlaybackGeneration += 1');
+  });
+
   it('integrates autocorrelation as a third independent estimator', () => {
     expect(main).toContain("import { detectPitchAutocorrelation } from './audio/autocorrelation'");
     expect(main).toContain('frameCounter % 4 === 0');
