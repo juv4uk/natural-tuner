@@ -251,7 +251,9 @@ export function rankSeriesFits(
   const fits = candidateFrequencies.map((frequencyHz) => fitOddSeries(usable, frequencyHz, options));
   return fits.sort((a, b) => {
     if (b.matched !== a.matched) return b.matched - a.matched;
-    if (a.meanAbsCents !== b.meanAbsCents) return a.meanAbsCents - b.meanAbsCents;
+    // Do not let floating-point noise decide between equivalent exact fits.
+    const errorDifference = a.meanAbsCents - b.meanAbsCents;
+    if (Math.abs(errorDifference) > 0.001) return errorDifference;
     if (a.fundamentalObserved !== b.fundamentalObserved) return a.fundamentalObserved ? -1 : 1;
     return a.fundamentalHz - b.fundamentalHz;
   }).slice(0, maxCandidates);
