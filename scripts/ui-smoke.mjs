@@ -15,14 +15,14 @@
  * Usage: npm run ui:smoke
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { createServer } from 'node:http';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { extname, join, resolve, sep } from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
 
-const SNAPSHOT = '.ui-smoke-snapshot.html';
 const OUT = '.ui-smoke';
 
 function findChromium() {
@@ -45,16 +45,6 @@ function findChromium() {
   throw new Error('No Chromium found. Set CHROMIUM_PATH to a Chromium binary.');
 }
 
-function inlineBundle() {
-  const html = readFileSync('dist/index.html', 'utf8');
-  const asset = (extension) => readdirSync('dist/assets').find((name) => name.endsWith(extension));
-  const css = readFileSync(join('dist/assets', asset('.css')), 'utf8');
-  const js = readFileSync(join('dist/assets', asset('.js')), 'utf8');
-  return html
-    .replace(/<link[^>]+rel="stylesheet"[^>]*>/, `<style>${css}</style>`)
-    .replace(/<script[^>]+src="[^"]+"[^>]*><\/script>/, `<script type="module">${js}</script>`)
-    .replace(/<link[^>]+(?:rel="(?:manifest|icon|apple-touch-icon)"|href="\/")[^>]*>/g, '');
-}
 
 const failures = [];
 
@@ -64,7 +54,6 @@ function check(condition, message) {
 
 execFileSync('npm', ['run', 'build'], { stdio: 'inherit' });
 mkdirSync(OUT, { recursive: true });
-writeFileSync(SNAPSHOT, inlineBundle(), 'utf8');
 
 const browser = await puppeteer.launch({
   executablePath: findChromium(),
@@ -72,7 +61,42 @@ const browser = await puppeteer.launch({
   args: ['--no-sandbox', '--disable-dev-shm-usage'],
 });
 
+let staticServer;
 try {
+  const distRoot = resolve('dist');
+  const contentTypes = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.json': 'application/json; charset=utf-8',
+    '.webmanifest': 'application/manifest+json; charset=utf-8',
+  };
+  staticServer = createServer((request, response) => {
+    const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
+    const relative = pathname.startsWith('/') ? pathname.slice(1) || 'index.html' : pathname || 'index.html';
+    const filename = resolve(distRoot, relative);
+    if (filename !== distRoot && !filename.startsWith(distRoot + sep)) {
+      response.writeHead(403).end();
+      return;
+    }
+    try {
+      const bytes = readFileSync(filename);
+      response.writeHead(200, { 'Content-Type': contentTypes[extname(filename)] ?? 'application/octet-stream' });
+      response.end(bytes);
+    } catch {
+      response.writeHead(404).end('Not found');
+    }
+  });
+  await new Promise((resolve, reject) => {
+    staticServer.once('error', reject);
+    staticServer.listen(0, '127.0.0.1', resolve);
+  });
+  const address = staticServer.address();
+  if (!address || typeof address === 'string') throw new Error('Could not start the UI smoke server.');
+  const origin = 'http://127.0.0.1:' + address.port;
+
   const page = await browser.newPage();
   await page.setViewport({ width: 1280, height: 900 });
   const errors = [];
@@ -81,7 +105,11 @@ try {
     if (message.type() === 'error') errors.push(message.text());
   });
 
-  await page.goto(`file://${process.cwd()}/${SNAPSHOT}`, { waitUntil: 'networkidle0', timeout: 60_000 });
+  await page.goto(origin + '/index.html', { waitUntil: 'networkidle0', timeout: 60_000 });
+  const practiceHref = await page.$eval('.practice-entry-link', (node) => node.getAttribute('href'));
+  check(typeof practiceHref === 'string' && practiceHref.endsWith('raga-practice.html'),
+    'the main tuner does not expose a link to raga practice');
+
 
   // 1. The bundle loaded at all. Conflict markers or a syntax error land here.
   check(errors.length === 0, `the page reported errors: ${errors.join(' | ')}`);
@@ -148,8 +176,72 @@ try {
   check(errors.length === 0, `interaction produced page errors: ${errors.join(' | ')}`);
 
   await page.screenshot({ path: join(OUT, 'ui-smoke.png'), fullPage: true });
+
+  // 6. Open the second production entry point from the same static server.
+  // This catches missing chunks, incorrect base paths and runtime-only errors.
+    await page.goto(origin + '/raga-practice.html', { waitUntil: 'networkidle0', timeout: 60_000 });
+    const practiceOptions = await page.$$eval('#raga-select option', (nodes) =>
+      nodes.map((node) => node.value),
+    );
+    check(practiceOptions.length === 3, `raga practice should offer 3 researched ragas, found ${practiceOptions.length}`);
+
+    await page.select('#raga-select', 'raga-yaman-5lim');
+    await page.$eval('#sa-frequency', (input) => {
+      input.value = '177.5';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+
+    const practiceReady = await page.evaluate(() => ({
+      sa: document.querySelector('#sa-readout').textContent,
+      steps: document.querySelectorAll('#sequence-steps .sequence-step').length,
+      playDisabled: document.querySelector('#play-aroha').disabled,
+      droneDisabled: document.querySelector('#start-drone').disabled,
+      pakadDisabled: document.querySelector('#play-pakad').disabled,
+    }));
+    check(practiceReady.sa.includes('177.50'), `practice did not apply entered Sa: ${practiceReady.sa}`);
+    check(practiceReady.steps === 7, `Yaman aroha should show 7 swaras, found ${practiceReady.steps}`);
+    check(!practiceReady.playDisabled, 'aroha playback stayed disabled after Sa was entered');
+    check(!practiceReady.pakadDisabled, 'pakad playback stayed disabled for Yaman');
+    check(!practiceReady.droneDisabled, 'drone stayed disabled after Sa was entered');
+
+    // The continuous drone uses the chosen pure Ma (4:3), then stops independently.
+    await page.select('#drone-companion', 'ma');
+    await page.click('#start-drone');
+    try {
+      await page.waitForFunction(
+        () => document.querySelector('#drone-status').classList.contains('is-playing'),
+        { timeout: 5_000 },
+      );
+      const droneMessage = await page.$eval('#drone-status', (node) => node.textContent);
+      check(droneMessage.includes('Ма (4:3)'), `the selected Ma drone was not reflected in status: ${droneMessage}`);
+    } catch {
+      check(false, 'the continuous drone did not reach the playing state');
+    }
+    await page.click('#stop-drone');
+    await page.waitForFunction(
+      () => document.querySelector('#drone-status').textContent.includes('Дрон зупинено'),
+      { timeout: 3_000 },
+    );
+
+    // Sequence playback also starts, highlights a current swara and responds to Stop.
+    await page.click('#play-aroha');
+    await page.waitForFunction(
+      () => document.querySelector('#sequence-steps .sequence-step.is-active') !== null,
+      { timeout: 3_000 },
+    );
+    await page.click('#stop-sequence');
+    check((await page.$eval('#playback-status', (node) => node.textContent)).includes('зупинено'), 'sequence Stop did not update its status');
+
+    await page.setViewport({ width: 390, height: 844 });
+    const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    check(!mobileOverflow, 'raga practice page overflows horizontally at 390px');
+    await page.screenshot({ path: join(OUT, 'raga-practice-mobile.png'), fullPage: true });
+    check(errors.length === 0, `raga practice reported page errors: ${errors.join(' | ')}`);
 } finally {
   await browser.close();
+  if (staticServer?.listening) {
+    await new Promise((resolve) => staticServer.close(resolve));
+  }
 }
 
 writeFileSync(join(OUT, 'result.json'), JSON.stringify({ failures }, null, 2) + '\n', 'utf8');
@@ -159,4 +251,4 @@ if (failures.length) {
   for (const failure of failures) console.error(`  - ${failure}`);
   process.exit(1);
 }
-console.log('\nUI smoke passed: the app loads, every raga opens, Sa moves pitches and not ratios.');
+console.log('\nUI smoke passed: the tuner loads, raga practice opens, Sa moves pitches, the drone and swara player start/stop, and mobile layout fits.');
