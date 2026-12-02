@@ -940,6 +940,7 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 
 /* Practice summary: which degrees keep missing, and in which direction. */
 .practice-summary { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #16222b; }
+.practice-heading { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 .practice-rows { display: grid; gap: 6px; }
 .practice-row { display: grid; grid-template-columns: minmax(4rem, auto) 1fr auto; gap: 10px; align-items: center; font-size: .78rem; font-variant-numeric: tabular-nums; }
 .practice-bar { position: relative; height: 6px; border-radius: 999px; background: #24333d; overflow: hidden; }
