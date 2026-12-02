@@ -5,8 +5,9 @@
  * Why this exists: issue #1 asks for desktop/mobile screenshots, and a
  * screenshot taken once by hand is a picture, not evidence - nobody can tell
  * which build it came from or reproduce it. This script builds the app,
- * inlines the bundle into one file so no server is needed, drives headless
- * Chromium, and prints the measurements the acceptance criteria name
+ * serves the complete dist tree over a temporary localhost HTTP server so
+ * every split Vite chunk loads from one origin, drives headless Chromium, and
+ * prints the measurements the acceptance criteria name
  * (square dial, marker count, horizontal overflow) as machine-readable JSON.
  *
  * Usage: npm run shots
