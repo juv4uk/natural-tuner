@@ -124,12 +124,14 @@ try {
       return;
     }
     try {
+      const bytes = readFileSync(filename);
       response.writeHead(200, {
         'Content-Type': contentTypes[extname(filename)] ?? 'application/octet-stream',
       });
-      response.end(readFileSync(filename));
+      response.end(bytes);
     } catch {
-      response.writeHead(404).end('Not found');
+      if (!response.headersSent) response.writeHead(404).end('Not found');
+      else response.destroy();
     }
   });
   await new Promise((resolveListen, reject) => {
