@@ -308,10 +308,13 @@ export function validateBansaxSession(value: unknown): BansaxSession {
 
   const trials = session.trials.map(validateBansaxTrial);
   const unique = new Set<string>();
+  const uniqueIds = new Set<string>();
   for (const trial of trials) {
     const key = `${trial.mode}|${trial.factor}|${trial.factorValue.toLocaleLowerCase()}|${trial.repeatIndex}`;
     if (unique.has(key)) throw new TypeError('У межах режиму й фактора номер повтору вже використаний.');
+    if (uniqueIds.has(trial.id)) throw new TypeError('Сесія містить дублікати ID повторів.');
     unique.add(key);
+    uniqueIds.add(trial.id);
   }
 
   return {
@@ -525,28 +528,32 @@ function csvCell(value: string | number | null): string {
 
 export function bansaxSessionToCsv(session: BansaxSession): string {
   const rows: Array<Array<string | number | null>> = [[
-    'session_id', 'session_title', 'mode', 'factor', 'factor_value', 'repeat',
+    'session_id', 'session_title', 'session_created_at', 'session_updated_at',
+    'trial_id', 'captured_at', 'mode', 'factor', 'factor_value', 'repeat',
     'fundamental_hz', 'yin_hz', 'mpm_hz', 'autocorrelation_hz',
     'fft_peaks_hz_db', 'temperature_c', 'humidity_percent',
     'reed_make_model', 'reed_strength', 'reed_moisture', 'reed_soak_minutes',
-    'straight_body_mm', 'adapter_centerline_mm', 'adapter_bend_deg',
-    'mouthpiece_insertion_mm', 'bore_diameter_mm', 'wall_thickness_mm',
-    'joint_status', 'hole_state', 'embouchure_notes',
+    'reed_position_notes', 'straight_body_mm', 'adapter_centerline_mm',
+    'adapter_bend_deg', 'mouthpiece_insertion_mm', 'bore_diameter_mm',
+    'wall_thickness_mm', 'joint_status', 'hole_state', 'geometry_notes',
+    'session_notes', 'embouchure_notes',
   ]];
 
   for (const trial of session.trials) {
     rows.push([
-      session.id, session.title, MODE_LABELS[trial.mode], FACTOR_LABELS[trial.factor],
+      session.id, session.title, session.createdAt, session.updatedAt,
+      trial.id, trial.capturedAt, MODE_LABELS[trial.mode], FACTOR_LABELS[trial.factor],
       trial.factorValue, trial.repeatIndex, trial.fundamentalHz, trial.yinHz, trial.mpmHz,
       trial.autocorrelationHz,
       trial.fftPeaks.map((peak) => `${peak.frequencyHz}:${peak.levelDb ?? ''}`).join(';'),
       session.environment.temperatureC, session.environment.humidityPercent,
       session.reed.makeModel, session.reed.strength, session.reed.moisture,
-      session.reed.soakMinutes, session.geometry.straightBodyLengthMm,
-      session.geometry.adapterCenterlineLengthMm, session.geometry.adapterBendDegrees,
-      session.geometry.mouthpieceInsertionDepthMm, session.geometry.boreDiameterMm,
-      session.geometry.wallThicknessMm, session.geometry.jointStatus,
-      session.geometry.holeState, trial.embouchureNotes,
+      session.reed.soakMinutes, session.reed.mouthpiecePositionNotes,
+      session.geometry.straightBodyLengthMm, session.geometry.adapterCenterlineLengthMm,
+      session.geometry.adapterBendDegrees, session.geometry.mouthpieceInsertionDepthMm,
+      session.geometry.boreDiameterMm, session.geometry.wallThicknessMm,
+      session.geometry.jointStatus, session.geometry.holeState, session.geometry.notes,
+      session.generalNotes, trial.embouchureNotes,
     ]);
   }
   return rows.map((row) => row.map(csvCell).join(';')).join('\r\n') + '\r\n';
