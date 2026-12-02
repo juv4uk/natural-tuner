@@ -81,9 +81,9 @@ export function summarizePhrase(components: PitchContourComponents): PhraseSumma
     parts.push('Сталих нот не знайдено: висота весь час рухалась.');
   } else {
     parts.push(
-      `Сталих нот: ${notes.length}; найдовша ${notes.reduce(
-        (longest, note) => (note.duration > longest.duration ? note : longest),
-      ).duration}.`,
+      `Сталих нот: ${notes.length}; найдовша ${formatSeconds(
+        Math.max(...components.constantPitchNotes.map((note) => note.durationMs)),
+      )}.`,
     );
   }
   if (turnings.length > 0) {
