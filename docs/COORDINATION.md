@@ -35,7 +35,7 @@
 | Акустична модель, контрольні розрахунки та протокол вимірювань саксафона-бансурі | `index.html`, `docs/SAXOPHONE_BANSURI.md`, `docs/SAXOPHONE_BANSURI_ACOUSTIC_METHOD.md`, `tests/saxophone-bansuri.test.ts` | ChatGPT session | готово · PR #9 злитий · PR CI run 46909937619 success · 2026-12-02 |
 | Індійська традиція, sargam/Sa, стиль Pannalal Ghosh, виконавські прийоми й адаптація до тростинного гібрида | `docs/INDIAN_BANSURI_HYBRID_RESEARCH.md`, `docs/SAXOPHONE_BANSURI.md` | ChatGPT session | дослідження й уточнення паспорта готові; docs-only PR очікує CI; `index.html` не змінювали через активну роботу над доступністю |
 | Клавіатурна навігація циферблатом: один tab-stop, стрілки, Home/End | `src/main.ts`, `tests/dial-keyboard.test.ts`, `tests/ui-contract.test.ts` | агент WASI-лінії | у роботі · 2026-12-02 |
-| Android APK packaging / wrapper integration | Android-specific files to be declared by implementer | локальний агент | очікується handoff у [issue #6](https://github.com/juv4uk/natural-tuner/issues/6); не перетинатися з акустичним дослідженням |
+| Android APK packaging / wrapper integration | `capacitor.config.ts`, `android/`, `package.json`, `README.md`, `docs/PWA.md` | локальний агент | готово · debug APK у [release v0.4.0](https://github.com/juv4uk/natural-tuner/releases/tag/v0.4.0) · handoff у issue #6 |
 | Доступність: озвучення висоти замість щокадрового aria-live, стан мікрофона, контрактні тести | `src/core/announce.ts`, `tests/announce.test.ts`, `index.html`, `src/styles.css`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
 | Скриншоти desktop/mobile і відтворювана перевірка циферблата | `scripts/screenshots.mjs`, `docs/SCREENSHOTS.md`, `docs/screenshots/*`, `package.json` | агент (поточна сесія) | готово · 131 тест · build зелений · 2026-12-02 |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
@@ -53,7 +53,7 @@
 - GitHub Pages активовано; перший production deploy успішний у workflow run `46905140476`. Environment URL: `https://juv4uk.github.io/natural-tuner/`. Issue #3 закрито як завершене.
 - Паспорт саксафона-бансурі доданий у PR #5 і злитий у `main` комітом `2f73f7e`; post-merge CI `46907932933` та Pages deploy `46907932905` успішні. Issue #4 закрито автоматично.
 - Акустична методика доповнила паспорт: PR #9 злитий у `main` комітом `54aee44`; pull-request CI run `46909937619` успішно виконав `npm test`, `npm run build` та `npm run build:pages`. Результат окремого post-merge Pages deploy для цього коміту ще не перевірений.
-- Для локального агента, який готує APK, створено handoff issue #6; пряма координація через Desktop Commander зараз недоступна, бо зареєстровані пристрої offline.
+- Android APK зібрано як debug-signed через Capacitor і опубліковано в [release v0.4.0](https://github.com/juv4uk/natural-tuner/releases/tag/v0.4.0). APK не комітиться в git; у WebView лежить локальний web bundle, без залежності від hosted PWA. Release signing для Play Store потребує окремого keystore.
 
 ## Як ділити великі задачі
 
