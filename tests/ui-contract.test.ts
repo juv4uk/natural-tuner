@@ -239,8 +239,14 @@ describe('keyboard access outside the dial', () => {
   });
 
   it('keeps the dial markers focusable and named', () => {
-    expect(main).toContain("marker.setAttribute('tabindex', '0')");
+    // Roving tabindex: exactly one marker is in the tab order, the rest are
+    // reachable with the arrow keys. Asserting a literal tabindex="0" on every
+    // marker described the old behaviour and stayed green only until the dial
+    // became a single widget - then it broke main.
+    expect(main).toContain('setRovingTabStop');
+    expect(main).toContain("marker === active ? '0' : '-1'");
     expect(main).toContain("marker.addEventListener('keydown'");
+    expect(main).toContain('aria-label');
   });
 });
 
