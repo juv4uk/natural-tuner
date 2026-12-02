@@ -512,7 +512,7 @@ export function analyzeOrnamentTrace(
   let previousDirection: Exclude<GlideDirection, 'stationary'> | null = null;
   let previousSegmentIndex = -1;
   for (const phase of glidePhases) {
-    if (phase.direction === null) continue;
+    if (phase.direction === null || phase.direction === 'stationary') continue;
     if (phase.segmentIndex === previousSegmentIndex &&
         previousDirection !== null &&
         phase.direction !== previousDirection) {
