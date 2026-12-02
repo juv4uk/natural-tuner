@@ -409,12 +409,12 @@ describe('накладання піків на непарну серію в ла
 
   it('показує числа, а не вердикт', () => {
     expect(lab).toContain('rankSeriesFits');
-    expect(lab).toContain('Найкраще накладання');
+    expect(lab).toContain('Кандидат F₀');
     expect(lab).toContain('середнє відхилення');
   });
 
   it('каже прямо, коли доказів замало', () => {
-    expect(lab).toContain('Цього замало');
+    expect(lab).toContain('Доказів замало');
     expect(lab).toContain('hasEnoughEvidence');
   });
 });
