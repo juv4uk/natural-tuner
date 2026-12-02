@@ -114,7 +114,7 @@ describe('microphone PCM capture', () => {
     expect(await recorder.stop()).toBeNull();
   });
 
-  it('requires a running AudioContext', () => {
+  it('requires a running AudioContext', async () => {
     const graph = fakeAudioGraph();
     graph.context.state = 'suspended';
     const recorder = new PcmAudioRecorder(
