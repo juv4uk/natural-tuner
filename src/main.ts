@@ -7,6 +7,7 @@ import { selectableNotes } from './core/tuner-selection';
 import { beatRateHz, buildProfile, nearestDegree } from './core/scale';
 import type { ProfileDefinition, TuningNote, TuningProfile } from './core/scale';
 import { parseProfileDefinition, serializeProfileDefinition } from './core/profile-io';
+import { summarisePractice } from './core/practice-summary';
 import {
   IMPORTED_PROFILES_STORAGE_KEY,
   parseImportedProfiles,
@@ -164,6 +165,8 @@ const dialDescription = byId<SVGDescElement>('dial-description');
 const errorMessage = byId<HTMLParagraphElement>('error-message');
 const log = byId<HTMLDivElement>('measurement-log');
 const measurementCount = byId<HTMLElement>('measurement-count');
+const practiceSummary = byId<HTMLDivElement>('practice-summary');
+const practiceSummaryRows = byId<HTMLDivElement>('practice-summary-rows');
 const measurementStorageStatus = byId<HTMLElement>('measurement-storage-status');
 const exportMeasurementsButton = byId<HTMLButtonElement>('export-measurements');
 const instrumentInput = byId<HTMLInputElement>('context-instrument');
@@ -895,9 +898,48 @@ function persistMeasurementHistory(): void {
   }
 }
 
+/**
+ * Show which degrees keep missing, from the measurements already stored.
+ *
+ * A tuner tells you about the note in front of you. This says which note you keep
+ * missing - a different question, and the one practice is about.
+ */
+function renderPracticeSummary(): void {
+  const summaries = summarisePractice(measurementHistory, { minimumCount: 3 });
+  practiceSummary.hidden = summaries.length === 0;
+  practiceSummaryRows.replaceChildren();
+  if (summaries.length === 0) return;
+
+  // Scale the bars to the worst offender so the shape is readable at any absolute level.
+  const worst = Math.max(...summaries.map((item) => item.meanAbsoluteCents), 1);
+  for (const summary of summaries) {
+    const row = document.createElement('div');
+    row.className = 'practice-row';
+
+    const label = document.createElement('span');
+    label.textContent = summary.label;
+
+    const bar = document.createElement('span');
+    bar.className = 'practice-bar';
+    const fill = document.createElement('span');
+    fill.className = summary.meanCents >= 0 ? 'is-sharp' : 'is-flat';
+    fill.style.width = `${Math.max(2, (summary.meanAbsoluteCents / worst) * 100)}%`;
+    bar.append(fill);
+
+    const detail = document.createElement('span');
+    detail.className = 'practice-note';
+    const sign = summary.meanCents >= 0 ? '+' : '';
+    detail.textContent = `${sign}${summary.meanCents.toFixed(1)}¢ · ${summary.count}×`;
+
+    row.append(label, bar, detail);
+    practiceSummaryRows.append(row);
+  }
+}
+
 function renderMeasurementHistory(): void {
   log.replaceChildren();
   measurementCount.textContent = `${measurementHistory.length} ${measurementHistory.length === 1 ? 'запис' : 'записів'}`;
+  renderPracticeSummary();
   exportMeasurementsButton.disabled = measurementHistory.length === 0;
 
   if (measurementHistory.length === 0) {
