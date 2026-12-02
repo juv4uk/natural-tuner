@@ -43,3 +43,18 @@ describe('screenshot acceptance contract', () => {
     expect(source).toContain('google-chrome');
   });
 });
+
+describe('snapshot isolation', () => {
+  const script = readFileSync(resolve(process.cwd(), 'scripts/screenshots.mjs'), 'utf8');
+
+  it('drops shell assets that cannot resolve under file://', () => {
+    // An absolute href under file:// resolves to the filesystem root and shows
+    // up as ERR_FILE_NOT_FOUND, which would fail the error check for a reason
+    // that has nothing to do with the dial.
+    expect(script).toContain('manifest|icon|apple-touch-icon');
+  });
+
+  it('still fails on real page errors', () => {
+    expect(script).toContain('entry.errors.length');
+  });
+});
