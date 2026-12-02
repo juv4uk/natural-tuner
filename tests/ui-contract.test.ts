@@ -418,3 +418,23 @@ describe('накладання піків на непарну серію в ла
     expect(lab).toContain('hasEnoughEvidence');
   });
 });
+
+describe('Reference pitch explainer', () => {
+  const html = read('index.html');
+  const main = read('src/main.ts');
+
+  it('declares the explainer next to the reference control', () => {
+    expect(html).toContain('id="reference-explainer"');
+    expect(main).toContain("'reference-explainer'");
+  });
+
+  it('re-renders when the reference changes, not only on load', () => {
+    const applyFn = main.slice(main.indexOf('function applyReference'));
+    expect(applyFn.slice(0, 600)).toContain('renderReferenceExplainer');
+  });
+
+  it('tells the user what does not change', () => {
+    expect(main).toContain('describeReferencePitch');
+    expect(read('src/core/reference-pitch.ts')).toContain('Інтервали від цього не змінюються');
+  });
+});

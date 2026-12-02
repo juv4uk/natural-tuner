@@ -31,6 +31,7 @@ import { registerCrossing } from './core/register-break';
 import { comparePitchContoursDtw } from './core/contour-dtw';
 import { buildTraceChart, segmentPath } from './core/trace-chart';
 import { describePhases } from './core/phase-table';
+import { describeReferencePitch } from './core/reference-pitch';
 import { analyzePitchContourComponents } from './core/pitch-contour-components';
 import { summarizePhrase } from './core/phrase-summary';
 import { PitchTraceRecorder, serializePitchTraceCsv } from './core/trace-recorder';
@@ -157,6 +158,7 @@ const playChordButton = byId<HTMLButtonElement>('play-chord');
 const stopChordButton = byId<HTMLButtonElement>('stop-chord');
 const chordPlaybackStatus = byId<HTMLElement>('chord-playback-status');
 const referenceSelect = byId<HTMLSelectElement>('reference-select');
+const referenceExplainer = byId<HTMLElement>('reference-explainer');
 const referenceCustom = byId<HTMLInputElement>('reference-custom');
 const saField = byId<HTMLElement>('sa-field');
 const saCustom = byId<HTMLInputElement>('sa-custom');
@@ -1196,6 +1198,7 @@ function renderAll() {
 function refreshProfiles() {
   const previousId = currentTarget.id;
   profiles = resolveProfiles(referenceA4Hz);
+  renderReferenceExplainer();
   const profile = activeProfile();
   currentTarget = selectableNotes(profile).find((item) => item.id === previousId) ?? selectableNotes(profile)[0]!;
   manualTargetId = currentTarget.id;
@@ -1204,10 +1207,24 @@ function refreshProfiles() {
   renderPitch(lastStableFrequency);
 }
 
+/**
+ * Пояснює, що саме змінює обрана опора — і що не змінює.
+ *
+ * Питання «432 чи 440» виникає в кожного, хто відкриває тюнер, і найчастіша
+ * помилка — думати, що це про стрій. Це про калібрування: інтервали лишаються
+ * відношеннями, змінюється лише те, на якій висоті вони лежать.
+ */
+function renderReferenceExplainer(): void {
+  const facts = describeReferencePitch(referenceA4Hz);
+  referenceExplainer.textContent = facts.sentence;
+  referenceExplainer.dataset.pythagorean = String(facts.isPythagoreanFromC256);
+}
+
 function applyReference(referenceHz: number) {
   const previousId = currentTarget.id;
   referenceA4Hz = referenceHz;
   profiles = resolveProfiles(referenceA4Hz);
+  renderReferenceExplainer();
   const profile = activeProfile();
   currentTarget = selectableNotes(profile).find((item) => item.id === previousId) ?? selectableNotes(profile)[0]!;
   manualTargetId = currentTarget.id;
@@ -2307,6 +2324,7 @@ renderMeasurementHistory();
 renderAll();
 renderPitch(null);
 renderBoreCalculator();
+renderReferenceExplainer();
 ornamentRecordButton.addEventListener('click', () => {
   if (traceRecorder.state === 'recording') {
     stopOrnamentRecording();
