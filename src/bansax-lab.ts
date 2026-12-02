@@ -12,6 +12,7 @@ import {
   parseBansaxLabArchive,
   parseFftPeakList,
   removeBansaxTrial,
+  removeBansaxSession,
   serializeBansaxLabArchive,
   setActiveBansaxSession,
   summarizeBansaxTrials,
@@ -30,6 +31,7 @@ function byId<T extends HTMLElement>(id: string): T {
 
 const sessionSelect = byId<HTMLSelectElement>('session-select');
 const newSessionButton = byId<HTMLButtonElement>('new-session');
+const deleteSessionButton = byId<HTMLButtonElement>('delete-session');
 const sessionNameInput = byId<HTMLInputElement>('session-name');
 const saveStatus = byId<HTMLElement>('save-status');
 const exportJsonButton = byId<HTMLButtonElement>('export-json');
@@ -126,6 +128,7 @@ function renderSessionSelect(): void {
       return option;
     });
   sessionSelect.replaceChildren(...options);
+  deleteSessionButton.disabled = archive.sessions.length <= 1;
 }
 
 function renderSessionFields(): void {
@@ -448,6 +451,26 @@ newSessionButton.addEventListener('click', () => {
       error instanceof Error ? error.message : 'Не вдалося створити сесію.',
       true,
     );
+  }
+});
+
+deleteSessionButton.addEventListener('click', () => {
+  if (archive.sessions.length <= 1) {
+    setStatus('Останню сесію не можна видалити.', true);
+    return;
+  }
+  const session = activeSession();
+  const confirmation = window.confirm(
+    `Видалити сесію «${session.title}» разом із ${session.trials.length} повторами? Перед видаленням переконайся, що архів експортовано.`,
+  );
+  if (!confirmation) return;
+  try {
+    archive = removeBansaxSession(archive, session.id);
+    persistArchive();
+    renderAll();
+    setStatus('Сесію видалено. Інші сесії та їхні виміри збережено.');
+  } catch (error) {
+    setStatus(error instanceof Error ? error.message : 'Не вдалося видалити сесію.', true);
   }
 });
 
