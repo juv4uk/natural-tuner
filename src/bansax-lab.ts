@@ -283,6 +283,65 @@ function renderSummary(): void {
   summaryCards.replaceChildren(...cards);
 }
 
+function formatCaptureFlag(value: boolean | null): string {
+  return value === null ? '?' : value ? 'так' : 'ні';
+}
+
+function formatCaptureRate(value: number | null): string {
+  return value === null
+    ? 'не повідомлено'
+    : (value / 1_000).toLocaleString('uk-UA', { maximumFractionDigits: 1 }) + ' кГц';
+}
+
+function formatCaptureQualityCompact(
+  label: string,
+  quality: NonNullable<BansaxTrial['captureProvenance']>['estimators']['yin'],
+  totalFrameCount: number,
+): string {
+  const status = quality.status === 'stable'
+    ? 'стаб.'
+    : quality.status === 'unstable'
+      ? 'нестаб.'
+      : 'замало';
+  const spread = quality.spreadP95P05Cents === null
+    ? ''
+    : ` · ${quality.spreadP95P05Cents.toLocaleString('uk-UA', { maximumFractionDigits: 1 })} ¢`;
+  const octave = quality.octaveFlipDetected ? ' · октавний стрибок' : '';
+  return `${label} ${status} ${quality.frameCount}/${totalFrameCount}${spread}${octave}`;
+}
+
+function formatCaptureProvenance(
+  provenance: NonNullable<BansaxTrial['captureProvenance']>,
+): string {
+  const processing = provenance.audioProcessing;
+  const duration = (provenance.captureDurationMs / 1_000).toLocaleString('uk-UA', {
+    maximumFractionDigits: 2,
+  });
+  const quality = [
+    formatCaptureQualityCompact('YIN', provenance.estimators.yin, provenance.totalFrameCount),
+    formatCaptureQualityCompact('MPM', provenance.estimators.mpm, provenance.totalFrameCount),
+    formatCaptureQualityCompact('AC', provenance.estimators.autocorrelation, provenance.totalFrameCount),
+  ].join(' · ');
+  const edits = provenance.measurementsEdited
+    ? 'оцінки/FFT відредаговано вручну'
+    : 'оцінки/FFT без ручних змін';
+
+  return [
+    'Мікрофон',
+    `аналіз ${formatCaptureRate(provenance.audioContextSampleRateHz)}`,
+    `вхід ${formatCaptureRate(provenance.mediaTrackSampleRateHz)}`,
+    `факт ${duration} с`,
+    `FFT ${provenance.analyserFftSize}`,
+    `вікно оцінювачів ${provenance.estimatorWindowSamples}`,
+    `крок кадрів ${provenance.frameIntervalMs} мс`,
+    quality,
+    `ехо ${formatCaptureFlag(processing.echoCancellationApplied)}`,
+    `шум ${formatCaptureFlag(processing.noiseSuppressionApplied)}`,
+    `AGC ${formatCaptureFlag(processing.autoGainControlApplied)}`,
+    edits,
+  ].join(' · ');
+}
+
 function renderTrials(): void {
   const trials = activeSession().trials
     .slice()
@@ -312,13 +371,25 @@ function renderTrials(): void {
       formatHz(trial.autocorrelationHz),
       formatHz(estimatorConsensusHz(trial)),
       formatCents(estimatorSpreadCents(trial)),
-      trial.fftPeaks.map((peak) => `${formatHz(peak.frequencyHz)}${peak.levelDb === null ? '' : ':' + peak.levelDb + ' дБ'}`).join(' · ') || '—',
     ];
     for (const value of values) {
       const cell = document.createElement('td');
       cell.textContent = value;
       row.append(cell);
     }
+
+    const fftCell = document.createElement('td');
+    fftCell.textContent = trial.fftPeaks
+      .map((peak) => `${formatHz(peak.frequencyHz)}${peak.levelDb === null ? '' : ':' + peak.levelDb + ' дБ'}`)
+      .join(' · ') || '—';
+    const provenance = document.createElement('span');
+    provenance.className = 'lab-capture-provenance';
+    provenance.textContent = trial.captureProvenance
+      ? formatCaptureProvenance(trial.captureProvenance)
+      : 'Походження не зафіксовано (ручний ввід або старий архів).';
+    fftCell.append(provenance);
+    row.append(fftCell);
+
     const actionCell = document.createElement('td');
     const removeButton = document.createElement('button');
     removeButton.className = 'lab-remove';
