@@ -404,14 +404,14 @@ export function analyzeOrnamentTrace(
     throw new RangeError('Pause duration and velocity window must be greater than zero.');
   }
 
-  const trace = resampleUniform(points);
-  const durationMs = points.at(-1)!.timeMs - points[0]!.timeMs;
-  const regression = linearRegression(trace.timeSeconds, trace.cents);
-  const residual = trace.cents.map((value, index) =>
-    value - (regression.intercept + regression.slope * trace.timeSeconds[index]!),
-  );
+  if (!Number.isFinite(options.maxGapFactor) || options.maxGapFactor <= 1) {
+    throw new RangeError('Maximum gap factor must be greater than one.');
+  }
+
   const firstFrequencyHz = points[0]!.frequencyHz;
   const lastFrequencyHz = points.at(-1)!.frequencyHz;
+  const originTimeMs = points[0]!.timeMs;
+  const durationMs = points.at(-1)!.timeMs - originTimeMs;
   const intervalCents = centsBetween(lastFrequencyHz, firstFrequencyHz);
   const direction: GlideDirection = intervalCents > 3
     ? 'ascending'
@@ -419,50 +419,121 @@ export function analyzeOrnamentTrace(
       ? 'descending'
       : 'stationary';
 
+  const { segments, gaps } = splitAtGaps(points, options.maxGapFactor);
+  const analyzedSegments: Array<{
+    index: number;
+    durationMs: number;
+    slope: number;
+    phases: OrnamentPhase[];
+    glidePhases: OrnamentPhase[];
+    pauseCount: number;
+    pauseDurationMs: number;
+    peakLocalRate: number;
+    modulation: OrnamentModulationCandidate | null;
+  }> = [];
+  const modulationCandidates: OrnamentModulationCandidate[] = [];
+
+  segments.forEach((segment, segmentIndex) => {
+    // Very short fragments around a lost pitch-tracker lock are kept as gaps,
+    // but cannot support a local velocity, pause or modulation estimate.
+    if (segment.length < 4) return;
+
+    const trace = resampleUniform(segment, firstFrequencyHz, originTimeMs);
+    const regression = linearRegression(trace.timeSeconds, trace.cents);
+    const residual = trace.cents.map((value, index) =>
+      value - (regression.intercept + regression.slope * trace.timeSeconds[index]!),
+    );
+    const localRates = estimateLocalRates(trace, options.velocityWindowMs);
+    const indexedPhases = classifyPhases(localRates, trace, options);
+    const phases = materializePhases(indexedPhases, trace, firstFrequencyHz, segmentIndex);
+    const glidePhases = phases.filter((phase) => phase.kind === 'glide');
+    const qualifyingPauses = phases.filter((phase, index) =>
+      phase.kind === 'hold' &&
+      phase.durationMs >= options.minPauseDurationMs &&
+      index > 0 &&
+      index < phases.length - 1 &&
+      phases[index - 1]!.kind === 'glide' &&
+      phases[index + 1]!.kind === 'glide',
+    );
+    const modulation = estimateModulation(residual, trace.intervalMs, options);
+    const candidate: OrnamentModulationCandidate | null = modulation === null
+      ? null
+      : {
+        segmentIndex,
+        rateHz: modulation.rateHz,
+        depthCents: modulation.depthCents,
+        periodicity: modulation.periodicity,
+        durationMs: segment.at(-1)!.timeMs - segment[0]!.timeMs,
+      };
+    if (candidate !== null) modulationCandidates.push(candidate);
+
+    analyzedSegments.push({
+      index: segmentIndex,
+      durationMs: segment.at(-1)!.timeMs - segment[0]!.timeMs,
+      slope: regression.slope,
+      phases,
+      glidePhases,
+      pauseCount: qualifyingPauses.length,
+      pauseDurationMs: qualifyingPauses.reduce((sum, phase) => sum + phase.durationMs, 0),
+      peakLocalRate: Math.max(
+        0,
+        ...localRates
+          .filter((rate) => Math.abs(rate) >= options.glideThresholdCentsPerSecond)
+          .map((rate) => Math.abs(rate)),
+      ),
+      modulation: candidate,
+    });
+  });
+
   let monotonicityPercent: number | null = null;
   if (direction !== 'stationary') {
     const directionSign = direction === 'ascending' ? 1 : -1;
     let directedMovement = 0;
     let totalMovement = 0;
-    for (let index = 1; index < points.length; index += 1) {
-      const previous = centsBetween(points[index - 1]!.frequencyHz, firstFrequencyHz);
-      const current = centsBetween(points[index]!.frequencyHz, firstFrequencyHz);
-      const delta = current - previous;
-      directedMovement += directionSign * delta;
-      totalMovement += Math.abs(delta);
+    // Compare only observed adjacent samples within a continuous segment.
+    // The missing interval between segments contains no evidence of movement.
+    for (const segment of segments) {
+      for (let index = 1; index < segment.length; index += 1) {
+        const previous = centsBetween(segment[index - 1]!.frequencyHz, firstFrequencyHz);
+        const current = centsBetween(segment[index]!.frequencyHz, firstFrequencyHz);
+        const delta = current - previous;
+        directedMovement += directionSign * delta;
+        totalMovement += Math.abs(delta);
+      }
     }
     monotonicityPercent = totalMovement === 0
       ? 100
       : Math.max(0, Math.min(100, (directedMovement / totalMovement) * 100));
   }
 
-  const localRates = estimateLocalRates(trace, options.velocityWindowMs);
-  const indexedPhases = classifyPhases(localRates, trace, options);
-  const phases = materializePhases(indexedPhases, trace, firstFrequencyHz);
-  const glidePhases = phases.filter((phase) => phase.kind === 'glide');
-  const qualifyingPauses = phases.filter((phase, index) =>
-    phase.kind === 'hold' &&
-    phase.durationMs >= options.minPauseDurationMs &&
-    index > 0 &&
-    index < phases.length - 1 &&
-    phases[index - 1]!.kind === 'glide' &&
-    phases[index + 1]!.kind === 'glide',
-  );
-  const directionSequence = glidePhases
-    .map((phase) => phase.direction)
-    .filter((value): value is Exclude<GlideDirection, 'stationary'> => value !== null);
   let directionChanges = 0;
-  for (let index = 1; index < directionSequence.length; index += 1) {
-    if (directionSequence[index] !== directionSequence[index - 1]) {
-      directionChanges += 1;
+  for (const segment of analyzedSegments) {
+    const directionSequence = segment.glidePhases
+      .map((phase) => phase.direction)
+      .filter((value): value is Exclude<GlideDirection, 'stationary'> => value !== null);
+    for (let index = 1; index < directionSequence.length; index += 1) {
+      if (directionSequence[index] !== directionSequence[index - 1]) {
+        directionChanges += 1;
+      }
     }
   }
+
+  const totalAnalyzedDurationMs = analyzedSegments.reduce((sum, segment) => sum + segment.durationMs, 0);
+  const glideRateCentsPerSecond = totalAnalyzedDurationMs > 0
+    ? analyzedSegments.reduce(
+      (sum, segment) => sum + segment.slope * segment.durationMs,
+      0,
+    ) / totalAnalyzedDurationMs
+    : 0;
   const peakLocalGlideRateCentsPerSecond = Math.max(
     0,
-    ...localRates.filter((rate) => Math.abs(rate) >= options.glideThresholdCentsPerSecond)
-      .map((rate) => Math.abs(rate)),
+    ...analyzedSegments.map((segment) => segment.peakLocalRate),
   );
-  const modulation = estimateModulation(residual, trace.intervalMs, options);
+  const phases = analyzedSegments.flatMap((segment) => segment.phases);
+  const modulationCandidates = [...modulationCandidates].sort((left, right) =>
+    right.periodicity - left.periodicity || right.durationMs - left.durationMs,
+  );
+  const strongestModulation = modulationCandidates[0] ?? null;
 
   return {
     durationMs,
@@ -473,15 +544,19 @@ export function analyzeOrnamentTrace(
     maximumFrequencyHz: Math.max(...points.map((point) => point.frequencyHz)),
     intervalCents,
     direction,
-    glideRateCentsPerSecond: regression.slope,
+    glideRateCentsPerSecond,
     monotonicityPercent,
-    pauseCount: qualifyingPauses.length,
-    totalPauseDurationMs: qualifyingPauses.reduce((sum, phase) => sum + phase.durationMs, 0),
+    segmentCount: segments.length,
+    gapCount: gaps.length,
+    gaps,
+    pauseCount: analyzedSegments.reduce((sum, segment) => sum + segment.pauseCount, 0),
+    totalPauseDurationMs: analyzedSegments.reduce((sum, segment) => sum + segment.pauseDurationMs, 0),
     directionChanges,
     peakLocalGlideRateCentsPerSecond,
     phases,
-    modulationRateHz: modulation?.rateHz ?? null,
-    modulationDepthCents: modulation?.depthCents ?? null,
-    modulationPeriodicity: modulation?.periodicity ?? null,
+    modulationCandidates,
+    modulationRateHz: strongestModulation?.rateHz ?? null,
+    modulationDepthCents: strongestModulation?.depthCents ?? null,
+    modulationPeriodicity: strongestModulation?.periodicity ?? null,
   };
 }
