@@ -57,7 +57,9 @@ export function compareBansaxFactorGroups(
       } else {
         deltaHz = changed.medianHz - baseline.medianHz;
         deltaCents = 1200 * Math.log2(changed.medianHz / baseline.medianHz);
-        status = baseline.complete && changed.complete ? 'ready' : 'incomplete';
+        status = baseline.frequencyCount >= 3 && changed.frequencyCount >= 3
+          ? 'ready'
+          : 'incomplete';
       }
 
       comparisons.push({

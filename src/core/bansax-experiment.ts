@@ -136,12 +136,37 @@ export interface BansaxLabArchive {
   sessions: BansaxSession[];
 }
 
+export interface BansaxEstimatorEvidenceCounts {
+  stable: number;
+  unstable: number;
+  insufficient: number;
+}
+
+export interface BansaxRepeatEvidenceSummary {
+  /** Trials with an operator-selected F₀ or consensus from at least two estimators. */
+  frequencyCount: number;
+  microphoneCaptureCount: number;
+  microphoneCaptureUneditedCount: number;
+  microphoneCaptureEditedCount: number;
+  /** No provenance: manual entry or a legacy record; the source cannot be inferred. */
+  captureWithoutProvenanceCount: number;
+  conditionsSnapshotCount: number;
+  conditionsSnapshotMissingCount: number;
+  estimatorStatus: {
+    yin: BansaxEstimatorEvidenceCounts;
+    mpm: BansaxEstimatorEvidenceCounts;
+    autocorrelation: BansaxEstimatorEvidenceCounts;
+  };
+}
+
 export interface BansaxModeSummary {
   mode: BansaxMode;
   factor: BansaxFactor;
   factorValue: string;
   repeatCount: number;
   complete: boolean;
+  frequencyCount: number;
+  evidence: BansaxRepeatEvidenceSummary;
   medianHz: number | null;
   meanHz: number | null;
   minHz: number | null;
@@ -671,6 +696,10 @@ function sampleStdDev(values: readonly number[], mean: number): number | null {
   return Math.sqrt(sumSquares / (values.length - 1));
 }
 
+function emptyEstimatorEvidenceCounts(): BansaxEstimatorEvidenceCounts {
+  return { stable: 0, unstable: 0, insufficient: 0 };
+}
+
 export function summarizeBansaxTrials(trials: readonly BansaxTrial[]): BansaxModeSummary[] {
   const groups = new Map<string, BansaxTrial[]>();
   for (const trial of trials) {
@@ -698,12 +727,41 @@ export function summarizeBansaxTrials(trials: readonly BansaxTrial[]): BansaxMod
       .map(estimatorSpreadCents)
       .filter((value): value is number => value !== null);
 
+    const captured = group
+      .map((trial) => trial.captureProvenance)
+      .filter((value): value is BansaxCaptureProvenance => value !== null);
+    const estimatorStatus = {
+      yin: emptyEstimatorEvidenceCounts(),
+      mpm: emptyEstimatorEvidenceCounts(),
+      autocorrelation: emptyEstimatorEvidenceCounts(),
+    };
+    for (const provenance of captured) {
+      estimatorStatus.yin[provenance.estimators.yin.status] += 1;
+      estimatorStatus.mpm[provenance.estimators.mpm.status] += 1;
+      estimatorStatus.autocorrelation[provenance.estimators.autocorrelation.status] += 1;
+    }
+    const editedCount = captured.filter((provenance) => provenance.measurementsEdited).length;
+    const snapshotCount = group.filter((trial) => trial.conditionsSnapshot != null).length;
+
+    const evidence: BansaxRepeatEvidenceSummary = {
+      frequencyCount: frequencies.length,
+      microphoneCaptureCount: captured.length,
+      microphoneCaptureUneditedCount: captured.length - editedCount,
+      microphoneCaptureEditedCount: editedCount,
+      captureWithoutProvenanceCount: group.length - captured.length,
+      conditionsSnapshotCount: snapshotCount,
+      conditionsSnapshotMissingCount: group.length - snapshotCount,
+      estimatorStatus,
+    };
+
     return {
       mode: first.mode,
       factor: first.factor,
       factorValue: first.factorValue,
       repeatCount: group.length,
       complete: group.length >= BANSAX_REPEAT_TARGET,
+      frequencyCount: frequencies.length,
+      evidence,
       medianHz: median(frequencies),
       meanHz,
       minHz,

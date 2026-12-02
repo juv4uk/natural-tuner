@@ -57,7 +57,7 @@
 }
 .analysis-table {
   width: 100%;
-  min-width: 960px;
+  min-width: 1180px;
   border-collapse: collapse;
   font-size: .73rem;
   font-variant-numeric: tabular-nums;
@@ -84,6 +84,11 @@
   letter-spacing: .055em;
 }
 .analysis-factor { display: block; font-weight: 750; }
+.analysis-table td.analysis-evidence-cell { min-width: 390px; text-align: left; white-space: normal; }
+.analysis-evidence-line { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 8px; line-height: 1.45; white-space: normal; }
+.analysis-evidence-line + .analysis-evidence-line { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.analysis-evidence-line strong { color: var(--text); font-size: .68rem; }
+.analysis-evidence-line span { color: var(--muted); font-size: .67rem; overflow-wrap: anywhere; }
 .analysis-factor-value {
   display: block;
   margin-top: 4px;
