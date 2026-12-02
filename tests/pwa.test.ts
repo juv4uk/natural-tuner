@@ -8,9 +8,12 @@ const read = (path: string) => readFileSync(`${root}/${path}`, 'utf8');
 describe('PWA shell and GitHub Pages deployment', () => {
   const html = read('index.html');
   const practiceHtml = read('raga-practice.html');
+  const bansaxLabHtml = read('bansax-lab.html');
   const main = read('src/main.ts');
   const practice = read('src/raga-practice.ts');
+  const bansaxLab = read('src/bansax-lab.ts');
   const handoff = read('src/core/raga-practice-link.ts');
+  const bansaxExperiment = read('src/core/bansax-experiment.ts');
   const manifest = JSON.parse(read('public/manifest.webmanifest')) as { name: string; description: string; start_url: string; scope: string; display: string; icons: Array<{ src: string; sizes: string; type: string }>; shortcuts?: Array<{ name: string; url: string }> };
   const worker = read('public/service-worker.js');
   const vite = read('vite.config.ts');
@@ -19,6 +22,7 @@ describe('PWA shell and GitHub Pages deployment', () => {
   it('has a standalone manifest with installable PNG icon sizes', () => {
     expect(html).toContain('rel="manifest" href="%BASE_URL%manifest.webmanifest"');
     expect(practiceHtml).toContain('rel="manifest" href="%BASE_URL%manifest.webmanifest"');
+    expect(bansaxLabHtml).toContain('rel="manifest" href="%BASE_URL%manifest.webmanifest"');
     expect(manifest.name).toBe('Natural Tuner');
     expect(manifest.description).toContain('натурального строю');
     expect(manifest.start_url).toBe('./');
@@ -27,6 +31,10 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(manifest.shortcuts).toContainEqual(expect.objectContaining({
       name: 'Практика раґ',
       url: './raga-practice.html',
+    }));
+    expect(manifest.shortcuts).toContainEqual(expect.objectContaining({
+      name: 'Лабораторія Бансакса',
+      url: './bansax-lab.html',
     }));
     expect(manifest.icons).toEqual(expect.arrayContaining([
       expect.objectContaining({ src: './icons/icon-192.png', sizes: '192x192', type: 'image/png' }),
@@ -85,9 +93,10 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(handoff).toContain("url.searchParams.delete('sa')");
   });
 
-  it('pre-caches both app pages and their referenced assets for offline navigation', () => {
+  it('pre-caches all app pages and their referenced assets for offline navigation', () => {
     expect(worker).toContain('precacheAppShell');
     expect(worker).toContain("new URL('raga-practice.html', APP_ROOT).href");
+    expect(worker).toContain("new URL('bansax-lab.html', APP_ROOT).href");
     expect(worker).toContain("request.mode === 'navigate'");
     expect(worker).toContain('documentUrl.search =');
     expect(worker).toContain('documentUrl.hash =');
@@ -99,10 +108,51 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(worker).toContain("cache: 'reload'");
   });
 
-  it('builds both HTML entry points using the GitHub Pages project-site base path', () => {
+  it('keeps the Bansax module entrypoint relative for GitHub Pages base rewriting', () => {
+    expect(bansaxLabHtml).toContain('<script type="module" src="./src/bansax-lab.ts"></script>');
+    expect(bansaxLabHtml).not.toContain('src="/src/bansax-lab.ts"');
+  });
+
+  it('builds all HTML entry points using the GitHub Pages project-site base path', () => {
     expect(vite).toContain("resolve(process.cwd(), 'index.html')");
     expect(vite).toContain("resolve(process.cwd(), 'raga-practice.html')");
+    expect(vite).toContain("resolve(process.cwd(), 'bansax-lab.html')");
     expect(packageJson.scripts['build:pages']).toContain('--base=/natural-tuner/');
+  });
+
+  it('serves a self-contained Bansax experiment lab and registers PWA offline support', () => {
+    expect(bansaxLabHtml).toContain('id="geometry-body"');
+    expect(bansaxLabHtml).toContain('id="trial-form"');
+    expect(bansaxLabHtml).toContain('id="summary-cards"');
+    expect(bansaxLabHtml).toContain('id="export-json"');
+    expect(bansaxLabHtml).toContain('id="delete-session"');
+    expect(bansaxLab).toContain('removeBansaxSession');
+    expect(bansaxLab).toContain("deleteSessionButton.addEventListener('click'");
+    expect(bansaxLab).toContain('window.confirm');
+    expect(bansaxExperiment).toContain('export function removeBansaxSession');
+    expect(bansaxLab).toContain('BANSAX_LAB_STORAGE_KEY');
+    expect(bansaxLab).toContain('localStorage.setItem(BANSAX_LAB_STORAGE_KEY');
+    expect(bansaxLab).toContain("navigator.serviceWorker.register(workerUrl, { scope: baseUrl.pathname })");
+    expect(bansaxLab).toContain('summarizeBansaxTrials');
+    expect(bansaxLab).toContain('estimatorConsensusHz(trial)');
+    expect(bansaxLab).toContain('estimatorSpreadCents(trial)');
+    expect(bansaxExperiment).toContain('Архів уже містить 50 сесій');
+    expect(bansaxExperiment).toContain('estimator_median_hz');
+    expect(bansaxLab).toContain('newSessionButton.addEventListener');
+    expect(bansaxLab).toContain('setStatus(');
+    expect(bansaxLab).toContain('newSessionButton.addEventListener');
+    expect(bansaxLab).toContain('setStatus(');
+    expect(bansaxLabHtml).toContain('Медіана оцінювачів, Гц');
+    expect(bansaxLabHtml).toContain('Розбіжність, ¢');
+  });
+
+  it('keeps the Bansax repeatability model versioned and bounded', () => {
+    expect(bansaxExperiment).toContain('BANSAX_LAB_SCHEMA_VERSION = 1');
+    expect(bansaxExperiment).toContain('BANSAX_REPEAT_TARGET = 3');
+    expect(bansaxExperiment).toContain('export function summarizeBansaxTrials');
+    expect(bansaxExperiment).toContain('export function estimatorSpreadCents');
+    expect(bansaxExperiment).toContain('export function parseFftPeakList');
+    expect(bansaxExperiment).toContain('export function bansaxSessionToCsv');
   });
 
   it('includes valid PNG icon signatures in public assets', () => {
