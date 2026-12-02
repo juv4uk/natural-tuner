@@ -25,6 +25,7 @@
 | Взаємодія з маркерами кола: вибір конкретної інтонації | `src/main.ts`, `tests/ui-contract.test.ts`, `src/styles.css` | ChatGPT session | готово · CI зелений · 2026-12-01 |
 | Формат профілів JSON v1 з точними дробами та provenance | `docs/profile-format-v1.schema.json`, `src/core/profile-io.ts`, `tests/profile-io.test.ts`, `docs/PROFILE_FORMAT.md` | ChatGPT session | готово · CI зелений · 2026-12-01 |
 | UI імпорт/експорт власних профілів JSON | `index.html`, `src/main.ts`, `src/styles.css`, `tests/ui-contract.test.ts` | ChatGPT session | готово · CI зелений · 2026-12-01 |
+| CPN/STA на спільному графіку фрази: смуги стабільної висоти й точки повороту, один аналіз для таблиці та графіка | `src/core/trace-chart.ts`, `src/core/pitch-contour-components.ts`, `src/core/ornament.ts`, `src/main.ts`, `index.html`, `src/styles.css`, тести графіка та контуру | ChatGPT session | реалізовано в `feat/ornament-cpn-sta-chart-current-main` · CI очікується · 2026-12-02 |
 | Ядро строю, профілі, UI тюнера | `src/core/*`, `src/data/profiles.ts`, `src/main.ts`, `index.html`, `src/styles.css` | основний агент | вільно з `0.4.0` |
 | Аналіз звуку | `src/audio/yin.ts`, `src/audio/mpm.ts`, `src/audio/spectrum.ts` | основний агент | вільно з `0.4.0` |
 | Історія вимірювань + контекст інструмента + CSV-експорт | `src/core/measurement.ts`, `tests/measurement.test.ts`, `index.html`, `src/main.ts`, `src/styles.css` | ChatGPT session | готово · 74 тести · CI зелений · 2026-12-01 |
