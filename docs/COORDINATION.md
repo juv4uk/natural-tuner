@@ -62,6 +62,7 @@
 | Скриншоти desktop/mobile, перевірка циферблата в CI | `scripts/screenshots.mjs`, `tests/screenshots-contract.test.ts`, `docs/SCREENSHOTS.md`, `docs/screenshots/*`, `package.json`, `.github/workflows/ci.yml` | агент (поточна сесія) | готово · 182 тести · job `dial-acceptance` · 2026-12-02 |
 
 | Дослідження Бансакса та індійської традиції + перевірка посилань у документації | `docs/INDIAN_BANSURI_HYBRID_RESEARCH.md`, `tests/docs-links.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
+| Задні отвори під великі пальці: перевірити зв'язок із бансурі, роль підтримки та можливу користь для простоти | `docs/BANSAX_THUMB_HOLES_RESEARCH.md`, `docs/BANSAX.md` | поточна сесія | триває дослідження; задні отвори відкладені, не свердлити без доведеної переваги · 2026-12-03 |
 | Інваріанти таблиць раґ: порядок ступенів, відстань альтернатив, схема тхату | `tests/raga-structure.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
 
 | Метадані раґ (ароха/авароха, ваді/самваді, пакад, час) + панель; дослідження Бансакса | `src/core/scale.ts`, `src/data/ragas.ts`, `src/main.ts`, `index.html`, `tests/raga-metadata.test.ts`, `docs/BANSAX_RESEARCH.md`, `docs/BANSAX.md` | агент (поточна сесія) | готово · 229 тестів · 2026-12-02 |
