@@ -102,6 +102,8 @@ describe('UI contract', () => {
     expect(html).toContain('id="practice-summary-rows"');
     expect(main).toContain('summarisePractice(measurementHistory');
     expect(main).toContain('renderPracticeSummary()');
+    expect(html).toContain('id="practice-instrument"');
+    expect(main).toContain('practiceInstruments(measurementHistory)');
   });
 
   it('provides arbitrary CSV tuning table import', () => {
