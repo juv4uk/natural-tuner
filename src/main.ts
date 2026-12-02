@@ -833,7 +833,8 @@ function exportMeasurementHistory(): void {
 function renderAll() {
   profileSelect.value = activeProfileId;
   const profile = activeProfile();
-  currentTarget = profile.notes.find((item) => item.id === currentTarget.id) ?? profile.notes[0]!;
+  const notes = selectableNotes(profile);
+  currentTarget = notes.find((item) => item.id === currentTarget.id) ?? notes[0]!;
   manualTargetId = currentTarget.id;
   renderProfileMeta();
   renderTargetOptions();
@@ -1354,7 +1355,7 @@ async function importTableFile(): Promise<void> {
     profiles = resolveProfiles(referenceA4Hz);
     addProfileOption(definition);
     activeProfileId = definition.id;
-    currentTarget = activeProfile().notes[0]!;
+    currentTarget = selectableNotes(activeProfile())[0]!;
     manualTargetId = currentTarget.id;
     profileSelect.value = activeProfileId;
     stopTones();
