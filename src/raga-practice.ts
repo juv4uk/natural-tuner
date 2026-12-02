@@ -212,11 +212,18 @@ function updateProfile(): void {
   playbackStatus.textContent = 'Sa прийнята для цієї вправи. Оберіть ароху, авароху або pakad.';
   try {
     currentSequence = resolveRagaSequence(currentProfile, currentKind);
-    renderSequence(currentSequence);
   } catch {
-    currentSequence = [];
-    makeEmptySequence('Виберіть одну з послідовностей для перегляду.');
+    // A phrase such as pakad may be absent in the newly selected raga.
+    // Fall back to its aroha rather than leaving a valid profile visually empty.
+    currentKind = 'aroha';
+    try {
+      currentSequence = resolveRagaSequence(currentProfile, currentKind);
+    } catch {
+      currentSequence = [];
+    }
   }
+  if (currentSequence.length > 0) renderSequence(currentSequence);
+  else makeEmptySequence('Для цього профілю ще не задано послідовність.');
   setButtonsPlaying(false);
 }
 
