@@ -2,7 +2,7 @@ import './styles.css';
 import { centsBetween, formatCents } from './core/cents';
 import { pitchAnnouncement, type PitchAnnouncementState } from './core/announce';
 import { correctOctaveError, nearestEqualTemperedPitch } from './core/notes';
-import { beatRateHz, buildProfile, nearestDegree } from './core/scale';
+import { beatRateHz, buildProfile, isMovableSaProfile, nearestDegree } from './core/scale';
 import type { ProfileDefinition, TuningNote, TuningProfile } from './core/scale';
 import { parseProfileDefinition, serializeProfileDefinition } from './core/profile-io';
 import { findTableDrift, importTuningTable, parseTuningTableCsv } from './core/table-import';
@@ -277,7 +277,7 @@ referenceCustom.value = String(DEFAULT_REFERENCE_A4_HZ);
  * box there would suggest a freedom the profile does not have.
  */
 function renderSaField(profile: TuningProfile) {
-  const isRaga = profile.raga !== undefined;
+  const isRaga = isMovableSaProfile(profile);
   saField.hidden = !isRaga;
   saClearWrap.hidden = !isRaga || manualSaHz === null;
   captureSaButton.disabled = !isRaga;
@@ -1098,7 +1098,7 @@ const captureSaButton = byId<HTMLButtonElement>('capture-sa');
 const resetSaButton = byId<HTMLButtonElement>('reset-sa');
 
 captureSaButton.addEventListener('click', () => {
-  if (activeProfile().raga === undefined) {
+  if (!isMovableSaProfile(activeProfile())) {
     toneStatus.textContent = 'Захоплення рухомої Са доступне лише для раґових профілів.';
     return;
   }
@@ -1114,7 +1114,7 @@ captureSaButton.addEventListener('click', () => {
 });
 
 resetSaButton.addEventListener('click', () => {
-  if (manualSaHz === null || activeProfile().raga === undefined) return;
+  if (manualSaHz === null || !isMovableSaProfile(activeProfile())) return;
   saCustom.value = '';
   applyManualSa('', 'manual');
   toneStatus.textContent = 'Са повернуто до бази A4 профілю';
