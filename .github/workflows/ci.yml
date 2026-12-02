@@ -80,4 +80,5 @@ jobs:
         with:
           name: bansax-analysis
           path: .ui-bansax-analysis/
+          include-hidden-files: true
           if-no-files-found: warn
