@@ -20,6 +20,28 @@ jobs:
       - run: npm run build
       - run: npm run build:pages
 
+  ui-smoke:
+    # `verify` runs the unit tests, and none of them import `src/main.ts`. On
+    # 2026-12-02 a merge left conflict markers in that file and `main` stopped
+    # compiling while every test stayed green. This job loads the built app in a
+    # real browser and clicks through it, so a broken bundle cannot pass.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run ui:smoke
+      - name: Keep the smoke screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-smoke
+          path: .ui-smoke/
+          if-no-files-found: warn
+
   dial-acceptance:
     # The screenshot script is also an acceptance check for issue #1's criteria
     # 1, 4 and 6: a closed circle, two distinct D markers, and a circle that
