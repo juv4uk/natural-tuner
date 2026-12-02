@@ -531,7 +531,7 @@ function renderDialProfile() {
   }
 
   dialDescription.textContent =
-    `Повна октава C4–C5 профілю ${profile.name}. C4 = ${formatHz(dialReferenceC4Hz, 3)} Hz, C5 = ${formatHz(dialReferenceC4Hz * 2, 3)} Hz. Нотні мітки розташовані за частотами активного профілю, не рівномірними півтонами.`;
+    `Повна октава ${profile.tonicLabel}–${profile.tonicLabel}×2 профілю ${profile.name}. ${profile.tonicLabel} = ${formatHz(dialReferenceC4Hz, 3)} Hz, октава вище = ${formatHz(dialReferenceC4Hz * 2, 3)} Hz. Нотні мітки розташовані за частотами активного профілю, не рівномірними півтонами.`;
   highlightDialTarget();
   syncDialTabStop();
 }
