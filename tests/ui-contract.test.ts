@@ -324,3 +324,21 @@ describe('свара-відлік у розмітці', () => {
     expect(main).toMatch(/swaraLine\.textContent = '';/);
   });
 });
+
+describe('частота відсікання в калькуляторі отворів', () => {
+  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+
+  it('показує межу, до якої отвори керують висотою', () => {
+    expect(main).toContain('cutoffFrequencyHz');
+    expect(main).toContain('Отвори керують висотою до');
+  });
+
+  it('попереджає, коли верхня ціль вища за відсікання', () => {
+    expect(main).toContain('ВИЩЕ відсікання');
+  });
+
+  it('бере крок із фактичних позицій, а не зі сталої', () => {
+    expect(main).toContain('medianGapMm');
+    expect(main).toMatch(/halfSpacingM: medianGapMm \/ 2000/);
+  });
+});
