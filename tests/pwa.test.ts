@@ -9,9 +9,12 @@ describe('PWA shell and GitHub Pages deployment', () => {
   const html = read('index.html');
   const practiceHtml = read('raga-practice.html');
   const bansaxLabHtml = read('bansax-lab.html');
+  const bansaxAnalysisHtml = read('bansax-analysis.html');
   const main = read('src/main.ts');
   const practice = read('src/raga-practice.ts');
   const bansaxLab = read('src/bansax-lab.ts');
+  const bansaxAnalysis = read('src/bansax-analysis.ts');
+  const bansaxComparison = read('src/core/bansax-comparison.ts');
   const handoff = read('src/core/raga-practice-link.ts');
   const bansaxExperiment = read('src/core/bansax-experiment.ts');
   const manifest = JSON.parse(read('public/manifest.webmanifest')) as { name: string; description: string; start_url: string; scope: string; display: string; icons: Array<{ src: string; sizes: string; type: string }>; shortcuts?: Array<{ name: string; url: string }> };
@@ -35,6 +38,10 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(manifest.shortcuts).toContainEqual(expect.objectContaining({
       name: 'Лабораторія Бансакса',
       url: './bansax-lab.html',
+    }));
+    expect(manifest.shortcuts).toContainEqual(expect.objectContaining({
+      name: 'Порівняння Бансакса',
+      url: './bansax-analysis.html',
     }));
     expect(manifest.icons).toEqual(expect.arrayContaining([
       expect.objectContaining({ src: './icons/icon-192.png', sizes: '192x192', type: 'image/png' }),
@@ -97,6 +104,7 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(worker).toContain('precacheAppShell');
     expect(worker).toContain("new URL('raga-practice.html', APP_ROOT).href");
     expect(worker).toContain("new URL('bansax-lab.html', APP_ROOT).href");
+    expect(worker).toContain("new URL('bansax-analysis.html', APP_ROOT).href");
     expect(worker).toContain("request.mode === 'navigate'");
     expect(worker).toContain('documentUrl.search =');
     expect(worker).toContain('documentUrl.hash =');
@@ -110,6 +118,7 @@ describe('PWA shell and GitHub Pages deployment', () => {
 
   it('keeps the Bansax module entrypoint relative for GitHub Pages base rewriting', () => {
     expect(bansaxLabHtml).toContain('<script type="module" src="./src/bansax-lab.ts"></script>');
+    expect(bansaxAnalysisHtml).toContain('<script type="module" src="./src/bansax-analysis.ts"></script>');
     expect(bansaxLabHtml).not.toContain('src="/src/bansax-lab.ts"');
   });
 
@@ -117,6 +126,7 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(vite).toContain("resolve(process.cwd(), 'index.html')");
     expect(vite).toContain("resolve(process.cwd(), 'raga-practice.html')");
     expect(vite).toContain("resolve(process.cwd(), 'bansax-lab.html')");
+    expect(vite).toContain("resolve(process.cwd(), 'bansax-analysis.html')");
     expect(packageJson.scripts['build:pages']).toContain('--base=/natural-tuner/');
   });
 
@@ -144,6 +154,16 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(bansaxLab).toContain('setStatus(');
     expect(bansaxLabHtml).toContain('Медіана оцінювачів, Гц');
     expect(bansaxLabHtml).toContain('Розбіжність, ¢');
+  });
+
+  it('compares Bansax factor groups without crossing playing modes', () => {
+    expect(bansaxAnalysisHtml).toContain('id="analysis-session"');
+    expect(bansaxAnalysisHtml).toContain('id="comparison-results"');
+    expect(bansaxAnalysis).toContain('parseBansaxLabArchive');
+    expect(bansaxAnalysis).toContain('compareBansaxFactorGroups');
+    expect(bansaxComparison).toContain('1200 * Math.log2');
+    expect(bansaxComparison).toContain("'ambiguous-baseline'");
+    expect(bansaxAnalysisHtml).toContain('Геометрія, тростина й умови');
   });
 
   it('captures Bansax repeats through the shared microphone estimators', () => {
