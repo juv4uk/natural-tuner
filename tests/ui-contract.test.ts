@@ -37,7 +37,7 @@ describe('UI contract', () => {
     expect(html).toContain('id="dial-note-markers"');
     expect(html).toContain('id="dial-needle"');
     expect(html).not.toContain('class="meter-track"');
-    expect(main).toContain('buildDialPositions(profile)');
+    expect(main).toContain('buildDialPositions(displayProfile)');
     expect(main).toContain('frequencyToDialAngle(frequencyHz, dialReferenceC4Hz)');
   });
 
