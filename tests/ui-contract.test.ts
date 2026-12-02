@@ -58,9 +58,18 @@ describe('UI contract', () => {
   it('lets the player capture a measured Sa', () => {
     expect(html).toContain('id="capture-sa"');
     expect(html).toContain('id="reset-sa"');
-    expect(main).toContain('capturedSaHz = lastStableFrequency');
-    expect(main).toContain('retuneProfileToBase');
-    expect(main).toContain('capturedSaHz = null');
+    expect(main).toContain('manualSaHz = lastStableFrequency');
+    expect(main).toContain("manualSaSource = 'measured'");
+    expect(main).toContain('manualSaHz = null');
+  });
+
+  it('records the active movable Sa and its provenance in measurement history', () => {
+    expect(main).toContain('measurementSaSnapshot(profile)');
+    expect(main).toContain('...saSnapshot');
+    expect(main).toContain("Sa ${formatHz(record.saFrequencyHz)} Hz");
+    expect(measurement).toContain("'saFrequencyHz'");
+    expect(measurement).toContain("'saSource'");
+    expect(measurement).toContain('function hasMovableSa(');
   });
 
   it('provides an Indian drone control', () => {
@@ -105,15 +114,6 @@ describe('UI contract', () => {
     expect(main).toContain('serializeMeasurementCsv(measurementHistory)');
     expect(measurement).toContain("'targetRatioNumerator'");
     expect(measurement).toContain("'mpmFrequencyHz'");
-  });
-
-  it('records the active movable Sa and its provenance in measurement history', () => {
-    expect(main).toContain('measurementSaSnapshot(profile)');
-    expect(main).toContain('...saSnapshot');
-    expect(main).toContain("Sa ${formatHz(record.saFrequencyHz)} Hz");
-    expect(measurement).toContain("'saFrequencyHz'");
-    expect(measurement).toContain("'saSource'");
-    expect(measurement).toContain('function hasMovableSa(');
   });
 
   it('exposes exact interval comparison and simultaneous playback controls', () => {
