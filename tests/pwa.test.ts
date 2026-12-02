@@ -9,6 +9,7 @@ describe('PWA shell and GitHub Pages deployment', () => {
   const html = read('index.html');
   const practiceHtml = read('raga-practice.html');
   const main = read('src/main.ts');
+  const practice = read('src/raga-practice.ts');
   const manifest = JSON.parse(read('public/manifest.webmanifest')) as { name: string; description: string; start_url: string; scope: string; display: string; icons: Array<{ src: string; sizes: string; type: string }>; shortcuts?: Array<{ name: string; url: string }> };
   const worker = read('public/service-worker.js');
   const vite = read('vite.config.ts');
@@ -38,6 +39,13 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(main).toContain("new URL('service-worker.js', baseUrl)");
     expect(main).toContain('navigator.serviceWorker.register(workerUrl, { scope: baseUrl.pathname })');
     expect(main).toContain('import.meta.env.BASE_URL');
+  });
+
+  it('lets the practice page register the service worker when opened directly', () => {
+    expect(practice).toContain("new URL('service-worker.js', baseUrl)");
+    expect(practice).toContain('navigator.serviceWorker.register(workerUrl, { scope: baseUrl.pathname })');
+    expect(practice).toContain("url.searchParams.set('raga', ragaSelect.value)");
+    expect(practice).toContain("url.searchParams.set('sa', rawSa)");
   });
 
   it('pre-caches both app pages and their referenced assets for offline navigation', () => {
