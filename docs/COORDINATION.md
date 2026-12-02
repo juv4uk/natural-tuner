@@ -65,6 +65,7 @@
 | Назва інструмента: Бансакс / Bansax — у паспорті, README, UI, усіх документах | `docs/BANSAX.md` (перейменовано з `SAXOPHONE_BANSURI.md`), `README.md`, `index.html`, `docs/*.md` | агент (поточна сесія) | готово · 418 тестів · UI smoke і діал-перевірка зелені · 2026-12-03 |
 | Частота відсікання отворів у калькуляторі — межа керованості висоти | `src/core/bore.ts`, `tests/bore-cutoff.test.ts`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-03) | у роботі |
 | Попередження про регістровий злам (дванадцятий, не октава) | `src/core/register-break.ts`, `tests/register-break.test.ts`, `src/main.ts`, `index.html`, `src/styles.css` | агент-помічник (сесія 2026-12-03) | у роботі |
+| Реліз 0.5.0: версія в усіх місцях, CHANGELOG, тег і GitHub Release | `package.json`, `index.html`, `android/app/build.gradle`, `CHANGELOG.md`, `docs/COORDINATION.md`, `docs/ROADMAP.md` | агент-помічник (сесія 2026-12-03) | у роботі |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
@@ -74,7 +75,7 @@
 
 ## Поточний стан
 
-- Версія: `0.4.0`.
+- Версія: `0.5.0`.
 - Основна гілка містить squash merge commit `54aee44` (PR #9: уточнення акустичної моделі Бансакса); PR #2 та PR #5 також злиті.
 - CI на `main`: успішні `npm ci`, `npm test`, `npm run build`, `npm run build:pages`.
 - Блоки 1–2 (ядро строю, хроматика, FFT-гармоніки, MPM, біття) готові.
