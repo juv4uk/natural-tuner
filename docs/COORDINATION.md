@@ -61,6 +61,8 @@
 
 | Український хроматичний UI, окремі Stop для опорного тону/інтервалу/акорду, реєстрація індійського pitch contour | `src/main.ts`, `index.html`, `src/core/tuner-selection.ts`, `src/audio/tone.ts`, `tests/tone-player.test.ts`, `tests/tuner-selection.test.ts`, `tests/ui-contract.test.ts` | PR #84 | у роботі · 12 півтонів за замовчуванням; повні 22 шруті збережені; запис/експорт траєкторії доступний у паспорті |
 
+| CPN/STA та фази орнаментики в UI: графік виміряного контуру, стабільні ділянки, точки повороту й паузи | `src/core/pitch-contour-components.ts`, `src/core/ornament.ts`, `src/main.ts`, `index.html`, `src/styles.css`, `tests/ornament-phases-ui.test.ts` | PR #84 | у роботі · графік розривається за явними межами gap; назву раґи/жесту не класифікує |
+
 ## Поточний стан
 
 - Версія: `0.4.0`.
