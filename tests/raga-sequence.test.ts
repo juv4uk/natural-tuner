@@ -50,6 +50,19 @@ describe('sargam notation', () => {
     expect(dha?.role).toBe('vaadi');
   });
 
+  it('rejects contradictory lower- and upper-octave markers', () => {
+    const yaman = profile('raga-yaman-5lim');
+    const malformed = {
+      ...yaman,
+      raga: {
+        ...yaman.raga!,
+        pakad: ".S' R G",
+      },
+    };
+
+    expect(() => resolveRagaSequence(malformed, 'pakad')).toThrow(/не можна поєднувати/u);
+  });
+
   it('rejects western profiles and does not invent missing ragas or swaras', () => {
     const western = buildProfile({
       id: 'western', name: 'Western', description: '', tonicLabel: 'C4',
