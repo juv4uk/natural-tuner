@@ -20,10 +20,10 @@ import { cutoffFrequencyHz, TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamenta
 import { analyzeOrnamentTrace } from './core/ornament';
 import { comparePitchContoursDtw } from './core/contour-dtw';
 import { buildTraceChart, segmentPath } from './core/trace-chart';
+import { describePhases } from './core/phase-table';
 import { PitchTraceRecorder, serializePitchTraceCsv } from './core/trace-recorder';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
 import { buildDrone } from './core/drone';
-import { baseOffsetCents, retuneProfileToBase } from './core/sa-capture';
 import {
   DEFAULT_PROFILE_ID,
   DEFAULT_REFERENCE_A4_HZ,
@@ -55,6 +55,8 @@ const byId = <T extends Element>(id: string): T => {
 const profileSelect = byId<HTMLSelectElement>('profile-select');
 const ornamentRecordButton = byId<HTMLButtonElement>('ornament-record');
 const ornamentSaveReferenceButton = byId<HTMLButtonElement>('ornament-save-reference');
+const ornamentPhases = byId<HTMLElement>('ornament-phases');
+const ornamentPhaseRows = byId<HTMLElement>('ornament-phase-rows');
 const ornamentChartWrap = byId<HTMLElement>('ornament-chart-wrap');
 const ornamentChartGrid = byId<SVGGElement>('ornament-chart-grid');
 const ornamentChartTraces = byId<SVGGElement>('ornament-chart-traces');
@@ -222,15 +224,6 @@ function persistImportedProfiles(): void {
 
 const rejectedImportedProfiles = loadImportedProfiles();
 const restoredImportedProfiles = importedProfileDefinitions.length;
-/**
- * Sa measured on the actual instrument, if the player captured one.
- *
- * A real flute's Sa does not sit on a rational grid, and the profile format stores its
- * anchor as an exact fraction. Rather than round the instrument to a tidy number, the
- * captured frequency is kept here and applied after the profile is built.
- */
-let capturedSaHz: number | null = null;
-
 let profiles: TuningProfile[] = resolveProfiles(referenceA4Hz);
 const CHROMATIC_PROFILE_ID = 'c-major-5-limit-chromatic';
 let activeProfileId = profileDefinitions.some((item) => item.id === CHROMATIC_PROFILE_ID)
@@ -276,20 +269,12 @@ function saOptions(): { saFrequencyHz?: number; saSource?: 'manual' | 'measured'
 }
 
 function resolveProfiles(referenceHz: number): TuningProfile[] {
-  // Two independent ways to move the base note, and they compose:
-  //   saOptions()  — the Sa the player set or confirmed, per profile;
-  //   capturedSaHz — a Sa measured from the instrument, applied to all.
-  // A captured Sa wins: it is a measurement of the instrument in hand, while a
-  // typed Sa is a declaration about how that instrument should be tuned.
-  const built = [
+  return [
     ...buildProfiles(referenceHz, saOptions()),
     ...importedProfileDefinitions.map((definition) =>
       buildProfile(definition, referenceHz, saOptions()),
     ),
   ];
-  return capturedSaHz === null
-    ? built
-    : built.map((profile) => retuneProfileToBase(profile, capturedSaHz!));
 }
 
 function allProfileDefinitions(): ProfileDefinition[] {
@@ -1180,22 +1165,23 @@ captureSaButton.addEventListener('click', () => {
     toneStatus.textContent = 'Спершу виміряйте висоту — нема чого брати за Са';
     return;
   }
-  const previous = activeProfile();
-  const cents = baseOffsetCents(previous, lastStableFrequency);
-  capturedSaHz = lastStableFrequency;
+  const previousBase = activeProfile().tonicFrequencyHz;
+  const cents = 1200 * Math.log2(lastStableFrequency / previousBase);
+  manualSaHz = lastStableFrequency;
+  manualSaSource = 'measured';
   profiles = resolveProfiles(referenceA4Hz);
   currentTarget = selectableNotes(activeProfile())[0]!;
   manualTargetId = currentTarget.id;
   stopTones();
   renderAll();
   renderPitch(lastStableFrequency);
-  toneStatus.textContent = `Са = ${capturedSaHz.toFixed(2)} Hz (${cents >= 0 ? '+' : ''}${cents.toFixed(1)}¢ від профілю)`;
+  toneStatus.textContent = `Са = ${lastStableFrequency.toFixed(2)} Hz (${cents >= 0 ? '+' : ''}${cents.toFixed(1)}¢ від профілю)`;
   toneStatus.classList.add('is-playing');
 });
 
 resetSaButton.addEventListener('click', () => {
-  if (capturedSaHz === null) return;
-  capturedSaHz = null;
+  if (manualSaHz === null) return;
+  manualSaHz = null;
   profiles = resolveProfiles(referenceA4Hz);
   currentTarget = selectableNotes(activeProfile())[0]!;
   manualTargetId = currentTarget.id;
@@ -1789,6 +1775,40 @@ function renderBoreCalculator(): void {
  * Музикант упізнає свій meend очима, а не з трьох середніх. Тому числа в панелі
  * стоять поруч із лінією, а не замість неї.
  */
+
+/**
+ * Таблиця фаз: те, чого не видно на графіку.
+ *
+ * Графік показує форму, таблиця — числа. Разом вони дають те, чого не дає жодне
+ * з них окремо: «ось ця крута ділянка тривала 180 мс і йшла зі швидкістю
+ * 640 ¢/с».
+ */
+function renderOrnamentPhases(analysis: ReturnType<typeof analyzeOrnamentTrace> | null): void {
+  if (analysis === null || analysis.phases.length === 0) {
+    ornamentPhases.hidden = true;
+    ornamentPhaseRows.replaceChildren();
+    return;
+  }
+
+  const rows = describePhases(analysis.phases).map((row) => {
+    const tr = document.createElement('tr');
+    tr.dataset.kind = row.phase.kind;
+    const label = document.createElement('th');
+    label.scope = 'row';
+    label.textContent = row.label;
+    const cells = [row.duration, row.interval, row.rate, row.direction].map((text) => {
+      const td = document.createElement('td');
+      td.textContent = text;
+      return td;
+    });
+    tr.append(label, ...cells);
+    return tr;
+  });
+
+  ornamentPhases.hidden = false;
+  ornamentPhaseRows.replaceChildren(...rows);
+}
+
 function renderOrnamentChart(
   points: ReturnType<PitchTraceRecorder['getPoints']>,
   analysis: ReturnType<typeof analyzeOrnamentTrace> | null,
@@ -1825,12 +1845,14 @@ function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints
   if (points.length < 3) {
     ornamentResults.hidden = true;
     ornamentChartWrap.hidden = true;
+    ornamentPhases.hidden = true;
     ornamentStatus.textContent = `Записано ${points.length} точок — замало для аналізу. Запишіть довше.`;
     return;
   }
 
   const analysis = analyzeOrnamentTrace(points);
   renderOrnamentChart(points, analysis);
+  renderOrnamentPhases(analysis);
   ornamentResults.hidden = false;
   ornamentDuration.textContent = `${(analysis.durationMs / 1000).toFixed(2)} с`;
   ornamentSamples.textContent = String(analysis.sampleCount);
