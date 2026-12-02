@@ -120,6 +120,13 @@ describe('Saxophone-Bansuri instrument dossier', () => {
     }
   });
 
+  it('describes Ghosh’s seventh hole as a break-avoidance option, not a universal low-note hole', () => {
+    expect(html).toContain('сьомий отвір його флейти давав варіанти обходити регістровий перелом');
+    expect(html).toContain('універсальної координати чи єдиного нотного призначення джерело не встановлює');
+    expect(html).not.toContain('додатковий нижній отвір дає змогу виконувати нижчий Teevra Madhyam');
+    expect(html).toContain('INDIAN_BANSURI_HYBRID_RESEARCH.md');
+  });
+
   it('shows a clear expand/collapse affordance on mobile and desktop', () => {
     expect(css).toContain('.instrument-summary::after');
     expect(css).toContain('.instrument-panel[open] .instrument-summary::after');
