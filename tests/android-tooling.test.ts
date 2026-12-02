@@ -45,6 +45,24 @@ describe('Android Capacitor toolchain', () => {
     expect(debugRunner).toContain('app/build/outputs/apk/debug/app-debug.apk');
   });
 
+  it('rebuilds the Android web bundle when app sources or assets change', () => {
+    const bundleInputs = [
+      '.nvmrc',
+      'src/**',
+      'public/**',
+      '*.html',
+      '*.ts',
+      '*.js',
+      '*.css',
+      'tsconfig*.json',
+    ];
+
+    // Each input must be watched by both push and pull_request triggers.
+    for (const input of bundleInputs) {
+      expect(androidWorkflow.split(`- '${input}'`)).toHaveLength(3);
+    }
+  });
+
   it('builds Android in CI and retains the APK as an artifact rather than git content', () => {
     expect(androidWorkflow).toContain('java-version: \'21\'');
     expect(androidWorkflow).toContain("packages: 'platform-tools'");
