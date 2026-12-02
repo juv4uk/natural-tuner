@@ -64,51 +64,89 @@ describe('Bansax microphone capture aggregation', () => {
     expect(result.mpmHz).toBeNull();
     expect(result.autocorrelationHz).toBeNull();
     expect(result.validFrameCount).toBe(1);
-    expect(result.yinQuality.status).toBe('insufficient');
-    expect(result.mpmQuality.status).toBe('insufficient');
-    expect(result.autocorrelationQuality.status).toBe('insufficient');
   });
 
-  it('withholds an estimate when confident frames alternate between octaves', () => {
-    const alternating = [177.5, 355, 177.4, 355, 177.6, 355].map((frequency) =>
-      frame({ yinHz: frequency }),
-    );
+  it('detects alternating octave estimates and never invents a midpoint frequency', () => {
+    const estimates = [177.5, 355, 177.5, 355, 177.5, 355];
+    const result = summarizeBansaxCaptureFrames(estimates.map((frequency) => frame({
+      yinHz: frequency,
+      mpmHz: null,
+      mpmClarity: null,
+      autocorrelationHz: null,
+      autocorrelationPeriodicity: null,
+    })));
 
-    const result = summarizeBansaxCaptureFrames(alternating);
-
+    expect(result.yinStability.status).toBe('octave-flip');
+    expect(result.yinStability.frequencyHz).toBeNull();
     expect(result.yinHz).toBeNull();
-    expect(result.yinQuality.status).toBe('unstable');
-    expect(result.yinQuality.octaveFlipDetected).toBe(true);
-    expect(result.yinQuality.spreadP95P05Cents).toBeGreaterThan(1_000);
-    // The other estimators were left at one stable frequency in every frame.
-    expect(result.mpmHz).toBeCloseTo(177.6, 4);
+    expect(result.yinStability.frameCount).toBe(6);
+    expect(result.yinStability.largestGapCents).toBeCloseTo(1_200, 6);
+    expect(result.yinStability.percentileSpreadCents).toBeCloseTo(1_200, 0);
   });
 
-  it('keeps small pitch jitter stable and computes its median in cents space', () => {
-    const jitter = [177.42, 177.5, 177.57, 177.48].map((frequency) =>
-      frame({ yinHz: frequency }),
-    );
+  it('keeps small pitch jitter stable and reports a log-domain centre', () => {
+    const estimates = [177.3, 177.4, 177.5, 177.6, 177.7];
+    const result = summarizeBansaxCaptureFrames(estimates.map((frequency) => frame({
+      yinHz: frequency,
+      mpmHz: null,
+      mpmClarity: null,
+      autocorrelationHz: null,
+      autocorrelationPeriodicity: null,
+    })));
 
-    const result = summarizeBansaxCaptureFrames(jitter);
-
-    expect(result.yinQuality.status).toBe('stable');
-    expect(result.yinQuality.octaveFlipDetected).toBe(false);
-    expect(result.yinQuality.spreadP95P05Cents).toBeLessThan(2);
-    expect(result.yinHz).toBeCloseTo(177.49, 1);
+    expect(result.yinStability.status).toBe('stable');
+    expect(result.yinHz).toBeCloseTo(177.5, 1);
+    expect(result.yinStability.madCents).toBeLessThan(5);
+    expect(result.yinStability.percentileSpreadCents).toBeLessThan(10);
   });
 
-  it('reports the same cent spread after transposing all frames by an octave', () => {
-    const frequencies = [177.42, 177.5, 177.57, 177.48];
-    const original = summarizeBansaxCaptureFrames(
-      frequencies.map((frequency) => frame({ yinHz: frequency })),
-    );
-    const transposed = summarizeBansaxCaptureFrames(
-      frequencies.map((frequency) => frame({ yinHz: frequency * 2 })),
-    );
+  it('keeps MAD and percentile spread invariant under octave transposition', () => {
+    const estimates = [177.1, 177.4, 177.5, 177.6, 177.9];
+    const summarize = (values: number[]) => summarizeBansaxCaptureFrames(values.map((frequency) => frame({
+      yinHz: frequency,
+      mpmHz: null,
+      mpmClarity: null,
+      autocorrelationHz: null,
+      autocorrelationPeriodicity: null,
+    }))).yinStability;
 
-    expect(transposed.yinQuality.spreadP95P05Cents)
-      .toBeCloseTo(original.yinQuality.spreadP95P05Cents!, 8);
-    expect(transposed.yinHz! / original.yinHz!).toBeCloseTo(2, 8);
+    const lower = summarize(estimates);
+    const upper = summarize(estimates.map((frequency) => frequency * 2));
+
+    expect(upper.status).toBe(lower.status);
+    expect(upper.madCents).toBeCloseTo(lower.madCents!, 8);
+    expect(upper.percentileSpreadCents).toBeCloseTo(lower.percentileSpreadCents!, 8);
+    expect(upper.frequencyHz).toBeCloseTo(lower.frequencyHz! * 2, 8);
+  });
+
+  it('does not let one isolated octave outlier move the dominant estimate', () => {
+    const estimates = [177.4, 177.5, 177.6, 355];
+    const result = summarizeBansaxCaptureFrames(estimates.map((frequency) => frame({
+      yinHz: frequency,
+      mpmHz: null,
+      mpmClarity: null,
+      autocorrelationHz: null,
+      autocorrelationPeriodicity: null,
+    })));
+
+    expect(result.yinStability.status).toBe('stable');
+    expect(result.yinStability.outlierFrameCount).toBe(1);
+    expect(result.yinHz).toBeCloseTo(177.5, 1);
+  });
+
+  it('hides the centre of a broadly unstable pitch sweep', () => {
+    const estimates = [170, 174, 180, 186, 192];
+    const result = summarizeBansaxCaptureFrames(estimates.map((frequency) => frame({
+      yinHz: frequency,
+      mpmHz: null,
+      mpmClarity: null,
+      autocorrelationHz: null,
+      autocorrelationPeriodicity: null,
+    })));
+
+    expect(result.yinStability.status).toBe('wide-spread');
+    expect(result.yinHz).toBeNull();
+    expect(result.yinStability.madCents).toBeGreaterThan(35);
   });
 
   it('averages multiple FFT windows before locating raw peaks', () => {
