@@ -6,9 +6,9 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const html = readFileSync(`${root}/index.html`, 'utf8');
 const css = readFileSync(`${root}/src/styles.css`, 'utf8');
 
-describe('Saxophone-Bansuri instrument dossier', () => {
+describe('Bansax instrument dossier', () => {
   it('provides a native collapsed disclosure section before the tuner', () => {
-    const detailsStart = html.indexOf('<details id="saxophone-bansuri"');
+    const detailsStart = html.indexOf('<details id="bansax-dossier"');
     const summaryStart = html.indexOf('<summary class="instrument-summary">');
     const closeDetails = html.indexOf('</details>', detailsStart);
     const tunerStart = html.indexOf('<section class="panel tuner-panel"');
@@ -18,8 +18,8 @@ describe('Saxophone-Bansuri instrument dossier', () => {
     expect(closeDetails).toBeGreaterThan(summaryStart);
     expect(tunerStart).toBeGreaterThan(closeDetails);
     expect(html.slice(detailsStart, summaryStart)).not.toMatch(/\sopen(?:\s|>)/);
-    expect(html).toContain('aria-labelledby="saxophone-bansuri-title"');
-    expect(html).toContain('id="saxophone-bansuri-title"');
+    expect(html).toContain('aria-labelledby="bansax-dossier-title"');
+    expect(html).toContain('id="bansax-dossier-title"');
   });
 
   it('records the current construction without confusing physical and acoustic length', () => {
@@ -114,7 +114,7 @@ describe('Saxophone-Bansuri instrument dossier', () => {
       'не фізичний розмір для обрізання',
       'Бічний отвір має власну інерцію',
       'по одному',
-      'SAXOPHONE_BANSURI_ACOUSTIC_METHOD.md',
+      'BANSAX_ACOUSTIC_METHOD.md',
     ]) {
       expect(html).toContain(fact);
     }
