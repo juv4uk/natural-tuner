@@ -239,7 +239,7 @@ describe('Bansax experiment protocol', () => {
     });
     session = updateBansaxSession(session, {
       reed: { ...session.reed, makeModel: '@SUM(1,1)' },
-      geometry: { ...session.geometry, notes: '\\t=1+1; перевірка' },
+      geometry: { ...session.geometry, notes: '\t=1+1; перевірка' },
       environment: { temperatureC: -5, humidityPercent: 45 },
       generalNotes: '+cmd| /C calc',
     });
@@ -249,13 +249,13 @@ describe('Bansax experiment protocol', () => {
     }));
 
     const csv = bansaxSessionToCsv(session);
-    expect(csv).toContain(`;'=1+1;`);
-    expect(csv).toContain(`;'@SUM(1,1);`);
-    expect(csv).toContain(`;"'\\t=1+1; перевірка";`);
-    expect(csv).toContain(`;'+cmd| /C calc;`);
-    expect(csv).toContain(`;'-10 cents;`);
-    expect(csv).toContain(`;"'=HYPERLINK(""https://example.invalid"",""відкрити"")"`);
-    expect(csv).toContain(`; -5;45;`.replace('; ', ';'));
+    expect(csv).toContain(";'=1+1;");
+    expect(csv).toContain(";'@SUM(1,1);");
+    expect(csv).toContain(";\"'\t=1+1; перевірка\";");
+    expect(csv).toContain(";'+cmd| /C calc;");
+    expect(csv).toContain(";'-10 cents;");
+    expect(csv).toContain(";\"'=HYPERLINK(\"\"https://example.invalid\"\",\"\"відкрити\"\")\"");
+    expect(csv).toContain(';-5;45;');
   });
 
   it('removes an experiment row without changing the session geometry', () => {
