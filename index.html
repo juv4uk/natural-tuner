@@ -348,7 +348,7 @@
               <button id="play-drone" class="chip" type="button" title="Са + Па, чистими відношеннями 3/2">Дрон · Са + Па</button>
               <button id="capture-sa" class="chip" type="button" title="Взяти поточну виміряну висоту як Са профілю">Захопити Са</button>
               <button id="reset-sa" class="chip chip-muted" type="button" title="Повернутися до базової ноти профілю">Скинути Са</button>
-              <button id="stop-tone" class="chip chip-muted" type="button">Стоп</button>
+              <button id="stop-tone" class="chip chip-muted" type="button" disabled>Зупинити</button>
             </div>
             <span id="tone-status" class="tone-status">Тон вимкнено</span>
           </div>
@@ -376,8 +376,12 @@
               <span>Друга нота · B</span>
               <select id="interval-second"></select>
             </label>
-            <button id="play-interval" class="button button-primary" type="button">Прослухати інтервал</button>
+            <div class="playback-actions">
+              <button id="play-interval" class="button button-primary" type="button">Прослухати інтервал</button>
+              <button id="stop-interval" class="button button-secondary" type="button" disabled>Зупинити</button>
+            </div>
           </div>
+          <p id="interval-playback-status" class="tone-status playback-status" role="status">Прослуховування зупинено</p>
           <div class="interval-results">
             <div>
               <span class="muted-label">Точне відношення B / A</span>
@@ -427,8 +431,12 @@
               <span>Голос 3</span>
               <select id="chord-third"></select>
             </label>
-            <button id="play-chord" class="button button-primary" type="button">Прослухати акорд</button>
+            <div class="playback-actions">
+              <button id="play-chord" class="button button-primary" type="button">Прослухати акорд</button>
+              <button id="stop-chord" class="button button-secondary" type="button" disabled>Зупинити</button>
+            </div>
           </div>
+          <p id="chord-playback-status" class="tone-status playback-status" role="status">Прослуховування зупинено</p>
           <div class="chord-summary">
             <div>
               <span class="muted-label">Найнижчий спільний обертон</span>
