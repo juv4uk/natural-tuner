@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildProfile } from '../src/core/scale';
-import { measureSa } from '../src/core/sa';
+import { measureSa, type SaFrame } from '../src/core/sa';
 import { ragaProfiles } from '../src/data/ragas';
 import { profileDefinitions } from '../src/data/profiles';
 
