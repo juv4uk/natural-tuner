@@ -69,6 +69,12 @@ describe('UI contract', () => {
     expect(main).toContain("upperSa: true");
   });
 
+  it('keeps imported profiles across a reload', () => {
+    expect(main).toContain('IMPORTED_PROFILES_STORAGE_KEY');
+    expect(main).toContain('persistImportedProfiles()');
+    expect(main).toContain('loadImportedProfiles()');
+  });
+
   it('provides arbitrary CSV tuning table import', () => {
     expect(html).toContain('id="import-table"');
     expect(html).toContain('id="table-file"');
