@@ -54,7 +54,7 @@
 - [x] **Step 3: Implement the minimal passport section and styles.**
   Додати згорнуту за замовчуванням секцію після вступу й перед тюнером; CSS має складатися в одну колонку на вузькому екрані. Додати повний Markdown-паспорт у `docs/SAXOPHONE_BANSURI.md`. Логіку `src/main.ts` не змінювати.
 
-- [ ] **Step 4: Run focused and full verification.**
+- [x] **Step 4: Run focused and full verification.**
   Run: `npm test -- tests/saxophone-bansuri.test.ts`
   Expected: PASS.
   Run: `npm test`
@@ -64,10 +64,10 @@
   Run: `npm run build:pages`
   Expected: GitHub Pages base-path build PASS.
 
-- [ ] **Step 5: Review and commit.**
+- [x] **Step 5: Review and commit.**
   Перевірити diff на точність вимірювань/гіпотез і відсутність змін аудіологіки; commit message: `Додати паспорт саксафона-бансурі до тюнера`.
 
 
 ## Final verification
 
-- [ ] CI for final head: `npm test`, `npm run build`, `npm run build:pages`.
+- [x] CI for final head: `npm test` (111 tests), `npm run build`, `npm run build:pages` — success in [run 46907541536](https://github.com/juv4uk/natural-tuner/actions/runs/46907541536).
