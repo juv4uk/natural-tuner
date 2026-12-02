@@ -133,15 +133,20 @@ const session = {
       captureProvenance: makeCaptureProvenance({ edited: true, yin: 'unstable', autocorrelation: 'insufficient' }),
       conditionsSnapshot: makeConditionsSnapshot(),
     }),
-    makeTrial('baseline-2', 'low', 'baseline', '', 3, 177.8),
+    makeTrial('baseline-2', 'low', 'baseline', '', 3, 177.8, {
+      conditionsSnapshot: makeConditionsSnapshot(),
+    }),
     makeTrial('pressure-0', 'low', 'air-pressure', 'трохи сильніше', 1, 180.9, {
       captureProvenance: makeCaptureProvenance({ mpm: 'unstable' }),
       conditionsSnapshot: makeConditionsSnapshot(),
     }),
     makeTrial('pressure-1', 'low', 'air-pressure', 'трохи сильніше', 2, 181, {
       captureProvenance: makeCaptureProvenance({ autocorrelation: 'insufficient' }),
+      conditionsSnapshot: makeConditionsSnapshot(),
     }),
-    makeTrial('pressure-2', 'low', 'air-pressure', 'трохи сильніше', 3, 181.1),
+    makeTrial('pressure-2', 'low', 'air-pressure', 'трохи сильніше', 3, 181.1, {
+      conditionsSnapshot: makeConditionsSnapshot(),
+    }),
     makeTrial('middle-jaw', 'middle', 'jaw', 'розслаблена щелепа', 1, 482),
   ],
 };
@@ -234,12 +239,12 @@ try {
   check(comparison.includes('мікрофон 2/3 (без змін 1, редаг. 1)'),
     'baseline microphone provenance/edit counts were not shown');
   check(comparison.includes('без паспорта 1'), 'unknown/manual-or-legacy provenance was not counted');
-  check(comparison.includes('знімок умов 2/3'), 'baseline condition snapshot coverage was not shown');
+  check(comparison.includes('знімок умов 3/3'), 'baseline condition snapshot coverage was not shown');
   check(comparison.includes('кадри YIN/MPM/AC ст./нест./мало 1/1/0'),
     'baseline YIN frame-quality status counts were not shown');
   check(comparison.includes('мікрофон 2/3 (без змін 2, редаг. 0)'),
     'changed group microphone provenance/edit counts were not shown');
-  check(comparison.includes('знімок умов 1/3'), 'changed group condition snapshot coverage was not shown');
+  check(comparison.includes('знімок умов 3/3'), 'changed group condition snapshot coverage was not shown');
 
   await page.click('#analysis-refresh');
   check((await page.$eval('#comparison-count', (node) => node.textContent)).includes('2'),

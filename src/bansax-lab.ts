@@ -12,6 +12,7 @@ import { hasEnoughEvidence, rankSeriesFits } from './core/resonance-fit';
 import {
   BANSAX_LAB_STORAGE_KEY,
   addBansaxTrial,
+  bansaxConditionsSnapshotKey,
   bansaxSessionToCsv,
   createBansaxLabArchive,
   createBansaxSession,
@@ -251,8 +252,14 @@ function renderSummary(): void {
     title.textContent = formatModeGroup(group.mode, group.factor, group.factorValue);
     const count = document.createElement('span');
     count.className = group.complete ? 'lab-completion is-complete' : 'lab-completion';
-    count.textContent = `${group.repeatCount}/3`;
+    count.textContent = `${group.frequencyCount}/3`;
     heading.append(title, count);
+
+    const conditions = document.createElement('p');
+    conditions.className = 'lab-summary-conditions';
+    conditions.textContent = group.conditionsSnapshot
+      ? 'Умови: ' + formatConditionsSnapshot(group.conditionsSnapshot)
+      : 'Умови на момент повтору не зафіксовані (старий архів).';
 
     const median = document.createElement('strong');
     median.className = 'lab-summary-frequency';
@@ -260,6 +267,7 @@ function renderSummary(): void {
 
     const details = document.createElement('dl');
     const items: Array<[string, string]> = [
+      ['Записів у групі', String(group.repeatCount)],
       ['Діапазон повторів', group.minHz === null || group.maxHz === null
         ? '—'
         : `${formatHz(group.minHz)}–${formatHz(group.maxHz)} Гц`],
@@ -277,7 +285,7 @@ function renderSummary(): void {
       details.append(wrapper);
     }
 
-    card.append(heading, median, details);
+    card.append(heading, conditions, median, details);
     return card;
   });
   summaryCards.replaceChildren(...cards);
@@ -496,9 +504,17 @@ function nextAvailableRepeat(): number {
   const mode = trialModeInput.value as BansaxTrial['mode'];
   const factor = trialFactorInput.value as BansaxTrial['factor'];
   const factorValue = trialFactorValueInput.value.trim().toLocaleLowerCase();
-  const taken = new Set(activeSession().trials
+  const session = activeSession();
+  const currentConditionsKey = bansaxConditionsSnapshotKey({
+    schemaVersion: 1,
+    geometry: session.geometry,
+    reed: session.reed,
+    environment: session.environment,
+  });
+  const taken = new Set(session.trials
     .filter((trial) => trial.mode === mode && trial.factor === factor &&
-      trial.factorValue.toLocaleLowerCase() === factorValue)
+      trial.factorValue.toLocaleLowerCase() === factorValue &&
+      bansaxConditionsSnapshotKey(trial.conditionsSnapshot) === currentConditionsKey)
     .map((trial) => trial.repeatIndex));
   for (let repeat = 1; repeat <= 20; repeat += 1) {
     if (!taken.has(repeat)) return repeat;
@@ -822,6 +838,7 @@ let archive = loadArchive();
 function handleMetadataChange(): void {
   try {
     captureMetadata();
+    updateNextRepeat();
   } catch (error) {
     setStatus(error instanceof Error ? error.message : 'Перевір значення полів.', true);
   }
