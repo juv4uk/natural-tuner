@@ -255,6 +255,7 @@ const ORNAMENT_RECORDING_LIMIT_MS = 15_000;
 const traceRecorder = new PitchTraceRecorder({ maxDurationMs: ORNAMENT_RECORDING_LIMIT_MS });
 let traceStartedAt = 0;
 let ornamentTraceOffsetMs = 0;
+let ornamentRecordingStamp = '';
 let ornamentAudioRecorder: PcmAudioRecorder | null = null;
 let ornamentAudioBlob: Blob | null = null;
 // Еталон для порівняння форми контуру. Тримається в пам'яті сесії: траєкторія —
@@ -1907,6 +1908,7 @@ function startOrnamentRecording(): void {
   }
 
   ornamentAudioRecorder = audioRecorder;
+  ornamentRecordingStamp = new Date().toISOString().slice(0, 19).replaceAll(':', '-');
   ornamentAudioBlob = null;
   ornamentAudioExportButton.disabled = true;
   ornamentAudioStatus.textContent = `Запис моно PCM · ${audioRecorder.sampleRate} Гц · максимум 15 с`;
@@ -1964,7 +1966,7 @@ function exportOrnamentTrace(): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `natural-tuner-trace-${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}.csv`;
+  link.download = `natural-tuner-ornament-${ornamentRecordingStamp || 'capture'}.csv`;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
@@ -1974,7 +1976,7 @@ function exportOrnamentAudio(): void {
   const url = URL.createObjectURL(ornamentAudioBlob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `natural-tuner-ornament-${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}.wav`;
+  link.download = `natural-tuner-ornament-${ornamentRecordingStamp || 'capture'}.wav`;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
