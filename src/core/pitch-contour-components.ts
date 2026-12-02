@@ -252,7 +252,7 @@ function estimateLocalRates(
 function findConstantPitchRanges(
   rates: readonly number[],
   trace: UniformPitchTrace,
-  options: Required<PitchContourComponentOptions>,
+  options: Required<Omit<PitchContourComponentOptions, 'maxGapMs'>>,
 ): IndexedRange[] {
   const stationary = rates.map((rate) =>
     Math.abs(rate) <= options.stationaryThresholdCentsPerSecond
@@ -313,7 +313,7 @@ function findStationaryPoints(
   trace: UniformPitchTrace,
   constantRanges: readonly IndexedRange[],
   segmentIndex: number,
-  options: Required<PitchContourComponentOptions>,
+  options: Required<Omit<PitchContourComponentOptions, 'maxGapMs'>>,
 ): StationaryPitchPoint[] {
   const significantSlopes: SignificantSlope[] = [];
   for (let index = 0; index < rates.length; index += 1) {
