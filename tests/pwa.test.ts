@@ -9,7 +9,7 @@ describe('PWA shell and GitHub Pages deployment', () => {
   const html = read('index.html');
   const practiceHtml = read('raga-practice.html');
   const main = read('src/main.ts');
-  const manifest = JSON.parse(read('public/manifest.webmanifest')) as { name: string; start_url: string; scope: string; display: string; icons: Array<{ src: string; sizes: string; type: string }> };
+  const manifest = JSON.parse(read('public/manifest.webmanifest')) as { name: string; description: string; start_url: string; scope: string; display: string; icons: Array<{ src: string; sizes: string; type: string }>; shortcuts?: Array<{ name: string; url: string }> };
   const worker = read('public/service-worker.js');
   const vite = read('vite.config.ts');
   const packageJson = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
@@ -18,9 +18,14 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(html).toContain('rel="manifest" href="%BASE_URL%manifest.webmanifest"');
     expect(practiceHtml).toContain('rel="manifest" href="%BASE_URL%manifest.webmanifest"');
     expect(manifest.name).toBe('Natural Tuner');
+    expect(manifest.description).toContain('натурального строю');
     expect(manifest.start_url).toBe('./');
     expect(manifest.scope).toBe('./');
     expect(manifest.display).toBe('standalone');
+    expect(manifest.shortcuts).toContainEqual(expect.objectContaining({
+      name: 'Практика раґ',
+      url: './raga-practice.html',
+    }));
     expect(manifest.icons).toEqual(expect.arrayContaining([
       expect.objectContaining({ src: './icons/icon-192.png', sizes: '192x192', type: 'image/png' }),
       expect.objectContaining({ src: './icons/icon-512.png', sizes: '512x512', type: 'image/png' }),
