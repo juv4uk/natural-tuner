@@ -104,5 +104,5 @@
 
 Це і є сенс рухомої Са: інструмент вирішує, а не профіль.
 
-Код: [`src/core/sa-capture.ts`](../src/core/sa-capture.ts).
+Код: [`buildProfile`](../src/core/scale.ts) приймає `saFrequencyHz` разом із `saSource`; без джерела функція кидає помилку.
 
