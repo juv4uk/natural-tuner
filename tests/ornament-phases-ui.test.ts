@@ -1,0 +1,49 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const html = readFileSync(`${root}/index.html`, 'utf8');
+const main = readFileSync(`${root}/src/main.ts`, 'utf8');
+
+describe('Ornament phase review UI', () => {
+  it('exposes pauses, peak local glide speed and phase count', () => {
+    for (const id of ['ornament-pauses', 'ornament-peak-glide', 'ornament-phase-count']) {
+      expect(html, id).toContain(`id="${id}"`);
+      expect(main, id).toContain(`'${id}'`);
+    }
+    expect(main).toContain('analysis.pauseCount');
+    expect(main).toContain('analysis.totalPauseDurationMs');
+    expect(main).toContain('analysis.peakLocalGlideRateCentsPerSecond');
+  });
+
+  it('renders the phases already detected by the ornament analysis core', () => {
+    expect(html).toContain('id="ornament-phase-details"');
+    expect(html).toContain('id="ornament-phases"');
+    expect(main).toContain('function renderOrnamentPhases');
+    expect(main).toContain('analysis.phases');
+    expect(main).toContain("phase.kind === 'gap'");
+    expect(main).toContain("phase.kind === 'hold'");
+    expect(main).toContain("phase.direction === 'ascending'");
+    expect(main).toContain("phase.direction === 'descending'");
+  });
+
+  it('does not estimate a pitch path or rate across a gap', () => {
+    expect(main).toContain('Траєкторія невідома; інтервал і швидкість не обчислюються.');
+    expect(main).toContain('phase.intervalCents === null');
+    expect(main).toContain('phase.meanRateCentsPerSecond === null');
+  });
+
+  it('describes modulation as a measured candidate, not a gesture or reed diagnosis', () => {
+    expect(main).toContain('кандидат періодичної модуляції');
+    expect(main).toContain('не визначає назву прикраси');
+    expect(main).not.toContain('нестабільну тростину');
+    expect(main).not.toContain('поза смугою жестів');
+  });
+
+  it('keeps phase output hidden until a usable trace is analysed', () => {
+    expect(html).toMatch(/id="ornament-phase-details"[^>]*hidden/);
+    expect(main).toContain('ornamentPhaseDetails.hidden = true');
+    expect(main).toContain('ornamentPhaseDetails.hidden = analysis.phases.length === 0');
+  });
+});
