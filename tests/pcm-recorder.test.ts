@@ -192,6 +192,7 @@ describe('AudioWorklet PCM capture', () => {
   });
 
   it('falls back to ScriptProcessor when the worklet module cannot load', async () => {
+    vi.stubGlobal('AudioWorkletNode', class {});
     const graph = fakeAudioGraph();
     Object.assign(graph.context, {
       audioWorklet: { addModule: vi.fn().mockRejectedValue(new Error('module unavailable')) },
