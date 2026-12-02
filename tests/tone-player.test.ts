@@ -3,8 +3,15 @@ import { TonePlayer } from '../src/audio/tone';
 
 class FakeAudioParam {
   value = 0;
-  readonly setValueAtTime = vi.fn((value: number, _time: number) => { this.value = value; });
-  readonly linearRampToValueAtTime = vi.fn((value: number, _time: number) => { this.value = value; });
+
+  readonly setValueAtTime = vi.fn((value: number, _time: number) => {
+    this.value = value;
+  });
+
+  readonly linearRampToValueAtTime = vi.fn((value: number, _time: number) => {
+    this.value = value;
+  });
+
   readonly cancelScheduledValues = vi.fn();
 }
 
@@ -69,7 +76,9 @@ afterEach(() => {
 describe('TonePlayer playback lifecycle', () => {
   it('does not start delayed oscillators when Stop is pressed during AudioContext.resume()', async () => {
     let finishResume!: () => void;
-    const resumeGate = new Promise<void>((resolve) => { finishResume = resolve; });
+    const resumeGate = new Promise<void>((resolve) => {
+      finishResume = resolve;
+    });
     const context = new FakeAudioContext('suspended', () => resumeGate);
     installAudioContext(context);
 
