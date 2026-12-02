@@ -27,11 +27,11 @@ export interface ConstantPitchNoteComponent {
   endTimeMs: number;
   durationMs: number;
   medianFrequencyHz: number;
-  /** Median pitch in cents from the first sample of this trace segment. */
+  /** Median pitch in cents from the first sample of the trace. */
   medianCents: number;
-  /** Actual 5th percentile in cents from the first sample of this trace segment. */
+  /** Actual 5th percentile in cents from the first sample of the trace. */
   p05Cents: number;
-  /** Actual 95th percentile in cents from the first sample of this trace segment. */
+  /** Actual 95th percentile in cents from the first sample of the trace. */
   p95Cents: number;
   /** Width of the central 90% pitch interval: p95Cents - p05Cents. */
   pitchSpreadCents: number;
@@ -183,14 +183,13 @@ function splitAtGaps(
   return { segments, gaps };
 }
 
-function resampleSegment(points: readonly PitchTracePoint[]): UniformPitchTrace {
+function resampleSegment(points: readonly PitchTracePoint[], referenceHz: number): UniformPitchTrace {
   const intervals = points.slice(1).map((point, index) => point.timeMs - points[index]!.timeMs);
   const intervalMs = median(intervals);
   const durationMs = points.at(-1)!.timeMs - points[0]!.timeMs;
   const count = Math.floor(durationMs / intervalMs) + 1;
   const timeMs: number[] = [];
   const frequencyHz: number[] = [];
-  const referenceHz = points[0]!.frequencyHz;
   const cents: number[] = [];
   let sourceIndex = 0;
 
@@ -402,7 +401,7 @@ export function analyzePitchContourComponents(
 
   segments.forEach((segment) => {
     if (segment.length < 4) return;
-    const rawTrace = resampleSegment(segment);
+    const rawTrace = resampleSegment(segment, points[0]!.frequencyHz);
     const smoothedCents = medianFilter(rawTrace.cents, options.medianFilterWindowSamples);
     const trace: UniformPitchTrace = {
       ...rawTrace,
