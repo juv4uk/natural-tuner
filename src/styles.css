@@ -975,3 +975,11 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 .bore-consistency[data-verdict='plausible'] { color: var(--muted); }
 .bore-consistency[data-verdict='suspicious'] { color: var(--accent-strong); }
 .bore-consistency[data-verdict='impossible'] { color: #d9534f; font-weight: 600; }
+
+/* Накладання FFT-піків на непарну серію: числа, а не вердикт. */
+.lab-series-fit {
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--muted, #9fb3c0);
+  margin: 4px 0 12px;
+}
