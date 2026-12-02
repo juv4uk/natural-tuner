@@ -58,7 +58,7 @@ mkdirSync(OUT, { recursive: true });
 const browser = await puppeteer.launch({
   executablePath: findChromium(),
   headless: true,
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
+  args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
 });
 
 let staticServer;
@@ -266,6 +266,32 @@ try {
     // The Bansax lab stores measured repeats and their conditions locally.
     await page.goto(origin + '/bansax-lab.html', { waitUntil: 'networkidle0', timeout: 60_000 });
     check((await page.$eval('h1', (node) => node.textContent)).includes('Бансакса'), 'Bansax experiment lab did not load');
+
+    // The fake Chromium microphone exercises the real local capture flow.
+    await page.click('#capture-microphone');
+    await page.waitForFunction(
+      () => {
+        const status = document.querySelector('#capture-status').textContent;
+        return status.startsWith('Готово:') || status.startsWith('Не вдалося отримати');
+      },
+      { timeout: 12_000 },
+    );
+    const captured = await page.evaluate(() => ({
+      status: document.querySelector('#capture-status').textContent,
+      yin: document.querySelector('#trial-yin').value,
+      mpm: document.querySelector('#trial-mpm').value,
+      autocorrelation: document.querySelector('#trial-autocorrelation').value,
+      fft: document.querySelector('#trial-fft').value,
+      selectedFundamental: document.querySelector('#trial-fundamental').value,
+      stopDisabled: document.querySelector('#cancel-capture').disabled,
+    }));
+    check(captured.status.startsWith('Готово:'), \`Bansax microphone capture failed: \${captured.status}\`);
+    check([captured.yin, captured.mpm, captured.autocorrelation].some((value) => Number(value) > 0),
+      'Bansax capture did not populate any pitch estimator');
+    check(captured.fft.trim().length > 0, 'Bansax capture did not populate raw FFT peaks');
+    check(captured.selectedFundamental === '', 'Bansax capture must not silently choose F₀ from a spectral peak');
+    check(captured.stopDisabled, 'Bansax capture Stop remained enabled after the capture completed');
+    await page.$eval('#trial-fft', (input) => { input.value = ''; });
 
     await page.$eval('#geometry-body', (input) => {
       input.value = '440';
