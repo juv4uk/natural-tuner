@@ -113,4 +113,23 @@ describe('the UI contract for the Sa field', () => {
     expect(main).toContain('function refreshProfiles');
     expect(main).toContain('function applyReference');
   });
+
+  it('collects live YIN frames and gates measured Sa through measureSa', () => {
+    expect(main).toContain('saMeasurementFrames.push');
+    expect(main).toContain('measureSa(saMeasurementFrames)');
+    expect(main).toContain('MAX_SA_FRAME_SAMPLES = 32');
+  });
+
+  it('requires a separate user action to accept a stable Sa candidate', () => {
+    expect(html).toContain('id="accept-sa-candidate"');
+    expect(html).toContain('id="sa-capture-status"');
+    expect(main).toContain("acceptSaCandidateButton.addEventListener('click'");
+    expect(main).toContain("applyManualSa(String(candidate.frequencyHz), 'measured')");
+  });
+
+  it('does not expose Sa capture controls on Western profiles', () => {
+    expect(main).toContain('captureSaButton.hidden = !isRaga');
+    expect(main).toContain('acceptSaCandidateButton.hidden = !isRaga');
+    expect(main).toContain('resetSaButton.hidden = !isRaga');
+  });
 });

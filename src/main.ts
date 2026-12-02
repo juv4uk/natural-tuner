@@ -23,7 +23,9 @@ import { buildTraceChart, segmentPath } from './core/trace-chart';
 import { PitchTraceRecorder, serializePitchTraceCsv } from './core/trace-recorder';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
 import { buildDrone } from './core/drone';
-import { baseOffsetCents, retuneProfileToBase } from './core/sa-capture';
+import { baseOffsetCents } from './core/sa-capture';
+import { measureSa, type MeasuredSa, type SaFrame } from './core/sa';
+import { SA_STORAGE_KEY, parseSaSetting, serializeSaSetting, type StoredSaSetting } from './core/sa-store';
 import {
   DEFAULT_PROFILE_ID,
   DEFAULT_REFERENCE_A4_HZ,
@@ -131,8 +133,6 @@ const referenceCustom = byId<HTMLInputElement>('reference-custom');
 const saField = byId<HTMLElement>('sa-field');
 const saCustom = byId<HTMLInputElement>('sa-custom');
 const saSourceBadge = byId<HTMLElement>('sa-source');
-const saClearWrap = byId<HTMLElement>('sa-clear-wrap');
-const saClear = byId<HTMLInputElement>('sa-clear');
 const autoTargetInput = byId<HTMLInputElement>('auto-target');
 const startButton = byId<HTMLButtonElement>('start-button');
 const stopButton = byId<HTMLButtonElement>('stop-button');
@@ -185,8 +185,42 @@ type PlaybackSource = 'reference' | 'interval' | 'chord';
 
 // Declared before `profiles` is built: resolveProfiles() reads it, and a `let`
 // read before its declaration throws at module load.
-let manualSaHz: number | null = null;
-let manualSaSource: 'manual' | 'measured' = 'manual';
+function restoreSaSetting(): StoredSaSetting | null {
+  try {
+    const stored = window.localStorage.getItem(SA_STORAGE_KEY);
+    return stored ? parseSaSetting(stored) : null;
+  } catch {
+    return null;
+  }
+}
+
+function removeSavedSaSetting(): boolean {
+  try {
+    window.localStorage.removeItem(SA_STORAGE_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function persistSaSetting(): boolean {
+  if (manualSaHz === null || manualSaSavedAt === null) return removeSavedSaSetting();
+  try {
+    window.localStorage.setItem(SA_STORAGE_KEY, serializeSaSetting({
+      frequencyHz: manualSaHz,
+      source: manualSaSource,
+      savedAt: manualSaSavedAt,
+    }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const restoredSaSetting = restoreSaSetting();
+let manualSaHz: number | null = restoredSaSetting?.frequencyHz ?? null;
+let manualSaSource: 'manual' | 'measured' = restoredSaSetting?.source ?? 'manual';
+let manualSaSavedAt: string | null = restoredSaSetting?.savedAt ?? null;
 
 let referenceA4Hz = DEFAULT_REFERENCE_A4_HZ;
 const importedProfileDefinitions: ProfileDefinition[] = [];
@@ -221,15 +255,6 @@ function persistImportedProfiles(): void {
 
 const rejectedImportedProfiles = loadImportedProfiles();
 const restoredImportedProfiles = importedProfileDefinitions.length;
-/**
- * Sa measured on the actual instrument, if the player captured one.
- *
- * A real flute's Sa does not sit on a rational grid, and the profile format stores its
- * anchor as an exact fraction. Rather than round the instrument to a tidy number, the
- * captured frequency is kept here and applied after the profile is built.
- */
-let capturedSaHz: number | null = null;
-
 let profiles: TuningProfile[] = resolveProfiles(referenceA4Hz);
 const CHROMATIC_PROFILE_ID = 'c-major-5-limit-chromatic';
 let activeProfileId = profileDefinitions.some((item) => item.id === CHROMATIC_PROFILE_ID)
@@ -262,6 +287,9 @@ let recentFrequencies: number[] = [];
 let lastLogAt = 0;
 let lastStableFrequency: number | null = null;
 let lastValidAt = 0;
+const MAX_SA_FRAME_SAMPLES = 32;
+let saMeasurementFrames: SaFrame[] = [];
+let pendingMeasuredSa: Extract<MeasuredSa, { status: 'candidate' }> | null = null;
 let octaveSuspectFrames = 0;
 let lastYinPeriodicity = 0;
 let lastMpmFrequency: number | null = null;
@@ -275,20 +303,13 @@ function saOptions(): { saFrequencyHz?: number; saSource?: 'manual' | 'measured'
 }
 
 function resolveProfiles(referenceHz: number): TuningProfile[] {
-  // Two independent ways to move the base note, and they compose:
-  //   saOptions()  — the Sa the player set or confirmed, per profile;
-  //   capturedSaHz — a Sa measured from the instrument, applied to all.
-  // A captured Sa wins: it is a measurement of the instrument in hand, while a
-  // typed Sa is a declaration about how that instrument should be tuned.
-  const built = [
+  // Sa is independent from A4 and applies only to raga profiles.
+  return [
     ...buildProfiles(referenceHz, saOptions()),
     ...importedProfileDefinitions.map((definition) =>
       buildProfile(definition, referenceHz, saOptions()),
     ),
   ];
-  return capturedSaHz === null
-    ? built
-    : built.map((profile) => retuneProfileToBase(profile, capturedSaHz!));
 }
 
 function allProfileDefinitions(): ProfileDefinition[] {
@@ -364,25 +385,33 @@ referenceCustom.value = String(DEFAULT_REFERENCE_A4_HZ);
 function renderSaField(profile: TuningProfile) {
   const isRaga = profile.raga !== undefined;
   saField.hidden = !isRaga;
-  saClearWrap.hidden = !isRaga || manualSaHz === null;
+  captureSaButton.hidden = !isRaga;
+  acceptSaCandidateButton.hidden = !isRaga || pendingMeasuredSa === null;
+  resetSaButton.hidden = !isRaga || manualSaHz === null;
+  saCaptureStatus.hidden = !isRaga;
   if (!isRaga) return;
   saSourceBadge.textContent =
     profile.saSource === 'manual' ? 'вручну'
     : profile.saSource === 'measured' ? 'виміряно'
     : profile.saSource === 'imported' ? 'імпортовано'
     : 'з A4';
-  if (manualSaHz !== null) saCustom.value = String(manualSaHz);
+  saCustom.value = manualSaHz === null ? '' : String(manualSaHz);
 }
 
-function applyManualSa(value: string, source: 'manual' | 'measured' = 'manual') {
+function applyManualSa(value: string, source: 'manual' | 'measured' = 'manual'): boolean {
   const parsed = Number(value);
   if (!Number.isFinite(parsed) || parsed <= 0) {
     manualSaHz = null;
+    manualSaSource = 'manual';
+    manualSaSavedAt = null;
   } else {
     manualSaHz = parsed;
     manualSaSource = source;
+    manualSaSavedAt = new Date().toISOString();
   }
+  const persisted = persistSaSetting();
   refreshProfiles();
+  return persisted;
 }
 
 function renderRagaPanel(profile: TuningProfile) {
@@ -1073,15 +1102,6 @@ saCustom.addEventListener('change', () => {
   applyManualSa(saCustom.value);
 });
 
-saClear.addEventListener('change', () => {
-  if (saClear.checked) {
-    manualSaHz = null;
-    saCustom.value = '';
-    saClear.checked = false;
-    refreshProfiles();
-  }
-});
-
 referenceCustom.addEventListener('change', () => {
   const value = Number(referenceCustom.value);
   if (!Number.isFinite(value) || value < 380 || value > 470) {
@@ -1094,6 +1114,7 @@ referenceCustom.addEventListener('change', () => {
 /* ----- profile and target selection -------------------------------------- */
 
 profileSelect.addEventListener('change', () => {
+  clearMeasuredSaCandidate();
   activeProfileId = profileSelect.value;
   currentTarget = selectableNotes(activeProfile())[0]!;
   manualTargetId = currentTarget.id;
@@ -1169,40 +1190,54 @@ playTargetButton.addEventListener('click', () => {
 const playDroneButton = byId<HTMLButtonElement>('play-drone');
 
 const captureSaButton = byId<HTMLButtonElement>('capture-sa');
+const acceptSaCandidateButton = byId<HTMLButtonElement>('accept-sa-candidate');
+const saCaptureStatus = byId<HTMLElement>('sa-capture-status');
 const resetSaButton = byId<HTMLButtonElement>('reset-sa');
 
+function clearMeasuredSaCandidate(): void {
+  pendingMeasuredSa = null;
+  acceptSaCandidateButton.hidden = true;
+  acceptSaCandidateButton.disabled = true;
+}
+
 captureSaButton.addEventListener('click', () => {
-  // The point of a movable Sa: the instrument decides, not the profile. Whatever is
-  // being measured right now becomes Sa, and every ratio in the profile stays exactly
-  // as written.
-  if (lastStableFrequency === null) {
-    toneStatus.textContent = 'Спершу виміряйте висоту — нема чого брати за Са';
+  const result = measureSa(saMeasurementFrames);
+  if (result.status !== 'candidate') {
+    clearMeasuredSaCandidate();
+    saCaptureStatus.textContent = result.reason;
     return;
   }
-  const previous = activeProfile();
-  const cents = baseOffsetCents(previous, lastStableFrequency);
-  capturedSaHz = lastStableFrequency;
-  profiles = resolveProfiles(referenceA4Hz);
-  currentTarget = selectableNotes(activeProfile())[0]!;
-  manualTargetId = currentTarget.id;
-  stopTones();
-  renderAll();
-  renderPitch(lastStableFrequency);
-  toneStatus.textContent = `Са = ${capturedSaHz.toFixed(2)} Hz (${cents >= 0 ? '+' : ''}${cents.toFixed(1)}¢ від профілю)`;
-  toneStatus.classList.add('is-playing');
+  pendingMeasuredSa = result;
+  acceptSaCandidateButton.hidden = false;
+  acceptSaCandidateButton.disabled = false;
+  saCaptureStatus.textContent = `Кандидат Sa: ${formatHz(result.frequencyHz, 2)} Hz · розкид ${result.spreadCents.toFixed(1)}¢ · ${result.usableFrames} кадрів. Перевірте звучання й підтвердьте окремою кнопкою.`;
+});
+
+acceptSaCandidateButton.addEventListener('click', () => {
+  const candidate = pendingMeasuredSa;
+  if (!candidate) return;
+  if (!activeProfile().raga) {
+    clearMeasuredSaCandidate();
+    saCaptureStatus.textContent = 'Виберіть профіль раґи, перш ніж приймати Sa.';
+    return;
+  }
+  const cents = baseOffsetCents(activeProfile(), candidate.frequencyHz);
+  clearMeasuredSaCandidate();
+  const persisted = applyManualSa(String(candidate.frequencyHz), 'measured');
+  saCaptureStatus.textContent = `Sa підтверджено: ${formatHz(candidate.frequencyHz, 2)} Hz · ${cents >= 0 ? '+' : ''}${cents.toFixed(1)}¢ від попередньої бази. ${persisted ? 'Збережено локально.' : 'Не вдалося зберегти в цьому браузері.'}`;
 });
 
 resetSaButton.addEventListener('click', () => {
-  if (capturedSaHz === null) return;
-  capturedSaHz = null;
-  profiles = resolveProfiles(referenceA4Hz);
-  currentTarget = selectableNotes(activeProfile())[0]!;
-  manualTargetId = currentTarget.id;
-  stopTones();
-  renderAll();
-  renderPitch(lastStableFrequency);
-  toneStatus.textContent = 'Са повернуто до базової ноти профілю';
-  toneStatus.classList.remove('is-playing');
+  if (manualSaHz === null) return;
+  manualSaHz = null;
+  manualSaSource = 'manual';
+  manualSaSavedAt = null;
+  const removed = removeSavedSaSetting();
+  clearMeasuredSaCandidate();
+  refreshProfiles();
+  saCaptureStatus.textContent = removed
+    ? 'Sa скинуто до значення від A4; локальний запис видалено.'
+    : 'Sa скинуто до значення від A4, але локальний запис не вдалося видалити.';
 });
 
 playDroneButton.addEventListener('click', () => {
@@ -1407,6 +1442,8 @@ function tick() {
 
     let liveFrequency: number | null = null;
     if (estimate && estimate.periodicity >= 0.55) {
+      saMeasurementFrames.push({ frequencyHz: estimate.frequencyHz, periodicity: estimate.periodicity });
+      if (saMeasurementFrames.length > MAX_SA_FRAME_SAMPLES) saMeasurementFrames.shift();
       lastYinPeriodicity = estimate.periodicity;
       recentFrequencies.push(stabilize(estimate.frequencyHz));
       if (recentFrequencies.length > 5) recentFrequencies.shift();
@@ -1430,6 +1467,7 @@ function tick() {
     } else if (lastValidAt !== 0 && now - lastValidAt > 900) {
       lastValidAt = 0;
       lastStableFrequency = null;
+      saMeasurementFrames = [];
       renderPitch(null);
     }
 
@@ -1491,6 +1529,8 @@ async function startMicrophone() {
     source.connect(analyser);
     sampleBuffer = new Float32Array(analyser.fftSize);
     recentFrequencies = [];
+    saMeasurementFrames = [];
+    clearMeasuredSaCandidate();
     lastStableFrequency = null;
     lastValidAt = 0;
     octaveSuspectFrames = 0;
@@ -1514,6 +1554,8 @@ function stopMicrophone() {
   if (audioContext) void audioContext.close();
   audioContext = null;
   recentFrequencies = [];
+  saMeasurementFrames = [];
+  clearMeasuredSaCandidate();
   lastStableFrequency = null;
   lastValidAt = 0;
   renderPitch(null);
