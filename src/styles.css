@@ -752,9 +752,30 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 .ornament-results > div { display: grid; gap: 4px; }
 .ornament-results strong { font-variant-numeric: tabular-nums; }
 
+.ornament-chart-wrap { margin: 8px 0 16px; padding: 10px 10px 4px; border: 1px solid var(--line); border-radius: 12px; background: rgba(8,15,20,.28); }
+.ornament-plot { display: block; width: 100%; height: auto; overflow: visible; }
+.ornament-grid-line { stroke: rgba(154,171,182,.22); stroke-width: 1; }
+.ornament-grid-vertical { stroke-dasharray: 2 5; }
+.ornament-axis-label { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.ornament-axis-title { fill: var(--muted); font-size: 11px; }
+.ornament-trace-segment { fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.ornament-trace-point { fill: var(--accent); }
+.ornament-gap-band { fill: rgba(244,184,96,.12); stroke: rgba(244,184,96,.55); stroke-dasharray: 3 3; }
+.ornament-chart-caption { margin: 2px 4px 5px; color: var(--muted); font-size: .75rem; line-height: 1.45; }
+.ornament-phase-details { margin: 0 0 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.ornament-phase-details summary { color: var(--accent); font-size: .84rem; font-weight: 700; cursor: pointer; }
+.ornament-phases { display: grid; gap: 7px; margin: 12px 0 0; padding-left: 24px; }
+.ornament-phase-item { display: grid; grid-template-columns: minmax(125px, 1fr) minmax(130px, .9fr) minmax(170px, 1.2fr); align-items: baseline; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
+.ornament-phase-item strong { color: var(--text); }
+.ornament-phase-gap strong { color: var(--warn); }
+.ornament-phase-hold strong { color: var(--accent); }
 .ornament-note {
   margin: 0;
   color: var(--muted);
   font-size: .86rem;
   line-height: 1.5;
+}
+@media (max-width: 560px) {
+  .ornament-phase-item { grid-template-columns: 1fr; gap: 3px; }
+  .ornament-chart-wrap { padding: 5px 4px 3px; }
 }
