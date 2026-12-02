@@ -12,6 +12,7 @@ describe('UI contract', () => {
   const html = read('index.html');
   const main = read('src/main.ts');
   const measurement = read('src/core/measurement.ts');
+  const css = read('src/styles.css');
 
   const referenced = [...main.matchAll(/byId<[^>]*>\('([^']+)'\)/g)].map((match) => match[1]!);
   const declared = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]));
@@ -74,6 +75,10 @@ describe('UI contract', () => {
     expect(measurement).toContain("'saFrequencyHz'");
     expect(measurement).toContain("'saSource'");
     expect(measurement).toContain('function hasMovableSa(');
+  });
+
+  it('keeps the raga practice hint CSS rule closed', () => {
+    expect(css).toMatch(/\.raga-practice-hint\s*\{[^}]*line-height:\s*1\.45;[^}]*\}/);
   });
 
   it('provides an Indian drone control', () => {
