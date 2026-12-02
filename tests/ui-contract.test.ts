@@ -342,3 +342,26 @@ describe('частота відсікання в калькуляторі отв
     expect(main).toMatch(/halfSpacingM: medianGapMm \/ 2000/);
   });
 });
+
+describe('злам регістра в панелі орнаментики', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+
+  it('має окремий рядок для попередження про злам', () => {
+    expect(html).toContain('id="ornament-register-break"');
+  });
+
+  it('попереджає, коли траєкторія перетинає злам', () => {
+    expect(main).toContain('registerCrossing');
+    expect(main).toContain('перетинає злам регістра');
+    expect(main).toContain('is-crossing');
+  });
+
+  it('називає причину: дванадцятий, а не октава', () => {
+    expect(main).toContain('дванадцятий (19 півтонів)');
+  });
+
+  it('каже, коли ковзання можливе, а не лише лякає', () => {
+    expect(main).toContain('Ковзання тут можливе');
+  });
+});
