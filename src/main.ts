@@ -16,7 +16,7 @@ import { findTableDrift, importTuningTable, parseTuningTableCsv } from './core/t
 import { formatRatio } from './core/ratios';
 import { compareNotes } from './core/interval';
 import { analyzeChordHarmonicConvergence } from './core/chord';
-import { TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, holePositions, speedOfSound } from './core/bore';
+import { cutoffFrequencyHz, TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, holePositions, speedOfSound } from './core/bore';
 import { analyzeOrnamentTrace } from './core/ornament';
 import { comparePitchContoursDtw } from './core/contour-dtw';
 import { buildTraceChart, segmentPath } from './core/trace-chart';
@@ -1720,10 +1720,32 @@ function renderBoreCalculator(): void {
   // неї, число марне, і краще сказати це, ніж показати рівний рядок.
   const physicalM = effectiveLengthM;
   const beyond = positions.filter((position) => position.fromOpenEndM > physicalM);
-  boreSummary.textContent = beyond.length === 0
+
+  // Частота відсікання за **фактичним** кроком цих отворів, а не за типовим:
+  // крок беруть як медіану проміжків між сусідніми отворами, і саме він
+  // вирішує, до якої ноти інструмент узагалі керований.
+  const gapsMm = positions
+    .slice(1)
+    .map((position, index) => Math.abs(position.fromOpenEndMm - positions[index]!.fromOpenEndMm))
+    .filter((gap) => gap > 0.5)
+    .sort((a, b) => a - b);
+  const medianGapMm = gapsMm.length > 0 ? gapsMm[Math.floor(gapsMm.length / 2)]! : 40;
+  const cutoff = cutoffFrequencyHz({
+    boreRadiusM: boreMm / 2000,
+    holeRadiusM: holeMm / 2000,
+    wallThicknessM: wallMm / 1000,
+    halfSpacingM: medianGapMm / 2000,
+    speedOfSoundMps: speed,
+  });
+  const highestTarget = Math.max(...positions.map((position) => position.frequencyHz));
+  const cutoffNote = highestTarget > cutoff
+    ? ` Верхня ціль ${highestTarget.toFixed(0)} Гц ВИЩЕ відсікання — там отвори керувати висотою не будуть.`
+    : ` Отвори керують висотою до ≈${cutoff.toFixed(0)} Гц за кроком ${medianGapMm.toFixed(0)} мм; верхня ціль ${highestTarget.toFixed(0)} Гц — нижче.`;
+
+  boreSummary.textContent = (beyond.length === 0
     ? `Ефективна довжина ${(effectiveLengthM * 100).toFixed(2)} см за ${fundamentalHz.toFixed(1)} Гц і ${temperatureC} °C. ` +
       `${positions.length} отворів; перший — ${positions[0]!.fromOpenEndMm.toFixed(1)} мм від торця.`
-    : `Ефективна довжина ${(effectiveLengthM * 100).toFixed(2)} см, але ${beyond.length} отворів виходять за неї — перевірте числа.`;
+    : `Ефективна довжина ${(effectiveLengthM * 100).toFixed(2)} см, але ${beyond.length} отворів виходять за неї — перевірте числа.`) + cutoffNote;
 }
 
 
