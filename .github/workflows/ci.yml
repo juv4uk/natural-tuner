@@ -64,6 +64,7 @@ jobs:
           name: journey-smoke
           path: .journey-smoke/
           if-no-files-found: warn
+          include-hidden-files: true
 
   dial-acceptance:
     # The screenshot script is also an acceptance check for issue #1's criteria
