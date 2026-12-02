@@ -1,0 +1,223 @@
+import type { ProfileDefinition, ProfileNoteDefinition } from './scale';
+import type { RationalRatio } from './ratios';
+import { simplifyRatio } from './ratios';
+
+/**
+ * Import an arbitrary tuning table written as CSV.
+ *
+ * The canonical table in `docs/data/nat-tuning-table.csv` has always been handled by
+ * a parser that lives inside its own test. That works for one file and not for a
+ * musician who has their own table, which is why the roadmap kept "arbitrary CSV
+ * import" open. This module is that parser, out of the test and into the app.
+ *
+ * Format, one row per degree:
+ *
+ *     label,ratio,f1,f2,...,fN
+ *
+ * `label` is free text; `ratio` is an exact fraction such as `6/5` (a bare integer is
+ * read as `n/1`); the remaining columns are optional measured frequencies. Blank lines
+ * and lines starting with `#` are ignored.
+ */
+
+export interface TuningTableRow {
+  /** Text from the first column, kept exactly as written. */
+  label: string;
+  ratio: RationalRatio;
+  /** Measured frequencies from the third column on, in Hz. */
+  frequenciesHz: number[];
+}
+
+export interface TuningTableImportOptions {
+  id: string;
+  name: string;
+  /** Where the table came from. Required: a project choice is never presented as a standard. */
+  source: string;
+  description?: string;
+  /**
+   * Ratio of the A4 reference note to the table's origin row.
+   *
+   * A CSV does not say what its first row is relative to, so this cannot be inferred
+   * from the file. When it is omitted the import assumes `1/1` and appends that
+   * assumption to `source`, so nobody reads it as a property of the table.
+   */
+  anchor?: RationalRatio;
+}
+
+const NOTE_OCTAVE = /^([A-G][♯♭#b]?)(-?\d)$/u;
+const RATIO = /^(\d+)(?:\s*\/\s*(\d+))?$/u;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function assertNonEmpty(value: unknown, label: string): asserts value is string {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw new TypeError(`${label} must be a non-empty string.`);
+  }
+}
+
+function assertRatio(ratio: RationalRatio, label: string): void {
+  if (!isRecord(ratio)) {
+    throw new TypeError(`${label} must be a ratio object.`);
+  }
+  const { numerator, denominator } = ratio;
+  if (
+    !Number.isSafeInteger(numerator) ||
+    !Number.isSafeInteger(denominator) ||
+    (numerator as number) <= 0 ||
+    (denominator as number) <= 0
+  ) {
+    throw new RangeError(`${label} must contain positive integer terms.`);
+  }
+}
+
+function parseRatioCell(cell: string, lineNumber: number): RationalRatio {
+  const match = RATIO.exec(cell);
+  if (match === null) {
+    throw new TypeError(
+      `Рядок ${lineNumber}: відношення «${cell}» не є дробом виду 6/5 або цілим числом.`,
+    );
+  }
+  const numerator = Number(match[1]);
+  const denominator = match[2] === undefined ? 1 : Number(match[2]);
+  if (denominator === 0) {
+    throw new RangeError(`Рядок ${lineNumber}: знаменник відношення не може бути нулем.`);
+  }
+  return { numerator, denominator };
+}
+
+function parseFrequencyCell(cell: string, lineNumber: number, column: number): number {
+  const value = Number(cell);
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new RangeError(
+      `Рядок ${lineNumber}, колонка ${column}: «${cell}» не є додатною частотою.`,
+    );
+  }
+  return value;
+}
+
+export function parseTuningTableCsv(text: string): TuningTableRow[] {
+  if (typeof text !== 'string') {
+    throw new TypeError('Таблиця мусить бути текстом у форматі CSV.');
+  }
+
+  const rows: TuningTableRow[] = [];
+  const seen = new Map<string, number>();
+
+  text.split(/\r?\n/u).forEach((rawLine, index) => {
+    const lineNumber = index + 1;
+    const line = rawLine.trim();
+    if (line.length === 0 || line.startsWith('#')) {
+      return;
+    }
+
+    const cells = line.split(',').map((cell) => cell.trim());
+
+    // The canonical table ends with a row of empty cells: a separator, not a degree.
+    // A row that is empty *in the first column only* is still an error, because that
+    // is a broken row rather than a separator.
+    if (cells.every((cell) => cell.length === 0)) {
+      return;
+    }
+
+    const label = cells[0] ?? '';
+    const ratioCell = cells[1] ?? '';
+
+    if (label.length === 0) {
+      throw new TypeError(`Рядок ${lineNumber}: перша колонка (назва ступеня) порожня.`);
+    }
+    if (ratioCell.length === 0) {
+      throw new TypeError(
+        `Рядок ${lineNumber}: друга колонка мусить містити відношення, наприклад 6/5.`,
+      );
+    }
+
+    const ratio = parseRatioCell(ratioCell, lineNumber);
+
+    // A malformed frequency is an error rather than a skipped cell: dropping it would
+    // silently change the table the musician handed over.
+    const frequenciesHz = cells
+      .slice(2)
+      .filter((cell) => cell.length > 0)
+      .map((cell, offset) => parseFrequencyCell(cell, lineNumber, offset + 3));
+
+    const key = `${label}\u0000${ratio.numerator}/${ratio.denominator}`;
+    const previous = seen.get(key);
+    if (previous !== undefined) {
+      throw new TypeError(
+        `Рядок ${lineNumber}: «${label} ${ratio.numerator}/${ratio.denominator}» уже є в рядку ${previous}.`,
+      );
+    }
+    seen.set(key, lineNumber);
+
+    rows.push({ label, ratio, frequenciesHz });
+  });
+
+  if (rows.length === 0) {
+    throw new TypeError('Таблиця не містить жодного рядка зі ступенем.');
+  }
+  if (rows.length < 2) {
+    throw new TypeError(
+      'Таблиця мусить містити щонайменше два ступені: один ступінь не утворює строю.',
+    );
+  }
+
+  return rows;
+}
+
+function octaveOf(label: string): number {
+  const match = NOTE_OCTAVE.exec(label);
+  if (match === null) {
+    return 0;
+  }
+  const octave = Number(match[2]);
+  return Number.isFinite(octave) ? octave : 0;
+}
+
+export function tableRowsToProfile(
+  rows: readonly TuningTableRow[],
+  options: TuningTableImportOptions,
+): ProfileDefinition {
+  if (rows.length < 2) {
+    throw new TypeError('Для профілю потрібні щонайменше два ступені.');
+  }
+  assertNonEmpty(options.id, 'Profile id');
+  assertNonEmpty(options.name, 'Profile name');
+  assertNonEmpty(options.source, 'Profile source');
+
+  const anchor = options.anchor ?? { numerator: 1, denominator: 1 };
+  assertRatio(anchor, 'Profile anchor');
+
+  const notes: ProfileNoteDefinition[] = rows.map((row, index) => ({
+    id: `${options.id}-${index + 1}`,
+    degree: `P${index + 1}`,
+    label: row.label,
+    octave: octaveOf(row.label),
+    ratio: simplifyRatio(row.ratio),
+    context: `Позиція ${index + 1} таблиці · ${row.ratio.numerator}/${row.ratio.denominator}`,
+  }));
+
+  const anchorNote =
+    options.anchor === undefined
+      ? ' Базу відліку не вказано в таблиці, тому імпорт припускає A4 = 1/1 від першого рядка; якщо це не так, вкажіть anchor явно.'
+      : '';
+
+  return {
+    id: options.id,
+    name: options.name,
+    description:
+      options.description ??
+      `Імпортована таблиця: ${rows.length} ступенів. Точні відношення з файлу, без округлення.`,
+    tonicLabel: rows[0]!.label,
+    anchor,
+    source: `${options.source}${anchorNote}`,
+    notes,
+  };
+}
+
+export function importTuningTable(
+  text: string,
+  options: TuningTableImportOptions,
+): ProfileDefinition {
+  return tableRowsToProfile(parseTuningTableCsv(text), options);
+}
