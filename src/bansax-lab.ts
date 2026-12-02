@@ -33,7 +33,6 @@ import {
   type BansaxLabArchive,
   type BansaxSession,
   type BansaxTrial,
-  type BansaxTrialConditionsSnapshot,
 } from './core/bansax-experiment';
 
 function byId<T extends HTMLElement>(id: string): T {
