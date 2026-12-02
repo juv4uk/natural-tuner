@@ -522,9 +522,14 @@ async function captureBansaxTrial(): Promise<void> {
       summary.autocorrelationHz !== null ? 'AC' : null,
     ].filter((name): name is string => name !== null);
 
+    const estimatorFrameCounts = [
+      `YIN ${summary.yinFrameCount}/${summary.totalFrameCount}`,
+      `MPM ${summary.mpmFrameCount}/${summary.totalFrameCount}`,
+      `AC ${summary.autocorrelationFrameCount}/${summary.totalFrameCount}`,
+    ].join(' · ');
     captureStatus.textContent = available.length > 0
-      ? `Готово: ${summary.validFrameCount}/${summary.totalFrameCount} придатних кадрів · ${available.join(' / ')} · ${peaks.length} FFT-піків. F₀ не змінено — обери його після перегляду спектра.`
-      : `Не вдалося отримати 3 стабільні кадри оцінювачів. FFT-піків: ${peaks.length}. Перевір рівень сигналу й повтори запис.`;
+      ? `Готово: ${summary.validFrameCount}/${summary.totalFrameCount} придатних кадрів · ${estimatorFrameCounts} · ${available.join(' / ')} · ${peaks.length} FFT-піків. F₀ не змінено — обери його після перегляду спектра.`
+      : `Не вдалося отримати 3 стабільні кадри оцінювачів. ${estimatorFrameCounts} · FFT-піків: ${peaks.length}. Перевір рівень сигналу й повтори запис.`;
     captureStatus.classList.toggle('is-error', available.length === 0);
     trialStatus.textContent = available.length > 0
       ? 'Автоматичні оцінки заповнено медіанами кадрів. Перевір спектр і вручну обери основну частоту F₀.'
