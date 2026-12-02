@@ -286,6 +286,8 @@ try {
       stopDisabled: document.querySelector('#cancel-capture').disabled,
     }));
     check(captured.status.startsWith('Готово:'), 'Bansax microphone capture failed: ' + captured.status);
+    check(captured.status.includes('YIN ') && captured.status.includes('MPM ') && captured.status.includes('AC '),
+      'Bansax capture did not report per-estimator frame support');
     check([captured.yin, captured.mpm, captured.autocorrelation].some((value) => Number(value) > 0),
       'Bansax capture did not populate any pitch estimator');
     check(captured.fft.trim().length > 0, 'Bansax capture did not populate raw FFT peaks');
