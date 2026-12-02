@@ -258,6 +258,12 @@ function renderSummary(): void {
     median.className = 'lab-summary-frequency';
     median.textContent = group.medianHz === null ? '—' : formatHz(group.medianHz) + ' Гц';
 
+    const conditionSummary = document.createElement('p');
+    conditionSummary.className = 'lab-summary-conditions';
+    conditionSummary.textContent = group.conditionsSnapshot
+      ? formatConditionsSnapshot(group.conditionsSnapshot)
+      : 'Умови для старого повтору не зафіксовані.';
+
     const details = document.createElement('dl');
     const items: Array<[string, string]> = [
       ['Діапазон повторів', group.minHz === null || group.maxHz === null
@@ -277,7 +283,7 @@ function renderSummary(): void {
       details.append(wrapper);
     }
 
-    card.append(heading, median, details);
+    card.append(heading, median, conditionSummary, details);
     return card;
   });
   summaryCards.replaceChildren(...cards);
