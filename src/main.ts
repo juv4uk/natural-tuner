@@ -221,17 +221,14 @@ function saOptions(): { saFrequencyHz?: number; saSource?: 'manual' | 'measured'
 }
 
 function resolveProfiles(referenceHz: number): TuningProfile[] {
-<<<<<<< HEAD
+  // saOptions() applies the player's explicit Sa to raga profiles; capturedSaHz
+  // is a separate measured instrument reference. They compose, without changing
+  // Western profiles or the A4 reference.
   const built = [
-    ...buildProfiles(referenceHz),
-    ...importedProfileDefinitions.map((definition) => buildProfile(definition, referenceHz)),
-=======
-  return [
     ...buildProfiles(referenceHz, saOptions()),
     ...importedProfileDefinitions.map((definition) =>
       buildProfile(definition, referenceHz, saOptions()),
     ),
->>>>>>> 7e99a24 (feat(indian): незалежна Sa в герцах (issue #35))
   ];
   return capturedSaHz === null
     ? built
