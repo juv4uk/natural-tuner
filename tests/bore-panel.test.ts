@@ -78,6 +78,13 @@ describe('Bore calculator panel', () => {
     expect(main).toContain('Введіть фізичну довжину каналу');
   });
 
+  it('shows ideal and Benade-corrected coordinates separately', () => {
+    expect(html).toContain('Ідеал без поправок, мм');
+    expect(html).toContain('Benade, мм');
+    expect(main).toContain('idealFromOpenEndMm');
+    expect(main).toContain('fromOpenEndMm');
+  });
+
   it('keeps numbers tabular so a column of millimetres lines up', () => {
     expect(css).toContain('.bore-table');
     expect(css).toMatch(/font-variant-numeric:\s*tabular-nums/);
