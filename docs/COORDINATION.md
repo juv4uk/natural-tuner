@@ -26,7 +26,7 @@
 | Ядро строю, профілі, UI тюнера | `src/core/*`, `src/data/profiles.ts`, `src/main.ts`, `index.html`, `src/styles.css` | основний агент | вільно з `0.4.0` |
 | Аналіз звуку | `src/audio/yin.ts`, `src/audio/mpm.ts`, `src/audio/spectrum.ts` | основний агент | вільно з `0.4.0` |
 | Історія вимірювань + контекст інструмента + CSV-експорт | `src/core/measurement.ts`, `tests/measurement.test.ts`, `index.html`, `src/main.ts`, `src/styles.css` | ChatGPT session | готово · 74 тести · CI зелений · 2026-12-01 |
-| Захопити Са: відлік від виміряної Са інструмента | `src/core/sa-capture.ts`, `index.html`, `src/main.ts`, `tests/sa-capture.test.ts`, `docs/INDIAN-TUNING.md` | агент 2026-12-02 | готово · 240 тестів · PR #41 |
+| Захопити Са: відлік від виміряної Са інструмента (через `manualSaHz` + `saSource`) | `index.html`, `src/main.ts`, `docs/INDIAN-TUNING.md` | агент 2026-12-02 | готово · 240 тестів · PR #41 |
 | Дрон Са + Па для настроювання на слух (танпура-подібний) | `src/core/drone.ts`, `index.html`, `src/main.ts`, `tests/drone.test.ts`, `docs/INDIAN-TUNING.md` | агент 2026-12-02 | готово · 198 тестів · PR #26 |
 | Індійський стрій: три раґи (Яман, Бгайрав, Тоді) як раціональні профілі; діал від власної базової ноти | `src/data/ragas.ts`, `src/core/dial.ts`, `docs/INDIAN-TUNING.md`, `tests/ragas.test.ts`, `tests/dial.test.ts` | агент 2026-12-02 | готово · 172 тести · PR #20 |
 | Довільний імпорт CSV-таблиць + перевірка згоди таблиці з собою | `src/core/table-import.ts`, `tests/table-import.test.ts`, `index.html`, `src/main.ts`, `tests/ui-contract.test.ts`, `docs/data/README.md` | агент 2026-12-02 | готово · 155 тестів · build зелений · PR #7, #15 |
@@ -37,29 +37,30 @@
 | Третій оцінювач висоти: autocorrelation vs YIN/MPM | `src/audio/autocorrelation.ts`, `tests/autocorrelation.test.ts`, `src/main.ts`, `index.html`, `src/styles.css`, `src/core/measurement.ts`, `tests/measurement.test.ts` | ChatGPT session | готово · 97 тестів · CI зелений · 2026-12-01 |
 | PWA shell, manifest, icons, service worker та base-path CI | `public/manifest.webmanifest`, `public/service-worker.js`, `public/icons/*`, `src/main.ts`, `index.html`, `package.json`, `tests/pwa.test.ts`, `.github/workflows/ci.yml` | ChatGPT session | реалізовано · CI зелений · Pages успішно опубліковано 2026-12-02 · [сайт](https://juv4uk.github.io/natural-tuner/) |
 | Перше ввімкнення Pages і публікація PWA 0.4.0 | GitHub Settings → Pages; `.github/workflows/deploy-pages.yml` | локальний агент / власник репо | готово · [issue #3 закрито](https://github.com/juv4uk/natural-tuner/issues/3) · deploy run 46905140476 success |
-| Паспорт саксафона-бансурі в UI та Markdown | `index.html`, `src/styles.css`, `docs/SAXOPHONE_BANSURI.md`, `tests/saxophone-bansuri.test.ts` | ChatGPT session | готово · PR #5 злитий · 111 тестів · CI + Pages deploy успішні · 2026-12-02 |
-| Акустична модель, контрольні розрахунки та протокол вимірювань саксафона-бансурі | `index.html`, `docs/SAXOPHONE_BANSURI.md`, `docs/SAXOPHONE_BANSURI_ACOUSTIC_METHOD.md`, `tests/saxophone-bansuri.test.ts` | ChatGPT session | готово · PR #9 злитий · PR CI run 46909937619 success · 2026-12-02 |
-| Індійська традиція, sargam/Sa, стиль Pannalal Ghosh, виконавські прийоми й адаптація до тростинного гібрида | `docs/INDIAN_BANSURI_HYBRID_RESEARCH.md`, `docs/SAXOPHONE_BANSURI.md` | ChatGPT session | готово · PR #27 злитий у main · CI run 46915833423 успішно виконав npm ci, npm test, build і build:pages; `index.html` не змінювали через активну роботу над доступністю |
-| Лабораторія орнаментики: часові фази, CPN/STA на спільному графіку та порівняння повторів через DTW | `src/core/ornament.ts`, `src/core/pitch-contour-components.ts`, `src/core/trace-chart.ts`, `src/main.ts`, `index.html`, `src/styles.css`, `tests/ornament-*`, `tests/trace-chart.test.ts` | ChatGPT session | інтегровано в гілку `feat/ornament-cpn-sta-phases-current-main` · чекає CI · 2026-12-02 |
+| Паспорт Бансакса в UI та Markdown | `index.html`, `src/styles.css`, `docs/BANSAX.md`, `tests/saxophone-bansuri.test.ts` | ChatGPT session | готово · PR #5 злитий · 111 тестів · CI + Pages deploy успішні · 2026-12-02 |
+| Акустична модель, контрольні розрахунки та протокол вимірювань Бансакса | `index.html`, `docs/BANSAX.md`, `docs/SAXOPHONE_BANSURI_ACOUSTIC_METHOD.md`, `tests/saxophone-bansuri.test.ts` | ChatGPT session | готово · PR #9 злитий · PR CI run 46909937619 success · 2026-12-02 |
+| Індійська традиція, sargam/Sa, стиль Pannalal Ghosh, виконавські прийоми й адаптація до тростинного гібрида | `docs/INDIAN_BANSURI_HYBRID_RESEARCH.md`, `docs/BANSAX.md` | ChatGPT session | готово · PR #27 злитий у main · CI run 46915833423 успішно виконав npm ci, npm test, build і build:pages; `index.html` не змінювали через активну роботу над доступністю |
+| Лабораторія орнаментики: часові фази, CPN/STA на спільному графіку та порівняння повторів через DTW | `src/core/ornament.ts`, `src/core/pitch-contour-components.ts`, `src/core/trace-chart.ts`, `src/main.ts`, `index.html`, `src/styles.css`, `tests/ornament-*`, `tests/trace-chart.test.ts` | ChatGPT session | інтегровано · PR #114 · CI перевірка очікується · 2026-12-02 |
 | Клавіатурна навігація циферблатом: один tab-stop, стрілки, Home/End | `src/main.ts`, `tests/dial-keyboard.test.ts`, `tests/ui-contract.test.ts` | агент WASI-лінії | у роботі · 2026-12-02 |
 | Індійський стрій: профіль 22 шруті та 12-ступеневий раґа-набір | `src/data/indian.ts`, `src/data/profiles.ts`, `tests/indian-profile.test.ts`, `docs/INDIAN_TUNING.md` | агент WASI-лінії | у роботі · 2026-12-02 |
 | Калькулятор положень отворів для циліндричного тростинного корпуса | `src/core/bore.ts`, `tests/bore.test.ts`, `docs/BORE_CALCULATOR.md` | агент WASI-лінії | у роботі · 2026-12-02 |
 | Android APK packaging / wrapper integration | `capacitor.config.ts`, `android/`, `package.json`, `README.md`, `docs/PWA.md` | локальний агент | готово · debug APK у [release v0.4.0](https://github.com/juv4uk/natural-tuner/releases/tag/v0.4.0) · handoff у issue #6 |
 | Доступність: озвучення висоти замість щокадрового aria-live, стан мікрофона, контрактні тести | `src/core/announce.ts`, `tests/announce.test.ts`, `index.html`, `src/styles.css`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
-| Цілі строю саксафона-бансурі в активному профілі: перевірка 180/194,4 Гц і відношення 27/25 | `tests/bansuri-targets.test.ts`, `docs/SAXOPHONE_BANSURI.md` | агент-помічник (сесія 2026-12-02) | у роботі |
+| Цілі строю Бансакса в активному профілі: перевірка 180/194,4 Гц і відношення 27/25 | `tests/bansuri-targets.test.ts`, `docs/BANSAX.md` | агент-помічник (сесія 2026-12-02) | у роботі |
 
 | Скриншоти desktop/mobile, перевірка циферблата в CI | `scripts/screenshots.mjs`, `tests/screenshots-contract.test.ts`, `docs/SCREENSHOTS.md`, `docs/screenshots/*`, `package.json`, `.github/workflows/ci.yml` | агент (поточна сесія) | готово · 182 тести · job `dial-acceptance` · 2026-12-02 |
 
-| Дослідження саксафона-бансурі та індійської традиції + перевірка посилань у документації | `docs/INDIAN_BANSURI_HYBRID_RESEARCH.md`, `tests/docs-links.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
+| Дослідження Бансакса та індійської традиції + перевірка посилань у документації | `docs/INDIAN_BANSURI_HYBRID_RESEARCH.md`, `tests/docs-links.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
 | Інваріанти таблиць раґ: порядок ступенів, відстань альтернатив, схема тхату | `tests/raga-structure.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
 
-| Метадані раґ (ароха/авароха, ваді/самваді, пакад, час) + панель; дослідження саксафона-бансурі | `src/core/scale.ts`, `src/data/ragas.ts`, `src/main.ts`, `index.html`, `tests/raga-metadata.test.ts`, `docs/SAXOPHONE_BANSURI_RESEARCH.md`, `docs/SAXOPHONE_BANSURI.md` | агент (поточна сесія) | готово · 229 тестів · 2026-12-02 |
+| Метадані раґ (ароха/авароха, ваді/самваді, пакад, час) + панель; дослідження Бансакса | `src/core/scale.ts`, `src/data/ragas.ts`, `src/main.ts`, `index.html`, `tests/raga-metadata.test.ts`, `docs/SAXOPHONE_BANSURI_RESEARCH.md`, `docs/BANSAX.md` | агент (поточна сесія) | готово · 229 тестів · 2026-12-02 |
 | Перевірка всієї реконструкції 22 шруті як набору: усі 22 проміжки, а не три приклади | `tests/shruti-set.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
 
 | Незалежна Sa, Гц (issue #35) | `src/core/scale.ts`, `src/core/sa.ts`, `src/data/profiles.ts`, `src/main.ts`, `index.html`, `tests/sa.test.ts`, `docs/SA.md` | агент (поточна сесія) | готово · 311 тестів · 2026-12-02 |
 | UI smoke: завантаження застосунку в браузері, усі раґи, рухома Sa, приховування Sa для західних профілів | `scripts/ui-smoke.mjs`, `tests/ui-smoke-contract.test.ts`, `package.json`, `.github/workflows/ci.yml` | агент (поточна сесія) | готово · 344 тести · job `ui-smoke` · 2026-12-02 |
-| Акустика повідомлених режимів: що випливає з 177,5 / 480 / 705,5 Гц при 55 см і 25,2 мм | `src/core/bore.ts` (три додані функції), `tests/bore-acoustics.test.ts`, `docs/SAXOPHONE_BANSURI.md` | агент-помічник (сесія 2026-12-02) | у роботі |
+| Акустика повідомлених режимів: що випливає з 177,5 / 480 / 705,5 Гц при 55 см і 25,2 мм | `src/core/bore.ts` (три додані функції), `tests/bore-acoustics.test.ts`, `docs/BANSAX.md` | агент-помічник (сесія 2026-12-02) | у роботі |
 | Свара-відлік у тюнері: ступінь і регістр відносно Са | `src/core/swara.ts`, `tests/swara.test.ts`, `index.html`, `src/main.ts`, `src/styles.css`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
+| Назва інструмента: Бансакс / Bansax — у паспорті, README, UI, усіх документах | `docs/BANSAX.md` (перейменовано з `SAXOPHONE_BANSURI.md`), `README.md`, `index.html`, `docs/*.md` | агент (поточна сесія) | готово · 418 тестів · UI smoke і діал-перевірка зелені · 2026-12-03 |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
@@ -69,13 +70,13 @@
 ## Поточний стан
 
 - Версія: `0.4.0`.
-- Основна гілка містить squash merge commit `54aee44` (PR #9: уточнення акустичної моделі саксафона-бансурі); PR #2 та PR #5 також злиті.
+- Основна гілка містить squash merge commit `54aee44` (PR #9: уточнення акустичної моделі Бансакса); PR #2 та PR #5 також злиті.
 - CI на `main`: успішні `npm ci`, `npm test`, `npm run build`, `npm run build:pages`.
 - Блоки 1–2 (ядро строю, хроматика, FFT-гармоніки, MPM, біття) готові.
 - Блок 3: історія/експорт вимірювань і профілів JSON готові; довільний CSV-імпорт ще відкритий.
 - Блок 4: двонотне/триголосе порівняння й три оцінювачі готові. PWA shell та base-path build готові.
 - GitHub Pages активовано; перший production deploy успішний у workflow run `46905140476`. Environment URL: `https://juv4uk.github.io/natural-tuner/`. Issue #3 закрито як завершене.
-- Паспорт саксафона-бансурі доданий у PR #5 і злитий у `main` комітом `2f73f7e`; post-merge CI `46907932933` та Pages deploy `46907932905` успішні. Issue #4 закрито автоматично.
+- Паспорт Бансакса доданий у PR #5 і злитий у `main` комітом `2f73f7e`; post-merge CI `46907932933` та Pages deploy `46907932905` успішні. Issue #4 закрито автоматично.
 - Акустична методика доповнила паспорт: PR #9 злитий у `main` комітом `54aee44`; pull-request CI run `46909937619` успішно виконав `npm test`, `npm run build` та `npm run build:pages`. Результат окремого post-merge Pages deploy для цього коміту ще не перевірений.
 - Android APK зібрано як debug-signed через Capacitor і опубліковано в [release v0.4.0](https://github.com/juv4uk/natural-tuner/releases/tag/v0.4.0). APK не комітиться в git; у WebView лежить локальний web bundle, без залежності від hosted PWA. Release signing для Play Store потребує окремого keystore.
 
