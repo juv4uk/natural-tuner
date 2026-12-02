@@ -110,7 +110,40 @@ try {
   // 1. The bundle loaded at all. Conflict markers or a syntax error land here.
   check(errors.length === 0, `the page reported errors: ${errors.join(' | ')}`);
 
-  const options = await page.$$eval('#profile-select option', (nodes) =>
+  // The Ornament Lab uses the same live microphone estimate as the tuner.
+  // Exercise the actual record/stop path and require a CPN overlay for a steady
+  // signal from Chromium's deterministic fake microphone.
+  await page.click('#start-button');
+  try {
+    await page.waitForFunction(
+      () => document.querySelector('#stop-button')?.disabled === false,
+      { timeout: 10_000 },
+    );
+    await page.click('#ornament-record');
+    await page.waitForFunction(
+      () => document.querySelector('#ornament-record')?.textContent.includes('Зупинити запис'),
+      { timeout: 5_000 },
+    );
+    await new Promise((resolve) => setTimeout(resolve, 1_600));
+    await page.click('#ornament-record');
+    await page.waitForFunction(
+      () => document.querySelector('#ornament-record')?.textContent.includes('Почати запис'),
+      { timeout: 5_000 },
+    );
+    const overlay = await page.evaluate(() => ({
+      chartHidden: document.querySelector('#ornament-chart-wrap').hidden,
+      cpnBands: document.querySelectorAll('#ornament-chart-cpn rect').length,
+      traces: document.querySelectorAll('#ornament-chart-traces path').length,
+    }));
+    check(!overlay.chartHidden, 'the Ornament Lab chart stayed hidden after a steady-tone recording');
+    check(overlay.traces > 0, 'the Ornament Lab did not render its measured pitch trace');
+    check(overlay.cpnBands > 0, 'the Ornament Lab did not render a CPN band for the steady test signal');
+  } catch (error) {
+    check(false, `the Ornament Lab record/stop/CPN smoke failed: ${String(error)}`);
+  }
+  await page.click('#stop-button').catch(() => {});
+
+  const options = await page.$eval('#profile-select option', (nodes) =>
     nodes.map((node) => ({ value: node.value, text: node.textContent.trim() })),
   );
   check(options.length >= 11, `expected at least 11 profiles in the selector, found ${options.length}`);
