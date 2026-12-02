@@ -129,6 +129,30 @@ describe('microphone PCM capture', () => {
 
 
 describe('AudioWorklet PCM capture', () => {
+  function fakeAudioGraph(sampleRate = 8_000) {
+    const processor = {
+      onaudioprocess: null as ((event: AudioProcessingEvent) => void) | null,
+      connect: () => undefined,
+      disconnect: () => undefined,
+    };
+    const gain = {
+      gain: { value: 1 },
+      connect: () => undefined,
+      disconnect: () => undefined,
+    };
+    const source = {
+      connect: () => undefined,
+      disconnect: () => undefined,
+    };
+    const context = {
+      sampleRate,
+      state: 'running',
+      destination: {},
+      createScriptProcessor: () => processor,
+      createGain: () => gain,
+    };
+    return { processor, gain, source, context };
+  }
   it('prefers the worklet and includes the final transferred chunk on stop', async () => {
     const samples = new Float32Array([0.25, -0.25, 0.5, -0.5]);
     class FakeAudioWorkletNode {
