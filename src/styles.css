@@ -429,6 +429,37 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   }
 }
 
+
+.playback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.playback-actions .button {
+  white-space: nowrap;
+}
+
+.playback-status {
+  min-height: 1.2em;
+  margin: 9px 0 0;
+}
+
+.playback-status.is-playing {
+  color: var(--accent-strong);
+}
+
+@media (max-width: 760px) {
+  .playback-actions {
+    align-items: stretch;
+  }
+
+  .playback-actions .button {
+    flex: 1 1 140px;
+  }
+}
+
 .interval-controls {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
