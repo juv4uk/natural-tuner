@@ -128,7 +128,7 @@ describe('Ornament reference comparison', () => {
 
 describe('Ornament trace chart', () => {
   it('declares the chart elements and a title for screen readers', () => {
-    for (const id of ['ornament-chart-wrap', 'ornament-chart-grid', 'ornament-chart-traces']) {
+    for (const id of ['ornament-chart-wrap', 'ornament-chart-grid', 'ornament-chart-cpn', 'ornament-chart-traces', 'ornament-chart-sta']) {
       expect(html, id).toContain(`id="${id}"`);
       expect(main, id).toContain(`'${id}'`);
     }
@@ -140,7 +140,24 @@ describe('Ornament trace chart', () => {
 
   it('draws the trace the analyser produced, not a second reading of the pitch', () => {
     expect(main).toContain('buildTraceChart');
-    expect(main).toMatch(/renderOrnamentChart\(points, analysis\)/);
+    expect(main).toMatch(/renderOrnamentChart\(points, analysis, contour\)/);
+  });
+
+  it('draws CPN and STA annotations on the same chart as the trace', () => {
+    const grid = html.indexOf('id="ornament-chart-grid"');
+    const cpn = html.indexOf('id="ornament-chart-cpn"');
+    const trace = html.indexOf('id="ornament-chart-traces"');
+    const sta = html.indexOf('id="ornament-chart-sta"');
+
+    expect(grid).toBeGreaterThan(-1);
+    expect(cpn).toBeGreaterThan(grid);
+    expect(trace).toBeGreaterThan(cpn);
+    expect(sta).toBeGreaterThan(trace);
+    expect(main).toContain('ornamentChartCpn.replaceChildren');
+    expect(main).toContain('ornamentChartSta.replaceChildren');
+    expect(main).toContain('pitchP05OffsetCents');
+    expect(main).toContain('pitchP95OffsetCents');
+    expect(main).toContain('DEFAULT_MAX_INTERPOLATION_GAP_MS');
   });
 
   it('marks a gap as a gap rather than a measured movement', () => {
