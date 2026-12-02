@@ -14,6 +14,8 @@ const sample: MeasurementRecord = {
   profileName: 'C-мажор · 5-limit JI',
   profileSource: 'Project profile',
   referenceA4Hz: 432,
+  saFrequencyHz: null,
+  saSource: null,
   tonicLabel: 'C4',
   targetId: 'd4-low',
   targetLabel: 'D4 · нижня',
@@ -48,6 +50,7 @@ describe('measurement history and CSV export', () => {
     const csv = serializeMeasurementCsv([sample]);
     expect(csv.charCodeAt(0)).toBe(0xfeff);
     expect(csv).toContain('"targetRatioNumerator","targetRatioDenominator"');
+    expect(csv).toContain('"saFrequencyHz","saSource"');
     expect(csv).toContain('"D4 · нижня"');
     expect(csv).toContain('"ліва рука: 1-2-3"');
     expect(csv).toContain('"стабільний тон, середній тиск"');
@@ -80,13 +83,59 @@ describe('measurement history and CSV export', () => {
     expect(csv).toContain('"-1.204"');
   });
 
-  it('migrates older v1 records with no autocorrelation fields', () => {
+  it('migrates older v1 records with no Sa or autocorrelation fields', () => {
     const legacy = { ...sample } as Partial<MeasurementRecord>;
+    delete legacy.saFrequencyHz;
+    delete legacy.saSource;
     delete legacy.autocorrelationFrequencyHz;
     delete legacy.autocorrelationPeriodicity;
     const [restored] = parseMeasurementRecords(JSON.stringify([legacy]));
+    expect(restored?.saFrequencyHz).toBeNull();
+    expect(restored?.saSource).toBeNull();
     expect(restored?.autocorrelationFrequencyHz).toBeNull();
     expect(restored?.autocorrelationPeriodicity).toBeNull();
+  });
+
+  it('round-trips measured Sa and its provenance with the instrument record', () => {
+    const indian = {
+      ...sample,
+      profileId: 'raga-yaman-5lim',
+      profileName: 'Яман · 5-limit',
+      saFrequencyHz: 261.63,
+      saSource: 'measured' as const,
+    };
+    const restored = parseMeasurementRecords(serializeMeasurementRecords([indian]));
+    expect(restored).toEqual([indian]);
+    const csv = serializeMeasurementCsv([indian]);
+    expect(csv).toContain('"261.63","measured"');
+  });
+
+  it('allows an A4-anchored Sa but requires frequency and provenance together', () => {
+    const anchored = { ...sample, profileId: 'raga-yaman-5lim', saFrequencyHz: 259.2, saSource: 'a4-anchor' as const };
+    expect(parseMeasurementRecords(serializeMeasurementRecords([anchored]))).toEqual([anchored]);
+    expect(() => parseMeasurementRecords(JSON.stringify([{
+      ...sample,
+      saFrequencyHz: 259.2,
+      saSource: null,
+    }]))).toThrow(/provided together/);
+    expect(() => parseMeasurementRecords(JSON.stringify([{
+      ...sample,
+      saFrequencyHz: null,
+      saSource: 'manual',
+    }]))).toThrow(/provided together/);
+  });
+
+  it('rejects invalid Sa frequency or unknown provenance', () => {
+    expect(() => parseMeasurementRecords(JSON.stringify([{
+      ...sample,
+      saFrequencyHz: 0,
+      saSource: 'manual',
+    }]))).toThrow(/greater than zero/);
+    expect(() => parseMeasurementRecords(JSON.stringify([{
+      ...sample,
+      saFrequencyHz: 261,
+      saSource: 'guessed',
+    }]))).toThrow(/known provenance/);
   });
 
   it('rejects invalid autocorrelation readings', () => {
