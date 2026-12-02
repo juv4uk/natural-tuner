@@ -1400,6 +1400,12 @@ toneLevelInput.addEventListener('input', () => {
 });
 
 const playDroneButton = byId<HTMLButtonElement>('play-drone');
+const droneCompanionSelect = byId<HTMLSelectElement>('drone-companion');
+
+function droneCompanion(): 'pa' | 'ma' | 'none' {
+  const value = droneCompanionSelect.value;
+  return value === 'ma' || value === 'none' ? value : 'pa';
+}
 
 const captureSaButton = byId<HTMLButtonElement>('capture-sa');
 const acceptSaCandidateButton = byId<HTMLButtonElement>('accept-sa-candidate');
@@ -1454,11 +1460,18 @@ resetSaButton.addEventListener('click', () => {
     : 'Sa скинуто до значення від A4, але локальний запис не вдалося видалити.';
 });
 
+droneCompanionSelect.addEventListener('change', () => {
+  // A select that only takes effect on the next click reads as broken.
+  if (tonePlayer.isPlaying) {
+    playDroneButton.click();
+  }
+});
+
 playDroneButton.addEventListener('click', () => {
   // A tanpura drone is what an Indian player tunes against: Sa with its pure fifth.
   // Tempering it would make the drone beat against itself, which is the opposite of
   // what it is for.
-  const drone = buildDrone(activeProfile(), { upperSa: true });
+  const drone = buildDrone(activeProfile(), { companion: droneCompanion(), upperSa: true });
   const names = drone.map((tone) => (tone.role === 'sa-upper' ? "Sa'" : tone.role === 'sa' ? 'Sa' : tone.role === 'pa' ? 'Pa' : 'Ma'));
   void playTones(`дрон ${names.join(' + ')}`, drone.map((tone) => tone.frequencyHz));
 });
