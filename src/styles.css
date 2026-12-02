@@ -862,6 +862,22 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   opacity: .45;
 }
 
+.ornament-legend-cpn::before {
+  height: 10px;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  background: var(--accent);
+  opacity: .35;
+}
+
+.ornament-legend-sta::before {
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--accent-strong);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
 .ornament-chart-note { flex: 1 1 100%; }
 
 /* Свара-відлік: назва ступеня й регістр відносно Са. Тримаємо той самий
