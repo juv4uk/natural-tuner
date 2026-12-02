@@ -1,14 +1,10 @@
 import './bansax-lab.css';
 import {
-  BANSAX_FACTORS,
   BANSAX_LAB_STORAGE_KEY,
-  BANSAX_MODES,
   addBansaxTrial,
   bansaxSessionToCsv,
   createBansaxLabArchive,
   createBansaxSession,
-  estimatorConsensusHz,
-  estimatorSpreadCents,
   factorLabel,
   modeLabel,
   parseBansaxLabArchive,
