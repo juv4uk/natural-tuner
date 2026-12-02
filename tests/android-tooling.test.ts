@@ -41,14 +41,16 @@ describe('Android Capacitor toolchain', () => {
     expect(packageJson.scripts['cap:open']).toBe('cap open android');
     expect(packageJson.scripts['android:debug']).toBe('npm run cap:sync && node scripts/android-debug.mjs');
     expect(debugRunner).toContain('gradlew.bat assembleDebug');
-    expect(debugRunner).toContain("'gradlew', 'assembleDebug'");
+    expect(debugRunner).toContain("'./gradlew', 'assembleDebug'");
     expect(debugRunner).toContain('app/build/outputs/apk/debug/app-debug.apk');
   });
 
   it('builds Android in CI and retains the APK as an artifact rather than git content', () => {
     expect(androidWorkflow).toContain('java-version: \'21\'');
-    expect(androidWorkflow).toContain('platforms;android-37.0');
-    expect(androidWorkflow).toContain('build-tools;37.0.0');
+    expect(androidWorkflow).toContain("packages: 'platform-tools'");
+    expect(androidWorkflow).toContain('sdkmanager --channel=3 --install');
+    expect(androidWorkflow).toContain('"platforms;android-37.0"');
+    expect(androidWorkflow).toContain('"build-tools;37.0.0"');
     expect(androidWorkflow).toContain('npm ci');
     expect(androidWorkflow).toContain('npm run android:debug');
     expect(androidWorkflow).toContain('actions/upload-artifact@v4');
