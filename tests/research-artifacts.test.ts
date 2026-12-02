@@ -41,7 +41,7 @@ describe('Research artefacts live in the repository', () => {
   });
 
   it('links the paper from the calculator and the acoustic method', () => {
-    for (const name of ['docs/BORE_CALCULATOR.md', 'docs/SAXOPHONE_BANSURI_ACOUSTIC_METHOD.md']) {
+    for (const name of ['docs/BORE_CALCULATOR.md', 'docs/BANSAX_ACOUSTIC_METHOD.md']) {
       expect(readFileSync(`${root}/${name}`, 'utf8')).toContain('AKUSTYKA-OTVORIV-25MM.pdf');
     }
   });
