@@ -175,9 +175,19 @@ try {
   check(handedOffSa.source.includes('вручну'), `practice did not preserve Sa provenance: ${handedOffSa.source}`);
   check(handedOffSa.steps === 7, `Yaman aroha should show 7 swaras after hand-off, found ${handedOffSa.steps}`);
 
-  // Without an explicit Sa, the tuner must not substitute the A4 anchor.
+  // Sa is intentionally persisted across navigation. Verify the restored value, then
+  // use the product's Reset control to test the genuinely unassigned/A4-anchor state.
   await page.goto(origin + '/index.html', { waitUntil: 'networkidle0', timeout: 60_000 });
   await page.select('#profile-select', ragas[0].value);
+  const restoredSa = await page.evaluate(() => ({
+    value: document.querySelector('#sa-custom').value,
+    source: document.querySelector('#sa-source').textContent,
+    resetVisible: !document.querySelector('#reset-sa').hidden,
+  }));
+  check(restoredSa.value === '300', `manual Sa did not persist across navigation: ${restoredSa.value}`);
+  check(restoredSa.source.includes('вручну'), `persisted Sa provenance was lost: ${restoredSa.source}`);
+  check(restoredSa.resetVisible, 'the persisted Sa has no visible reset control');
+  await page.click('#reset-sa');
   const unassignedSaHref = await page.$eval('#raga-practice-link', (node) => node.href);
   const unassignedSaUrl = new URL(unassignedSaHref);
   check(!unassignedSaUrl.searchParams.has('sa'), 'the hand-off silently substituted the A4 anchor for Sa');
