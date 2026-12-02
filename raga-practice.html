@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#101820" />
+    <meta name="description" content="Практика ароха, авароха та pakad із рухомою Sa у Natural Tuner." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Natural Tuner" />
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+    <link rel="icon" href="%BASE_URL%icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="%BASE_URL%icons/icon-192.png" />
+    <title>Практика раґ · Natural Tuner</title>
+  </head>
+  <body>
+    <div id="raga-practice-app">
+      <header class="practice-topbar">
+        <a class="practice-brand" href="%BASE_URL%" aria-label="Повернутися до Natural Tuner">
+          <span class="practice-brand-mark">N</span>
+          <span>Natural Tuner</span>
+        </a>
+        <a class="back-link" href="%BASE_URL%">← До тюнера</a>
+      </header>
+
+      <main class="practice-layout">
+        <section class="practice-intro">
+          <p class="eyebrow">SARGAM · LISTEN · REPEAT</p>
+          <h1>Практика <em>раґи</em></h1>
+          <p class="lead">
+            Слухай напрямок руху, характерну фразу й опорні ступені. Усі частоти
+            перераховуються від введеної Sa — незалежно від A4.
+          </p>
+        </section>
+
+        <section class="panel practice-panel" aria-labelledby="practice-controls-title">
+          <div class="panel-heading">
+            <h2 id="practice-controls-title">Параметри вправи</h2>
+            <span class="tag">Рухома Sa</span>
+          </div>
+
+          <div class="practice-controls">
+            <label class="field">
+              <span>Раґа</span>
+              <select id="raga-select"></select>
+            </label>
+            <label class="field">
+              <span>Sa, Гц <span id="sa-source-badge" class="mode-badge">не задано</span></span>
+              <input id="sa-frequency" type="number" min="50" max="1000" step="0.1"
+                inputmode="decimal" placeholder="Наприклад, 177.5" required />
+            </label>
+            <label class="field">
+              <span>Тривалість одного ступеня</span>
+              <select id="note-duration">
+                <option value="0.45">Швидко · 0,45 с</option>
+                <option value="0.7">Середньо · 0,7 с</option>
+                <option value="1" selected>Повільно · 1 с</option>
+                <option value="1.5">Дуже повільно · 1,5 с</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="raga-summary">
+            <div class="raga-summary-heading">
+              <div>
+                <p class="eyebrow" id="raga-thaat">Тгат</p>
+                <h2 id="raga-name">Оберіть раґу</h2>
+              </div>
+              <span class="sa-readout" id="sa-readout">Sa не задана</span>
+            </div>
+            <p id="raga-description" class="raga-description"></p>
+            <dl class="raga-facts">
+              <div><dt>Ваді</dt><dd id="raga-vaadi">—</dd></div>
+              <div><dt>Самваді</dt><dd id="raga-samvadi">—</dd></div>
+              <div><dt>Час</dt><dd id="raga-time">—</dd></div>
+            </dl>
+            <p id="raga-confidence" class="confidence-note"></p>
+            <p id="raga-source" class="source-note"></p>
+          </div>
+
+          <div class="practice-actions" aria-label="Відтворення вправ">
+            <button class="button button-primary" id="play-aroha" type="button" disabled>Слухати ароху ↑</button>
+            <button class="button button-primary" id="play-avaroha" type="button" disabled>Слухати авароху ↓</button>
+            <button class="button button-primary" id="play-pakad" type="button" disabled>Слухати pakad</button>
+            <button class="button button-secondary" id="stop-sequence" type="button" disabled>Зупинити</button>
+          </div>
+          <p id="playback-status" class="playback-status" role="status" aria-live="polite">
+            Уведіть Sa, щоб розрахувати частоти вправи.
+          </p>
+          <div class="drone-controls" aria-labelledby="drone-title">
+            <div class="drone-copy">
+              <strong id="drone-title">Безперервна опора для гри</strong>
+              <span>Са · чиста квінта Па (3:2) · верхня Са (2:1)</span>
+            </div>
+            <div class="drone-settings">
+              <label class="field">
+                <span>Супутній тон</span>
+                <select id="drone-companion">
+                  <option value="pa">Па · чиста квінта 3:2</option>
+                  <option value="ma">Ма · чиста кварта 4:3</option>
+                  <option value="none">Лише Са</option>
+                </select>
+              </label>
+              <label class="check">
+                <input id="drone-upper-sa" type="checkbox" checked />
+                Додати верхню Sa
+              </label>
+            </div>
+            <div class="drone-actions">
+              <button class="button button-secondary" id="start-drone" type="button" disabled>Увімкнути дрон</button>
+              <button class="button button-secondary" id="stop-drone" type="button" disabled>Зупинити дрон</button>
+            </div>
+            <p id="drone-status" class="drone-status" role="status" aria-live="polite">
+              Дрон буде налаштований від введеної Sa.
+            </p>
+          </div>
+        </section>
+
+        <section class="panel sequence-panel" aria-labelledby="sequence-title">
+          <div class="panel-heading">
+            <h2 id="sequence-title">Послідовність нот</h2>
+            <span class="tag">Точні відношення</span>
+          </div>
+          <p class="hint">
+            Кожен ступінь показує нотацію, відношення до Sa та частоту. Нижня крапка
+            означає мандра-саптак, апостроф — тара-саптак.
+          </p>
+          <ol id="sequence-steps" class="sequence-steps">
+            <li class="empty-sequence">Після запуску вправи тут з’явиться її послідовність.</li>
+          </ol>
+        </section>
+
+        <p class="method-note">
+          Це рівномірні опорні тони для розучування маршруту, а не запис живого виконання.
+          Вони не відтворюють meend, andolan, gamak, ритм чи конкретну школу. У Бгайраві
+          рух комал Re і Dha треба виконувати голосом або інструментом; фіксований тон
+          є лише орієнтиром. Джерельні альтернативи й застереження залишаються у профілі.
+        </p>
+      </main>
+    </div>
+    <script type="module" src="/src/raga-practice.ts"></script>
+  </body>
+</html>
