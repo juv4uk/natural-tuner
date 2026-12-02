@@ -19,6 +19,14 @@ export class TonePlayer {
   private master: GainNode | null = null;
   private voices: Voice[] = [];
   private current: number[] = [];
+  /**
+   * Лічильник поколінь: кожен `play` і кожен `stop` його збільшують.
+   *
+   * `play` чекає на `resume()`, і саме в цьому очікуванні Stop може встигнути.
+   * Без лічильника прокинутий `play` будує вузли для звуку, який уже скасували:
+   * користувач натиснув «стоп», а тон однаково зазвучав.
+   */
+  private generation = 0;
 
   get isPlaying(): boolean {
     return this.current.length > 0;
@@ -33,7 +41,10 @@ export class TonePlayer {
       (frequencyHz) => Number.isFinite(frequencyHz) && frequencyHz > 0 && frequencyHz < 12_000,
     );
     const gain = options.gain ?? 0.12;
+    const generation = ++this.generation;
     const context = await this.ensureContext();
+    // Поки чекали на resume, міг прийти stop() або інший play().
+    if (generation !== this.generation) return;
     this.releaseVoices();
     this.current = valid;
     if (valid.length === 0) return;
@@ -56,6 +67,7 @@ export class TonePlayer {
   }
 
   stop(): void {
+    this.generation += 1;
     this.current = [];
     this.releaseVoices();
   }
