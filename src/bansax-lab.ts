@@ -873,7 +873,7 @@ renderAll();
  * бути видно з тексту. Коли доказів замало — так і написано, без «ймовірно».
  */
 function renderSeriesFit(
-  peaks: ReadonlyArray<{ frequencyHz: number; levelDb: number }>,
+  peaks: ReadonlyArray<{ frequencyHz: number }>,
   target: HTMLElement | null,
 ): void {
   if (!target) return;
@@ -884,7 +884,7 @@ function renderSeriesFit(
     return;
   }
 
-  const fits = rankSeriesFits(peaks);
+  const fits = rankSeriesFits(peaks.map((peak) => ({ frequencyHz: peak.frequencyHz })));
   const best = fits[0];
   if (!best) {
     target.textContent = 'FFT-піків не знайдено — серію не з чого складати.';
