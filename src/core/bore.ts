@@ -153,7 +153,7 @@ export function singleHoleLengthReduction(options: {
  * аплікатурою: наступні відкриті отвори, cutoff та нелінійність тростини
  * змінять результат. Координати слід перевіряти на знімному пілотному вузлі.
  */
-export function holePositions(options: HolePositionOptions): HolePosition[] {
+export function firstOpenHolePositions(options: HolePositionOptions): HolePosition[] {
   const {
     fundamentalHz,
     ratios,
@@ -187,6 +187,17 @@ export function holePositions(options: HolePositionOptions): HolePosition[] {
   }
 
   const effectiveLengthM = effectiveLengthFromFundamental(fundamentalHz, speedOfSoundMps);
+  const endCorrection = openEndCorrection(boreRadiusM);
+  const minimumExpectedEffectiveLengthM = physicalBoreLengthM + endCorrection;
+  // The simple closed-cylinder model cannot have an effective length materially
+  // shorter than its physical bore plus the open-end radiation correction.
+  // A larger disagreement means the measured path/reference plane or bore model
+  // is wrong, so do not produce plausible-looking positions.
+  if (effectiveLengthM + 0.005 < minimumExpectedEffectiveLengthM) {
+    throw new RangeError(
+      `Фізична довжина (${(physicalBoreLengthM * 1000).toFixed(1)} мм) несумісна з виміряною ефективною довжиною (${(effectiveLengthM * 1000).toFixed(1)} мм) для моделі закритого циліндра; повторно виміряйте канал від площини тростини до відкритого торця.`,
+    );
+  }
   const holeRadiusM = holeDiameterM / 2;
   const effectiveHoleLength = wallThicknessM + 1.5 * holeRadiusM;
   const endCorrection = openEndCorrection(boreRadiusM);
