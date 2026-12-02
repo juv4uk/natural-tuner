@@ -1,10 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { buildProfile } from '../src/core/scale';
-import { baseOffsetCents, retuneProfileToBase } from '../src/core/sa-capture';
+import { baseOffsetCents, isMovableSaProfile, retuneProfileToBase } from '../src/core/sa-capture';
 import { ragaProfiles } from '../src/data/ragas';
 import { profileDefinitions } from '../src/data/profiles';
 
 const yaman = () => buildProfile(ragaProfiles.find((item) => item.id === 'raga-yaman-5lim')!, 432);
+
+describe('movable Sa profile scope', () => {
+  it('allows Indian raga and shruti profiles to follow the measured Sa', () => {
+    expect(isMovableSaProfile({ id: 'raga-yaman-5lim' })).toBe(true);
+    expect(isMovableSaProfile({ id: 'indian-raga-12' })).toBe(true);
+    expect(isMovableSaProfile({ id: 'indian-22-shruti' })).toBe(true);
+  });
+
+  it('does not transpose named Western pitch profiles', () => {
+    expect(isMovableSaProfile({ id: 'c-major-5-limit' })).toBe(false);
+    expect(isMovableSaProfile({ id: 'a-minor-5-limit' })).toBe(false);
+    expect(isMovableSaProfile({ id: 'c-major-5-limit-chromatic' })).toBe(false);
+  });
+});
 
 describe('tuning a profile to a measured Sa', () => {
   it('moves the base note to the measured frequency', () => {
