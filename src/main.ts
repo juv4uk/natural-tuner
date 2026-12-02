@@ -10,6 +10,7 @@ import { formatRatio } from './core/ratios';
 import { compareNotes } from './core/interval';
 import { analyzeChordHarmonicConvergence } from './core/chord';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
+import { buildDrone } from './core/drone';
 import {
   DEFAULT_PROFILE_ID,
   DEFAULT_REFERENCE_A4_HZ,
@@ -910,6 +911,17 @@ playTonicButton.addEventListener('click', () => {
 
 playTargetButton.addEventListener('click', () => {
   playTones('ціль', [lastPlayedTargetHz ?? currentTarget.frequencyHz]);
+});
+
+const playDroneButton = byId<HTMLButtonElement>('play-drone');
+
+playDroneButton.addEventListener('click', () => {
+  // A tanpura drone is what an Indian player tunes against: Sa with its pure fifth.
+  // Tempering it would make the drone beat against itself, which is the opposite of
+  // what it is for.
+  const drone = buildDrone(activeProfile(), { upperSa: true });
+  const names = drone.map((tone) => (tone.role === 'sa-upper' ? "Sa'" : tone.role === 'sa' ? 'Sa' : tone.role === 'pa' ? 'Pa' : 'Ma'));
+  playTones(`дрон ${names.join(' + ')}`, drone.map((tone) => tone.frequencyHz));
 });
 
 playBothButton.addEventListener('click', () => {
