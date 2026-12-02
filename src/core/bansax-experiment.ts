@@ -383,6 +383,28 @@ export function upsertBansaxSession(
   };
 }
 
+export function removeBansaxSession(
+  archive: BansaxLabArchive,
+  sessionId: string,
+): BansaxLabArchive {
+  const validated = validateBansaxLabArchive(archive);
+  const sessions = validated.sessions.filter((session) => session.id !== sessionId);
+  if (sessions.length === validated.sessions.length) {
+    throw new RangeError('Сесію Бансакса не знайдено.');
+  }
+  if (sessions.length === 0) {
+    throw new RangeError('Не можна видалити останню сесію. Створи нову лише після експорту архіву.');
+  }
+  const activeSessionId = validated.activeSessionId === sessionId
+    ? sessions[sessions.length - 1]!.id
+    : validated.activeSessionId;
+  return validateBansaxLabArchive({
+    schemaVersion: BANSAX_LAB_SCHEMA_VERSION,
+    activeSessionId,
+    sessions,
+  });
+}
+
 export function setActiveBansaxSession(archive: BansaxLabArchive, sessionId: string): BansaxLabArchive {
   if (!archive.sessions.some((session) => session.id === sessionId)) {
     throw new RangeError('Сесію Бансакса не знайдено.');
