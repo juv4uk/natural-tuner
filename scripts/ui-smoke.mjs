@@ -118,7 +118,44 @@ try {
   const ragas = options.filter((option) => option.value.startsWith('raga-'));
   check(ragas.length === 3, `expected 3 raga profiles, found ${ragas.length}`);
 
-  // 2. Every raga can be selected, and selecting it reveals its panel.
+  // 2. The tuner drone plays each selected companion and changes live when the
+  // selector changes. This is behaviour: the UI must route the choice into audio,
+  // not merely contain a select element or a source-code string.
+  const defaultCompanion = await page.$eval('#drone-companion', (node) => node.value);
+  check(defaultCompanion === 'pa', `the default drone companion should be Pa, found ${defaultCompanion}`);
+
+  const droneChoices = [
+    { value: 'pa', expected: "Sa + Pa + Sa'" },
+    { value: 'ma', expected: "Sa + Ma + Sa'" },
+    { value: 'none', expected: "Sa + Sa'" },
+  ];
+  await page.click('#play-drone');
+  for (const [index, choice] of droneChoices.entries()) {
+    // The first choice is already active; the next two change it while playback
+    // is running and must restart the drone without another Play click.
+    if (index > 0) await page.select('#drone-companion', choice.value);
+    try {
+      await page.waitForFunction((expected) => {
+        const status = document.querySelector('#tone-status');
+        return status?.classList.contains('is-playing') && status.textContent.includes(expected);
+      }, { timeout: 5_000 }, choice.expected);
+    } catch {
+      const status = await page.$eval('#tone-status', (node) => node.textContent);
+      check(false, `drone companion ${choice.value} did not become audible in the UI: ${status}`);
+      break;
+    }
+  }
+  await page.click('#stop-tone');
+  try {
+    await page.waitForFunction(() => {
+      const status = document.querySelector('#tone-status');
+      return !status?.classList.contains('is-playing') && status?.textContent.includes('Звук зупинено');
+    }, { timeout: 3_000 });
+  } catch {
+    check(false, 'the tuner drone did not stop through the Stop control');
+  }
+
+  // 3. Every raga can be selected, and selecting it reveals its panel.
   for (const raga of ragas) {
     await page.select('#profile-select', raga.value);
     const state = await page.evaluate(() => ({
