@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MeasurementRecord } from '../src/core/measurement';
-import { summarisePractice } from '../src/core/practice-summary';
+import { practiceInstruments, summarisePractice } from '../src/core/practice-summary';
 
 function record(overrides: Partial<MeasurementRecord> & { centsDeviation: number }): MeasurementRecord {
   return {
@@ -120,3 +120,35 @@ describe('practice summary', () => {
     expect(summarisePractice(records)[0]!.count).toBe(3);
   });
 });
+
+describe('practice summary by instrument', () => {
+  const onTwoInstruments = [
+    ...[2, 2, 2].map((cents) => record({ centsDeviation: cents, instrument: 'саксафон-бансурі' })),
+    ...[9, 9, 9].map((cents) => record({ centsDeviation: cents, instrument: 'бамбукова флейта' })),
+  ];
+
+  it('lists the instruments in a history, once each', () => {
+    expect(practiceInstruments(onTwoInstruments)).toEqual(['саксафон-бансурі', 'бамбукова флейта']);
+  });
+
+  it('ignores an empty instrument rather than listing a blank option', () => {
+    expect(practiceInstruments([
+      record({ centsDeviation: 0, instrument: '  ' }),
+      record({ centsDeviation: 0, instrument: 'флейта' }),
+    ])).toEqual(['флейта']);
+  });
+
+  it('does not mix two instruments into one claim', () => {
+    const mixed = summarisePractice(onTwoInstruments)[0]!;
+    const single = summarisePractice(onTwoInstruments, { instrument: 'бамбукова флейта' })[0]!;
+    expect(mixed.count).toBe(6);
+    expect(single.count).toBe(3);
+    expect(single.meanCents).toBeCloseTo(9, 9);
+  });
+
+  it('returns nothing when the chosen instrument has too few measurements', () => {
+    expect(summarisePractice(onTwoInstruments, { instrument: 'бамбукова флейта', minimumCount: 4 }))
+      .toEqual([]);
+  });
+});
+
