@@ -105,11 +105,15 @@
 
             <section class="instrument-section" aria-labelledby="bore-title">
               <h3 id="bore-title">Калькулятор положень отворів</h3>
-              <p>Рахує за <strong>вашою</strong> виміряною нотою, а не за кресленням: мундштук, тростина й перехідник зсувають акустичну довжину, і прирівнювати її до фізичної не можна. Відлік — від відкритого торця.</p>
+              <p>Використовує низькочастотну модель одного бокового отвору. <strong>Акустична довжина</strong> з частоти й <strong>фізична довжина bore</strong> — різні виміри; координату відраховуємо від відкритого торця. Без реального фізичного виміру розрахунок не показується.</p>
               <div class="bore-controls">
                 <label class="field">
                   <span>Нижня нота, Гц</span>
                   <input id="bore-fundamental" type="number" min="40" max="2000" step="0.1" value="177.5" inputmode="decimal">
+                </label>
+                <label class="field">
+                  <span>Фізичний bore від площини тростини до торця, мм</span>
+                  <input id="bore-physical-length" type="number" min="50" max="1500" step="0.1" value="" placeholder="Виміряти по осі" inputmode="decimal">
                 </label>
                 <label class="field">
                   <span>Канал ⌀, мм</span>
@@ -125,20 +129,20 @@
                 </label>
                 <label class="field">
                   <span>Температура, °C</span>
-                  <input id="bore-temperature" type="number" min="0" max="45" step="1" value="20" inputmode="numeric">
+                  <input id="bore-temperature" type="number" min="-50" max="70" step="1" value="20" inputmode="numeric">
                 </label>
               </div>
               <p class="bore-summary" id="bore-summary" role="status"></p>
               <div class="bore-table-wrap">
                 <table class="bore-table">
-                  <caption class="muted-label">Положення отворів від відкритого торця</caption>
+                  <caption class="muted-label">Незалежні оцінки одного відкритого отвору (інші закриті)</caption>
                   <thead>
                     <tr><th scope="col">Ступінь</th><th scope="col">Частота, Гц</th><th scope="col">Від торця, мм</th></tr>
                   </thead>
                   <tbody id="bore-rows"></tbody>
                 </table>
               </div>
-              <p class="instrument-note"><strong>Це не креслення.</strong> Похибка в кілька міліметрів — нормальна: не враховано частоту зрізу, вплив сусідніх отворів і гнучкість тростини. Свердліть один отвір, виміряйте, виведіть поправку свого корпуса — і лише тоді решту.</p>
+              <p class="instrument-note"><strong>Це не креслення й не готова аплікатура.</strong> Кожен рядок — незалежна оцінка одного відкритого отвору, коли інші закриті. Не свердліть основну трубу за таблицею: спершу перевірте один малий отвір на знімній герметичній пілотній втулці, запишіть частоту та спектр і лише потім коригуйте модель.</p>
             </section>
 
             <section class="instrument-section" aria-labelledby="instrument-targets-title">
