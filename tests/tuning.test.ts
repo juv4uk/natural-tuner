@@ -165,3 +165,30 @@ describe('cents helpers', () => {
     expect(centsBetween(261.6256, 259.2)).toBeGreaterThan(0);
   });
 });
+
+describe('note names and their ratios agree', () => {
+  it('does not give two different pitches the same name in one profile', () => {
+    // The C-based chromatic profile offered 16/15 and 25/24 both labelled
+    // "C♯4". They are 41 cents apart: one of them is a D♭, and a tuner that
+    // shows both under one name is telling the player something false.
+    // Alternatives are the exception: two intonations of one degree are meant to
+    // share a name, and that is the feature. What must not happen is two
+    // *different* pitches sharing a name with neither marked as an alternative.
+    const chromatic = profileDefinitions.find((item) => item.id === 'c-major-5-limit-chromatic')!;
+    const profile = buildProfile(chromatic, 432);
+    const primary = profile.notes
+      .filter((note) => !note.isAlternative)
+      .map((note) => note.label.replace(/\s*·.*$/, '').trim());
+    const duplicates = primary.filter((name, index) => primary.indexOf(name) !== index);
+    expect(duplicates).toEqual([]);
+  });
+
+  it('places 16/15 a diatonic semitone above the tonic, which is a flat degree', () => {
+    const chromatic = profileDefinitions.find((item) => item.id === 'c-major-5-limit-chromatic')!;
+    const profile = buildProfile(chromatic, 432);
+    const step = profile.notes.find((note) => note.id === 'cs4')!;
+    // 111.73 cents: a minor second, not an augmented unison.
+    expect(step.centsFromTonic).toBeCloseTo(111.73, 1);
+    expect(step.label).toContain('♭');
+  });
+});
