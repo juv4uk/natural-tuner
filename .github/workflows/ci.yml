@@ -42,6 +42,30 @@ jobs:
           path: .ui-smoke/
           if-no-files-found: warn
 
+  journey-smoke:
+    # The journey the research says matters most: play a phrase, see the meend.
+    # Synthetic audio goes in as a fake capture device, so the test needs no
+    # musician and no sound card - and it is the only check that proves the
+    # microphone, the detector, the recorder, the analyser and the chart work
+    # together rather than one at a time.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run journey:smoke
+      - name: Keep the journey screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journey-smoke
+          path: .journey-smoke/
+          if-no-files-found: warn
+          include-hidden-files: true
+
   dial-acceptance:
     # The screenshot script is also an acceptance check for issue #1's criteria
     # 1, 4 and 6: a closed circle, two distinct D markers, and a circle that

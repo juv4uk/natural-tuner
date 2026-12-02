@@ -27,7 +27,7 @@
 
 | Область | Файли | Хто | Статус |
 |---|---|---|---|
-| Android toolchain: Capacitor scripts, lockfile version and verified APK release (issue #193) | `package.json`, `package-lock.json`, `scripts/android-debug.mjs`, `tests/android-tooling.test.ts`, `.github/workflows/android.yml`, `README.md`, `docs/PWA.md` | PR #208 · `fix/android-capacitor9-tooling` | у роботі · lockfile npm 11.20.0/Node 26.13.1 готовий; web CI зелений; Android CI уточнює preview SDK API 37 і wrapper invocation; APK Release — лише після встановлювального smoke на пристрої · 2026-12-03 |
+| Android toolchain: Capacitor 9, npm lockfile, native debug build та artifact (issue #193) | `package.json`, `package-lock.json`, `scripts/android-debug.mjs`, `tests/android-tooling.test.ts`, `.github/workflows/android.yml`, `README.md`, `docs/PWA.md` | PR [#208](https://github.com/juv4uk/natural-tuner/pull/208) · `fix/android-capacitor9-tooling` | CI й Android debug APK artifact успішні; фізичне встановлення ще потрібне перед публікацією Release · 2026-12-03 |
 | Захоплення WAV у фоновому аудіопотоці: AudioWorklet, ScriptProcessor fallback, очікування фінального блоку й офлайн-кеш | `src/audio/pcm-recorder.ts`, `public/worklets/pcm-capture-processor.js`, `public/service-worker.js`, `src/main.ts`, `tests/pcm-recorder.test.ts`, `tests/pwa.test.ts`, `docs/INDIAN_ORNAMENT_CAPTURE.md` | ChatGPT session | готово · PR #171 злитий · 646 тестів · post-merge CI + Pages deploy успішні · 2026-12-02 |
 | Практика раґ: передавання Sa та provenance, індикатор джерела й офлайн-посилання з query | `src/raga-practice.ts`, `raga-practice.html`, `public/service-worker.js`, `tests/pwa.test.ts`, `scripts/ui-smoke.mjs`, `docs/RAGA_PRACTICE.md` | ChatGPT session | PR #125 злитий · `npm test`, build, Pages build, ui-smoke, shots:verify — успішні · Pages deploy успішний · 2026-12-02 |
 | Практика раґ: ароха, авароха й pakad із рухомою Sa; дрон Са + Па/Ма | `raga-practice.html`, `src/raga-practice.ts`, `src/raga-practice.css`, `src/core/raga-sequence.ts`, `src/audio/sequence-player.ts`, `tests/raga-sequence.test.ts`, `tests/raga-drone.test.ts`, `tests/sequence-player.test.ts`, `vite.config.ts`, `public/service-worker.js`, `tests/pwa.test.ts`, `scripts/ui-smoke.mjs`, `docs/RAGA_PRACTICE.md` | ChatGPT session | PR #105 злитий · CI та Pages успішні · 2026-12-02 |
@@ -84,6 +84,8 @@
 | Знімок умов на момент кожного повтору Бансакса (геометрія, тростина, середовище; старі записи без вигаданих значень) | `src/core/bansax-experiment.ts`, `src/bansax-lab.ts`, `src/bansax-lab.css`, `tests/bansax-trial-snapshot.test.ts`, `docs/BANSAX_TRIAL_SNAPSHOTS.md`, `scripts/ui-smoke.mjs` | PR #188 | готово · злитий `a8e9d20`; PR CI 46985647320, post-merge CI 46985847139 і Pages deploy 46985847097 успішні · 2026-12-03 |
 | Експорт підсумку практики в CSV разом із походженням і активними фільтрами | `src/core/practice-summary.ts`, `src/main.ts`, `index.html`, `tests/practice-summary.test.ts`, `tests/ui-contract.test.ts` | PR #187 | готово · злитий `3457455`; PR CI 46985084749 успішний; фінальний main CI 46986242028 і Pages deploy 46986242025 успішні · 2026-12-03 |
 | Протокол вимірювання повітряного стовпа + перевірка дублікатів PR | `docs/AIR_COLUMN_MEASUREMENT.md`, `scripts/check-duplicate-prs.sh` | агент-помічник (сесія 2026-12-03) | у роботі |
+| Відновити CI після PR #201: перевести вибір супутньої ноти дрону з текстових перевірок у browser smoke та зменшити ratchet | `tests/ui-contract.test.ts`, `scripts/ui-smoke.mjs`, `tests/source-text-ratchet.test.ts`, `docs/TESTING.md` | поточна сесія | готово · commit `c40e86e`; CI 46991852815 success (720 tests); Pages deploy 46991852729 success · 2026-12-03 |
+| CPN/STA на графіку орнаментики: фактичні P05/P95 межі, точки повороту та спільне обчислення | `src/core/pitch-contour-components.ts`, `src/core/trace-chart.ts`, `src/main.ts`, `index.html`, `src/styles.css`, `tests/pitch-contour-components.test.ts`, `tests/trace-chart.test.ts`, `tests/ornament-panel.test.ts` | готово · PR #210 злитий `8c26b32`; PR CI 46992955756 success; post-merge CI 46993137369 success (verify, ui-smoke, dial-acceptance, bansax-analysis-smoke); Pages deploy 46993137416 success · 2026-12-03 |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
 | Мікрофонне захоплення повтору Бансакса: 2,4 с, YIN/MPM/AC confidence-gated медіани, усереднений FFT; F₀ лишається ручним | `src/core/bansax-capture.ts`, `src/bansax-lab.ts`, `bansax-lab.html`, `tests/bansax-capture.test.ts`, `scripts/ui-smoke.mjs` | PR #146 | готово · merge `64c5260`; CI 46972768902: verify, ui-smoke, dial-acceptance — success · 2026-12-02 |
 | Стійкість мікрофонного захоплення Бансакса: октавні перемикання, P05–P95, логарифмічна медіана, provenance тракту та прапорець ручного редагування | `src/core/bansax-capture.ts`, `src/core/bansax-experiment.ts`, `src/bansax-lab.ts`, `tests/bansax-capture.test.ts`, `tests/bansax-experiment.test.ts`, `tests/pwa.test.ts`, `docs/BANSAX_CAPTURE_STABILITY.md` | PR #165 | готово · merge `71e0ef6`; PR CI 46978728771 success; post-merge CI 46979058601 success; Pages deploy 46979058550 success · 2026-12-02 |
@@ -98,7 +100,7 @@
 ## Поточний стан
 
 - Версія: `0.5.0`.
-- Поточний `main`: `031a6f4` (після злиття PR #187 — CSV-підсумок практики, PR #188 — знімок умов повтору Бансакса, PR #189 — польова сесія); історичні PR #2, #5 та #9 також злиті.
+- Поточний `main`: `c40e86e` (PR #200 — вибір супутньої ноти дрону в тюнері; PR #201 — храповик текстових перевірок; PR #202 — поведінкова browser smoke-перевірка дрону). Post-merge CI та Pages deploy після PR #202 успішні.
 - CI на `main`: успішні `npm ci`, `npm test`, `npm run build`, `npm run build:pages`.
 - Блоки 1–2 (ядро строю, хроматика, FFT-гармоніки, MPM, біття) готові.
 - Блок 3: історія/експорт вимірювань і профілів JSON готові; довільний CSV-імпорт ще відкритий.
@@ -175,15 +177,9 @@
 
 Усі чотири редагують `src/core/bore.ts`. У `main` **немає** `acousticDistanceFromReedMm` — тобто жоден із них не злитий. Логічно лишити **найповніший** (#89, 459 доданих рядків) і закрити решту як проміжні.
 
-### Ланцюг 2 · CPN/STA в орнаментиці (3 PR)
+### Ланцюг 2 · CPN/STA в орнаментиці
 
-| PR | Гілка | Що заявляє |
-|---|---|---|
-| #114 | `feat/ornament-cpn-sta-phases-current-main` | інтеграція CPN/STA та фаз у наявну панель |
-| #135 | `feat/ornament-cpn-sta-chart-current-main` | візуальний шар CPN/STA на наявному графіку |
-| #145 | `feat/ornament-analytics-integration-v2` | те саме, «без другого графіка й без дублювання обчислень» |
-
-У `main` є `src/core/pitch-contour-components.ts`, але **немає** жодної згадки CPN у `src/main.ts` чи `index.html` — тобто ядро є, інтерфейсу немає. Лишити один (найповніший — #145, або #114, якщо він справді містить фази) і закрити інші.
+Реалізацію інтегровано окремим актуальним PR #210 від `main`, не переносячи розбіжні гілки #114/#135/#145. На графіку тепер є CPN-смуги з фактичними P05/P95 та STA-маркери; один результат аналізатора спільний для графіка й підсумку фрази. Фази, PCM/WAV, DTW і пропуски збережені. Старі PR лишаються на ручний розбір їхніх авторів; не зливати їх повторно поверх #210.
 
 ### Ланцюг 3 · прибирання маркерів конфлікту (2 PR)
 

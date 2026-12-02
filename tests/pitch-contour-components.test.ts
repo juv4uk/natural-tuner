@@ -28,6 +28,25 @@ describe('analyzePitchContourComponents', () => {
     expect(result.stationaryPoints).toHaveLength(0);
   });
 
+  it('preserves asymmetric P05 and P95 offsets instead of centring their width', () => {
+    const points = traceFromCents([-10, -3, -2, -1, 0, 1, 2, 3, 40]);
+    const result = analyzePitchContourComponents(points, {
+      medianFilterWindowSamples: 1,
+      stationaryThresholdCentsPerSecond: 10_000,
+      minConstantPitchDurationMs: 1,
+    });
+    const [note] = result.constantPitchNotes;
+
+    expect(result.constantPitchNotes).toHaveLength(1);
+    expect(note!.p05Cents - note!.medianCents).toBeCloseTo(-7.2, 1);
+    expect(note!.p95Cents - note!.medianCents).toBeCloseTo(25.2, 1);
+    expect(note!.pitchSpreadCents).toBeCloseTo(note!.p95Cents - note!.p05Cents, 9);
+    expect(Math.abs(note!.p05Cents - note!.medianCents)).not.toBeCloseTo(
+      note!.p95Cents - note!.medianCents,
+      1,
+    );
+  });
+
   it('extracts stable swaras before and after a monotonic meend without inventing a turning point', () => {
     const values = [
       ...Array.from({ length: 16 }, () => 0),
@@ -90,6 +109,20 @@ describe('analyzePitchContourComponents', () => {
     expect(result.gaps).toHaveLength(1);
     expect(result.gaps[0]!.durationMs).toBeGreaterThan(1_000);
     expect(result.stationaryPoints).toHaveLength(0);
+  });
+
+  it('keeps one cents reference across segments split by a long gap', () => {
+    const first = traceFromCents(Array.from({ length: 16 }, () => 0), 20, 440);
+    const second = traceFromCents(Array.from({ length: 16 }, () => 100), 20, 440)
+      .map((point) => ({ ...point, timeMs: point.timeMs + 2_000 }));
+    const result = analyzePitchContourComponents([...first, ...second]);
+
+    expect(result.segmentCount).toBe(2);
+    expect(result.constantPitchNotes).toHaveLength(2);
+    expect(result.constantPitchNotes[0]!.medianCents).toBeCloseTo(0, 6);
+    expect(result.constantPitchNotes[1]!.medianCents).toBeCloseTo(100, 6);
+    expect(result.constantPitchNotes[1]!.p05Cents).toBeCloseTo(100, 6);
+    expect(result.constantPitchNotes[1]!.p95Cents).toBeCloseTo(100, 6);
   });
 
   it('resamples small timestamp jitter within a continuous segment', () => {

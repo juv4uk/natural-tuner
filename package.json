@@ -19,10 +19,10 @@
     "shots:verify": "node scripts/screenshots.mjs --assert",
     "ui:smoke": "node scripts/ui-smoke.mjs",
     "ui:bansax-analysis": "node scripts/bansax-analysis-smoke.mjs",
+    "journey:smoke": "node scripts/journey-smoke.mjs",
     "cap:sync": "npm run build && cap sync android",
     "cap:open": "cap open android",
-    "android:debug": "npm run cap:sync && node scripts/android-debug.mjs",
-    "journey:smoke": "node scripts/journey-smoke.mjs"
+    "android:debug": "npm run cap:sync && node scripts/android-debug.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
