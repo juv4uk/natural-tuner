@@ -149,6 +149,64 @@ describe('analyzeOrnamentTrace', () => {
     expect(() => analyzeOrnamentTrace(points, { glideThresholdCentsPerSecond: 0 })).toThrow(RangeError);
     expect(() => analyzeOrnamentTrace(points, { minPauseDurationMs: -1 })).toThrow(RangeError);
     expect(() => analyzeOrnamentTrace(points, { velocityWindowMs: 0 })).toThrow(RangeError);
+    expect(() => analyzeOrnamentTrace(points, { maxInterpolationGapMs: 0 })).toThrow(RangeError);
+  });
+
+  it('keeps a long missing-data interval as a gap instead of inventing a meend', () => {
+    const points: PitchTracePoint[] = [
+      ...[0, 30, 60, 90].map((timeMs) => ({ timeMs, frequencyHz: 440 })),
+      ...[600, 630, 660, 690].map((timeMs) => ({ timeMs, frequencyHz: 880 })),
+    ];
+    const result = analyzeOrnamentTrace(points);
+
+    expect(result.gapCount).toBe(1);
+    expect(result.totalGapDurationMs).toBe(510);
+    expect(result.phases.filter((phase) => phase.kind === 'gap')).toHaveLength(1);
+    expect(result.phases.some((phase) => phase.kind === 'glide')).toBe(false);
+    expect(result.pauseCount).toBe(0);
+
+    const gap = result.phases.find((phase) => phase.kind === 'gap')!;
+    expect(gap.startTimeMs).toBe(90);
+    expect(gap.endTimeMs).toBe(600);
+    expect(gap.intervalCents).toBeNull();
+    expect(gap.direction).toBeNull();
+    expect(gap.meanRateCentsPerSecond).toBeNull();
+    expect(gap.startFrequencyHz).toBeCloseTo(440, 6);
+    expect(gap.endFrequencyHz).toBeCloseTo(880, 6);
+  });
+
+  it('does not count a direction change across a missing-data gap', () => {
+    const points: PitchTracePoint[] = [
+      ...Array.from({ length: 5 }, (_, index) => ({
+        timeMs: index * 30,
+        frequencyHz: 440 * 2 ** ((index * 20) / 1200),
+      })),
+      ...Array.from({ length: 5 }, (_, index) => ({
+        timeMs: 600 + index * 30,
+        frequencyHz: 440 * 2 ** (((4 - index) * 20) / 1200),
+      })),
+    ];
+    const result = analyzeOrnamentTrace(points);
+
+    expect(result.direction).toBe('stationary');
+    expect(result.gapCount).toBe(1);
+    expect(result.phases.filter((phase) => phase.kind === 'gap')).toHaveLength(1);
+    expect(result.directionChanges).toBe(0);
+  });
+
+  it('keeps small timestamp gaps within one segment when below the interpolation threshold', () => {
+    const points = [
+      { timeMs: 0, frequencyHz: 440 },
+      { timeMs: 30, frequencyHz: 441 },
+      { timeMs: 65, frequencyHz: 442 },
+      { timeMs: 95, frequencyHz: 443 },
+      { timeMs: 125, frequencyHz: 444 },
+    ];
+    const result = analyzeOrnamentTrace(points, { maxInterpolationGapMs: 100 });
+
+    expect(result.gapCount).toBe(0);
+    expect(result.totalGapDurationMs).toBe(0);
+    expect(result.phases.some((phase) => phase.kind === 'gap')).toBe(false);
   });
 
   it('reports duration, sample count and observed frequency range', () => {
