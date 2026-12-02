@@ -10,7 +10,7 @@ import { formatRatio } from './core/ratios';
 import { compareNotes } from './core/interval';
 import { analyzeChordHarmonicConvergence } from './core/chord';
 import { TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, holePositions, speedOfSound } from './core/bore';
-import { analyzeOrnamentTrace } from './core/ornament';
+import { analyzeOrnamentTrace, type OrnamentAnalysis, type PitchTracePoint } from './core/ornament';
 import { PitchTraceRecorder, serializePitchTraceCsv } from './core/trace-recorder';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
 import { buildDrone } from './core/drone';
@@ -57,6 +57,13 @@ const ornamentTurns = byId<HTMLElement>('ornament-turns');
 const ornamentModulation = byId<HTMLElement>('ornament-modulation');
 const ornamentGaps = byId<HTMLElement>('ornament-gaps');
 const ornamentNote = byId<HTMLElement>('ornament-note');
+const ornamentPauses = byId<HTMLElement>('ornament-pauses');
+const ornamentPeakGlide = byId<HTMLElement>('ornament-peak-glide');
+const ornamentPhaseCount = byId<HTMLElement>('ornament-phase-count');
+const ornamentPhaseDetails = byId<HTMLDetailsElement>('ornament-phase-details');
+const ornamentPhases = byId<HTMLOListElement>('ornament-phases');
+const ornamentPlot = byId<SVGSVGElement>('ornament-plot');
+const ornamentChartCaption = byId<HTMLElement>('ornament-chart-caption');
 const boreFundamentalInput = byId<HTMLInputElement>('bore-fundamental');
 const boreDiameterInput = byId<HTMLInputElement>('bore-diameter');
 const boreHoleDiameterInput = byId<HTMLInputElement>('bore-hole-diameter');
@@ -1610,17 +1617,163 @@ function renderBoreCalculator(): void {
 
 
 /**
- * Панель орнаментики: запис траєкторії висоти й аналіз, який уже був у
- * `src/core/ornament.ts`, але до інтерфейсу не був підключений.
- *
- * Головне рішення — **не називати жест**. Аналіз дає виміряні характеристики:
- * напрямок, швидкість, монотонність, кількість зворотів, періодичну модуляцію
- * й пропуски. Meend, andolan, kampan і gamak розрізняють за контекстом, а не за
- * одним числом, тож панель показує числа, а назву лишає людині.
+ * Малює виміряні точки окремими сегментами. Проміжок понад 100 мс не
+ * з'єднується: алгоритм не знає, що відбувалося в цей час.
  */
+function renderOrnamentPlot(
+  points: readonly PitchTracePoint[],
+  analysis: OrnamentAnalysis,
+): void {
+  const namespace = 'http://www.w3.org/2000/svg';
+  const width = 720;
+  const height = 210;
+  const margin = { left: 58, right: 18, top: 14, bottom: 36 };
+  const plotWidth = width - margin.left - margin.right;
+  const plotHeight = height - margin.top - margin.bottom;
+  const durationMs = Math.max(analysis.durationMs, 1);
+  const cents = points.map((point) => 1200 * Math.log2(point.frequencyHz / analysis.startFrequencyHz));
+  const minimum = Math.min(...cents);
+  const maximum = Math.max(...cents);
+  const padding = Math.max(8, (maximum - minimum) * 0.12);
+  const minCents = minimum - padding;
+  const maxCents = maximum + padding;
+  const centsRange = Math.max(maxCents - minCents, 1);
+  const x = (timeMs: number) => margin.left + (timeMs / durationMs) * plotWidth;
+  const y = (value: number) => margin.top + ((maxCents - value) / centsRange) * plotHeight;
+  const make = (tag: string, attributes: Record<string, string>, textContent?: string) => {
+    const element = document.createElementNS(namespace, tag);
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+    if (textContent !== undefined) element.textContent = textContent;
+    return element;
+  };
+
+  ornamentPlot.replaceChildren();
+  ornamentPlot.setAttribute(
+    'aria-label',
+    `Траєкторія висоти: ${points.length} виміряних точок за ${(durationMs / 1000).toFixed(2)} секунди; розриви понад 100 мілісекунд не з'єднано.`,
+  );
+  ornamentPlot.append(make('title', {}, 'Виміряна траєкторія висоти'));
+
+  for (let tick = 0; tick <= 4; tick += 1) {
+    const fraction = tick / 4;
+    const yy = margin.top + fraction * plotHeight;
+    const value = maxCents - fraction * centsRange;
+    ornamentPlot.append(
+      make('line', { x1: String(margin.left), x2: String(width - margin.right), y1: String(yy), y2: String(yy), class: 'ornament-grid-line' }),
+      make('text', { x: String(margin.left - 8), y: String(yy + 4), 'text-anchor': 'end', class: 'ornament-axis-label' }, `${value >= 0 ? '+' : ''}${value.toFixed(0)}¢`),
+    );
+  }
+
+  for (let tick = 0; tick <= 4; tick += 1) {
+    const fraction = tick / 4;
+    const xx = margin.left + fraction * plotWidth;
+    ornamentPlot.append(
+      make('line', { x1: String(xx), x2: String(xx), y1: String(margin.top), y2: String(height - margin.bottom), class: 'ornament-grid-line ornament-grid-vertical' }),
+      make('text', { x: String(xx), y: String(height - 13), 'text-anchor': 'middle', class: 'ornament-axis-label' }, `${(durationMs * fraction / 1000).toFixed(fraction === 0 ? 0 : 1)}`),
+    );
+  }
+
+  const segments: PitchTracePoint[][] = [];
+  const gaps: Array<{ before: PitchTracePoint; after: PitchTracePoint }> = [];
+  let segment: PitchTracePoint[] = [];
+  let previous: PitchTracePoint | null = null;
+  for (const point of points) {
+    if (previous && point.timeMs - previous.timeMs > 100) {
+      if (segment.length > 0) segments.push(segment);
+      gaps.push({ before: previous, after: point });
+      segment = [];
+    }
+    segment.push(point);
+    previous = point;
+  }
+  if (segment.length > 0) segments.push(segment);
+
+  for (const gap of gaps) {
+    const left = x(gap.before.timeMs);
+    const right = x(gap.after.timeMs);
+    ornamentPlot.append(
+      make('rect', {
+        x: String(left),
+        y: String(margin.top),
+        width: String(Math.max(3, right - left)),
+        height: String(plotHeight),
+        class: 'ornament-gap-band',
+      }),
+    );
+  }
+
+  for (const measuredSegment of segments) {
+    const coordinates = measuredSegment.map((point) => {
+      const pitchCents = 1200 * Math.log2(point.frequencyHz / analysis.startFrequencyHz);
+      return `${x(point.timeMs).toFixed(2)},${y(pitchCents).toFixed(2)}`;
+    }).join(' ');
+    if (measuredSegment.length === 1) {
+      const point = measuredSegment[0]!;
+      const pitchCents = 1200 * Math.log2(point.frequencyHz / analysis.startFrequencyHz);
+      ornamentPlot.append(make('circle', {
+        cx: String(x(point.timeMs)),
+        cy: String(y(pitchCents)),
+        r: '3.5',
+        class: 'ornament-trace-point',
+      }));
+    } else {
+      ornamentPlot.append(make('polyline', {
+        points: coordinates,
+        class: 'ornament-trace-segment',
+      }));
+    }
+  }
+
+  ornamentPlot.append(
+    make('text', { x: String(width / 2), y: String(height - 1), 'text-anchor': 'middle', class: 'ornament-axis-title' }, 'Час, с'),
+    make('text', { x: '12', y: String(height / 2), transform: `rotate(-90 12 ${height / 2})`, 'text-anchor': 'middle', class: 'ornament-axis-title' }, '¢ від початкової висоти'),
+  );
+  ornamentChartCaption.textContent =
+    `Початкова висота ${analysis.startFrequencyHz.toFixed(2)} Гц · ${segments.length} виміряних сегментів · ${gaps.length} розривів понад 100 мс. Лінії відображають виміряні точки, не запис аудіо.`;
+}
+
+/** Виводить фази, які повернуло числове ядро, не перетворюючи їх на назви раґових жестів. */
+function renderOrnamentPhases(analysis: OrnamentAnalysis): void {
+  const fragment = document.createDocumentFragment();
+  for (const phase of analysis.phases) {
+    const item = document.createElement('li');
+    item.className = `ornament-phase-item ornament-phase-${phase.kind}`;
+    const heading = document.createElement('strong');
+    heading.textContent = phase.kind === 'gap'
+      ? 'Пропуск вимірювання'
+      : phase.kind === 'hold'
+        ? 'Утримання'
+        : phase.direction === 'ascending'
+          ? 'Ковзання вгору'
+          : phase.direction === 'descending'
+            ? 'Ковзання вниз'
+            : 'Ковзання без визначеного напрямку';
+    const timing = document.createElement('span');
+    timing.textContent = `${phase.startTimeMs.toFixed(0)}–${phase.endTimeMs.toFixed(0)} мс · ${(phase.durationMs / 1000).toFixed(2)} с`;
+    const detail = document.createElement('span');
+    if (phase.kind === 'gap') {
+      detail.textContent = 'Траєкторія невідома; швидкість не обчислюється.';
+    } else {
+      const interval = phase.intervalCents === null
+        ? 'інтервал не визначено'
+        : `${phase.intervalCents >= 0 ? '+' : ''}${phase.intervalCents.toFixed(1)}¢`;
+      const rate = phase.meanRateCentsPerSecond === null
+        ? ''
+        : ` · ${phase.meanRateCentsPerSecond >= 0 ? '+' : ''}${phase.meanRateCentsPerSecond.toFixed(0)}¢/с`;
+      detail.textContent = `${interval}${rate}`;
+    }
+    item.append(heading, timing, detail);
+    fragment.append(item);
+  }
+  ornamentPhases.replaceChildren(fragment);
+  ornamentPhaseCount.textContent = String(analysis.phases.length);
+  ornamentPhaseDetails.hidden = analysis.phases.length === 0;
+}
+
 function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints']>): void {
   if (points.length < 3) {
     ornamentResults.hidden = true;
+    ornamentPhaseDetails.hidden = true;
     ornamentStatus.textContent = `Записано ${points.length} точок — замало для аналізу. Запишіть довше.`;
     return;
   }
@@ -1641,16 +1794,18 @@ function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints
   ornamentGaps.textContent = analysis.gapCount === 0
     ? 'немає'
     : `${analysis.gapCount} · ${(analysis.totalGapDurationMs / 1000).toFixed(2)} с`;
+  ornamentPauses.textContent = analysis.pauseCount === 0
+    ? 'немає'
+    : `${analysis.pauseCount} · ${(analysis.totalPauseDurationMs / 1000).toFixed(2)} с`;
+  ornamentPeakGlide.textContent = `${analysis.peakLocalGlideRateCentsPerSecond.toFixed(0)} ¢/с`;
 
-  // Смуга 3–7,5 Гц — виміряна для gamak і andolan у джерелах; вібрато 5–8 Гц.
-  // Поза нею періодичність найчастіше означає тремтіння рук або нестабільну
-  // тростину, а не жест.
+  renderOrnamentPlot(points, analysis);
+  renderOrnamentPhases(analysis);
+
   const rate = analysis.modulationRateHz;
   ornamentNote.textContent = rate === null
-    ? 'Періодичної модуляції не виявлено. Стала висота або односпрямоване глісандо.'
-    : rate >= 3 && rate <= 8
-      ? `Модуляція ${rate.toFixed(1)} Гц лежить у смузі, яку джерела описують для gamak і andolan (3–7,5 Гц) та вібрато (5–8 Гц). Назву жесту визначає контекст, а не число.`
-      : `Модуляція ${rate.toFixed(1)} Гц поза смугою жестів (3–8 Гц). Частіше це тремтіння або нестабільна тростина, ніж навмисний орнамент.`;
+    ? 'Стійкого періодичного компонента в цьому записі не виявлено. Це не доводить відсутності орнамента: результат залежить від довжини, якості сигналу й контексту виконання.'
+    : `Виявлено кандидат періодичної модуляції ${rate.toFixed(1)} Гц із глибиною ${(analysis.modulationDepthCents ?? 0).toFixed(1)}¢ (періодичність ${(analysis.modulationPeriodicity ?? 0).toFixed(2)}). Сам по собі цей показник не визначає назву прикраси чи причину коливань.`;
 }
 
 function startOrnamentRecording(): void {
