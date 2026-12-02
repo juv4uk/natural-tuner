@@ -244,6 +244,27 @@ describe('Bansax experiment protocol', () => {
       yinFrameCount: 20,
       mpmFrameCount: 19,
       autocorrelationFrameCount: 18,
+      yinStability: {
+        status: 'octave-flip',
+        madCents: 600,
+        percentileSpreadCents: 1_200,
+        outlierFrameCount: 0,
+        largestGapCents: 1_200,
+      },
+      mpmStability: {
+        status: 'stable',
+        madCents: 1.2,
+        percentileSpreadCents: 4.8,
+        outlierFrameCount: 0,
+        largestGapCents: 2.1,
+      },
+      autocorrelationStability: {
+        status: 'wide-spread',
+        madCents: 47,
+        percentileSpreadCents: 130,
+        outlierFrameCount: 0,
+        largestGapCents: 36,
+      },
       echoCancellation: false,
       noiseSuppression: false,
       autoGainControl: false,
@@ -260,7 +281,40 @@ describe('Bansax experiment protocol', () => {
     expect(csv).toContain('capture_analysis_sample_rate_hz');
     expect(csv).toContain('capture_input_sample_rate_hz');
     expect(csv).toContain('capture_echo_cancellation');
-    expect(csv).toContain(';48000;48000;8192;2400;2410;21;20;20;19;18;false;false;false;');
+    expect(csv).toContain('capture_yin_p05_p95_cents');
+    expect(csv).toContain('capture_mpm_stability');
+    expect(csv).toContain('capture_autocorrelation_outlier_frames');
+    expect(csv).toContain('octave-flip');
+    expect(csv).toContain('wide-spread');
+    expect(csv).toContain(';false;false;false;');
+  });
+
+  it('loads capture provenance created before stability fields as unknown, not stable', () => {
+    const oldCaptureMetadata = {
+      analysisSampleRateHz: 48_000,
+      inputSampleRateHz: null,
+      windowSizeSamples: 8_192,
+      requestedDurationMs: 2_400,
+      actualDurationMs: 2_400,
+      totalFrameCount: 20,
+      validFrameCount: 19,
+      yinFrameCount: 19,
+      mpmFrameCount: 18,
+      autocorrelationFrameCount: 18,
+      echoCancellation: false,
+      noiseSuppression: false,
+      autoGainControl: false,
+    };
+    const session = addBansaxTrial(
+      createBansaxSession({ id: 'legacy-stability', now: '2026-12-02T18:00:00.000Z' }),
+      trial('low', 1, 177.5, { captureMetadata: oldCaptureMetadata }),
+    );
+    const restored = parseBansaxLabArchive(serializeBansaxLabArchive(createBansaxLabArchive(session)));
+    const metadata = restored.sessions[0]!.trials[0]!.captureMetadata;
+
+    expect(metadata?.yinStability).toBeNull();
+    expect(metadata?.mpmStability).toBeNull();
+    expect(metadata?.autocorrelationStability).toBeNull();
   });
 
   it('imports legacy trials without capture metadata as records with unknown provenance', () => {
