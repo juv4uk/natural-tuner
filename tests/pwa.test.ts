@@ -162,9 +162,14 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(bansaxLab).toContain('averageBansaxSpectra');
     expect(bansaxLab).toContain('findBansaxSpectrumPeaks');
     expect(bansaxLab).toContain('F₀ не змінено');
-    expect(bansaxLab).toContain('summary.yinQuality');
-    expect(bansaxLab).toContain('summary.mpmQuality');
-    expect(bansaxLab).toContain('summary.autocorrelationQuality');
+    expect(bansaxLab).toContain('summary.yinStability');
+    expect(bansaxLab).toContain('summary.mpmStability');
+    expect(bansaxLab).toContain('summary.autocorrelationStability');
+    expect(capture).toContain('MODE_GAP_CENTS = 80');
+    expect(capture).toContain('MAX_STABLE_MAD_CENTS = 35');
+    expect(capture).toContain("'octave-flip'");
+    expect(capture).toContain("'multimodal'");
+    expect(bansaxLab).toContain('summary.yinStability');
     expect(capture).toContain('YIN_PERIODICITY_MIN = 0.55');
     expect(capture).toContain('MPM_CLARITY_MIN = 0.55');
     expect(capture).toContain('AUTOCORRELATION_PERIODICITY_MIN = 0.65');
@@ -180,7 +185,7 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(bansaxLab).toContain('echoCancellationApplied');
     expect(bansaxLab).toContain('noiseSuppressionApplied');
     expect(bansaxLab).toContain('autoGainControlApplied');
-    expect(bansaxLab).toContain('function formatCaptureQuality');
+    expect(bansaxLab).toContain('function formatCaptureStability');
     expect(bansaxLab).toContain('clearCapturedMeasurements();');
     expect(model).toContain('captureProvenance: validateCaptureProvenance(trial.captureProvenance)');
     expect(model).toContain('capture_provenance_json');
