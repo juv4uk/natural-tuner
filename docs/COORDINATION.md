@@ -59,6 +59,7 @@
 | UI smoke: завантаження застосунку в браузері, усі раґи, рухома Sa, приховування Sa для західних профілів | `scripts/ui-smoke.mjs`, `tests/ui-smoke-contract.test.ts`, `package.json`, `.github/workflows/ci.yml` | агент (поточна сесія) | готово · 344 тести · job `ui-smoke` · 2026-12-02 |
 | Акустика повідомлених режимів: що випливає з 177,5 / 480 / 705,5 Гц при 55 см і 25,2 мм | `src/core/bore.ts` (три додані функції), `tests/bore-acoustics.test.ts`, `docs/SAXOPHONE_BANSURI.md` | агент-помічник (сесія 2026-12-02) | у роботі |
 | Свара-відлік у тюнері: ступінь і регістр відносно Са | `src/core/swara.ts`, `tests/swara.test.ts`, `index.html`, `src/main.ts`, `src/styles.css`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
+| Частота відсікання отворів у калькуляторі — межа керованості висоти | `src/core/bore.ts`, `tests/bore-cutoff.test.ts`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-03) | у роботі |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
