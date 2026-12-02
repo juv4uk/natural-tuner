@@ -16,18 +16,11 @@
     "test:watch": "vitest",
     "build:pages": "tsc -b && vite build --base=/natural-tuner/",
     "shots": "node scripts/screenshots.mjs",
-    "cap:sync": "npm run build && npx cap sync android",
-    "cap:open": "npx cap open android",
-    "android:debug": "npm run build && npx cap sync android && cd android && .\\gradlew.bat assembleDebug"
-  },
-  "dependencies": {
-    "@capacitor/app": "^9.0.0",
-    "@capacitor/core": "^9.0.0"
+    "shots:verify": "node scripts/screenshots.mjs --assert"
   },
   "devDependencies": {
-    "@capacitor/android": "^9.0.0",
-    "@capacitor/cli": "^9.0.0",
     "@types/node": "^22.10.2",
+    "puppeteer-core": "^24.43.1",
     "typescript": "~5.7.2",
     "vite": "^6.0.5",
     "vitest": "^2.1.8"

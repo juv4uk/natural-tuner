@@ -19,3 +19,25 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run build:pages
+
+  dial-acceptance:
+    # The screenshot script is also an acceptance check for issue #1's criteria
+    # 1, 4 and 6: a closed circle, two distinct D markers, and a circle that
+    # stays circular on a narrow screen without horizontal scrolling. Without a
+    # job that runs it, a script nobody executes is a script nobody has checked.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run shots:verify
+      - name: Keep the screenshots from this run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dial-screenshots
+          path: docs/screenshots/
+          if-no-files-found: warn
