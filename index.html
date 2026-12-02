@@ -381,6 +381,13 @@
             <button id="ornament-export" class="button" type="button" disabled>Експорт CSV</button>
             <span id="ornament-status" class="ornament-status" role="status">Запис не почато</span>
           </div>
+          <div class="ornament-chart-wrap">
+            <svg id="ornament-plot" class="ornament-plot" viewBox="0 0 720 210" role="img" aria-label="Виміряна траєкторія висоти">
+              <title>Траєкторія висоти</title>
+              <desc>Час по горизонталі, відхилення від першої виміряної висоти по вертикалі. Пропуски даних не з'єднуються.</desc>
+            </svg>
+            <p id="ornament-chart-caption" class="ornament-chart-caption">Графік з'явиться після запису щонайменше трьох точок. Розриви — це невиміряний час, а не тиша, домальована алгоритмом.</p>
+          </div>
           <div class="ornament-results" id="ornament-results" hidden>
             <div>
               <span class="muted-label">Тривалість</span>
@@ -414,7 +421,23 @@
               <span class="muted-label">Пропуски</span>
               <strong id="ornament-gaps">—</strong>
             </div>
+            <div>
+              <span class="muted-label">Проміжні утримання</span>
+              <strong id="ornament-pauses">—</strong>
+            </div>
+            <div>
+              <span class="muted-label">Пікова локальна швидкість</span>
+              <strong id="ornament-peak-glide">—</strong>
+            </div>
+            <div>
+              <span class="muted-label">Фази траєкторії</span>
+              <strong id="ornament-phase-count">—</strong>
+            </div>
           </div>
+          <details id="ornament-phase-details" class="ornament-phase-details" hidden>
+            <summary>Переглянути фази: ковзання, утримання й пропуски</summary>
+            <ol id="ornament-phases" class="ornament-phases"></ol>
+          </details>
           <p class="ornament-note" id="ornament-note">Жест не називається автоматично: meend, andolan, kampan і gamak розрізняють за контекстом, а не за одним числом. Панель показує виміряні характеристики, з яких це рішення ухвалює людина.</p>
         </section>
 
