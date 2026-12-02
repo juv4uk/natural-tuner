@@ -58,6 +58,16 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 .playback-status { min-height: 20px; margin: 13px 0 0; color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
 .playback-status.is-playing { color: var(--accent); }
 .playback-status.is-error { color: #ffb3b3; }
+
+.drone-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 18px; align-items: center; margin-top: 16px; padding: 14px 15px; border: 1px solid rgba(125,211,199,.2); border-radius: 12px; background: rgba(125,211,199,.055); }
+.drone-copy { display: grid; gap: 5px; }
+.drone-copy strong { font-size: .86rem; }
+.drone-copy span, .drone-status { color: var(--muted); font-size: .72rem; line-height: 1.5; }
+.drone-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.drone-actions .button { min-height: 40px; font-size: .76rem; }
+.drone-status { grid-column: 1 / -1; min-height: 17px; margin: 0; font-variant-numeric: tabular-nums; }
+.drone-status.is-playing { color: var(--accent); }
+.drone-status.is-error { color: #ffb3b3; }
 .hint, .method-note { color: var(--muted); font-size: .76rem; line-height: 1.6; }
 .hint { margin: -7px 0 15px; }
 .sequence-steps { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; counter-reset: sequence; }
