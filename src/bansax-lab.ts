@@ -252,7 +252,7 @@ function renderSummary(): void {
     title.textContent = formatModeGroup(group.mode, group.factor, group.factorValue);
     const count = document.createElement('span');
     count.className = group.complete ? 'lab-completion is-complete' : 'lab-completion';
-    count.textContent = `${group.repeatCount}/3`;
+    count.textContent = `${group.frequencyCount}/3`;
     heading.append(title, count);
 
     const conditions = document.createElement('p');
@@ -267,6 +267,7 @@ function renderSummary(): void {
 
     const details = document.createElement('dl');
     const items: Array<[string, string]> = [
+      ['Записів у групі', String(group.repeatCount)],
       ['Діапазон повторів', group.minHz === null || group.maxHz === null
         ? '—'
         : `${formatHz(group.minHz)}–${formatHz(group.maxHz)} Гц`],
