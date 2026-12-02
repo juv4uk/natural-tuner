@@ -37,7 +37,11 @@ describe('UI contract', () => {
     expect(html).toContain('id="dial-note-markers"');
     expect(html).toContain('id="dial-needle"');
     expect(html).not.toContain('class="meter-track"');
-    expect(main).toContain('buildDialPositions(profile)');
+    // Властивість, а не імʼя змінної: коло будується з профілю через
+    // buildDialPositions(), і назва локальної змінної (profile, displayProfile,
+    // будь-яка інша) не має ламати перевірку. Саме цей літерал і зламався, коли
+    // профіль перейменували на displayProfile.
+    expect(main).toMatch(/buildDialPositions\(\w+\)/);
     expect(main).toContain('frequencyToDialAngle(frequencyHz, dialReferenceC4Hz)');
   });
 
