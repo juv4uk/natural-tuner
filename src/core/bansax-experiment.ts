@@ -550,7 +550,14 @@ export function parseFftPeakList(input: string): BansaxFftPeak[] {
 function csvCell(value: string | number | null): string {
   if (value === null) return '';
   const text = String(value);
-  return /[;"\r\n]/u.test(text) ? `"${text.replace(/"/gu, '""')}"` : text;
+  // Prefix spreadsheet-formula-leading user text with an apostrophe.
+  // Keep numeric measurements numeric, including legitimate negative values.
+  const safeText = typeof value === 'string' && /^[\u0000-\u0020\uFEFF]*[=+\-@]/u.test(text)
+    ? `'${text}`
+    : text;
+  return /[;"\r\n]/u.test(safeText)
+    ? `"${safeText.replace(/"/gu, '""')}"`
+    : safeText;
 }
 
 export function bansaxSessionToCsv(session: BansaxSession): string {
