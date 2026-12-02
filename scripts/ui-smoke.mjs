@@ -280,6 +280,11 @@ try {
     await page.goto(origin + '/bansax-lab.html', { waitUntil: 'networkidle0', timeout: 60_000 });
     check((await page.$eval('h1', (node) => node.textContent)).includes('Бансакса'), 'Bansax experiment lab did not load');
 
+    await page.$eval('#geometry-body', (input) => {
+      input.value = '440';
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
     // The fake Chromium microphone exercises the real local capture flow.
     await page.click('#capture-microphone');
     await page.waitForFunction(
@@ -306,37 +311,71 @@ try {
     check(captured.fft.trim().length > 0, 'Bansax capture did not populate raw FFT peaks');
     check(captured.selectedFundamental === '', 'Bansax capture must not silently choose F₀ from a spectral peak');
     check(captured.stopDisabled, 'Bansax capture Stop remained enabled after the capture completed');
-    await page.$eval('#trial-fft', (input) => { input.value = ''; });
+    const captureFormValidity = await page.$eval('#trial-form', (form) => ({
+      valid: form.checkValidity(),
+      invalidFields: [...form.elements]
+        .filter((field) => field instanceof HTMLInputElement && !field.validity.valid)
+        .map((field) => ({ id: field.id, value: field.value, stepMismatch: field.validity.stepMismatch })),
+    }));
+    check(captureFormValidity.valid,
+      'Bansax form must remain valid after microphone capture: ' + JSON.stringify(captureFormValidity.invalidFields));
 
-    await page.$eval('#geometry-body', (input) => {
-      input.value = '440';
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-    for (const value of ['177.4', '177.5', '177.8']) {
-      await page.$eval('#trial-fundamental', (input, hz) => {
-        input.value = hz;
-      }, value);
+    // Confirm F₀ by hand, save this microphone-derived repeat with its provenance.
+    await page.$eval('#trial-repeat', (input) => { input.value = '1'; });
+    await page.$eval('#trial-fundamental', (input) => { input.value = '177.5'; });
+    const formValidity = await page.$eval('#trial-form', (form) => ({
+      valid: form.checkValidity(),
+      invalid: [...form.elements]
+        .filter((element) => typeof element.checkValidity === 'function' && !element.checkValidity())
+        .map((element) => ({
+          id: element.id,
+          value: element.value,
+          message: element.validationMessage,
+        })),
+    }));
+    check(formValidity.valid, 'Bansax repeat form is blocked by native validation: ' + JSON.stringify(formValidity.invalid));
+    await page.click('#trial-form button[type="submit"]');
+    const microphoneSaveStatus = await page.$eval('#trial-status', (node) => node.textContent);
+    check(microphoneSaveStatus.startsWith('Повтор збережено.'), 'Bansax microphone repeat was not saved: ' + microphoneSaveStatus);
+
+    // The next two repeats are manual and must not inherit the first capture metadata.
+    for (const [index, value] of ['177.4', '177.8'].entries()) {
+      await page.$eval('#trial-repeat', (input, repeat) => { input.value = String(repeat); }, index + 2);
+      await page.$eval('#trial-fundamental', (input, hz) => { input.value = hz; }, value);
       await page.$eval('#trial-yin', (input, hz) => { input.value = hz; }, value);
       await page.$eval('#trial-mpm', (input, hz) => { input.value = hz; }, value);
       await page.$eval('#trial-autocorrelation', (input, hz) => { input.value = hz; }, value);
       await page.click('#trial-form button[type="submit"]');
+      const saveStatus = await page.$eval('#trial-status', (node) => node.textContent);
+      check(saveStatus.startsWith('Повтор збережено.'), `Bansax repeat ${index + 2} was not saved: ${saveStatus}`);
     }
     const labSaved = await page.evaluate(() => {
       const raw = localStorage.getItem('natural-tuner.bansax-lab.v1');
       const archive = raw ? JSON.parse(raw) : null;
+      const firstTrial = archive?.sessions?.[0]?.trials?.[0];
       return {
         summary: document.querySelector('#summary-cards').textContent,
         rows: document.querySelectorAll('#trial-rows tr').length,
+        firstRowText: document.querySelector('#trial-rows tr')?.textContent ?? '',
         bodyLength: archive?.sessions?.[0]?.geometry?.straightBodyLengthMm,
         storedRepeats: archive?.sessions?.[0]?.trials?.length,
+        captureProvenance: firstTrial?.captureProvenance,
+        manualMetadata: archive?.sessions?.[0]?.trials?.[1]?.captureProvenance,
       };
     });
     check(labSaved.rows === 3, `Bansax lab should list three repeats, found ${labSaved.rows}`);
     check(labSaved.summary.includes('3/3'), 'Bansax lab did not mark three repeats complete');
     check(labSaved.bodyLength === 440, `Bansax geometry was not persisted: ${labSaved.bodyLength}`);
     check(labSaved.storedRepeats === 3, `Bansax local archive has ${labSaved.storedRepeats} repeats`);
+    check(labSaved.captureProvenance?.audioContextSampleRateHz > 0, 'Bansax repeat lost its audio-context sample rate');
+    check(labSaved.captureProvenance?.measurementsEdited === false, 'Choosing F₀ manually incorrectly marked estimator/FFT provenance as edited');
+    check(labSaved.manualMetadata === null, 'Manual Bansax repeat inherited microphone provenance');
+    check(labSaved.firstRowText.includes('Мікрофон'), 'Bansax journal does not display microphone provenance');
+    check(labSaved.firstRowText.includes('YIN'), 'Bansax journal does not display estimator quality');
     await page.reload({ waitUntil: 'networkidle0', timeout: 60_000 });
     check((await page.$eval('#trial-count', (node) => node.textContent)).includes('3'), 'Bansax repeats did not survive reload');
+    check((await page.$eval('#trial-rows tr', (node) => node.textContent)).includes('Мікрофон'),
+      'Bansax capture provenance did not survive reload into the journal');
     check(await page.$eval('#delete-session', (node) => node.disabled), 'delete-session must be disabled while only one session exists');
 
     // Creating and deleting a separate session must not erase the measured one.
