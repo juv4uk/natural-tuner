@@ -1,6 +1,15 @@
 import type { TuningNote, TuningProfile } from './scale';
 
 /**
+ * Only Indian Sa-based profiles have a movable tonic. A named Western note
+ * (for example C4 in C major or A3 in A minor) is an absolute pitch, not a Sa
+ * placeholder, and must not move when an Indian instrument's Sa is captured.
+ */
+export function isMovableSaProfile(profile: Pick<TuningProfile, 'id'>): boolean {
+  return profile.id.startsWith('raga-') || profile.id.startsWith('indian-');
+}
+
+/**
  * Tune a profile to a Sa that was measured on the actual instrument.
  *
  * Indian tuning is relative to a movable Sa, and a real flute's Sa does not sit on a
