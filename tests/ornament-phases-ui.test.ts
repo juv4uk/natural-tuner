@@ -28,6 +28,13 @@ describe('Ornament phase review UI', () => {
     expect(main).toContain("phase.direction === 'descending'");
   });
 
+  it('preserves the measured phase order and exact time boundaries', () => {
+    expect(main).toContain('for (const phase of analysis.phases)');
+    expect(main).toContain('phase.startTimeMs.toFixed(0)');
+    expect(main).toContain('phase.endTimeMs.toFixed(0)');
+    expect(main).toContain('fragment.append(item)');
+  });
+
   it('does not estimate a pitch path or rate across a gap', () => {
     expect(main).toContain('Траєкторія невідома; інтервал і швидкість не обчислюються.');
     expect(main).toContain('phase.intervalCents === null');
