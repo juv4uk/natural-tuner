@@ -818,6 +818,25 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   opacity: .45;
 }
 
+.ornament-chart-cpn {
+  fill: var(--accent);
+  fill-opacity: .17;
+  stroke: var(--accent);
+  stroke-width: .8;
+  vector-effect: non-scaling-stroke;
+}
+
+.ornament-chart-sta {
+  fill: var(--surface);
+  stroke: var(--accent-strong);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.ornament-chart-sta.is-minimum {
+  stroke: var(--muted);
+}
+
 .ornament-chart-caption {
   display: flex;
   flex-wrap: wrap;
