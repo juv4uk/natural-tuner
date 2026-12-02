@@ -81,6 +81,10 @@ describe('UI contract', () => {
     expect(css).toMatch(/\.raga-practice-hint\s*\{[^}]*line-height:\s*1\.45;[^}]*\}/);
   });
 
+  it('keeps the swara readout CSS rule closed', () => {
+    expect(css).toMatch(/\.swara-readout\s*\{[^}]*min-height:\s*1\.2em;[^}]*\}/);
+  });
+
   it('provides an Indian drone control', () => {
     expect(html).toContain('id="play-drone"');
     expect(main).toContain('buildDrone(activeProfile()');
