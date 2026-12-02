@@ -64,6 +64,12 @@ describe('Bore calculator panel', () => {
     expect(main).toContain('Температура має бути в межах −50…70 °C.');
   });
 
+  it('withholds the calculation table until a physical bore length is measured', () => {
+    expect(html).toMatch(/id="bore-physical-length"[^>]*value=""/);
+    expect(main).toContain('!physicalLengthValid');
+    expect(main).toContain('boreRows.replaceChildren()');
+  });
+
   it('uses the first-open-hole model and requires a measured physical bore length', () => {
     expect(main).toContain('firstOpenHolePositions');
     expect(main).toContain('physicalBoreLengthM');
