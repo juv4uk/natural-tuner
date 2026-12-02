@@ -292,7 +292,7 @@ function renderTrials(): void {
   if (trials.length === 0) {
     const row = document.createElement('tr');
     const cell = document.createElement('td');
-    cell.colSpan = 11;
+    cell.colSpan = 12;
     cell.className = 'lab-empty';
     cell.textContent = 'Поки немає записів.';
     row.append(cell);
@@ -319,6 +319,62 @@ function renderTrials(): void {
       cell.textContent = value;
       row.append(cell);
     }
+
+    const conditionsCell = document.createElement('td');
+    conditionsCell.className = 'lab-conditions-cell';
+    const snapshot = trial.conditionsSnapshot ?? null;
+    if (snapshot) {
+      const details = document.createElement('details');
+      details.className = 'lab-conditions-details';
+      const summary = document.createElement('summary');
+      summary.textContent = 'Показати знімок';
+      const list = document.createElement('dl');
+      const formatMm = (value: number | null): string => value === null
+        ? '—'
+        : value.toLocaleString('uk-UA', { maximumFractionDigits: 1 }) + ' мм';
+      const formatTemperature = (value: number | null): string => value === null
+        ? '—'
+        : value.toLocaleString('uk-UA', { maximumFractionDigits: 1 }) + ' °C';
+      const jointLabel = snapshot.geometry.jointStatus === 'sealed'
+        ? 'герметично'
+        : snapshot.geometry.jointStatus === 'leak' ? 'є витік' : 'не перевірено';
+      const holesLabel = snapshot.geometry.holeState === 'none'
+        ? 'без отворів'
+        : snapshot.geometry.holeState === 'pilot' ? 'пілотний отвір' : 'кілька отворів';
+      const moistureLabel = snapshot.reed.moisture === 'soaked'
+        ? 'зволожена'
+        : snapshot.reed.moisture === 'dry' ? 'суха' : 'невідомо';
+      const items: Array<[string, string]> = [
+        ['Корпус', formatMm(snapshot.geometry.straightBodyLengthMm)],
+        ['Перехідник', formatMm(snapshot.geometry.adapterCenterlineLengthMm)],
+        ['Кут / посадка', `${snapshot.geometry.adapterBendDegrees === null ? '—' : snapshot.geometry.adapterBendDegrees + '°'} / ${formatMm(snapshot.geometry.mouthpieceInsertionDepthMm)}`],
+        ['Канал / стінка', `${formatMm(snapshot.geometry.boreDiameterMm)} / ${formatMm(snapshot.geometry.wallThicknessMm)}`],
+        ['Стики / отвори', `${jointLabel} / ${holesLabel}`],
+        ['Тростина', [snapshot.reed.makeModel, snapshot.reed.strength ? 'міцність ' + snapshot.reed.strength : ''].filter(Boolean).join(' · ') || '—'],
+        ['Стан тростини', `${moistureLabel}${snapshot.reed.soakMinutes === null ? '' : ', ' + snapshot.reed.soakMinutes + ' хв'}`],
+        ['Температура', formatTemperature(snapshot.environment.temperatureC)],
+        ['Вологість', snapshot.environment.humidityPercent === null ? '—' : snapshot.environment.humidityPercent + ' %'],
+        ['Примітки', [snapshot.geometry.notes, snapshot.reed.mouthpiecePositionNotes].filter(Boolean).join(' · ') || '—'],
+      ];
+      for (const [label, value] of items) {
+        const wrapper = document.createElement('div');
+        const term = document.createElement('dt');
+        const description = document.createElement('dd');
+        term.textContent = label;
+        description.textContent = value;
+        wrapper.append(term, description);
+        list.append(wrapper);
+      }
+      details.append(summary, list);
+      conditionsCell.append(details);
+    } else {
+      const missing = document.createElement('span');
+      missing.className = 'lab-conditions-missing';
+      missing.textContent = 'Немає знімка умов (старий архів)';
+      conditionsCell.append(missing);
+    }
+    row.append(conditionsCell);
+
     const actionCell = document.createElement('td');
     const removeButton = document.createElement('button');
     removeButton.className = 'lab-remove';

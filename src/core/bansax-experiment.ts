@@ -50,6 +50,17 @@ export interface BansaxEnvironment {
   humidityPercent: number | null;
 }
 
+/**
+ * Immutable session conditions copied into a trial when it is recorded.
+ * Null means the archive predates per-trial snapshots or the data is unknown.
+ */
+export interface BansaxTrialConditionsSnapshot {
+  schemaVersion: 1;
+  geometry: BansaxGeometry;
+  reed: BansaxReed;
+  environment: BansaxEnvironment;
+}
+
 export interface BansaxFftPeak {
   frequencyHz: number;
   /** Relative FFT level; null when the spectrum view did not expose dB. */
@@ -101,6 +112,8 @@ export interface BansaxTrial {
   autocorrelationHz: number | null;
   fftPeaks: BansaxFftPeak[];
   captureProvenance: BansaxCaptureProvenance | null;
+  /** Null for legacy trials whose conditions at capture time were not stored. */
+  conditionsSnapshot?: BansaxTrialConditionsSnapshot | null;
   embouchureNotes: string;
 }
 
@@ -358,6 +371,59 @@ function validateCaptureProvenance(value: unknown): BansaxCaptureProvenance | nu
   };
 }
 
+function validateBansaxGeometry(value: unknown): BansaxGeometry {
+  if (!value || typeof value !== 'object') throw new TypeError('У знімку бракує геометрії.');
+  const raw = value as Record<string, unknown>;
+  return {
+    straightBodyLengthMm: nullableNumber(raw.straightBodyLengthMm, 'Пряма частина, мм', 50, 1_500),
+    adapterCenterlineLengthMm: nullableNumber(raw.adapterCenterlineLengthMm, 'Перехідник по осі, мм', 0, 1_000),
+    adapterBendDegrees: nullableNumber(raw.adapterBendDegrees, 'Кут перехідника, °', 0, 180),
+    mouthpieceInsertionDepthMm: nullableNumber(raw.mouthpieceInsertionDepthMm, 'Посадка мундштука, мм', 0, 150),
+    boreDiameterMm: nullableNumber(raw.boreDiameterMm, 'Внутрішній діаметр каналу, мм', 2, 100),
+    wallThicknessMm: nullableNumber(raw.wallThicknessMm, 'Стінка, мм', 0.1, 30),
+    jointStatus: enumValue(raw.jointStatus, ['unknown', 'sealed', 'leak'] as const, 'Герметичність стиків'),
+    holeState: enumValue(raw.holeState, ['none', 'pilot', 'multiple'] as const, 'Стан отворів'),
+    notes: stringValue(raw.notes ?? '', 'Примітки геометрії'),
+  };
+}
+
+function validateBansaxReed(value: unknown): BansaxReed {
+  if (!value || typeof value !== 'object') throw new TypeError('У знімку бракує даних тростини.');
+  const raw = value as Record<string, unknown>;
+  return {
+    makeModel: stringValue(raw.makeModel ?? '', 'Маркування тростини', 250),
+    strength: stringValue(raw.strength ?? '', 'Міцність тростини', 100),
+    moisture: enumValue(raw.moisture, ['unknown', 'dry', 'soaked'] as const, 'Стан тростини'),
+    soakMinutes: nullableNumber(raw.soakMinutes, 'Час зволоження, хв', 0, 240),
+    mouthpiecePositionNotes: stringValue(raw.mouthpiecePositionNotes ?? '', 'Положення мундштука'),
+  };
+}
+
+function validateBansaxEnvironment(value: unknown): BansaxEnvironment {
+  if (!value || typeof value !== 'object') throw new TypeError('У знімку бракує параметрів середовища.');
+  const raw = value as Record<string, unknown>;
+  return {
+    temperatureC: nullableNumber(raw.temperatureC, 'Температура, °C', -50, 70),
+    humidityPercent: nullableNumber(raw.humidityPercent, 'Вологість, %', 0, 100),
+  };
+}
+
+export function validateBansaxTrialConditionsSnapshot(
+  value: unknown,
+): BansaxTrialConditionsSnapshot | null {
+  // Old version-1 archives did not record trial-level conditions.
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'object') throw new TypeError('Знімок умов повтору має бути об’єктом або null.');
+  const raw = value as Record<string, unknown>;
+  if (raw.schemaVersion !== 1) throw new TypeError('Непідтримувана версія знімка умов повтору.');
+  return {
+    schemaVersion: 1,
+    geometry: validateBansaxGeometry(raw.geometry),
+    reed: validateBansaxReed(raw.reed),
+    environment: validateBansaxEnvironment(raw.environment),
+  };
+}
+
 export function validateBansaxTrial(value: unknown): BansaxTrial {
   if (!value || typeof value !== 'object') throw new TypeError('Повтор має бути об’єктом.');
   const trial = value as Record<string, unknown>;
@@ -399,6 +465,7 @@ export function validateBansaxTrial(value: unknown): BansaxTrial {
     autocorrelationHz,
     fftPeaks,
     captureProvenance: validateCaptureProvenance(trial.captureProvenance),
+    conditionsSnapshot: validateBansaxTrialConditionsSnapshot(trial.conditionsSnapshot),
     embouchureNotes: stringValue(trial.embouchureNotes ?? '', 'Примітки до виконання', 2_000),
   };
 }
@@ -413,35 +480,9 @@ export function validateBansaxSession(value: unknown): BansaxSession {
     throw new RangeError('Сесія може містити не більше 500 повторів.');
   }
 
-  const geometryRaw = session.geometry as Record<string, unknown>;
-  const reedRaw = session.reed as Record<string, unknown>;
-  const environmentRaw = session.environment as Record<string, unknown>;
-  if (!geometryRaw || !reedRaw || !environmentRaw) throw new TypeError('У сесії бракує геометрії, тростини або умов.');
-
-  const geometry: BansaxGeometry = {
-    straightBodyLengthMm: nullableNumber(geometryRaw.straightBodyLengthMm, 'Пряма частина, мм', 50, 1_500),
-    adapterCenterlineLengthMm: nullableNumber(geometryRaw.adapterCenterlineLengthMm, 'Перехідник по осі, мм', 0, 1_000),
-    adapterBendDegrees: nullableNumber(geometryRaw.adapterBendDegrees, 'Кут перехідника, °', 0, 180),
-    mouthpieceInsertionDepthMm: nullableNumber(geometryRaw.mouthpieceInsertionDepthMm, 'Посадка мундштука, мм', 0, 150),
-    boreDiameterMm: nullableNumber(geometryRaw.boreDiameterMm, 'Внутрішній діаметр каналу, мм', 2, 100),
-    wallThicknessMm: nullableNumber(geometryRaw.wallThicknessMm, 'Стінка, мм', 0.1, 30),
-    jointStatus: enumValue(geometryRaw.jointStatus, ['unknown', 'sealed', 'leak'] as const, 'Герметичність стиків'),
-    holeState: enumValue(geometryRaw.holeState, ['none', 'pilot', 'multiple'] as const, 'Стан отворів'),
-    notes: stringValue(geometryRaw.notes ?? '', 'Примітки геометрії'),
-  };
-
-  const reed: BansaxReed = {
-    makeModel: stringValue(reedRaw.makeModel ?? '', 'Маркування тростини', 250),
-    strength: stringValue(reedRaw.strength ?? '', 'Міцність тростини', 100),
-    moisture: enumValue(reedRaw.moisture, ['unknown', 'dry', 'soaked'] as const, 'Стан тростини'),
-    soakMinutes: nullableNumber(reedRaw.soakMinutes, 'Час зволоження, хв', 0, 240),
-    mouthpiecePositionNotes: stringValue(reedRaw.mouthpiecePositionNotes ?? '', 'Положення мундштука'),
-  };
-
-  const environment: BansaxEnvironment = {
-    temperatureC: nullableNumber(environmentRaw.temperatureC, 'Температура, °C', -50, 70),
-    humidityPercent: nullableNumber(environmentRaw.humidityPercent, 'Вологість, %', 0, 100),
-  };
+  const geometry = validateBansaxGeometry(session.geometry);
+  const reed = validateBansaxReed(session.reed);
+  const environment = validateBansaxEnvironment(session.environment);
 
   const trials = session.trials.map(validateBansaxTrial);
   const unique = new Set<string>();
@@ -469,12 +510,25 @@ export function validateBansaxSession(value: unknown): BansaxSession {
 }
 
 export function addBansaxTrial(session: BansaxSession, value: unknown, now = new Date().toISOString()): BansaxSession {
-  const trial = validateBansaxTrial(value);
-  const key = `${trial.mode}|${trial.factor}|${trial.factorValue.toLocaleLowerCase()}|${trial.repeatIndex}`;
+  const parsedTrial = validateBansaxTrial(value);
+  const key = `${parsedTrial.mode}|${parsedTrial.factor}|${parsedTrial.factorValue.toLocaleLowerCase()}|${parsedTrial.repeatIndex}`;
   const duplicate = session.trials.some((existing) =>
     `${existing.mode}|${existing.factor}|${existing.factorValue.toLocaleLowerCase()}|${existing.repeatIndex}` === key,
   );
   if (duplicate) throw new TypeError('Цей номер повтору вже є для вибраного режиму й фактора.');
+
+  // Snapshot session-level conditions exactly when this trial is added. A later
+  // metadata edit must not rewrite the historical conditions of earlier trials.
+  const trial = validateBansaxTrial({
+    ...parsedTrial,
+    conditionsSnapshot: {
+      schemaVersion: 1,
+      geometry: { ...session.geometry },
+      reed: { ...session.reed },
+      environment: { ...session.environment },
+    },
+  });
+
   return validateBansaxSession({
     ...session,
     updatedAt: timestampValue(now, 'Час оновлення'),
@@ -701,7 +755,8 @@ export function bansaxSessionToCsv(session: BansaxSession): string {
     'session_id', 'session_title', 'session_created_at', 'session_updated_at',
     'trial_id', 'captured_at', 'mode', 'factor', 'factor_value', 'repeat',
     'fundamental_hz', 'yin_hz', 'mpm_hz', 'autocorrelation_hz',
-    'estimator_median_hz', 'estimator_spread_cents', 'fft_peaks_hz_db', 'capture_provenance_json', 'temperature_c', 'humidity_percent',
+    'estimator_median_hz', 'estimator_spread_cents', 'fft_peaks_hz_db', 'capture_provenance_json',
+    'trial_conditions_snapshot_json', 'temperature_c', 'humidity_percent',
     'reed_make_model', 'reed_strength', 'reed_moisture', 'reed_soak_minutes',
     'reed_position_notes', 'straight_body_mm', 'adapter_centerline_mm',
     'adapter_bend_deg', 'mouthpiece_insertion_mm', 'bore_diameter_mm',
@@ -718,6 +773,7 @@ export function bansaxSessionToCsv(session: BansaxSession): string {
       estimatorConsensusHz(trial), estimatorSpreadCents(trial),
       trial.fftPeaks.map((peak) => `${peak.frequencyHz}:${peak.levelDb ?? ''}`).join(';'),
       trial.captureProvenance === null ? '' : JSON.stringify(trial.captureProvenance),
+      trial.conditionsSnapshot == null ? '' : JSON.stringify(trial.conditionsSnapshot),
       session.environment.temperatureC, session.environment.humidityPercent,
       session.reed.makeModel, session.reed.strength, session.reed.moisture,
       session.reed.soakMinutes, session.reed.mouthpiecePositionNotes,
