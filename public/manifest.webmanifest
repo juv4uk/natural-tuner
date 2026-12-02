@@ -66,6 +66,19 @@
           "type": "image/png"
         }
       ]
+    },
+    {
+      "name": "Порівняння Бансакса",
+      "short_name": "Порівняння",
+      "description": "Δ Гц і Δ ¢ між базою та зміненими факторами.",
+      "url": "./bansax-analysis.html",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }
