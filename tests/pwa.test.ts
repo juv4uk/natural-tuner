@@ -131,6 +131,9 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(bansaxLab).toContain('summarizeBansaxTrials');
     expect(bansaxLab).toContain('estimatorConsensusHz(trial)');
     expect(bansaxLab).toContain('estimatorSpreadCents(trial)');
+    expect(bansaxLab).toContain('Архів уже містить 50 сесій');
+    expect(bansaxLab).toContain('newSessionButton.addEventListener');
+    expect(bansaxLab).toContain('setStatus(');
     expect(bansaxLabHtml).toContain('Консенсус, Гц');
     expect(bansaxLabHtml).toContain('Розбіжність, ¢');
   });
