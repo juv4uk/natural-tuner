@@ -108,6 +108,18 @@ describe('the UI contract for the Sa field', () => {
     expect(main).toContain('renderSaField');
   });
 
+  it('uses one Sa path for manual and confirmed measured values, with stable-frame gating', () => {
+    expect(main).toContain('measureSa(recentSaFrames)');
+    expect(main).toContain("manualSaSource = 'measured'");
+    expect(main).toContain('window.confirm(');
+    expect(main).not.toContain('capturedSaHz');
+    expect(main).not.toContain('retuneProfileToBase');
+  });
+
+  it('contains no unresolved merge markers after the independent-Sa integration', () => {
+    expect(main).not.toMatch(/^(<<<<<<<|=======|>>>>>>>)/m);
+  });
+
   it('keeps A4 and Sa on separate code paths', () => {
     // If a Sa change went through applyReference, changing Sa would rewrite A4.
     expect(main).toContain('function refreshProfiles');
