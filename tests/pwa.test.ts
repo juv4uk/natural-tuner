@@ -17,6 +17,7 @@ describe('PWA shell and GitHub Pages deployment', () => {
   const bansaxComparison = read('src/core/bansax-comparison.ts');
   const handoff = read('src/core/raga-practice-link.ts');
   const bansaxExperiment = read('src/core/bansax-experiment.ts');
+  const resonanceFit = read('src/core/resonance-fit.ts');
   const manifest = JSON.parse(read('public/manifest.webmanifest')) as { name: string; description: string; start_url: string; scope: string; display: string; icons: Array<{ src: string; sizes: string; type: string }>; shortcuts?: Array<{ name: string; url: string }> };
   const worker = read('public/service-worker.js');
   const vite = read('vite.config.ts');
@@ -215,7 +216,7 @@ describe('PWA shell and GitHub Pages deployment', () => {
   });
 
   it('labels a missing fundamental as an inferred candidate rather than a measured F0', () => {
-    expect(bansaxLab).toContain('peak.frequencyHz / partial');
+    expect(resonanceFit).toContain('peak.frequencyHz / partial');
     expect(bansaxLab).toContain('fundamentalObserved');
     expect(bansaxLab).toContain('Пік F₀ не виявлений: кандидат математично виведений');
     expect(bansaxLab).toContain('trialFftInput.addEventListener');
