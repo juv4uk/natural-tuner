@@ -130,3 +130,64 @@ export function summarisePractice(
   // by label would bury it.
   return summaries.sort((first, second) => second.meanAbsoluteCents - first.meanAbsoluteCents);
 }
+
+export interface PracticeSummaryExportMeta {
+  /** Instruments the summary covers, or null when it mixes several. */
+  instrument: string | null;
+  /** The window the summary covers, in days, or null for all of the history. */
+  windowDays: number | null;
+  /** Newest measurement the window was anchored on. */
+  anchoredOn: string | null;
+}
+
+function csvCell(value: string | number | null): string {
+  let text = value === null ? '' : String(value);
+  // A spreadsheet treats a leading =, +, @ or - as a formula. A degree label typed by a
+  // user must not become one.
+  if (typeof value === 'string' && /^[=+@-]/u.test(text.trimStart())) {
+    text = `'${text}`;
+  }
+  return `"${text.replace(/"/gu, '""')}"`;
+}
+
+/**
+ * The practice summary as a spreadsheet, so it can leave the app.
+ *
+ * A summary a player cannot send to a teacher is a summary that stays on one phone. The
+ * provenance columns matter as much as the numbers: "you are 8 cents sharp on Ga" is
+ * only meaningful with the instrument and the window it was measured over.
+ */
+export function serializePracticeSummaryCsv(
+  rows: readonly DegreeSummary[],
+  meta: PracticeSummaryExportMeta,
+): string {
+  const header = [
+    'degree',
+    'ratio',
+    'measurements',
+    'mean_cents',
+    'mean_absolute_cents',
+    'min_cents',
+    'max_cents',
+    'instrument',
+    'window_days',
+    'window_anchored_on',
+  ];
+  const lines = [header.map((cell) => csvCell(cell)).join(',')];
+  for (const row of rows) {
+    lines.push([
+      csvCell(row.label),
+      csvCell(`${row.ratio.numerator}/${row.ratio.denominator}`),
+      csvCell(row.count),
+      csvCell(row.meanCents.toFixed(2)),
+      csvCell(row.meanAbsoluteCents.toFixed(2)),
+      csvCell(row.minCents.toFixed(2)),
+      csvCell(row.maxCents.toFixed(2)),
+      csvCell(meta.instrument),
+      csvCell(meta.windowDays),
+      csvCell(meta.anchoredOn),
+    ].join(','));
+  }
+  // BOM so a spreadsheet opens Cyrillic labels as UTF-8 instead of mojibake.
+  return `\uFEFF${lines.join('\r\n')}\r\n`;
+}
