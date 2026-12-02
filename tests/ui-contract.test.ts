@@ -287,19 +287,25 @@ describe('keyboard access outside the dial', () => {
 
 
 
-it('connects CPN / STA contour research to the ornament recording panel', () => {
-  for (const id of [
-    'pitch-contour-status',
-    'pitch-contour-results',
-    'pitch-contour-chart',
-    'pitch-contour-components',
-  ]) {
-    expect(html).toContain(`id="${id}"`);
-  }
-  expect(main).toContain("import { analyzePitchContourComponents } from './core/pitch-contour-components'");
-  expect(main).toContain('analyzePitchContourComponents(points)');
-  expect(main).toContain('analysis.constantPitchNotes');
-  expect(main).toContain('analysis.stationaryPoints');
-  expect(main).toContain('gapTransitions.has');
-  expect(html).toContain('Це опис кривої, а не автоматичне розпізнавання');
+
+describe('CPN / STA UI contract', () => {
+  const html = read('index.html');
+  const main = read('src/main.ts');
+
+  it('connects CPN / STA contour research to the ornament recording panel', () => {
+    for (const id of [
+      'pitch-contour-status',
+      'pitch-contour-results',
+      'pitch-contour-chart',
+      'pitch-contour-components',
+    ]) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    expect(main).toContain("import { analyzePitchContourComponents } from './core/pitch-contour-components'");
+    expect(main).toContain('analyzePitchContourComponents(points)');
+    expect(main).toContain('analysis.constantPitchNotes');
+    expect(main).toContain('analysis.stationaryPoints');
+    expect(main).toContain('gapTransitions.has');
+    expect(html).toContain('Це опис кривої, а не автоматичне розпізнавання');
+  });
 });
