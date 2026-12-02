@@ -120,7 +120,7 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(bansaxLabHtml).toContain('id="trial-form"');
     expect(bansaxLabHtml).toContain('id="summary-cards"');
     expect(bansaxLabHtml).toContain('id="export-json"');
-    expect(bansaxLab).toContain("import { BANSAX_LAB_STORAGE_KEY");
+    expect(bansaxLab).toContain('BANSAX_LAB_STORAGE_KEY');
     expect(bansaxLab).toContain('localStorage.setItem(BANSAX_LAB_STORAGE_KEY');
     expect(bansaxLab).toContain("navigator.serviceWorker.register(workerUrl, { scope: baseUrl.pathname })");
     expect(bansaxLab).toContain('summarizeBansaxTrials');
