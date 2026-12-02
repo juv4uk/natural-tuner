@@ -56,11 +56,12 @@ function loadWorklet(options: { maxSamples: number; chunkSize: number }) {
 
   if (!Processor) throw new Error('AudioWorklet processor did not register.');
 
+  const registeredProcessor = Processor as unknown as WorkletProcessorConstructor;
   return {
     name: processorName,
     messages,
     transferLists,
-    processor: new Processor({ processorOptions: options }),
+    processor: new registeredProcessor({ processorOptions: options }),
   };
 }
 
@@ -116,7 +117,7 @@ describe('AudioWorklet PCM processor itself', () => {
     });
   });
 
-  it('preserves a known 177.5 Hz control tone through the worklet and WAV encoder', () => {
+  it('preserves a known 177.5 Hz control tone through the worklet and WAV encoder', async () => {
     const sampleRate = 8_000;
     const frequencyHz = 177.5;
     const sampleCount = 4_000;
