@@ -12,6 +12,7 @@ import { hasEnoughEvidence, rankSeriesFits } from './core/resonance-fit';
 import {
   BANSAX_LAB_STORAGE_KEY,
   addBansaxTrial,
+  bansaxConditionsSnapshotKey,
   bansaxSessionToCsv,
   createBansaxLabArchive,
   createBansaxSession,
@@ -32,6 +33,7 @@ import {
   type BansaxLabArchive,
   type BansaxSession,
   type BansaxTrial,
+  type BansaxTrialConditionsSnapshot,
 } from './core/bansax-experiment';
 
 function byId<T extends HTMLElement>(id: string): T {
@@ -254,6 +256,12 @@ function renderSummary(): void {
     count.textContent = `${group.repeatCount}/3`;
     heading.append(title, count);
 
+    const conditions = document.createElement('p');
+    conditions.className = 'lab-summary-conditions';
+    conditions.textContent = group.conditionsSnapshot
+      ? 'Умови: ' + formatConditionsSnapshot(group.conditionsSnapshot)
+      : 'Умови на момент повтору не зафіксовані (старий архів).';
+
     const median = document.createElement('strong');
     median.className = 'lab-summary-frequency';
     median.textContent = group.medianHz === null ? '—' : formatHz(group.medianHz) + ' Гц';
@@ -277,7 +285,7 @@ function renderSummary(): void {
       details.append(wrapper);
     }
 
-    card.append(heading, median, details);
+    card.append(heading, conditions, median, details);
     return card;
   });
   summaryCards.replaceChildren(...cards);
@@ -496,9 +504,17 @@ function nextAvailableRepeat(): number {
   const mode = trialModeInput.value as BansaxTrial['mode'];
   const factor = trialFactorInput.value as BansaxTrial['factor'];
   const factorValue = trialFactorValueInput.value.trim().toLocaleLowerCase();
-  const taken = new Set(activeSession().trials
+  const session = activeSession();
+  const currentConditionsKey = bansaxConditionsSnapshotKey({
+    schemaVersion: 1,
+    geometry: session.geometry,
+    reed: session.reed,
+    environment: session.environment,
+  });
+  const taken = new Set(session.trials
     .filter((trial) => trial.mode === mode && trial.factor === factor &&
-      trial.factorValue.toLocaleLowerCase() === factorValue)
+      trial.factorValue.toLocaleLowerCase() === factorValue &&
+      bansaxConditionsSnapshotKey(trial.conditionsSnapshot) === currentConditionsKey)
     .map((trial) => trial.repeatIndex));
   for (let repeat = 1; repeat <= 20; repeat += 1) {
     if (!taken.has(repeat)) return repeat;
@@ -822,6 +838,7 @@ let archive = loadArchive();
 function handleMetadataChange(): void {
   try {
     captureMetadata();
+    updateNextRepeat();
   } catch (error) {
     setStatus(error instanceof Error ? error.message : 'Перевір значення полів.', true);
   }
