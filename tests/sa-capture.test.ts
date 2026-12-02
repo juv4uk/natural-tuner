@@ -10,6 +10,7 @@ describe('tuning a profile to a measured Sa', () => {
   it('moves the base note to the measured frequency', () => {
     const tuned = retuneProfileToBase(yaman(), 261.7);
     expect(tuned.tonicFrequencyHz).toBeCloseTo(261.7, 9);
+    expect(tuned.saSource).toBe('measured');
   });
 
   it('keeps every ratio exactly as written', () => {
