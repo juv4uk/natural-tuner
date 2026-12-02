@@ -48,6 +48,20 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(practice).toContain("url.searchParams.set('sa', rawSa)");
   });
 
+  it('offers a movable-Sa drone and independent Stop control on the practice page', () => {
+    expect(practiceHtml).toContain('id="drone-companion"');
+    expect(practiceHtml).toContain('id="drone-upper-sa"');
+    expect(practiceHtml).toContain('id="start-drone"');
+    expect(practiceHtml).toContain('id="stop-drone"');
+    expect(practice).toContain("import { buildDrone, type DroneCompanion } from './core/drone'");
+    expect(practice).toContain("import { TonePlayer } from './audio/tone'");
+    expect(practice).toContain("new TonePlayer()");
+    expect(practice).toContain("startDroneButton.addEventListener('click'");
+    expect(practice).toContain("stopDroneButton.addEventListener('click'");
+    expect(practice).toContain("stopDrone('Sa або раґу змінено — дрон зупинено.')");
+    expect(practice).toContain('droneStarting || dronePlayer.isPlaying');
+  });
+
   it('pre-caches both app pages and their referenced assets for offline navigation', () => {
     expect(worker).toContain('precacheAppShell');
     expect(worker).toContain("new URL('raga-practice.html', APP_ROOT).href");
