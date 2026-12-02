@@ -65,6 +65,11 @@ export class PitchTraceRecorder {
     return this.points.length;
   }
 
+  /** Time from the record button to the first accepted pitch sample. */
+  get firstSampleOffsetMs(): number | null {
+    return this.firstAcceptedAtMs;
+  }
+
   get durationMs(): number {
     return this.points.at(-1)?.timeMs ?? 0;
   }
@@ -142,7 +147,10 @@ export class PitchTraceRecorder {
 }
 
 /** Serialize a captured trace as locale-independent CSV for later analysis. */
-export function serializePitchTraceCsv(points: readonly PitchTracePoint[]): string {
+export function serializePitchTraceCsv(points: readonly PitchTracePoint[], timeOffsetMs = 0): string {
+  if (!Number.isFinite(timeOffsetMs) || timeOffsetMs < 0) {
+    throw new RangeError('CSV time offset must be a finite non-negative number.');
+  }
   let previousTimeMs = Number.NEGATIVE_INFINITY;
   const rows = ['time_ms,frequency_hz'];
 
@@ -154,7 +162,7 @@ export function serializePitchTraceCsv(points: readonly PitchTracePoint[]): stri
       throw new RangeError('Pitch trace timestamps must be strictly increasing.');
     }
     previousTimeMs = point.timeMs;
-    rows.push(`${point.timeMs.toFixed(2)},${point.frequencyHz.toFixed(3)}`);
+    rows.push(`${(point.timeMs + timeOffsetMs).toFixed(2)},${point.frequencyHz.toFixed(3)}`);
   }
 
   return rows.join('\n');
