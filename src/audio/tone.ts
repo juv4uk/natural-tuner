@@ -41,6 +41,7 @@ export class TonePlayer {
     const gain = options.gain ?? 0.12;
     const context = await this.ensureContext();
     // Stop may be pressed while AudioContext.resume() is still pending.
+    // The request token below makes cancellation synchronous and deterministic.
     // A stale request must never start oscillators after that stop action.
     if (request !== this.playRequest) return;
     this.current = valid;
