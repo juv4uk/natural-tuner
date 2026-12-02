@@ -42,7 +42,7 @@
 | Індійська традиція, sargam/Sa, стиль Pannalal Ghosh, виконавські прийоми й адаптація до тростинного гібрида | `docs/INDIAN_BANSURI_HYBRID_RESEARCH.md`, `docs/SAXOPHONE_BANSURI.md` | ChatGPT session | готово · PR #27 злитий у main · CI run 46915833423 успішно виконав npm ci, npm test, build і build:pages; `index.html` не змінювали через активну роботу над доступністю |
 | Клавіатурна навігація циферблатом: один tab-stop, стрілки, Home/End | `src/main.ts`, `tests/dial-keyboard.test.ts`, `tests/ui-contract.test.ts` | агент WASI-лінії | у роботі · 2026-12-02 |
 | Індійський стрій: профіль 22 шруті та 12-ступеневий раґа-набір | `src/data/indian.ts`, `src/data/profiles.ts`, `tests/indian-profile.test.ts`, `docs/INDIAN_TUNING.md` | агент WASI-лінії | у роботі · 2026-12-02 |
-| Калькулятор положень отворів для циліндричного тростинного корпуса | `src/core/bore.ts`, `tests/bore.test.ts`, `docs/BORE_CALCULATOR.md`, `index.html`, `src/main.ts`, `tests/bore-panel.test.ts` | ChatGPT session | PR #50: модельні координати; PR #61: уточнення системи відліку, UI-попередження і пілотна калібрація · 2026-12-02 |
+| Калькулятор положень отворів для циліндричного тростинного корпуса | `src/core/bore.ts`, `tests/bore.test.ts`, `docs/BORE_CALCULATOR.md`, `index.html`, `src/main.ts`, `tests/bore-panel.test.ts` | ChatGPT session | PR #50: модельні координати; PR #61: виправлення системи відліку, UI-попередження й пілотна калібрація · 2026-12-02 |
 | Android APK packaging / wrapper integration | `capacitor.config.ts`, `android/`, `package.json`, `README.md`, `docs/PWA.md` | локальний агент | готово · debug APK у [release v0.4.0](https://github.com/juv4uk/natural-tuner/releases/tag/v0.4.0) · handoff у issue #6 |
 | Доступність: озвучення висоти замість щокадрового aria-live, стан мікрофона, контрактні тести | `src/core/announce.ts`, `tests/announce.test.ts`, `index.html`, `src/styles.css`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
 | Цілі строю саксафона-бансурі в активному профілі: перевірка 180/194,4 Гц і відношення 27/25 | `tests/bansuri-targets.test.ts`, `docs/SAXOPHONE_BANSURI.md` | агент-помічник (сесія 2026-12-02) | у роботі |
@@ -54,6 +54,7 @@
 
 | Метадані раґ (ароха/авароха, ваді/самваді, пакад, час) + панель; дослідження саксафона-бансурі | `src/core/scale.ts`, `src/data/ragas.ts`, `src/main.ts`, `index.html`, `tests/raga-metadata.test.ts`, `docs/SAXOPHONE_BANSURI_RESEARCH.md`, `docs/SAXOPHONE_BANSURI.md` | агент (поточна сесія) | готово · 229 тестів · 2026-12-02 |
 | Перевірка всієї реконструкції 22 шруті як набору: усі 22 проміжки, а не три приклади | `tests/shruti-set.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
+| Незалежна Sa, Гц (issue #35) | `src/core/scale.ts`, `src/core/sa.ts`, `src/data/profiles.ts`, `src/main.ts`, `index.html`, `tests/sa.test.ts`, `docs/SA.md` | агент (поточна сесія) | готово · 311 тестів · 2026-12-02 |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
