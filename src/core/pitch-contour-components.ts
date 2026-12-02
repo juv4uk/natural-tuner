@@ -293,7 +293,7 @@ function materializeConstantPitchNotes(
     const frequencies = trace.frequencyHz.slice(range.startIndex, range.endIndex + 1);
     const cents = trace.cents.slice(range.startIndex, range.endIndex + 1);
     const middle = median(frequencies);
-    const medianCents = median(cents);
+    const medianCents = toCents(middle, trace.frequencyHz[0]!);
     const spreadValues = cents.map((value) => value - medianCents);
     const pitchP05OffsetCents = percentile(spreadValues, 0.05);
     const pitchP95OffsetCents = percentile(spreadValues, 0.95);
