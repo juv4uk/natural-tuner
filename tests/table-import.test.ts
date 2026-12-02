@@ -44,6 +44,8 @@ describe('nat.csv tuning table', () => {
     expect(definition.description).not.toMatch(/ля-мінор|A-мінор|A-minor/i);
     expect(profile.tonicLabel).toBe('A3'); // v1 field stores the table origin/base note.
     expect(profile.tonicFrequencyHz).toBeCloseTo(216, 9);
+    expect(profile.notes.find((item) => item.id === 'fs4')?.frequencyHz).toBeCloseTo(360, 9);
+    expect(profile.notes.find((item) => item.id === 'fs4')!.frequencyHz / 2).toBeCloseTo(180, 9);
   });
 
   it('reproduces the A3 octave column exactly', () => {
