@@ -983,3 +983,16 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   color: var(--muted, #9fb3c0);
   margin: 4px 0 12px;
 }
+
+/* Пояснення опори: дрібний текст під контролем, бо це відповідь на питання,
+   яке виникає саме тут, а не окрема панель. */
+.reference-explainer {
+  flex: 1 1 100%;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: .8rem;
+  line-height: 1.5;
+}
+
+/* 432 — єдиний випадок, коли твердження про «природність» має точну підставу. */
+.reference-explainer[data-pythagorean='true'] { color: var(--accent-strong); }
