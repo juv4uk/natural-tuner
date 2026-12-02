@@ -23,6 +23,10 @@ describe('Ornament panel', () => {
       'ornament-turns',
       'ornament-modulation',
       'ornament-gaps',
+      'ornament-pauses',
+      'ornament-pause-duration',
+      'ornament-peak-glide',
+      'ornament-phase-count',
       'ornament-note',
     ]) {
       expect(html, id).toContain(`id="${id}"`);
@@ -59,10 +63,25 @@ describe('Ornament panel', () => {
     expect(main).toContain('Назву жесту визначає контекст');
   });
 
-  it('reads the modulation band the sources give, and says what lies outside it', () => {
-    expect(main).toContain('3–7,5 Гц');
-    expect(main).toContain('5–8 Гц');
-    expect(main).toContain('поза смугою жестів');
+  it('reports modulation as a measured candidate without diagnosing the reed', () => {
+    expect(main).toContain('Кандидат періодичної модуляції');
+    expect(main).toContain('не автоматична назва прикраси');
+    expect(main).not.toContain('нестабільну тростину');
+    expect(main).not.toContain('поза смугою жестів');
+  });
+
+  it('reuses the same CPN/STA result for phrase summary and chart annotations', () => {
+    expect(main).toContain('const contour = analyzePitchContourComponents(points, {');
+    expect(main).toContain('renderOrnamentPhrase(points, contour)');
+    expect(main).toContain('constantPitchNotes: contour.constantPitchNotes');
+    expect(main).toContain('stationaryPoints: contour.stationaryPoints');
+    expect(main).toContain('const summary = summarizePhrase(components)');
+  });
+
+  it('uses the same absolute 100 ms gap ceiling for phase and contour analysis', () => {
+    expect(main).toContain('DEFAULT_MAX_INTERPOLATION_GAP_MS');
+    expect(main).toContain('maxInterpolationGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS');
+    expect(main).toContain('maxGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS');
   });
 
   it('exports the trace as CSV rather than only showing it', () => {
@@ -193,5 +212,34 @@ describe('Ornament phrase summary', () => {
   it('hides the phrase block when there is no phrase', () => {
     expect(main).toMatch(/ornamentPhrase\.hidden = true/);
     expect(main).toMatch(/ornamentPhrase\.hidden = false/);
+  });
+});
+
+
+describe('Ornament CPN/STA chart annotations', () => {
+  it('declares the SVG annotation layers and legend', () => {
+    for (const id of ['ornament-chart-cpn', 'ornament-chart-sta']) {
+      expect(html).toContain(`id="${id}"`);
+      expect(main).toContain(`'${id}'`);
+    }
+    expect(html).toContain('ornament-legend-cpn');
+    expect(html).toContain('ornament-legend-sta');
+  });
+
+  it('draws constant-pitch bands and stationary extrema on the cents chart', () => {
+    expect(main).toContain('chart.constantPitchBands.map');
+    expect(main).toContain('chart.stationaryMarkers.map');
+    expect(main).toContain('ornament-chart-cpn-band');
+    expect(main).toContain('ornament-chart-sta-marker');
+    expect(main).toContain('buildTraceChart(points, analysis.phases, 720, 220, contour');
+  });
+
+  it('keeps the phase line between the CPN and STA annotation layers', () => {
+    const cpn = html.indexOf('id="ornament-chart-cpn"');
+    const trace = html.indexOf('id="ornament-chart-traces"');
+    const sta = html.indexOf('id="ornament-chart-sta"');
+    expect(cpn).toBeGreaterThan(-1);
+    expect(trace).toBeGreaterThan(cpn);
+    expect(sta).toBeGreaterThan(trace);
   });
 });
