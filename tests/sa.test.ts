@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { buildProfile } from '../src/core/scale';
+import { buildProfile, isMovableSaProfile } from '../src/core/scale';
 import { measureSa } from '../src/core/sa';
 import { ragaProfiles } from '../src/data/ragas';
 import { profileDefinitions } from '../src/data/profiles';
+import { indianProfileDefinitions } from '../src/data/indian';
 
 const yaman = ragaProfiles[0]!;
 const cMajor = profileDefinitions.find((item) => item.id === 'c-major-5-limit')!;
@@ -48,6 +49,24 @@ describe('independent Sa (issue #35)', () => {
     const plain = buildProfile(cMajor, 432);
     expect(profile.tonicFrequencyHz).toBe(plain.tonicFrequencyHz);
     expect(profile.saSource).toBe('a4-anchor');
+  });
+
+  it('applies independent Sa to the 12-degree and 22-shruti grids', () => {
+    for (const definition of indianProfileDefinitions) {
+      const profile = buildProfile(definition, 432, {
+        saFrequencyHz: 264.3,
+        saSource: 'measured',
+      });
+      expect(profile.tonicFrequencyHz, definition.id).toBeCloseTo(264.3, 9);
+      expect(profile.saSource, definition.id).toBe('measured');
+      expect(profile.notes[0]!.ratio, definition.id).toEqual({ numerator: 1, denominator: 1 });
+    }
+  });
+
+  it('recognizes only raga and Indian Sa-grid profiles as movable', () => {
+    expect(isMovableSaProfile(yaman)).toBe(true);
+    expect(isMovableSaProfile(indianProfileDefinitions[0]!)).toBe(true);
+    expect(isMovableSaProfile(cMajor)).toBe(false);
   });
 
   it('rejects a non-positive Sa', () => {
