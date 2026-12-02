@@ -1940,9 +1940,11 @@ function renderBoreCalculator(): void {
     ratio.textContent = position.label;
     const frequency = document.createElement('td');
     frequency.textContent = position.frequencyHz.toFixed(1);
-    const distance = document.createElement('td');
-    distance.textContent = position.fromOpenEndMm.toFixed(1);
-    row.append(ratio, frequency, distance);
+    const idealDistance = document.createElement('td');
+    idealDistance.textContent = position.idealFromOpenEndMm.toFixed(1);
+    const benadeDistance = document.createElement('td');
+    benadeDistance.textContent = position.fromOpenEndMm.toFixed(1);
+    row.append(ratio, frequency, idealDistance, benadeDistance);
     return row;
   });
   boreRows.replaceChildren(...rows);
