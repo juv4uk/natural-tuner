@@ -140,7 +140,7 @@ describe('Ornament trace chart', () => {
 
   it('draws the trace the analyser produced, not a second reading of the pitch', () => {
     expect(main).toContain('buildTraceChart');
-    expect(main).toMatch(/renderOrnamentChart\(points, analysis\)/);
+    expect(main).toMatch(/renderOrnamentChart\(points, analysis, components\)/);
   });
 
   it('marks a gap as a gap rather than a measured movement', () => {
