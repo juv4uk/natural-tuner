@@ -258,3 +258,11 @@ h1 em { color: var(--accent); font-style: normal; }
   .lab-export .button { flex: 1 1 100%; }
   .lab-summary-card dl { grid-template-columns: 1fr 1fr; }
 }
+
+
+.button-danger {
+  color: var(--danger);
+  background: rgba(238,143,143,.07);
+  border-color: rgba(238,143,143,.32);
+}
+.button-danger:hover { background: rgba(238,143,143,.13); }
