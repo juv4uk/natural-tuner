@@ -53,6 +53,19 @@
           "type": "image/png"
         }
       ]
+    },
+    {
+      "name": "Лабораторія Бансакса",
+      "short_name": "Бансакс",
+      "description": "Контрольовані повтори, геометрія, тростина та FFT-піки.",
+      "url": "./bansax-lab.html",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }
