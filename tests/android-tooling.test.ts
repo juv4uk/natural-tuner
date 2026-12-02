@@ -54,5 +54,11 @@ describe('Android Capacitor toolchain', () => {
     expect(androidWorkflow).toContain('npm ci');
     expect(androidWorkflow).toContain('npm run android:debug');
     expect(androidWorkflow).toContain('actions/upload-artifact@v4');
+    expect(androidWorkflow).toContain('workflow_dispatch:');
+    expect(androidWorkflow).toContain("- 'src/**'");
+    expect(androidWorkflow).toContain("- 'public/**'");
+    expect(androidWorkflow).toContain("- '*.html'");
+    expect(androidWorkflow).toContain("- 'vite.config.ts'");
+    expect(androidWorkflow).toContain("- 'tsconfig*.json'");
   });
 });
