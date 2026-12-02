@@ -46,6 +46,13 @@ export interface PracticeSummaryOptions {
   /** Restrict to one profile. Omitted means every profile in the history. */
   profileId?: string;
   /**
+   * Ignore measurements captured before this ISO timestamp. Omitted means all time.
+   *
+   * A habit from two months ago should not outvote this week: the summary is about what
+   * the player is doing now, and a mean over all of history quietly mixes the two.
+   */
+  sinceIso?: string;
+  /**
    * Restrict to one instrument. Omitted means every instrument.
    *
    * A summary that mixes a tenor saxophone with a bamboo flute says "you are sharp on
@@ -67,12 +74,20 @@ export function summarisePractice(
     throw new RangeError('Мінімальна кількість вимірювань мусить бути додатною.');
   }
 
+  const sinceMs = options.sinceIso === undefined ? null : Date.parse(options.sinceIso);
+  if (sinceMs !== null && Number.isNaN(sinceMs)) {
+    throw new RangeError('Початкова дата мусить бути датою ISO.');
+  }
+
   const groups = new Map<string, MeasurementRecord[]>();
   for (const record of records) {
     if (options.profileId !== undefined && record.profileId !== options.profileId) {
       continue;
     }
     if (options.instrument !== undefined && record.instrument !== options.instrument) {
+      continue;
+    }
+    if (sinceMs !== null && Date.parse(record.capturedAt) < sinceMs) {
       continue;
     }
     if (!Number.isFinite(record.centsDeviation)) {
