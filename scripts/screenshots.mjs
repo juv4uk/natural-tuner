@@ -29,6 +29,9 @@ const VIEWPORTS = [
 function findChromium() {
   const candidates = [
     process.env.CHROMIUM_PATH,
+    // GitHub's ubuntu-latest ships Google Chrome, not a `chromium` binary.
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
     '/usr/local/bin/chromium',
     '/usr/bin/chromium',
     '/usr/bin/chromium-browser',
@@ -131,3 +134,29 @@ writeFileSync(
   'utf8',
 );
 console.log(JSON.stringify(report, null, 2));
+
+// With --assert the script is a check, not a generator: it exits non-zero when
+// the acceptance criteria are not met, so CI can run it on every push. Without
+// this the screenshots would rot silently - a script nothing runs is a script
+// nobody has checked.
+if (process.argv.includes('--assert')) {
+  const failures = [];
+  for (const entry of report) {
+    const where = entry.viewport;
+    if (!entry.dialPresent) failures.push(`${where}: the dial is missing from the page`);
+    if (!entry.square) failures.push(`${where}: the dial is ${entry.width}x${entry.height}, not a circle`);
+    if (entry.markers !== 8) failures.push(`${where}: expected 8 degree markers, found ${entry.markers}`);
+    if (entry.horizontalOverflow) failures.push(`${where}: the page scrolls horizontally`);
+    if (entry.errors.length) failures.push(`${where}: page errors: ${entry.errors.join('; ')}`);
+    const expected = ['C', 'D', 'D\u2032', 'E', 'F', 'G', 'A', 'B'];
+    if (JSON.stringify(entry.labels) !== JSON.stringify(expected)) {
+      failures.push(`${where}: labels are ${JSON.stringify(entry.labels)}, expected ${JSON.stringify(expected)}`);
+    }
+  }
+  if (failures.length) {
+    console.error('\nDial acceptance failed:');
+    for (const failure of failures) console.error(`  - ${failure}`);
+    process.exit(1);
+  }
+  console.log('\nDial acceptance passed for every viewport.');
+}
