@@ -15,8 +15,9 @@
  * Usage: npm run ui:smoke
  */
 import { execFileSync } from 'node:child_process';
+import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { extname, join, resolve, sep } from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -148,6 +149,106 @@ try {
   check(errors.length === 0, `interaction produced page errors: ${errors.join(' | ')}`);
 
   await page.screenshot({ path: join(OUT, 'ui-smoke.png'), fullPage: true });
+
+  // 6. The separate raga-practice route is a real built page, not just a source
+  // file that happens to type-check. Serve dist over localhost so its assets and
+  // production service worker resolve exactly as they do on GitHub Pages.
+  const distRoot = resolve('dist');
+  const contentTypes = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.json': 'application/json; charset=utf-8',
+    '.webmanifest': 'application/manifest+json; charset=utf-8',
+  };
+  const staticServer = createServer((request, response) => {
+    const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
+    const relative = pathname.replace(/^\\/+/, '') || 'index.html';
+    const filename = resolve(distRoot, relative);
+    if (filename !== distRoot && !filename.startsWith(distRoot + sep)) {
+      response.writeHead(403).end();
+      return;
+    }
+    try {
+      const bytes = readFileSync(filename);
+      response.writeHead(200, { 'Content-Type': contentTypes[extname(filename)] ?? 'application/octet-stream' });
+      response.end(bytes);
+    } catch {
+      response.writeHead(404).end('Not found');
+    }
+  });
+  await new Promise((resolve, reject) => {
+    staticServer.once('error', reject);
+    staticServer.listen(0, '127.0.0.1', resolve);
+  });
+  const address = staticServer.address();
+  if (!address || typeof address === 'string') throw new Error('Could not start the UI smoke server.');
+  const origin = 'http://127.0.0.1:' + address.port;
+
+  try {
+    await page.goto(origin + '/raga-practice.html', { waitUntil: 'networkidle0', timeout: 60_000 });
+    const practiceOptions = await page.$eval('#raga-select option', (nodes) =>
+      nodes.map((node) => node.value),
+    );
+    check(practiceOptions.length === 3, `raga practice should offer 3 researched ragas, found ${practiceOptions.length}`);
+
+    await page.select('#raga-select', 'raga-yaman-5lim');
+    await page.$eval('#sa-frequency', (input) => {
+      input.value = '177.5';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+
+    const practiceReady = await page.evaluate(() => ({
+      sa: document.querySelector('#sa-readout').textContent,
+      steps: document.querySelectorAll('#sequence-steps .sequence-step').length,
+      playDisabled: document.querySelector('#play-aroha').disabled,
+      droneDisabled: document.querySelector('#start-drone').disabled,
+      pakadDisabled: document.querySelector('#play-pakad').disabled,
+    }));
+    check(practiceReady.sa.includes('177.50'), `practice did not apply entered Sa: ${practiceReady.sa}`);
+    check(practiceReady.steps === 7, `Yaman aroha should show 7 swaras, found ${practiceReady.steps}`);
+    check(!practiceReady.playDisabled, 'aroha playback stayed disabled after Sa was entered');
+    check(!practiceReady.pakadDisabled, 'pakad playback stayed disabled for Yaman');
+    check(!practiceReady.droneDisabled, 'drone stayed disabled after Sa was entered');
+
+    // The continuous drone uses the chosen pure Ma (4:3), then stops independently.
+    await page.select('#drone-companion', 'ma');
+    await page.click('#start-drone');
+    try {
+      await page.waitForFunction(
+        () => document.querySelector('#drone-status').classList.contains('is-playing'),
+        { timeout: 5_000 },
+      );
+      const droneMessage = await page.$eval('#drone-status', (node) => node.textContent);
+      check(droneMessage.includes('Ма (4:3)'), `the selected Ma drone was not reflected in status: ${droneMessage}`);
+    } catch {
+      check(false, 'the continuous drone did not reach the playing state');
+    }
+    await page.click('#stop-drone');
+    await page.waitForFunction(
+      () => document.querySelector('#drone-status').textContent.includes('Дрон зупинено'),
+      { timeout: 3_000 },
+    );
+
+    // Sequence playback also starts, highlights a current swara and responds to Stop.
+    await page.click('#play-aroha');
+    await page.waitForFunction(
+      () => document.querySelector('#sequence-steps .sequence-step.is-active') !== null,
+      { timeout: 3_000 },
+    );
+    await page.click('#stop-sequence');
+    check((await page.$eval('#playback-status', (node) => node.textContent)).includes('зупинено'), 'sequence Stop did not update its status');
+
+    await page.setViewport({ width: 390, height: 844 });
+    const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    check(!mobileOverflow, 'raga practice page overflows horizontally at 390px');
+    await page.screenshot({ path: join(OUT, 'raga-practice-mobile.png'), fullPage: true });
+    check(errors.length === 0, `raga practice reported page errors: ${errors.join(' | ')}`);
+  } finally {
+    await new Promise((resolve) => staticServer.close(resolve));
+  }
 } finally {
   await browser.close();
 }
