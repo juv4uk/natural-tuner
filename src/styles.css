@@ -641,3 +641,6 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   .instrument-readings { grid-template-columns: minmax(0, 1fr); gap: 7px; }
   .instrument-readings > span { grid-template-columns: 88px minmax(0, 1fr); align-items: baseline; }
 }
+
+.instrument-summary::after { content: "⌄"; flex: 0 0 auto; color: var(--accent); font-size: 1.45rem; line-height: 1; }
+.instrument-panel[open] .instrument-summary::after { content: "⌃"; }
