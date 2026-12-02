@@ -9,6 +9,7 @@ import {
   parseBansaxLabArchive,
   parseFftPeakList,
   removeBansaxTrial,
+  removeBansaxSession,
   serializeBansaxLabArchive,
   summarizeBansaxTrials,
   trialFrequencyHz,
@@ -179,6 +180,25 @@ describe('Bansax experiment protocol', () => {
       createBansaxSession({ id: 'session-new', now: '2026-12-02T18:01:00.000Z' }),
     )).toThrow(/Експортуй JSON перед створенням нової/u);
     expect(archive.sessions).toHaveLength(50);
+  });
+
+  it('deletes an explicitly selected session and keeps another active', () => {
+    const first = createBansaxSession({ id: 'first', now: '2026-12-02T18:00:00.000Z' });
+    const second = createBansaxSession({ id: 'second', now: '2026-12-02T18:01:00.000Z' });
+    const archive = upsertBansaxSession(createBansaxLabArchive(first), second);
+    const reduced = removeBansaxSession(archive, 'second');
+
+    expect(reduced.sessions.map((session) => session.id)).toEqual(['first']);
+    expect(reduced.activeSessionId).toBe('first');
+  });
+
+  it('refuses to remove the last session or an unknown session ID', () => {
+    const archive = createBansaxLabArchive(createBansaxSession({
+      id: 'only',
+      now: '2026-12-02T18:00:00.000Z',
+    }));
+    expect(() => removeBansaxSession(archive, 'only')).toThrow(/останню сесію/u);
+    expect(() => removeBansaxSession(archive, 'missing')).toThrow(/не знайдено/u);
   });
 
   it('round-trips a session archive and preserves CSV metadata', () => {
