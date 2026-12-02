@@ -29,6 +29,7 @@
 | Захопити Са: відлік від виміряної Са інструмента | `src/core/sa-capture.ts`, `index.html`, `src/main.ts`, `tests/sa-capture.test.ts`, `docs/INDIAN-TUNING.md` | агент 2026-12-02 | готово · 240 тестів · PR #41 |
 | Дрон Са + Па для настроювання на слух (танпура-подібний) | `src/core/drone.ts`, `index.html`, `src/main.ts`, `tests/drone.test.ts`, `docs/INDIAN-TUNING.md` | агент 2026-12-02 | готово · 198 тестів · PR #26 |
 | Індійський стрій: три раґи (Яман, Бгайрав, Тоді) як раціональні профілі; діал від власної базової ноти | `src/data/ragas.ts`, `src/core/dial.ts`, `docs/INDIAN-TUNING.md`, `tests/ragas.test.ts`, `tests/dial.test.ts` | агент 2026-12-02 | готово · 172 тести · PR #20 |
+| Інтеграція CPN/STA в панель «Орнаментика»: стабільні ділянки, точки повороту й пропуски вимірювань | `src/core/pitch-contour-components.ts`, `src/main.ts`, `index.html`, `src/styles.css`, `tests/ui-contract.test.ts` | ChatGPT session | у роботі · окрема гілка `feat/ornament-cpn-sta-ui-v2` · 2026-12-02 |
 | Довільний імпорт CSV-таблиць + перевірка згоди таблиці з собою | `src/core/table-import.ts`, `tests/table-import.test.ts`, `index.html`, `src/main.ts`, `tests/ui-contract.test.ts`, `docs/data/README.md` | агент 2026-12-02 | готово · 155 тестів · build зелений · PR #7, #15 |
 | Дані та таблиця `nat.csv` | `docs/data/*`, `public/data/*`, `tests/table-import.test.ts` | — | вільно |
 | Розбір відео FaaR | `docs/FAAR_VIDEO_ANALYSIS.md` | паралельний агент | вільний, але не переписуй висновки без джерел |
