@@ -48,9 +48,17 @@ describe('Bore calculator panel', () => {
     expect(main).toContain('Отвір не може бути ширшим за канал');
   });
 
-  it('reports a result that a person can read out loud', () => {
-    expect(main).toContain('Ефективна довжина');
+  it('reports reed-end acoustic coordinates without inventing a physical drill mark', () => {
+    expect(html).toContain('акустичні координати від reed-end');
+    expect(html).toContain('Акуст. від reed-end, мм');
+    expect(main).toContain('acousticDistanceFromReedMm');
+    expect(main).toContain('не фізичні мітки від bell-end');
     expect(html).toContain('role="status"');
+  });
+
+  it('accepts temperatures below zero Celsius', () => {
+    expect(html).toMatch(/id="bore-temperature"[^>]*min="-50"[^>]*max="70"/);
+    expect(main).toContain('temperatureC >= -50 && temperatureC <= 70');
   });
 
   it('keeps numbers tabular so a column of millimetres lines up', () => {
