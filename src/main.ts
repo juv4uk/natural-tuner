@@ -1,5 +1,6 @@
 import './styles.css';
 import { centsBetween, formatCents } from './core/cents';
+import { pitchAnnouncement, type PitchAnnouncementState } from './core/announce';
 import { correctOctaveError, nearestEqualTemperedPitch } from './core/notes';
 import { beatRateHz, buildProfile, nearestDegree } from './core/scale';
 import type { ProfileDefinition, TuningNote, TuningProfile } from './core/scale';
@@ -78,6 +79,8 @@ const measuredFrequency = byId<HTMLDivElement>('measured-frequency');
 const measuredNote = byId<HTMLDivElement>('measured-note');
 const detectedNote = byId<HTMLDivElement>('detected-note');
 const centsValue = byId<HTMLElement>('cents-value');
+const pitchAnnouncementRegion = byId<HTMLParagraphElement>('pitch-announcement');
+let lastAnnouncedPitch: PitchAnnouncementState | null = null;
 const targetFrequency = byId<HTMLElement>('target-frequency');
 const targetRatio = byId<HTMLElement>('target-ratio');
 const tonicFrequency = byId<HTMLElement>('tonic-frequency');
@@ -539,6 +542,8 @@ function renderPitch(frequencyHz: number | null) {
     measuredNote.classList.remove('is-out-of-profile');
     detectedNote.textContent = '';
     centsValue.textContent = '—';
+    lastAnnouncedPitch = null;
+    pitchAnnouncementRegion.textContent = '';
     dialNote.textContent = dialReferenceC4Hz === null ? 'Немає C4' : '—';
     moveDialNeedle(null);
     renderEstimators(null);
@@ -568,6 +573,18 @@ function renderPitch(frequencyHz: number | null) {
     : `Ціль ${reference.label} · ${formatHz(targetHz, 3)} Hz${octaveNote}`;
   measuredNote.classList.toggle('is-out-of-profile', outOfProfile);
   centsValue.textContent = `${formatCents(cents)}¢`;
+
+  // Озвучується не кожен кадр, а зміна, яку варто переказати вголос.
+  const announcementState: PitchAnnouncementState = {
+    targetId: reference.id,
+    outOfProfile,
+    cents,
+  };
+  const said = pitchAnnouncement(lastAnnouncedPitch, announcementState);
+  lastAnnouncedPitch = announcementState;
+  if (said !== null) {
+    pitchAnnouncementRegion.textContent = said;
+  }
 
   const tempered = nearestEqualTemperedPitch(frequencyHz, profile.referenceFrequencyHz);
   dialNote.textContent = tempered.label;
