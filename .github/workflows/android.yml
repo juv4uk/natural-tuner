@@ -9,6 +9,14 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'scripts/android-debug.mjs'
+      - '.nvmrc'
+      - 'src/**'
+      - 'public/**'
+      - '*.html'
+      - '*.ts'
+      - '*.js'
+      - '*.css'
+      - 'tsconfig*.json'
       - '.github/workflows/android.yml'
   pull_request:
     branches: [main]
@@ -18,6 +26,14 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'scripts/android-debug.mjs'
+      - '.nvmrc'
+      - 'src/**'
+      - 'public/**'
+      - '*.html'
+      - '*.ts'
+      - '*.js'
+      - '*.css'
+      - 'tsconfig*.json'
       - '.github/workflows/android.yml'
 
 permissions:
