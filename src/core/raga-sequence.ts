@@ -43,7 +43,9 @@ function parseSwara(token: string): ParsedSwara {
     throw new TypeError('Непідтримуваний знак sargam: ' + token);
   }
 
-  const baseDegree = match[2] + (match[3] ?? '');
+  const degreeSymbol = match[2];
+  if (!degreeSymbol) throw new TypeError('Порожній ступінь sargam: ' + token);
+  const baseDegree = degreeSymbol + (match[3] ?? '');
   const upperMarkCount = (match[4] ?? '').length;
   return {
     token,
