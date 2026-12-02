@@ -153,7 +153,7 @@ if (process.argv.includes('--assert')) {
     if (entry.markers !== 12) failures.push(`${where}: expected 12 chromatic markers, found ${entry.markers}`);
     if (entry.horizontalOverflow) failures.push(`${where}: the page scrolls horizontally`);
     if (entry.errors.length) failures.push(`${where}: page errors: ${entry.errors.join('; ')}`);
-    const expected = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+    const expected = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
     if (JSON.stringify(entry.labels) !== JSON.stringify(expected)) {
       failures.push(`${where}: labels are ${JSON.stringify(entry.labels)}, expected ${JSON.stringify(expected)}`);
     }
