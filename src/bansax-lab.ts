@@ -551,6 +551,7 @@ async function captureBansaxTrial(): Promise<void> {
 
     if (request !== captureGeneration) return;
 
+    if (!analyser) throw new Error('Аналізатор мікрофона не готовий.');
     const summary = summarizeBansaxCaptureFrames(frames);
     const averagedSpectrum = averageBansaxSpectra(spectrumFrames, sampleRate);
     const peaks = averagedSpectrum ? findBansaxSpectrumPeaks(averagedSpectrum) : [];
