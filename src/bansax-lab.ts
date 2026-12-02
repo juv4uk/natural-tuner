@@ -123,6 +123,17 @@ function markCaptureMeasurementsEdited(): void {
 for (const input of [trialYinInput, trialMpmInput, trialAutocorrelationInput, trialFftInput]) {
   input.addEventListener('input', markCaptureMeasurementsEdited);
 }
+trialFftInput.addEventListener('input', () => {
+  try {
+    renderSeriesFit(parseFftPeakList(trialFftInput.value), seriesFitLine);
+  } catch (error) {
+    if (seriesFitLine) {
+      seriesFitLine.textContent = error instanceof Error
+        ? 'FFT-піки не розібрано: ' + error.message
+        : 'FFT-піки не розібрано.';
+    }
+  }
+});
 
 function numberOrNull(input: HTMLInputElement): number | null {
   if (input.value.trim() === '') return null;
@@ -882,10 +893,13 @@ function renderSeriesFit(
   const enough = hasEnoughEvidence(best);
   const partials = best.matches.map((match: { partial: number }) => match.partial).join(':');
   const summary =
-    `Найкраще накладання: ${best.fundamentalHz.toFixed(1)} Гц — ${best.matched} з ${best.total} піків ` +
-    `на непарних гармоніках ${partials}, середнє відхилення ${best.meanAbsCents.toFixed(0)} ¢, ` +
+    `Кандидат F₀: ${best.fundamentalHz.toFixed(1)} Гц — ${best.matched} з ${best.total} піків ` +
+    `на непарних часткових ${partials}, середнє відхилення ${best.meanAbsCents.toFixed(0)} ¢, ` +
     `найгірше ${best.worstCents.toFixed(0)} ¢.`;
+  const source = best.fundamentalObserved
+    ? 'Пік основної частоти присутній у виміряному спектрі.'
+    : 'Пік F₀ не виявлений: кандидат математично виведений із вищих часткових тонів, це не пряме вимірювання.';
   target.textContent = enough
-    ? `${summary} Цього достатньо, щоб говорити про серію, а не про збіг.`
-    : `${summary} Цього замало: менше трьох піків або середнє понад 25 ¢. Запиши довший сталий тон.`;
+    ? `${summary} ${source} Є достатні підстави говорити про непарну серію, але F₀ лишається на ручному підтвердженні.`
+    : `${summary} ${source} Доказів замало: потрібно щонайменше три точні збіги. Запиши довший сталий тон.`;
 }
