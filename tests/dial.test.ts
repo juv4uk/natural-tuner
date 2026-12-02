@@ -36,6 +36,23 @@ describe('full-octave circular dial geometry', () => {
     expect(dPositions[1]!.angleDeg).toBeCloseTo(61.173, 2);
   });
 
+  it('shows twelve primary chromatic semitones when alternative readings are hidden', () => {
+    const chromatic = profile('c-major-5-limit-chromatic');
+    const displayProfile = {
+      ...chromatic,
+      notes: chromatic.notes.filter((note) => !note.isAlternative),
+    };
+    const positions = buildDialPositions(displayProfile);
+
+    expect(positions).toHaveLength(12);
+    expect(positions.map((position) => position.label)).toEqual([
+      'C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B',
+    ]);
+    const renderedNotes = positions.flatMap((position) => position.notes);
+    expect(renderedNotes.map((note) => note.id)).toContain('c5');
+    expect(renderedNotes).toHaveLength(13);
+  });
+
   it('uses the A-based CSV profile and merges octave-equivalent A3/A4', () => {
     const positions = buildDialPositions(profile('a-chromatic-5-limit'));
     expect(positions).toHaveLength(12);
