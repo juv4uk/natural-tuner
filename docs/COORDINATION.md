@@ -28,18 +28,21 @@
 | Порівняння інтервалів двох нот із точним ratio та биттям | `src/core/interval.ts`, `tests/interval.test.ts`, `index.html`, `src/main.ts`, `src/styles.css` | ChatGPT session | готово · 81 тест · CI зелений · 2026-12-01 |
 | Акордовий аналіз: найнижча спільна гармоніка раціональних ступенів | `src/core/chord.ts`, `tests/chord.test.ts`, `index.html`, `src/main.ts`, `src/styles.css` | ChatGPT session | готово · 87 тестів · CI зелений · 2026-12-01 |
 | Третій оцінювач висоти: autocorrelation vs YIN/MPM | `src/audio/autocorrelation.ts`, `tests/autocorrelation.test.ts`, `src/main.ts`, `index.html`, `src/styles.css`, `src/core/measurement.ts`, `tests/measurement.test.ts` | ChatGPT session | готово · 97 тестів · CI зелений · 2026-12-01 |
-| PWA shell, manifest, icons, service worker та base-path CI | `public/manifest.webmanifest`, `public/service-worker.js`, `public/icons/*`, `src/main.ts`, `index.html`, `package.json`, `tests/pwa.test.ts`, `.github/workflows/ci.yml` | ChatGPT session | реалізовано · 103 тести · build:pages зелений; Pages Source очікує налаштування власника · 2026-12-01 |
-| Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно |
+| PWA shell, manifest, icons, service worker та base-path CI | `public/manifest.webmanifest`, `public/service-worker.js`, `public/icons/*`, `src/main.ts`, `index.html`, `package.json`, `tests/pwa.test.ts`, `.github/workflows/ci.yml` | ChatGPT session | реалізовано · CI зелений; публікація очікує активації Pages · 2026-12-02 |
+| Перше ввімкнення Pages і публікація PWA 0.4.0 | GitHub Settings → Pages; `.github/workflows/deploy-pages.yml` | локальний агент / власник репо | handoff у [issue #3](https://github.com/juv4uk/natural-tuner/issues/3) · очікує Source = GitHub Actions |
+| Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно, крім активного handoff #3 |
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
 
 ## Поточний стан
 
 - Версія: `0.4.0`.
-- Тести: 102 (`npm test`); CI на актуальному SHA перевіряє `npm run build` і `npm run build:pages`.
-- Готово: блоки 1–2 (ядро строю, хроматика, FFT-гармоніки, MPM, біття).
+- Основна гілка містить merge commit `28eb4b1` (PR #2: A-стартова хроматична таблиця відокремлена від A-мінору).
+- CI на `main`: успішні `npm ci`, `npm test`, `npm run build`, `npm run build:pages`.
+- Блоки 1–2 (ядро строю, хроматика, FFT-гармоніки, MPM, біття) готові.
 - Блок 3: історія/експорт вимірювань і профілів JSON готові; довільний CSV-імпорт ще відкритий.
-- Блок 4: двонотне/триголосе порівняння й три оцінювачі готові. PWA shell та base-path build готові; публікація Pages очікує одноразового вибору Source = GitHub Actions у Settings → Pages.
+- Блок 4: двонотне/триголосе порівняння й три оцінювачі готові. PWA shell та base-path build готові.
+- Публікація Pages заблокована, бо GitHub Pages site ще не створений/не активований: `actions/configure-pages@v5` повертає `Get Pages site failed: Not Found`. Потрібно один раз встановити **Settings → Pages → Source = GitHub Actions**, потім повторити workflow. Деталі в issue #3.
 
 ## Як ділити великі задачі
 
