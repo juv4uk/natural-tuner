@@ -81,6 +81,7 @@ describe('Bore calculator panel', () => {
   it('shows ideal and Benade-corrected coordinates separately', () => {
     expect(html).toContain('Ідеал без поправок, мм');
     expect(html).toContain('Benade, мм');
+    expect(html).toContain('Ідеал без поправок (L_eff = L_phys)');
     expect(main).toContain('idealFromOpenEndMm');
     expect(main).toContain('fromOpenEndMm');
   });
