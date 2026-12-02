@@ -353,7 +353,15 @@
               <button id="play-tonic" class="chip" type="button">Базова нота</button>
               <button id="play-target" class="chip" type="button">Ціль</button>
               <button id="play-both" class="chip" type="button">Обидва · биття</button>
-              <button id="play-drone" class="chip" type="button" title="Са + Па, чистими відношеннями 3/2">Дрон · Са + Па</button>
+              <label class="field field-inline">
+                <span>Дрон</span>
+                <select id="drone-companion" title="Яка нота звучить над Са">
+                  <option value="pa" selected>Са + Па (3/2)</option>
+                  <option value="ma">Са + Ма (4/3)</option>
+                  <option value="none">лише Са</option>
+                </select>
+              </label>
+              <button id="play-drone" class="chip" type="button" title="Тримає дрон, поки не натиснути Стоп">Дрон</button>
               <button id="capture-sa" class="chip" type="button" title="Взяти поточну виміряну висоту як Са профілю">Захопити Са</button>
               <button id="reset-sa" class="chip chip-muted" type="button" title="Повернутися до базової ноти профілю">Скинути Са</button>
               <button id="stop-tone" class="chip chip-muted" type="button" disabled>Зупинити</button>
