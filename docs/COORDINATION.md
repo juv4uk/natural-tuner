@@ -31,6 +31,7 @@
 | PWA shell, manifest, icons, service worker та base-path CI | `public/manifest.webmanifest`, `public/service-worker.js`, `public/icons/*`, `src/main.ts`, `index.html`, `package.json`, `tests/pwa.test.ts`, `.github/workflows/ci.yml` | ChatGPT session | реалізовано · CI зелений · Pages успішно опубліковано 2026-12-02 · [сайт](https://juv4uk.github.io/natural-tuner/) |
 | Перше ввімкнення Pages і публікація PWA 0.4.0 | GitHub Settings → Pages; `.github/workflows/deploy-pages.yml` | локальний агент / власник репо | готово · [issue #3 закрито](https://github.com/juv4uk/natural-tuner/issues/3) · deploy run 46905140476 success |
 | Паспорт саксафона-бансурі в UI та Markdown | `index.html`, `src/styles.css`, `docs/SAXOPHONE_BANSURI.md`, `tests/saxophone-bansuri.test.ts` | ChatGPT session | готово · PR #5 злитий · 111 тестів · CI + Pages deploy успішні · 2026-12-02 |
+| Скриншоти desktop/mobile і відтворювана перевірка циферблата | `scripts/screenshots.mjs`, `docs/SCREENSHOTS.md`, `docs/screenshots/*`, `package.json` | агент (поточна сесія) | готово · 111 тестів · build зелений · 2026-12-02 |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
