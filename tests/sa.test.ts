@@ -119,7 +119,7 @@ describe('measured Sa needs stable frames and a decision', () => {
   });
 
   it('rejects a non-array frame input with a clear type error', () => {
-    expect(() => measureSa(null as unknown as PitchFrame[])).toThrow(TypeError);
+    expect(() => measureSa(null as unknown as SaFrame[])).toThrow(TypeError);
   });
 
   it('never returns a confirmed Sa: confirmation is the player’s', () => {
