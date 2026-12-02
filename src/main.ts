@@ -13,6 +13,7 @@ import { analyzeChordHarmonicConvergence } from './core/chord';
 import { TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, holePositions, speedOfSound } from './core/bore';
 import { analyzeOrnamentTrace } from './core/ornament';
 import { comparePitchContoursDtw } from './core/contour-dtw';
+import { buildTraceChart, segmentPath } from './core/trace-chart';
 import { PitchTraceRecorder, serializePitchTraceCsv } from './core/trace-recorder';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
 import { buildDrone } from './core/drone';
@@ -48,6 +49,9 @@ const byId = <T extends Element>(id: string): T => {
 const profileSelect = byId<HTMLSelectElement>('profile-select');
 const ornamentRecordButton = byId<HTMLButtonElement>('ornament-record');
 const ornamentSaveReferenceButton = byId<HTMLButtonElement>('ornament-save-reference');
+const ornamentChartWrap = byId<HTMLElement>('ornament-chart-wrap');
+const ornamentChartGrid = byId<SVGGElement>('ornament-chart-grid');
+const ornamentChartTraces = byId<SVGGElement>('ornament-chart-traces');
 const ornamentCompare = byId<HTMLElement>('ornament-compare');
 const ornamentCompareMean = byId<HTMLElement>('ornament-compare-mean');
 const ornamentCompareRms = byId<HTMLElement>('ornament-compare-rms');
@@ -1677,14 +1681,55 @@ function renderBoreCalculator(): void {
  * й пропуски. Meend, andolan, kampan і gamak розрізняють за контекстом, а не за
  * одним числом, тож панель показує числа, а назву лишає людині.
  */
+
+/**
+ * Малює траєкторію висоти: час по горизонталі, відхилення в центах по вертикалі.
+ *
+ * Музикант упізнає свій meend очима, а не з трьох середніх. Тому числа в панелі
+ * стоять поруч із лінією, а не замість неї.
+ */
+function renderOrnamentChart(
+  points: ReturnType<PitchTraceRecorder['getPoints']>,
+  analysis: ReturnType<typeof analyzeOrnamentTrace> | null,
+): void {
+  if (points.length < 3 || analysis === null) {
+    ornamentChartWrap.hidden = true;
+    ornamentChartGrid.replaceChildren();
+    ornamentChartTraces.replaceChildren();
+    return;
+  }
+
+  const chart = buildTraceChart(points, analysis.phases);
+  ornamentChartWrap.hidden = false;
+
+  ornamentChartGrid.replaceChildren(...chart.gridLines.map((line) => {
+    const rule = svgElement('line');
+    rule.setAttribute('x1', '0');
+    rule.setAttribute('x2', String(chart.width));
+    rule.setAttribute('y1', line.y.toFixed(1));
+    rule.setAttribute('y2', line.y.toFixed(1));
+    rule.classList.add('ornament-chart-rule');
+    return rule;
+  }));
+
+  ornamentChartTraces.replaceChildren(...chart.segments.map((segment) => {
+    const path = svgElement('path');
+    path.setAttribute('d', segmentPath(segment.points));
+    path.classList.add('ornament-chart-trace', `is-${segment.kind}`);
+    return path;
+  }));
+}
+
 function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints']>): void {
   if (points.length < 3) {
     ornamentResults.hidden = true;
+    ornamentChartWrap.hidden = true;
     ornamentStatus.textContent = `Записано ${points.length} точок — замало для аналізу. Запишіть довше.`;
     return;
   }
 
   const analysis = analyzeOrnamentTrace(points);
+  renderOrnamentChart(points, analysis);
   ornamentResults.hidden = false;
   ornamentDuration.textContent = `${(analysis.durationMs / 1000).toFixed(2)} с`;
   ornamentSamples.textContent = String(analysis.sampleCount);
