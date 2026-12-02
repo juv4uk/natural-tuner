@@ -60,6 +60,8 @@
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
 
+| Практика раґ: ароха, авароха й pakad із рухомою Sa; дрон Са + Па/Ма | `raga-practice.html`, `src/raga-practice.ts`, `src/raga-practice.css`, `src/core/raga-sequence.ts`, `src/audio/sequence-player.ts`, `tests/raga-sequence.test.ts`, `tests/raga-drone.test.ts`, `tests/sequence-player.test.ts`, `vite.config.ts`, `public/service-worker.js`, `tests/pwa.test.ts`, `docs/RAGA_PRACTICE.md` | ChatGPT session | PR · у роботі · гілка `feat/raga-practice-player-v3` · 2026-12-02 |
+
 | Український хроматичний UI, окремі Stop для опорного тону/інтервалу/акорду, реєстрація індійського pitch contour | `src/main.ts`, `index.html`, `src/core/tuner-selection.ts`, `src/audio/tone.ts`, `tests/tone-player.test.ts`, `tests/tuner-selection.test.ts`, `tests/ui-contract.test.ts` | PR #84 | у роботі · 12 півтонів за замовчуванням; повні 22 шруті збережені; запис/експорт траєкторії доступний у паспорті |
 
 ## Поточний стан
