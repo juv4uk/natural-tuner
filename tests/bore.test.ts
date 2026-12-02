@@ -106,9 +106,9 @@ describe('Bore geometry', () => {
     expect(openEndCorrection(0.0126, true)).toBeGreaterThan(openEndCorrection(0.0126));
   });
 
-  it('moves holes by tens of millimetres when the hole itself is accounted for', () => {
-    // This is the difference the research warned about: ignoring the hole's own
-    // end correction puts a hole nearly two semitones away from where it belongs.
+  it('models a large hole correction while keeping the result an acoustic estimate', () => {
+    // The geometry changes this prototype's model output substantially. That does
+    // not turn the acoustic coordinate into a physical drilling position.
     const geometry = { boreRadiusM: 0.0126, holeDiameterM: 0.01, wallThicknessM: 0.0034 };
     const plain = holePositions(0.4834, TWELVE_DEGREE_5_LIMIT);
     const corrected = holePositions(0.4834, TWELVE_DEGREE_5_LIMIT, undefined, geometry);
