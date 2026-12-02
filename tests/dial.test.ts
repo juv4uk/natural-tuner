@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildDialPositions, findC4ReferenceFrequency, frequencyToDialAngle } from '../src/core/dial';
+import { buildDialPositions, findC4ReferenceFrequency, findDialOriginFrequency, frequencyToDialAngle } from '../src/core/dial';
 import { buildProfiles } from '../src/data/profiles';
 
 const profiles = buildProfiles(432);
@@ -65,12 +65,31 @@ describe('full-octave circular dial geometry', () => {
     }
   });
 
-  it('rejects invalid frequencies and reports profiles without C4', () => {
+  it('rejects invalid frequencies', () => {
     expect(() => frequencyToDialAngle(0, 259.2)).toThrow(RangeError);
     expect(() => frequencyToDialAngle(440, Number.NaN)).toThrow(RangeError);
+  });
+
+  it('reports a profile without C4, and still finds its own origin', () => {
     const cMajor = profile('c-major-5-limit');
     const withoutC4 = { ...cMajor, notes: cMajor.notes.filter((note) => note.id !== 'c4' && note.label !== 'C4') };
+
+    // No C4 is invented: the C-specific lookup stays null.
     expect(findC4ReferenceFrequency(withoutC4)).toBeNull();
-    expect(buildDialPositions(withoutC4)).toEqual([]);
+
+    // The dial still has an origin - the profile's own base note - so a profile whose
+    // base note is a movable Sa renders markers instead of looking broken.
+    expect(findDialOriginFrequency(withoutC4)).toBeCloseTo(cMajor.tonicFrequencyHz, 9);
+    expect(buildDialPositions(withoutC4).length).toBeGreaterThan(0);
+  });
+
+  it('keeps the C4 geometry for every C-based profile', () => {
+    // The fallback must not move a single angle for profiles that do have C4.
+    for (const item of profiles.filter((entry) => entry.notes.some((note) => note.id === 'c4'))) {
+      expect(findDialOriginFrequency(item), item.id).toBeCloseTo(
+        findC4ReferenceFrequency(item)!,
+        9,
+      );
+    }
   });
 });
