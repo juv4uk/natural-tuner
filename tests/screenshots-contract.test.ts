@@ -21,8 +21,12 @@ describe('screenshot acceptance contract', () => {
   });
 
   it('checks the marker count and the exact labels', () => {
-    expect(source).toContain('entry.markers !== 8');
+    expect(source).toContain('entry.markers !== 12');
     expect(source).toContain('entry.labels');
+  });
+
+  it('expects all twelve chromatic pitch-class labels', () => {
+    expect(source).toContain("['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B']");
   });
 
   it('checks for horizontal scrolling', () => {

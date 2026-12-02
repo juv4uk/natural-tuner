@@ -48,6 +48,12 @@ describe('Bore calculator panel', () => {
     expect(main).toContain('Отвір не може бути ширшим за канал');
   });
 
+  it('accepts zero and below-zero workshop temperatures', () => {
+    expect(html).toMatch(/id="bore-temperature"[^>]*min="-50"[^>]*max="70"/);
+    expect(main).toContain('temperatureC >= -50 && temperatureC <= 70');
+    expect(main).toContain('Температура має бути в межах −50…70 °C.');
+  });
+
   it('reports a result that a person can read out loud', () => {
     expect(main).toContain('Ефективна довжина');
     expect(html).toContain('role="status"');
