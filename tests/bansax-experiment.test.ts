@@ -108,6 +108,54 @@ describe('Bansax experiment protocol', () => {
     expect(summaries.map((entry) => entry.factor)).toEqual(['baseline', 'air-pressure']);
   });
 
+  it('groups repeats by the full saved conditions and allows numbering to restart for a new group', () => {
+    let session = createBansaxSession({ now: '2026-12-02T18:00:00.000Z', id: 'conditions' });
+    session = updateBansaxSession(session, {
+      geometry: { ...session.geometry, straightBodyLengthMm: 440, boreDiameterMm: 25.2 },
+      reed: { ...session.reed, makeModel: 'Тростина A' },
+      environment: { temperatureC: 20, humidityPercent: 40 },
+    }, '2026-12-02T18:01:00.000Z');
+    session = addBansaxTrial(session, trial('low', 1, 177.5, { id: 'conditions-a-low-1' }));
+
+    session = updateBansaxSession(session, {
+      geometry: { ...session.geometry, straightBodyLengthMm: 442 },
+      reed: { ...session.reed, makeModel: 'Тростина B' },
+      environment: { temperatureC: 22, humidityPercent: 45 },
+    }, '2026-12-02T18:02:00.000Z');
+    // The same repeat number is valid only because the complete conditions changed.
+    session = addBansaxTrial(session, trial('low', 1, 181, { id: 'conditions-b-low-1' }));
+
+    const summaries = summarizeBansaxTrials(session.trials);
+    expect(summaries).toHaveLength(2);
+    expect(summaries.map((entry) => entry.repeatCount)).toEqual([1, 1]);
+    expect(summaries.map((entry) => entry.frequencyCount)).toEqual([1, 1]);
+    expect(summaries.map((entry) => entry.complete)).toEqual([false, false]);
+    expect(summaries.map((entry) => entry.medianHz)).toEqual([177.5, 181]);
+    expect(summaries.map((entry) => entry.conditionsSnapshot?.geometry.straightBodyLengthMm))
+      .toEqual([440, 442]);
+    expect(summaries.map((entry) => entry.conditionsSnapshot?.reed.makeModel))
+      .toEqual(['Тростина A', 'Тростина B']);
+    expect(summaries.map((entry) => entry.conditionsSnapshot?.environment.temperatureC))
+      .toEqual([20, 22]);
+  });
+
+  it('keeps legacy unknown conditions separate from a saved conditions snapshot', () => {
+    const legacy = trial('low', 1, 177.5, {
+      id: 'legacy-low-1',
+      conditionsSnapshot: null,
+    });
+    const session = createBansaxSession({ now: '2026-12-02T18:00:00.000Z', id: 'known' });
+    const current = addBansaxTrial(
+      session,
+      trial('low', 1, 181, { id: 'known-low-1' }),
+    ).trials[0]!;
+    const summaries = summarizeBansaxTrials([legacy, current]);
+
+    expect(summaries).toHaveLength(2);
+    expect(summaries.find((entry) => entry.conditionsSnapshot === null)?.medianHz).toBe(177.5);
+    expect(summaries.find((entry) => entry.conditionsSnapshot !== null)?.medianHz).toBe(181);
+  });
+
   it('computes estimator consensus and the disagreement in cents', () => {
     const entry = {
       ...trial('low', 1, 177.5),
