@@ -106,10 +106,9 @@ function resampleContour(
     const right = points[sourceIndex + 1]!;
     const span = right.timeMs - left.timeMs;
     const interpolation = span === 0 ? 0 : (targetTimeMs - left.timeMs) / span;
-    const frequencyHz = left.frequencyHz +
-      (right.frequencyHz - left.frequencyHz) * interpolation;
-    const cents = 1200 * Math.log2(frequencyHz / referenceHz);
-    result.push(cents);
+    const leftCents = 1200 * Math.log2(left.frequencyHz / referenceHz);
+    const rightCents = 1200 * Math.log2(right.frequencyHz / referenceHz);
+    result.push(leftCents + (rightCents - leftCents) * interpolation);
   }
 
   return result;
