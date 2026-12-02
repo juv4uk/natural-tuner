@@ -28,6 +28,36 @@ describe('analyzePitchContourComponents', () => {
     expect(result.stationaryPoints).toHaveLength(0);
   });
 
+  it('keeps separate P05/P95 offsets for an asymmetric stable pitch distribution', () => {
+    const values = [
+      ...Array.from({ length: 48 }, () => 0),
+      ...Array.from({ length: 20 }, (_, index) => (index + 1) * 0.2),
+    ];
+    const result = analyzePitchContourComponents(traceFromCents(values));
+    const note = result.constantPitchNotes[0]!;
+
+    expect(result.constantPitchNotes).toHaveLength(1);
+    expect(note.pitchP05OffsetCents).toBeCloseTo(0, 6);
+    expect(note.pitchP95OffsetCents).toBeGreaterThan(2);
+    expect(note.pitchSpreadCents).toBeCloseTo(note.pitchP95OffsetCents - note.pitchP05OffsetCents, 6);
+    expect(note.pitchP95OffsetCents).not.toBeCloseTo(Math.abs(note.pitchP05OffsetCents), 2);
+  });
+
+  it('uses an absolute gap ceiling even when isolated samples dominate the cadence estimate', () => {
+    const first = traceFromCents([0, 2, 4, 6], 20);
+    const isolated = Array.from({ length: 12 }, (_, index) => ({
+      timeMs: 1_000 + index * 1_000,
+      frequencyHz: 500 + index,
+    }));
+    const last = traceFromCents([80, 82, 84, 86], 20)
+      .map((point) => ({ ...point, timeMs: point.timeMs + 14_000 }));
+    const result = analyzePitchContourComponents([...first, ...isolated, ...last], { maxGapMs: 100 });
+
+    expect(result.segmentCount).toBe(2);
+    expect(result.gaps.length).toBeGreaterThan(10);
+    expect(result.gaps.every((gap) => gap.durationMs > 100)).toBe(true);
+  });
+
   it('extracts stable swaras before and after a monotonic meend without inventing a turning point', () => {
     const values = [
       ...Array.from({ length: 16 }, () => 0),
@@ -137,6 +167,9 @@ describe('analyzePitchContourComponents', () => {
     })).toThrow(RangeError);
     expect(() => analyzePitchContourComponents(valid, {
       maxGapFactor: 1,
+    })).toThrow(RangeError);
+    expect(() => analyzePitchContourComponents(valid, {
+      maxGapMs: 0,
     })).toThrow(RangeError);
   });
 

@@ -1042,3 +1042,32 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 }
 
 .field-session-questions strong { color: var(--text); }
+
+
+/* CPN/STA share the measured trace's cents/time axes. */
+.ornament-chart-cpn-band {
+  fill: color-mix(in srgb, var(--accent) 18%, transparent);
+  stroke: color-mix(in srgb, var(--accent) 60%, transparent);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.ornament-chart-sta-marker {
+  fill: var(--surface);
+  stroke: var(--warn);
+  stroke-width: 2.2;
+  vector-effect: non-scaling-stroke;
+}
+.ornament-chart-sta-marker.is-minimum { fill: var(--warn); }
+.ornament-legend-cpn::before {
+  height: 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 65%, transparent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.ornament-legend-sta::before {
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--warn);
+  border-radius: 50%;
+  background: var(--surface);
+}

@@ -6,6 +6,8 @@ export type StationaryExtremum = 'maximum' | 'minimum';
 export interface PitchContourComponentOptions {
   /** Split the trace instead of interpolating across gaps this much larger than the median sample interval. */
   maxGapFactor?: number;
+  /** Absolute gap ceiling in milliseconds; takes precedence over maxGapFactor when supplied. */
+  maxGapMs?: number;
   /** Odd-sized median filter applied to pitch in cents before segmentation. */
   medianFilterWindowSamples?: number;
   /** Time width for the centered local-slope estimate, in milliseconds. */
@@ -27,7 +29,11 @@ export interface ConstantPitchNoteComponent {
   endTimeMs: number;
   durationMs: number;
   medianFrequencyHz: number;
-  /** Robust 5th-to-95th percentile range around the component median, in cents. */
+  /** Lower 5th-percentile offset from the component median, in cents. */
+  pitchP05OffsetCents: number;
+  /** Upper 95th-percentile offset from the component median, in cents. */
+  pitchP95OffsetCents: number;
+  /** Robust 5th-to-95th percentile width, in cents. */
   pitchSpreadCents: number;
   sampleCount: number;
 }
@@ -75,7 +81,10 @@ interface SignificantSlope {
   direction: PitchContourDirection;
 }
 
-const DEFAULTS: Required<PitchContourComponentOptions> = {
+type ResolvedPitchContourComponentOptions = Required<Omit<PitchContourComponentOptions, 'maxGapMs'>> &
+  Pick<PitchContourComponentOptions, 'maxGapMs'>;
+
+const DEFAULTS: Required<Omit<PitchContourComponentOptions, 'maxGapMs'>> = {
   maxGapFactor: 3,
   medianFilterWindowSamples: 3,
   velocityWindowMs: 90,
@@ -126,9 +135,13 @@ function validatePoints(points: readonly PitchTracePoint[]): void {
   }
 }
 
-function validateOptions(options: Required<PitchContourComponentOptions>): void {
+function validateOptions(options: ResolvedPitchContourComponentOptions): void {
   if (!Number.isFinite(options.maxGapFactor) || options.maxGapFactor <= 1) {
     throw new RangeError('Maximum gap factor must be greater than one.');
+  }
+  if (options.maxGapMs !== undefined &&
+      (!Number.isFinite(options.maxGapMs) || options.maxGapMs <= 0)) {
+    throw new RangeError('Maximum absolute gap must be greater than zero.');
   }
   if (!Number.isSafeInteger(options.medianFilterWindowSamples) ||
       options.medianFilterWindowSamples < 1 ||
@@ -152,9 +165,14 @@ function validateOptions(options: Required<PitchContourComponentOptions>): void 
 function splitAtGaps(
   points: readonly PitchTracePoint[],
   maxGapFactor: number,
+  maxGapMs?: number,
 ): { segments: PitchTracePoint[][]; gaps: PitchContourGap[] } {
   const intervals = points.slice(1).map((point, index) => point.timeMs - points[index]!.timeMs);
-  const typicalIntervalMs = median(intervals);
+  const continuousIntervals = maxGapMs === undefined
+    ? intervals
+    : intervals.filter((interval) => interval <= maxGapMs);
+  const typicalIntervalMs = median(continuousIntervals.length > 0 ? continuousIntervals : intervals);
+  const gapThresholdMs = maxGapMs ?? typicalIntervalMs * maxGapFactor;
   const segments: PitchTracePoint[][] = [[points[0]!]];
   const gaps: PitchContourGap[] = [];
 
@@ -163,7 +181,7 @@ function splitAtGaps(
     const current = points[index]!;
     const durationMs = current.timeMs - previous.timeMs;
 
-    if (durationMs > typicalIntervalMs * maxGapFactor) {
+    if (durationMs > gapThresholdMs) {
       gaps.push({
         startTimeMs: previous.timeMs,
         endTimeMs: current.timeMs,
@@ -234,7 +252,7 @@ function estimateLocalRates(
 function findConstantPitchRanges(
   rates: readonly number[],
   trace: UniformPitchTrace,
-  options: Required<PitchContourComponentOptions>,
+  options: ResolvedPitchContourComponentOptions,
 ): IndexedRange[] {
   const stationary = rates.map((rate) =>
     Math.abs(rate) <= options.stationaryThresholdCentsPerSecond
@@ -275,7 +293,10 @@ function materializeConstantPitchNotes(
     const frequencies = trace.frequencyHz.slice(range.startIndex, range.endIndex + 1);
     const cents = trace.cents.slice(range.startIndex, range.endIndex + 1);
     const middle = median(frequencies);
-    const spreadValues = cents.map((value) => value - median(cents));
+    const medianCents = median(cents);
+    const spreadValues = cents.map((value) => value - medianCents);
+    const pitchP05OffsetCents = percentile(spreadValues, 0.05);
+    const pitchP95OffsetCents = percentile(spreadValues, 0.95);
 
     return {
       kind: 'constant-pitch-note',
@@ -284,7 +305,9 @@ function materializeConstantPitchNotes(
       endTimeMs,
       durationMs,
       medianFrequencyHz: middle,
-      pitchSpreadCents: percentile(spreadValues, 0.95) - percentile(spreadValues, 0.05),
+      pitchP05OffsetCents,
+      pitchP95OffsetCents,
+      pitchSpreadCents: pitchP95OffsetCents - pitchP05OffsetCents,
       sampleCount: range.endIndex - range.startIndex + 1,
     };
   });
@@ -295,7 +318,7 @@ function findStationaryPoints(
   trace: UniformPitchTrace,
   constantRanges: readonly IndexedRange[],
   segmentIndex: number,
-  options: Required<PitchContourComponentOptions>,
+  options: ResolvedPitchContourComponentOptions,
 ): StationaryPitchPoint[] {
   const significantSlopes: SignificantSlope[] = [];
   for (let index = 0; index < rates.length; index += 1) {
@@ -381,10 +404,10 @@ export function analyzePitchContourComponents(
 ): PitchContourComponents {
   validatePoints(points);
 
-  const options = { ...DEFAULTS, ...suppliedOptions };
+  const options: ResolvedPitchContourComponentOptions = { ...DEFAULTS, ...suppliedOptions };
   validateOptions(options);
 
-  const { segments, gaps } = splitAtGaps(points, options.maxGapFactor);
+  const { segments, gaps } = splitAtGaps(points, options.maxGapFactor, options.maxGapMs);
   const constantPitchNotes: ConstantPitchNoteComponent[] = [];
   const stationaryPoints: StationaryPitchPoint[] = [];
   let segmentCount = 0;
