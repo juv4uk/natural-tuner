@@ -16,7 +16,7 @@ import { findTableDrift, importTuningTable, parseTuningTableCsv } from './core/t
 import { formatRatio } from './core/ratios';
 import { compareNotes } from './core/interval';
 import { analyzeChordHarmonicConvergence } from './core/chord';
-import { TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, firstOpenHolePositions, speedOfSound } from './core/bore';
+import { cutoffFrequencyHz, TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, firstOpenHolePositions, speedOfSound } from './core/bore';
 import { analyzeOrnamentTrace } from './core/ornament';
 import { comparePitchContoursDtw } from './core/contour-dtw';
 import { buildTraceChart, segmentPath } from './core/trace-chart';
@@ -24,6 +24,7 @@ import { describePhases } from './core/phase-table';
 import { PitchTraceRecorder, serializePitchTraceCsv } from './core/trace-recorder';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
 import { buildDrone } from './core/drone';
+import { buildRagaPracticeLink } from './core/raga-practice-link';
 import {
   DEFAULT_PROFILE_ID,
   DEFAULT_REFERENCE_A4_HZ,
@@ -40,6 +41,7 @@ import { PcmAudioRecorder } from './audio/pcm-recorder';
 import {
   MAX_MEASUREMENT_RECORDS,
   MEASUREMENT_STORAGE_KEY,
+  measurementSaSnapshot,
   parseMeasurementRecords,
   serializeMeasurementCsv,
   serializeMeasurementRecords,
@@ -102,6 +104,8 @@ const ragaSamvadi = byId<HTMLElement>('raga-samvadi');
 const ragaPakad = byId<HTMLElement>('raga-pakad');
 const ragaTime = byId<HTMLElement>('raga-time');
 const ragaConfidence = byId<HTMLElement>('raga-confidence');
+const ragaPracticeLink = byId<HTMLAnchorElement>('raga-practice-link');
+const ragaPracticeHint = byId<HTMLElement>('raga-practice-hint');
 const exportProfileButton = byId<HTMLButtonElement>('export-profile');
 const importProfileButton = byId<HTMLButtonElement>('import-profile');
 const importTableButton = byId<HTMLButtonElement>('import-table');
@@ -392,6 +396,23 @@ function renderRagaPanel(profile: TuningProfile) {
   ragaPakad.textContent = raga.pakad ?? '—';
   ragaTime.textContent = raga.time ?? '—';
   ragaConfidence.textContent = raga.confidence;
+
+  const baseUrl = new URL(import.meta.env.BASE_URL, window.location.origin);
+  const handoff = buildRagaPracticeLink(baseUrl, profile);
+  ragaPracticeLink.href = handoff.href;
+  if (handoff.saFrequencyHz === null) {
+    ragaPracticeLink.textContent = 'Практика раґи →';
+    ragaPracticeHint.textContent =
+      'Спершу задайте або захопіть Sa. Частота A4 не підставляється замість обраної тоніки.';
+  } else {
+    const saLabel = handoff.saFrequencyHz.toFixed(2).replace('.', ',');
+    const sourceLabel = handoff.saSource === 'measured' ? 'виміряна'
+      : handoff.saSource === 'imported' ? 'імпортована'
+      : 'введена вручну';
+    ragaPracticeLink.textContent = `Практика раґи · Sa ${saLabel} Гц →`;
+    ragaPracticeHint.textContent =
+      `До вправи буде передано ${sourceLabel} Sa та профіль ${profile.name}.`;
+  }
 }
 
 function renderProfileMeta() {
@@ -906,8 +927,18 @@ function renderMeasurementHistory(): void {
     const pitch = document.createElement('strong');
     pitch.textContent = `${formatHz(record.measuredFrequencyHz, 2)} Hz`;
     const context = [record.instrument, record.fingering].filter(Boolean).join(' · ');
+    const saSourceLabel = record.saSource === 'manual' ? 'вручну'
+      : record.saSource === 'measured' ? 'виміряно'
+      : record.saSource === 'imported' ? 'імпортовано'
+      : record.saSource === 'a4-anchor' ? 'від A4'
+      : '';
+    const saDetail = record.saFrequencyHz === null
+      ? ''
+      : `Sa ${formatHz(record.saFrequencyHz)} Hz · ${saSourceLabel}`;
     const detail = document.createElement('span');
-    detail.textContent = `${record.profileName} · ${record.targetLabel} · ${formatCents(record.centsDeviation)}¢${context ? ` · ${context}` : ''}`;
+    detail.textContent =
+      `${record.profileName} · ${record.targetLabel} · ${formatCents(record.centsDeviation)}¢` +
+      `${context ? ` · ${context}` : ''}${saDetail ? ` · ${saDetail}` : ''}`;
     row.title = [
       record.profileSource,
       record.mouthpiece,
@@ -959,6 +990,7 @@ function makeMeasurementRecord(
   const capturedAt = new Date().toISOString();
   const tempered = nearestEqualTemperedPitch(frequencyHz, profile.referenceFrequencyHz);
   const context = readMeasurementContext();
+  const saSnapshot = measurementSaSnapshot(profile);
   return {
     id: capturedAt,
     capturedAt,
@@ -966,6 +998,7 @@ function makeMeasurementRecord(
     profileName: profile.name,
     profileSource: profile.source,
     referenceA4Hz: referenceA4Hz,
+    ...saSnapshot,
     tonicLabel: profile.tonicLabel,
     targetId: target.id,
     targetLabel: target.label,
@@ -1416,8 +1449,8 @@ function tick() {
       liveFrequency = smoothed;
       if (traceRecorder.state === 'recording') {
         traceRecorder.add(performance.now() - traceStartedAt, smoothed);
-        if (traceRecorder.state === 'complete') stopOrnamentRecording();
       }
+      if (traceRecorder.state === 'complete') stopOrnamentRecording();
       renderPitch(smoothed);
       const match = autoTarget ? nearestDegree(selectableNotes(activeProfile()), smoothed) : null;
       const note = match ? match.note : selectedNote();
@@ -1745,12 +1778,36 @@ function renderBoreCalculator(): void {
   });
   boreRows.replaceChildren(...rows);
 
+
   const firstPosition = positions[0];
   boreSummary.textContent =
     `L_eff ≈ ${(effectiveLengthM * 100).toFixed(2)} см; фізичний bore ${physicalBoreLengthMm.toFixed(1)} мм. ` +
     (firstPosition
       ? `Оцінка першого одиночного отвору для ${firstPosition.label}: ${firstPosition.fromOpenEndMm.toFixed(1)} мм від торця.`
       : 'Для заданого набору немає ступенів вище базової ноти.');
+
+  // Частота відсікання за **фактичним** кроком цих отворів, а не за типовим:
+  // крок беруть як медіану проміжків між сусідніми отворами, і саме він
+  // вирішує, до якої ноти інструмент узагалі керований.
+  const gapsMm = positions
+    .slice(1)
+    .map((position, index) => Math.abs(position.fromOpenEndMm - positions[index]!.fromOpenEndMm))
+    .filter((gap) => gap > 0.5)
+    .sort((a, b) => a - b);
+  if (gapsMm.length > 0) {
+    const medianGapMm = gapsMm[Math.floor(gapsMm.length / 2)]!;
+    const cutoff = cutoffFrequencyHz({
+      boreRadiusM: boreMm / 2000,
+      holeRadiusM: holeMm / 2000,
+      wallThicknessM: wallMm / 1000,
+      halfSpacingM: medianGapMm / 2000,
+      speedOfSoundMps: speed,
+    });
+    const highestTarget = Math.max(...positions.map((position) => position.frequencyHz));
+    boreSummary.textContent += highestTarget > cutoff
+      ? ` Верхня ціль ${highestTarget.toFixed(0)} Гц ВИЩЕ відсікання ${cutoff.toFixed(0)} Гц — там отвори керувати висотою не будуть.`
+      : ` Отвори керують висотою до ≈${cutoff.toFixed(0)} Гц за кроком ${medianGapMm.toFixed(0)} мм; верхня ціль ${highestTarget.toFixed(0)} Гц — нижче.`;
+  }
 }
 
 /**
