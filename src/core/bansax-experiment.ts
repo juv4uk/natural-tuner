@@ -102,7 +102,7 @@ export interface BansaxTrial {
   /** Change only one factor at a time; baseline is the reference condition. */
   factor: BansaxFactor;
   factorValue: string;
-  /** Repetition number within the selected mode + factor group. */
+  /** Repetition number within one mode + factor + identical conditions snapshot group. */
   repeatIndex: number;
   capturedAt: string;
   /** Operator-selected fundamental after reviewing the spectrum. */
@@ -140,6 +140,7 @@ export interface BansaxModeSummary {
   mode: BansaxMode;
   factor: BansaxFactor;
   factorValue: string;
+  conditionsSnapshot: BansaxTrialConditionsSnapshot | null;
   repeatCount: number;
   complete: boolean;
   medianHz: number | null;
@@ -470,6 +471,48 @@ export function validateBansaxTrial(value: unknown): BansaxTrial {
   };
 }
 
+/** Stable identity for the complete, operator-entered conditions recorded with one trial. */
+export function bansaxConditionsSnapshotKey(
+  snapshot: BansaxTrialConditionsSnapshot | null | undefined,
+): string {
+  if (!snapshot) return 'unknown';
+  const { geometry, reed, environment } = snapshot;
+  return JSON.stringify([
+    snapshot.schemaVersion,
+    geometry.straightBodyLengthMm,
+    geometry.adapterCenterlineLengthMm,
+    geometry.adapterBendDegrees,
+    geometry.mouthpieceInsertionDepthMm,
+    geometry.boreDiameterMm,
+    geometry.wallThicknessMm,
+    geometry.jointStatus,
+    geometry.holeState,
+    geometry.notes,
+    reed.makeModel,
+    reed.strength,
+    reed.moisture,
+    reed.soakMinutes,
+    reed.mouthpiecePositionNotes,
+    environment.temperatureC,
+    environment.humidityPercent,
+  ]);
+}
+
+function trialGroupKey(
+  trial: Pick<BansaxTrial, 'mode' | 'factor' | 'factorValue' | 'conditionsSnapshot'>,
+): string {
+  return JSON.stringify([
+    trial.mode,
+    trial.factor,
+    trial.factorValue.toLocaleLowerCase(),
+    bansaxConditionsSnapshotKey(trial.conditionsSnapshot),
+  ]);
+}
+
+function trialRepeatKey(trial: BansaxTrial): string {
+  return JSON.stringify([trialGroupKey(trial), trial.repeatIndex]);
+}
+
 export function validateBansaxSession(value: unknown): BansaxSession {
   if (!value || typeof value !== 'object') throw new TypeError('Сесія має бути об’єктом.');
   const session = value as Record<string, unknown>;
@@ -488,8 +531,8 @@ export function validateBansaxSession(value: unknown): BansaxSession {
   const unique = new Set<string>();
   const uniqueIds = new Set<string>();
   for (const trial of trials) {
-    const key = `${trial.mode}|${trial.factor}|${trial.factorValue.toLocaleLowerCase()}|${trial.repeatIndex}`;
-    if (unique.has(key)) throw new TypeError('У межах режиму й фактора номер повтору вже використаний.');
+    const key = trialRepeatKey(trial);
+    if (unique.has(key)) throw new TypeError('У межах однакового режиму, фактора й умов номер повтору вже використаний.');
     if (uniqueIds.has(trial.id)) throw new TypeError('Сесія містить дублікати ID повторів.');
     unique.add(key);
     uniqueIds.add(trial.id);
@@ -511,11 +554,6 @@ export function validateBansaxSession(value: unknown): BansaxSession {
 
 export function addBansaxTrial(session: BansaxSession, value: unknown, now = new Date().toISOString()): BansaxSession {
   const parsedTrial = validateBansaxTrial(value);
-  const key = `${parsedTrial.mode}|${parsedTrial.factor}|${parsedTrial.factorValue.toLocaleLowerCase()}|${parsedTrial.repeatIndex}`;
-  const duplicate = session.trials.some((existing) =>
-    `${existing.mode}|${existing.factor}|${existing.factorValue.toLocaleLowerCase()}|${existing.repeatIndex}` === key,
-  );
-  if (duplicate) throw new TypeError('Цей номер повтору вже є для вибраного режиму й фактора.');
 
   // Snapshot session-level conditions exactly when this trial is added. A later
   // metadata edit must not rewrite the historical conditions of earlier trials.
@@ -528,6 +566,9 @@ export function addBansaxTrial(session: BansaxSession, value: unknown, now = new
       environment: { ...session.environment },
     },
   });
+  const key = trialRepeatKey(trial);
+  const duplicate = session.trials.some((existing) => trialRepeatKey(existing) === key);
+  if (duplicate) throw new TypeError('Цей номер повтору вже є для такого самого режиму, фактора й набору умов.');
 
   return validateBansaxSession({
     ...session,
@@ -674,7 +715,7 @@ function sampleStdDev(values: readonly number[], mean: number): number | null {
 export function summarizeBansaxTrials(trials: readonly BansaxTrial[]): BansaxModeSummary[] {
   const groups = new Map<string, BansaxTrial[]>();
   for (const trial of trials) {
-    const key = `${trial.mode}|${trial.factor}|${trial.factorValue.toLocaleLowerCase()}`;
+    const key = trialGroupKey(trial);
     const group = groups.get(key) ?? [];
     group.push(trial);
     groups.set(key, group);
@@ -702,6 +743,7 @@ export function summarizeBansaxTrials(trials: readonly BansaxTrial[]): BansaxMod
       mode: first.mode,
       factor: first.factor,
       factorValue: first.factorValue,
+      conditionsSnapshot: first.conditionsSnapshot ?? null,
       repeatCount: group.length,
       complete: group.length >= BANSAX_REPEAT_TARGET,
       medianHz: median(frequencies),
@@ -715,7 +757,10 @@ export function summarizeBansaxTrials(trials: readonly BansaxTrial[]): BansaxMod
   }).sort((a, b) =>
     BANSAX_MODES.indexOf(a.mode) - BANSAX_MODES.indexOf(b.mode) ||
     BANSAX_FACTORS.indexOf(a.factor) - BANSAX_FACTORS.indexOf(b.factor) ||
-    a.factorValue.localeCompare(b.factorValue, 'uk'),
+    a.factorValue.localeCompare(b.factorValue, 'uk') ||
+    bansaxConditionsSnapshotKey(a.conditionsSnapshot).localeCompare(
+      bansaxConditionsSnapshotKey(b.conditionsSnapshot),
+    ),
   );
 }
 
