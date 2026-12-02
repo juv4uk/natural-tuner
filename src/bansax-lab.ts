@@ -433,15 +433,22 @@ sessionSelect.addEventListener('change', () => {
 });
 
 newSessionButton.addEventListener('click', () => {
-  const now = new Date().toISOString();
-  const session = createBansaxSession({
-    now,
-    title: 'Бансакс · ' + new Date(now).toLocaleString('uk-UA'),
-  });
-  archive = upsertBansaxSession(archive, session);
-  persistArchive();
-  renderAll();
-  setStatus('Створено нову сесію. Виміряй геометрію перед початком серії.');
+  try {
+    const now = new Date().toISOString();
+    const session = createBansaxSession({
+      now,
+      title: 'Бансакс · ' + new Date(now).toLocaleString('uk-UA'),
+    });
+    archive = upsertBansaxSession(archive, session);
+    persistArchive();
+    renderAll();
+    setStatus('Створено нову сесію. Виміряй геометрію перед початком серії.');
+  } catch (error) {
+    setStatus(
+      error instanceof Error ? error.message : 'Не вдалося створити сесію.',
+      true,
+    );
+  }
 });
 
 for (const input of [trialModeInput, trialFactorInput, trialFactorValueInput]) {
