@@ -130,6 +130,15 @@ const tonePlayer = new TonePlayer();
 
 let referenceA4Hz = DEFAULT_REFERENCE_A4_HZ;
 const importedProfileDefinitions: ProfileDefinition[] = [];
+/**
+ * Sa measured on the actual instrument, if the player captured one.
+ *
+ * A real flute's Sa does not sit on a rational grid, and the profile format stores its
+ * anchor as an exact fraction. Rather than round the instrument to a tidy number, the
+ * captured frequency is kept here and applied after the profile is built.
+ */
+let capturedSaHz: number | null = null;
+
 let profiles: TuningProfile[] = resolveProfiles(referenceA4Hz);
 let activeProfileId = DEFAULT_PROFILE_ID;
 let autoTarget = true;
@@ -158,15 +167,6 @@ let lastAutocorrelationFrequency: number | null = null;
 let lastAutocorrelationPeriodicity = 0;
 let lastAnalysisAt = 0;
 let frameCounter = 0;
-
-/**
- * Sa measured on the actual instrument, if the player captured one.
- *
- * A real flute's Sa does not sit on a rational grid, and the profile format stores its
- * anchor as an exact fraction. Rather than round the instrument to a tidy number, the
- * captured frequency is kept here and applied after the profile is built.
- */
-let capturedSaHz: number | null = null;
 
 function resolveProfiles(referenceHz: number): TuningProfile[] {
   const built = [
