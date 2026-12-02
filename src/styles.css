@@ -779,3 +779,68 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   color: var(--muted);
   font-size: .86rem;
 }
+
+/* Графік траєкторії: лінія поверх сітки, фази різними штрихами, пропуск —
+   пунктиром, бо це не виміряний рух, а його відсутність. */
+.ornament-chart {
+  margin: 0 0 16px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.ornament-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.ornament-chart-rule {
+  stroke: var(--line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.ornament-chart-trace {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.ornament-chart-trace.is-hold { stroke-width: 3; }
+.ornament-chart-trace.is-gap {
+  stroke-dasharray: 4 6;
+  opacity: .45;
+}
+
+.ornament-chart-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: .8rem;
+  color: var(--muted);
+}
+
+.ornament-legend { display: inline-flex; align-items: center; gap: 6px; }
+
+.ornament-legend::before {
+  content: '';
+  width: 18px;
+  height: 0;
+  border-top: 2px solid var(--accent);
+}
+
+.ornament-legend-hold::before { border-top-width: 3px; }
+.ornament-legend-gap::before {
+  border-top-style: dashed;
+  opacity: .45;
+}
+
+.ornament-chart-note { flex: 1 1 100%; }
