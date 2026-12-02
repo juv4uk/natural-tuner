@@ -41,7 +41,7 @@ if ! gh auth status >/dev/null 2>&1; then
   exit 2
 fi
 
-base="$BASE_REF"
+base="$(printenv BASE_REF || true)"
 if [ -z "$base" ]; then
   base="origin/main"
 fi
