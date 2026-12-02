@@ -137,6 +137,7 @@ describe('the UI contract for the Sa field', () => {
   it('shows the provenance of the current Sa', () => {
     expect(html).toContain('id="sa-source"');
     expect(main).toContain('renderSaField');
+    expect(main).toContain('const movableSa = isMovableSaProfile(profile)');
   });
 
   it('keeps A4 and Sa on separate code paths', () => {
