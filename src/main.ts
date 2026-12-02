@@ -18,7 +18,14 @@ import { findTableDrift, importTuningTable, parseTuningTableCsv } from './core/t
 import { formatRatio } from './core/ratios';
 import { compareNotes } from './core/interval';
 import { analyzeChordHarmonicConvergence } from './core/chord';
-import { cutoffFrequencyHz, TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, firstOpenHolePositions, speedOfSound } from './core/bore';
+import {
+  checkLengthConsistency,
+  cutoffFrequencyHz,
+  TWELVE_DEGREE_5_LIMIT,
+  effectiveLengthFromFundamental,
+  firstOpenHolePositions,
+  speedOfSound,
+} from './core/bore';
 import { analyzeOrnamentTrace } from './core/ornament';
 import { registerCrossing } from './core/register-break';
 import { comparePitchContoursDtw } from './core/contour-dtw';
@@ -104,6 +111,7 @@ const boreWallInput = byId<HTMLInputElement>('bore-wall');
 const boreTemperatureInput = byId<HTMLInputElement>('bore-temperature');
 const boreRows = byId<HTMLElement>('bore-rows');
 const boreSummary = byId<HTMLElement>('bore-summary');
+const boreConsistency = byId<HTMLElement>('bore-consistency');
 const profileTitle = byId<HTMLElement>('profile-title');
 const profileTag = byId<HTMLElement>('profile-tag');
 const profileSource = byId<HTMLElement>('profile-source');
@@ -1895,6 +1903,12 @@ function renderBoreCalculator(): void {
 
   const speed = speedOfSound(temperatureC);
   const effectiveLengthM = effectiveLengthFromFundamental(fundamentalHz, speed);
+  // Узгодженість довжин — до таблиці: якщо акустична довжина коротша за трубу,
+  // отвори за цією таблицею будуть не там, і це варто сказати першим.
+  const lengthCheck = checkLengthConsistency(effectiveLengthM, physicalBoreLengthMm / 1000);
+  boreConsistency.textContent = lengthCheck.reason;
+  boreConsistency.dataset.verdict = lengthCheck.verdict;
+
   let positions: ReturnType<typeof firstOpenHolePositions>;
   try {
     positions = firstOpenHolePositions({
