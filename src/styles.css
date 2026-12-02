@@ -818,6 +818,25 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   opacity: .45;
 }
 
+.ornament-chart-cpn-band {
+  fill: var(--accent);
+  fill-opacity: .16;
+  stroke: var(--accent);
+  stroke-opacity: .46;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.ornament-chart-sta-marker {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.ornament-chart-sta-marker.is-maximum { fill: var(--accent); }
+.ornament-chart-sta-marker.is-minimum { fill: var(--surface); }
+
 .ornament-chart-caption {
   display: flex;
   flex-wrap: wrap;
@@ -841,6 +860,19 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 .ornament-legend-gap::before {
   border-top-style: dashed;
   opacity: .45;
+}
+
+.ornament-legend-cpn::before {
+  height: 8px;
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.ornament-legend-sta::before {
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
 }
 
 .ornament-chart-note { flex: 1 1 100%; }
