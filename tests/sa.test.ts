@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildProfile } from '../src/core/scale';
-import { measureSa } from '../src/core/sa';
+import { measureSa, type SaFrame } from '../src/core/sa';
 import { ragaProfiles } from '../src/data/ragas';
 import { profileDefinitions } from '../src/data/profiles';
 
@@ -84,6 +84,44 @@ describe('measured Sa needs stable frames and a decision', () => {
     const result = measureSa(frames);
     expect(result.status).toBe('candidate');
     if (result.status === 'candidate') expect(result.frequencyHz).toBe(261);
+  });
+
+  it('rejects invalid thresholds instead of silently accepting a bad configuration', () => {
+    const frames = steady(261);
+    expect(() => measureSa(frames, { minimumFrames: 0 })).toThrow(RangeError);
+    expect(() => measureSa(frames, { minimumFrames: 1.5 })).toThrow(RangeError);
+    expect(() => measureSa(frames, { minimumFrames: Number.MAX_SAFE_INTEGER + 1 })).toThrow(RangeError);
+    expect(() => measureSa(frames, { toleranceCents: -1 })).toThrow(RangeError);
+    expect(() => measureSa(frames, { toleranceCents: Number.POSITIVE_INFINITY })).toThrow(RangeError);
+    expect(() => measureSa(frames, { minimumPeriodicity: -0.01 })).toThrow(RangeError);
+    expect(() => measureSa(frames, { minimumPeriodicity: 1.01 })).toThrow(RangeError);
+  });
+
+  it('discards invalid detector periodicity values instead of treating them as confident', () => {
+    const frames = [
+      ...steady(261, 7),
+      { frequencyHz: 261, periodicity: Number.NaN },
+      { frequencyHz: 261, periodicity: -0.01 },
+      { frequencyHz: 261, periodicity: 1.01 },
+      { frequencyHz: 261, periodicity: Number.POSITIVE_INFINITY },
+      { frequencyHz: 261, periodicity: Number.NEGATIVE_INFINITY },
+    ];
+    const result = measureSa(frames);
+    expect(result.status).toBe('insufficient');
+    expect(result.usableFrames).toBe(7);
+  });
+
+  it('averages two large finite readings without overflowing', () => {
+    const result = measureSa(steady(Number.MAX_VALUE, 8));
+    expect(result.status).toBe('candidate');
+    if (result.status === 'candidate') {
+      expect(result.frequencyHz).toBe(Number.MAX_VALUE);
+      expect(Number.isFinite(result.frequencyHz)).toBe(true);
+    }
+  });
+
+  it('rejects a non-array frame input with a clear type error', () => {
+    expect(() => measureSa(null as unknown as SaFrame[])).toThrow(TypeError);
   });
 
   it('never returns a confirmed Sa: confirmation is the player’s', () => {
