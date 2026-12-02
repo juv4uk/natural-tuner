@@ -7,7 +7,7 @@ import { selectableNotes } from './core/tuner-selection';
 import { beatRateHz, buildProfile, nearestDegree } from './core/scale';
 import type { ProfileDefinition, TuningNote, TuningProfile } from './core/scale';
 import { parseProfileDefinition, serializeProfileDefinition } from './core/profile-io';
-import { practiceInstruments, summarisePractice } from './core/practice-summary';
+import { practiceInstruments, serializePracticeSummaryCsv, summarisePractice } from './core/practice-summary';
 import { DEFAULT_TONE_LEVEL, toneLevelToGain } from './core/tone-level';
 import {
   IMPORTED_PROFILES_STORAGE_KEY,
@@ -191,6 +191,7 @@ const practiceSummary = byId<HTMLDivElement>('practice-summary');
 const practiceSummaryRows = byId<HTMLDivElement>('practice-summary-rows');
 const practiceInstrumentSelect = byId<HTMLSelectElement>('practice-instrument');
 const practiceWindowSelect = byId<HTMLSelectElement>('practice-window');
+const exportPracticeButton = byId<HTMLButtonElement>('export-practice');
 const toneLevelInput = byId<HTMLInputElement>('tone-level');
 const measurementStorageStatus = byId<HTMLElement>('measurement-storage-status');
 const exportMeasurementsButton = byId<HTMLButtonElement>('export-measurements');
@@ -985,6 +986,9 @@ function persistMeasurementHistory(): void {
  * A tuner tells you about the note in front of you. This says which note you keep
  * missing - a different question, and the one practice is about.
  */
+let lastPracticeSummaries: ReturnType<typeof summarisePractice> = [];
+let lastPracticeMeta = { instrument: null as string | null, windowDays: null as number | null, anchoredOn: null as string | null };
+
 function renderPracticeSummary(): void {
   // The instrument list comes from the history itself: a fixed list would go stale the
   // moment someone types a new instrument into the context field.
@@ -1020,6 +1024,13 @@ function renderPracticeSummary(): void {
     ...(chosen === '' ? {} : { instrument: chosen }),
     ...(sinceIso === undefined ? {} : { sinceIso }),
   });
+  lastPracticeSummaries = summaries;
+  lastPracticeMeta = {
+    instrument: chosen === '' ? null : chosen,
+    windowDays: Number.isFinite(windowDays) ? windowDays : null,
+    anchoredOn: newest > 0 ? new Date(newest).toISOString() : null,
+  };
+  exportPracticeButton.disabled = summaries.length === 0;
   practiceSummary.hidden = summaries.length === 0;
   practiceSummaryRows.replaceChildren();
   if (summaries.length === 0) return;
@@ -1356,6 +1367,20 @@ playTargetButton.addEventListener('click', () => {
 
 practiceInstrumentSelect.addEventListener('change', () => renderPracticeSummary());
 practiceWindowSelect.addEventListener('change', () => renderPracticeSummary());
+
+exportPracticeButton.addEventListener('click', () => {
+  // Export what is on screen, not what the history contains: a filtered summary that
+  // exports the unfiltered data would be a different document under the same button.
+  if (lastPracticeSummaries.length === 0) return;
+  const csv = serializePracticeSummaryCsv(lastPracticeSummaries, lastPracticeMeta);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `natural-tuner-practice-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
 
 toneLevelInput.value = String(DEFAULT_TONE_LEVEL);
 toneLevelInput.addEventListener('input', () => {
