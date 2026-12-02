@@ -73,9 +73,13 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(practice).toContain("url.searchParams.set('sa-source', currentSaSource)");
   });
 
-  it('does not substitute the A4 anchor when creating a practice link', () => {
+  it('links the selected raga panel to practice and explains when Sa is not set', () => {
+    expect(html).toContain('id="raga-practice-link"');
+    expect(html).toContain('id="raga-practice-hint"');
     expect(main).toContain("import { buildRagaPracticeLink } from './core/raga-practice-link'");
     expect(main).toContain('buildRagaPracticeLink(baseUrl, profile)');
+    expect(main).toContain('handoff.saFrequencyHz === null');
+    expect(main).toContain('Частота A4 не підставляється замість обраної тоніки.');
     expect(handoff).toContain("profile.saSource !== 'a4-anchor'");
     expect(handoff).toContain("url.searchParams.set('sa-source', profile.saSource)");
     expect(handoff).toContain("url.searchParams.delete('sa')");
