@@ -311,6 +311,14 @@ try {
     check(captured.fft.trim().length > 0, 'Bansax capture did not populate raw FFT peaks');
     check(captured.selectedFundamental === '', 'Bansax capture must not silently choose F₀ from a spectral peak');
     check(captured.stopDisabled, 'Bansax capture Stop remained enabled after the capture completed');
+    const captureFormValidity = await page.$eval('#trial-form', (form) => ({
+      valid: form.checkValidity(),
+      invalidFields: [...form.elements]
+        .filter((field) => field instanceof HTMLInputElement && !field.validity.valid)
+        .map((field) => ({ id: field.id, value: field.value, stepMismatch: field.validity.stepMismatch })),
+    }));
+    check(captureFormValidity.valid,
+      'Bansax form must remain valid after microphone capture: ' + JSON.stringify(captureFormValidity.invalidFields));
 
     // Confirm F₀ by hand, save this microphone-derived repeat with its provenance.
     await page.$eval('#trial-repeat', (input) => { input.value = '1'; });
