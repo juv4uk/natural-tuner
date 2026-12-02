@@ -93,11 +93,16 @@ export function openEndCorrection(boreRadiusM: number, flanged = false): number 
  *
  *     h′ = t + 1.5·b           (ефективна глибина «димаря»)
  *     ℓ_h = h′·(a/b)²          (інерція отвору, приведена до каналу)
- *     ℓ_d = (L_eff − x) + δ  (залишок акустичної довжини до відкритого кінця)
+ *     ℓ_d ≈ (L_eff − x) + δ  (модельний залишок до відкритого кінця)
  *     Δℓ = ℓ_d·ℓ_h/(ℓ_d + ℓ_h)
  *
- * Спрощена форма `Δℓ ≈ ℓ_h` дає для нашого корпуса 69 мм замість 35 мм — це
- * майже два півтони. Тому тут повна форма, а не зручна.
+ * **Межа моделі:** у вихідній формулі Benade величина D — фізична довжина
+ * стінки каналу від відкритого отвору до дзвона. Тут замість неї використано
+ * акустичний залишок L_eff − x як прототипну апроксимацію. Без фізичного
+ * датуму ця поправка не є перевіреним фізичним прогнозом позиції отвору.
+ *
+ * Спрощена форма `Δℓ ≈ ℓ_h` дає для нашого корпуса 69 мм замість 35–56 мм —
+ * тому модель зберігає повну форму, але її вихід усе одно потребує калібрації.
  */
 export function holeEndCorrection(options: {
   boreRadiusM: number;
@@ -112,9 +117,12 @@ export function holeEndCorrection(options: {
   }
   const hPrime = wallThicknessM + 1.5 * holeRadiusM;
   const holeInertance = hPrime * (boreRadiusM / holeRadiusM) ** 2;
-  const belowHole = Math.max(effectiveLengthM - positionFromClosedReferenceM, 1e-9)
-    + openEndCorrection(boreRadiusM);
-  return (belowHole * holeInertance) / (belowHole + holeInertance);
+  const modelledRemainingAcousticLength = Math.max(
+    effectiveLengthM - positionFromClosedReferenceM,
+    1e-9,
+  ) + openEndCorrection(boreRadiusM);
+  return (modelledRemainingAcousticLength * holeInertance)
+    / (modelledRemainingAcousticLength + holeInertance);
 }
 
 export interface BoreGeometry {
