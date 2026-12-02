@@ -10,6 +10,7 @@ describe('PWA shell and GitHub Pages deployment', () => {
   const practiceHtml = read('raga-practice.html');
   const main = read('src/main.ts');
   const practice = read('src/raga-practice.ts');
+  const handoff = read('src/core/raga-practice-link.ts');
   const manifest = JSON.parse(read('public/manifest.webmanifest')) as { name: string; description: string; start_url: string; scope: string; display: string; icons: Array<{ src: string; sizes: string; type: string }>; shortcuts?: Array<{ name: string; url: string }> };
   const worker = read('public/service-worker.js');
   const vite = read('vite.config.ts');
@@ -62,12 +63,32 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(practice).toContain('droneStarting || dronePlayer.isPlaying');
   });
 
+
+  it('preserves Sa provenance when opening a raga practice link', () => {
+    expect(practiceHtml).toContain('id="sa-source-badge"');
+    expect(practice).toContain("url.searchParams.get('sa-source')");
+    expect(practice).toContain("currentSaSource = requestedSource");
+    expect(practice).toContain("saSource: currentSaSource");
+    expect(practice).toContain("currentSaSource = 'manual'");
+    expect(practice).toContain("url.searchParams.set('sa-source', currentSaSource)");
+  });
+
+  it('does not substitute the A4 anchor when creating a practice link', () => {
+    expect(main).toContain("import { buildRagaPracticeLink } from './core/raga-practice-link'");
+    expect(main).toContain('buildRagaPracticeLink(baseUrl, profile)');
+    expect(handoff).toContain("profile.saSource !== 'a4-anchor'");
+    expect(handoff).toContain("url.searchParams.set('sa-source', profile.saSource)");
+    expect(handoff).toContain("url.searchParams.delete('sa')");
+  });
+
   it('pre-caches both app pages and their referenced assets for offline navigation', () => {
     expect(worker).toContain('precacheAppShell');
     expect(worker).toContain("new URL('raga-practice.html', APP_ROOT).href");
     expect(worker).toContain("request.mode === 'navigate'");
-    expect(worker).toContain('cache.match(url.href)');
-    expect(worker).toContain('cache.put(url.href');
+    expect(worker).toContain('documentUrl.search =');
+    expect(worker).toContain('documentUrl.hash =');
+    expect(worker).toContain('cache.match(documentUrl.href)');
+    expect(worker).toContain('cache.put(documentUrl.href');
     expect(worker).toContain('cache.match(APP_ROOT.href)');
     expect(worker).toContain('self.clients.claim()');
     expect(worker).toContain('natural-tuner-shell-');
