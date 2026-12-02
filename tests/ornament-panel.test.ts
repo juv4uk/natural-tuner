@@ -11,6 +11,8 @@ describe('Ornament panel', () => {
     for (const id of [
       'ornament-record',
       'ornament-export',
+      'ornament-audio-export',
+      'ornament-audio-status',
       'ornament-status',
       'ornament-results',
       'ornament-duration',
@@ -26,6 +28,14 @@ describe('Ornament panel', () => {
       expect(html, id).toContain(`id="${id}"`);
       expect(main, id).toContain(`'${id}'`);
     }
+  });
+
+  it('offers a separate WAV export for the audio captured with the pitch trace', () => {
+    expect(main).toContain('new PcmAudioRecorder(audioContext, microphoneSource)');
+    expect(main).toContain('ornamentAudioRecorder.stop()');
+    expect(main).toContain('exportOrnamentAudio');
+    expect(main).toContain('ornamentAudioExportButton.disabled = ornamentAudioBlob === null');
+    expect(html).toContain('Експорт аудіо WAV');
   });
 
   it('wires the analyser that existed but was never connected', () => {
