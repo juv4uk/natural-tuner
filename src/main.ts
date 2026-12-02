@@ -3,7 +3,7 @@ import { centsBetween, formatCents } from './core/cents';
 import { pitchAnnouncement, type PitchAnnouncementState } from './core/announce';
 import { correctOctaveError, nearestEqualTemperedPitch } from './core/notes';
 import { selectableNotes } from './core/tuner-selection';
-import { beatRateHz, buildProfile, nearestDegree } from './core/scale';
+import { beatRateHz, buildProfile, isMovableSaProfile, nearestDegree } from './core/scale';
 import type { ProfileDefinition, TuningNote, TuningProfile } from './core/scale';
 import { parseProfileDefinition, serializeProfileDefinition } from './core/profile-io';
 import { findTableDrift, importTuningTable, parseTuningTableCsv } from './core/table-import';
@@ -16,7 +16,6 @@ import { comparePitchContoursDtw } from './core/contour-dtw';
 import { PitchTraceRecorder, serializePitchTraceCsv } from './core/trace-recorder';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
 import { buildDrone } from './core/drone';
-import { isMovableSaProfile } from './core/scale';
 import { baseOffsetCents, retuneProfileToBase } from './core/sa-capture';
 import {
   DEFAULT_PROFILE_ID,
