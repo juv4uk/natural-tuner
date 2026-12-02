@@ -58,6 +58,10 @@ describe('sargam notation', () => {
     }, 432);
     expect(() => resolveRagaSequence(western, 'aroha')).toThrow(/лише для профілю раґи/u);
     const yaman = profile('raga-yaman-5lim');
-    expect(() => resolveRagaSequence(yaman, 'pakad')).not.toThrow();
+    const withoutTivraMa = {
+      ...yaman,
+      notes: yaman.notes.filter((note) => note.degree !== 'M^'),
+    };
+    expect(() => resolveRagaSequence(withoutTivraMa, 'aroha')).toThrow(/M\^/u);
   });
 });
