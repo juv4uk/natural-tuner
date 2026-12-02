@@ -65,6 +65,57 @@ describe('Trace chart geometry', () => {
     expect(gapSegments.length).toBeGreaterThan(0);
   });
 
+  it('maps constant-pitch components to bands on the same cents/time axes', () => {
+    const trace = risingTrace();
+    const chart = buildTraceChart(trace, [], 400, 200, {
+      constantPitchNotes: [{
+        kind: 'constant-pitch-note',
+        segmentIndex: 0,
+        startTimeMs: 200,
+        endTimeMs: 500,
+        durationMs: 300,
+        medianFrequencyHz: trace[18]!.frequencyHz,
+        pitchSpreadCents: 8,
+        sampleCount: 16,
+      }],
+    });
+    const band = chart.constantPitchBands[0]!;
+    expect(chart.constantPitchBands).toHaveLength(1);
+    expect(band.x).toBeCloseTo(80, 6);
+    expect(band.width).toBeCloseTo(120, 6);
+    expect(band.height).toBeGreaterThan(0);
+    expect(band.medianFrequencyHz).toBeCloseTo(trace[18]!.frequencyHz, 6);
+  });
+
+  it('maps STA maxima and minima to measured trace coordinates', () => {
+    const trace = risingTrace();
+    const point = {
+      kind: 'stationary-point' as const,
+      segmentIndex: 0,
+      timeMs: 400,
+      frequencyHz: trace[20]!.frequencyHz,
+      extremum: 'maximum' as const,
+      prominenceCents: 36,
+      incomingDirection: 'ascending' as const,
+      outgoingDirection: 'descending' as const,
+    };
+    const chart = buildTraceChart(trace, [], 400, 200, { stationaryPoints: [point] });
+    expect(chart.stationaryMarkers).toHaveLength(1);
+    expect(chart.stationaryMarkers[0]!.x).toBeCloseTo(160, 6);
+    expect(chart.stationaryMarkers[0]!.y).toBeCloseTo(
+      chart.segments[0]!.points[20]!.y,
+      6,
+    );
+    expect(chart.stationaryMarkers[0]!.extremum).toBe('maximum');
+    expect(chart.stationaryMarkers[0]!.prominenceCents).toBe(36);
+  });
+
+  it('returns empty CPN/STA annotation arrays for an empty trace', () => {
+    const chart = buildTraceChart([], []);
+    expect(chart.constantPitchBands).toEqual([]);
+    expect(chart.stationaryMarkers).toEqual([]);
+  });
+
   it('draws a grid at half-semitone steps', () => {
     const chart = buildTraceChart(risingTrace(), [], 400, 200);
     expect(chart.gridLines.length).toBeGreaterThan(10);
