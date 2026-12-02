@@ -279,6 +279,10 @@ try {
     // The Bansax lab stores measured repeats and their conditions locally.
     await page.goto(origin + '/bansax-lab.html', { waitUntil: 'networkidle0', timeout: 60_000 });
     check((await page.$eval('h1', (node) => node.textContent)).includes('Бансакса'), 'Bansax experiment lab did not load');
+    await page.$eval('#geometry-body', (input) => {
+      input.value = '440';
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
 
     // The fake Chromium microphone exercises the real local capture flow.
     await page.click('#capture-microphone');
@@ -306,16 +310,35 @@ try {
     check(captured.fft.trim().length > 0, 'Bansax capture did not populate raw FFT peaks');
     check(captured.selectedFundamental === '', 'Bansax capture must not silently choose F₀ from a spectral peak');
     check(captured.stopDisabled, 'Bansax capture Stop remained enabled after the capture completed');
-    await page.$eval('#trial-fft', (input) => { input.value = ''; });
+    check(captured.status.includes('FFT-вікно 8192'), 'Bansax capture status omitted FFT window provenance');
 
-    await page.$eval('#geometry-body', (input) => {
-      input.value = '440';
-      input.dispatchEvent(new Event('change', { bubbles: true }));
+    // Preserve the provenance on the microphone-derived first repeat.
+    await page.$eval('#trial-fundamental', (input) => { input.value = '177.5'; });
+    await page.click('#trial-form button[type="submit"]');
+
+    // A subsequent manual estimator edit must detach the next capture's metadata.
+    await page.click('#capture-microphone');
+    await page.waitForFunction(
+      () => {
+        const status = document.querySelector('#capture-status').textContent;
+        return status.startsWith('Готово:') || status.startsWith('Не вдалося отримати');
+      },
+      { timeout: 12_000 },
+    );
+    await page.$eval('#trial-yin', (input) => {
+      input.value = '177.6';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    for (const value of ['177.4', '177.5', '177.8']) {
-      await page.$eval('#trial-fundamental', (input, hz) => {
-        input.value = hz;
-      }, value);
+    const detachedStatus = await page.$eval('#capture-status', (node) => node.textContent);
+    check(detachedStatus.startsWith('Метадані мікрофонного захоплення відв’язано'),
+      'Manual estimator edit did not detach microphone provenance');
+    await page.$eval('#trial-fft', (input) => {
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+
+    for (const value of ['177.4', '177.8']) {
+      await page.$eval('#trial-fundamental', (input, hz) => { input.value = hz; }, value);
       await page.$eval('#trial-yin', (input, hz) => { input.value = hz; }, value);
       await page.$eval('#trial-mpm', (input, hz) => { input.value = hz; }, value);
       await page.$eval('#trial-autocorrelation', (input, hz) => { input.value = hz; }, value);
@@ -329,12 +352,18 @@ try {
         rows: document.querySelectorAll('#trial-rows tr').length,
         bodyLength: archive?.sessions?.[0]?.geometry?.straightBodyLengthMm,
         storedRepeats: archive?.sessions?.[0]?.trials?.length,
+        captureMetadata: archive?.sessions?.[0]?.trials?.[0]?.captureMetadata,
+        manualMetadata: archive?.sessions?.[0]?.trials?.[1]?.captureMetadata,
       };
     });
     check(labSaved.rows === 3, `Bansax lab should list three repeats, found ${labSaved.rows}`);
     check(labSaved.summary.includes('3/3'), 'Bansax lab did not mark three repeats complete');
     check(labSaved.bodyLength === 440, `Bansax geometry was not persisted: ${labSaved.bodyLength}`);
     check(labSaved.storedRepeats === 3, `Bansax local archive has ${labSaved.storedRepeats} repeats`);
+    check(labSaved.captureMetadata?.analysisSampleRateHz > 0, 'Bansax capture provenance lost its analysis sample rate');
+    check(labSaved.captureMetadata?.windowSizeSamples === 8192, 'Bansax capture provenance lost its FFT window size');
+    check(labSaved.captureMetadata?.totalFrameCount > 0, 'Bansax capture provenance lost its frame count');
+    check(labSaved.manualMetadata === null, 'Manual repeat incorrectly inherited microphone capture provenance');
     await page.reload({ waitUntil: 'networkidle0', timeout: 60_000 });
     check((await page.$eval('#trial-count', (node) => node.textContent)).includes('3'), 'Bansax repeats did not survive reload');
     check(await page.$eval('#delete-session', (node) => node.disabled), 'delete-session must be disabled while only one session exists');
