@@ -202,6 +202,14 @@ h1 em { color: var(--accent); font-style: normal; }
   font-size: 1.2rem;
   font-variant-numeric: tabular-nums;
 }
+
+.lab-summary-conditions {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: .7rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
 .lab-summary-card dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; margin: 0; }
 .lab-summary-card dl div { min-width: 0; }
 .lab-summary-card dt { color: var(--muted); font-size: .66rem; line-height: 1.35; }
