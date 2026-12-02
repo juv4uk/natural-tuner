@@ -190,6 +190,7 @@ const measurementCount = byId<HTMLElement>('measurement-count');
 const practiceSummary = byId<HTMLDivElement>('practice-summary');
 const practiceSummaryRows = byId<HTMLDivElement>('practice-summary-rows');
 const practiceInstrumentSelect = byId<HTMLSelectElement>('practice-instrument');
+const practiceWindowSelect = byId<HTMLSelectElement>('practice-window');
 const toneLevelInput = byId<HTMLInputElement>('tone-level');
 const measurementStorageStatus = byId<HTMLElement>('measurement-storage-status');
 const exportMeasurementsButton = byId<HTMLButtonElement>('export-measurements');
@@ -1004,9 +1005,20 @@ function renderPracticeSummary(): void {
   practiceInstrumentSelect.hidden = instruments.length < 2;
 
   const chosen = practiceInstrumentSelect.value;
+  const windowDays = Number(practiceWindowSelect.value);
+  // The window is anchored on the newest measurement, not on the clock: a log filled
+  // last month would otherwise look empty for reasons that have nothing to do with play.
+  const newest = measurementHistory.reduce(
+    (latest, item) => Math.max(latest, Date.parse(item.capturedAt) || 0),
+    0,
+  );
+  const sinceIso = Number.isFinite(windowDays) && newest > 0
+    ? new Date(newest - windowDays * 86_400_000).toISOString()
+    : undefined;
   const summaries = summarisePractice(measurementHistory, {
     minimumCount: 3,
     ...(chosen === '' ? {} : { instrument: chosen }),
+    ...(sinceIso === undefined ? {} : { sinceIso }),
   });
   practiceSummary.hidden = summaries.length === 0;
   practiceSummaryRows.replaceChildren();
@@ -1343,6 +1355,7 @@ playTargetButton.addEventListener('click', () => {
 });
 
 practiceInstrumentSelect.addEventListener('change', () => renderPracticeSummary());
+practiceWindowSelect.addEventListener('change', () => renderPracticeSummary());
 
 toneLevelInput.value = String(DEFAULT_TONE_LEVEL);
 toneLevelInput.addEventListener('input', () => {
