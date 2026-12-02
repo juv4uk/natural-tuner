@@ -38,6 +38,44 @@ function centsBetween(first: number, second: number): number {
   return 1200 * Math.log2(first / second);
 }
 
+function validateOptions(options: Required<MeasuredSaOptions>): void {
+  if (!Number.isInteger(options.minimumFrames) || options.minimumFrames < 1) {
+    throw new RangeError('Мінімальна кількість кадрів має бути цілим числом від 1.');
+  }
+  if (!Number.isFinite(options.toleranceCents) || options.toleranceCents < 0) {
+    throw new RangeError('Допуск розкиду має бути скінченним числом від 0¢.');
+  }
+  if (
+    !Number.isFinite(options.minimumPeriodicity) ||
+    options.minimumPeriodicity < 0 ||
+    options.minimumPeriodicity > 1
+  ) {
+    throw new RangeError('Мінімальна періодичність має бути в межах від 0 до 1.');
+  }
+}
+
+function isUsableFrame(frame: SaFrame, minimumPeriodicity: number): boolean {
+  if (!Number.isFinite(frame.frequencyHz) || frame.frequencyHz <= 0) return false;
+
+  if (frame.periodicity === undefined) return true;
+  return (
+    Number.isFinite(frame.periodicity) &&
+    frame.periodicity >= 0 &&
+    frame.periodicity <= 1 &&
+    frame.periodicity >= minimumPeriodicity
+  );
+}
+
+/** Median without the overflow risk of adding two large finite frequencies. */
+function medianOf(values: readonly number[]): number {
+  const sorted = [...values].sort((first, second) => first - second);
+  const middle = Math.floor(sorted.length / 2);
+  if (sorted.length % 2 !== 0) return sorted[middle]!;
+  const lower = sorted[middle - 1]!;
+  const upper = sorted[middle]!;
+  return lower + (upper - lower) / 2;
+}
+
 /**
  * Decide whether the frames are steady enough to *offer* as Sa.
  *
@@ -45,24 +83,34 @@ function centsBetween(first: number, second: number): number {
  * Sa by itself, which is the point: criterion 3 of issue #35 asks for user
  * confirmation, and a function that can confirm on the player's behalf would
  * make that criterion untestable.
+ *
+ * Invalid detector quality values are discarded, not treated as high confidence.
+ * Configuration errors throw RangeError so a broken threshold cannot silently
+ * turn an unstable recording into an acceptable tonic.
  */
 export function measureSa(frames: readonly SaFrame[], options: MeasuredSaOptions = {}): MeasuredSa {
-  const minimumFrames = options.minimumFrames ?? DEFAULT_MINIMUM_FRAMES;
-  const toleranceCents = options.toleranceCents ?? DEFAULT_TOLERANCE_CENTS;
-  const minimumPeriodicity = options.minimumPeriodicity ?? DEFAULT_MINIMUM_PERIODICITY;
+  if (!Array.isArray(frames)) {
+    throw new TypeError('Кадри для вимірювання Sa мають бути масивом.');
+  }
 
-  const usable = frames.filter(
-    (frame) =>
-      Number.isFinite(frame.frequencyHz) &&
-      frame.frequencyHz > 0 &&
-      (frame.periodicity === undefined || frame.periodicity >= minimumPeriodicity),
+  const resolvedOptions = {
+    minimumFrames: options.minimumFrames ?? DEFAULT_MINIMUM_FRAMES,
+    toleranceCents: options.toleranceCents ?? DEFAULT_TOLERANCE_CENTS,
+    minimumPeriodicity: options.minimumPeriodicity ?? DEFAULT_MINIMUM_PERIODICITY,
+  };
+  validateOptions(resolvedOptions);
+
+  const usable = frames.filter((frame) =>
+    frame !== null &&
+    typeof frame === 'object' &&
+    isUsableFrame(frame, resolvedOptions.minimumPeriodicity),
   );
 
-  if (usable.length < minimumFrames) {
+  if (usable.length < resolvedOptions.minimumFrames) {
     return {
       status: 'insufficient',
       usableFrames: usable.length,
-      reason: `Потрібно щонайменше ${minimumFrames} стабільних кадрів, є ${usable.length}.`,
+      reason: `Потрібно щонайменше ${resolvedOptions.minimumFrames} стабільних кадрів, є ${usable.length}.`,
     };
   }
 
@@ -71,21 +119,19 @@ export function measureSa(frames: readonly SaFrame[], options: MeasuredSaOptions
   const highest = Math.max(...frequencies);
   const spreadCents = Math.abs(centsBetween(highest, lowest));
 
-  if (spreadCents > toleranceCents) {
+  if (spreadCents > resolvedOptions.toleranceCents) {
     return {
       status: 'unstable',
       spreadCents,
-      reason: `Розкид ${spreadCents.toFixed(1)}¢ перевищує межу ${toleranceCents}¢. Тримайте ноту рівніше.`,
+      reason: `Розкид ${spreadCents.toFixed(1)}¢ перевищує межу ${resolvedOptions.toleranceCents}¢. Тримайте ноту рівніше.`,
     };
   }
 
   // The median resists the one frame that slipped through the periodicity gate.
-  const sorted = [...frequencies].sort((first, second) => first - second);
-  const middle = Math.floor(sorted.length / 2);
-  const median =
-    sorted.length % 2 === 0
-      ? ((sorted[middle - 1]! + sorted[middle]!) / 2)
-      : sorted[middle]!;
-
-  return { status: 'candidate', frequencyHz: median, spreadCents, usableFrames: usable.length };
+  return {
+    status: 'candidate',
+    frequencyHz: medianOf(frequencies),
+    spreadCents,
+    usableFrames: usable.length,
+  };
 }
