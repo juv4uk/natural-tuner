@@ -211,6 +211,11 @@ function saOptions(): { saFrequencyHz?: number; saSource?: 'manual' | 'measured'
 }
 
 function resolveProfiles(referenceHz: number): TuningProfile[] {
+  // Two independent ways to move the base note, and they compose:
+  //   saOptions()  — the Sa the player set or confirmed, per profile;
+  //   capturedSaHz — a Sa measured from the instrument, applied to all.
+  // A captured Sa wins: it is a measurement of the instrument in hand, while a
+  // typed Sa is a declaration about how that instrument should be tuned.
   const built = [
     ...buildProfiles(referenceHz, saOptions()),
     ...importedProfileDefinitions.map((definition) =>
