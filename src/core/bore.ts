@@ -9,9 +9,10 @@
  *
  *     f = c / (4 · L_eff)
  *
- * Тому **перший отвір задає ефективну довжину**, а не «відстань між отворами».
- * Рівні проміжки дають нерівні інтервали — це не особливість, а прямий наслідок
- * формули.
+ * Положення отворів у цій моделі — **акустичні координати від ідеалізованої
+ * закритої межі** (reed/closed reference), а не готові фізичні мітки для
+ * свердління. Рівні проміжки дають нерівні інтервали — це прямий наслідок
+ * чвертьхвильової моделі.
  *
  * ## Чому вхід — виміряна нота, а не фізична довжина
  *
@@ -19,16 +20,17 @@
  * перехідник і кінцева поправка зсувають ефективну довжину. Прирівняти одне до
  * одного означало б порахувати отвори для інструмента, якого немає.
  *
- * Тому розрахунок починається з **виміряної** нижньої ноти: з неї виводиться
- * власна L_eff цього екземпляра, і вже від неї рахуються отвори. Так само
- * робить майстер: спершу чує ноту, потім свердлить.
+ * Розрахунок починається з **виміряної** нижньої ноти: з неї виводиться
+ * еквівалентна акустична довжина L_eff. Координати отворів залишаються в цій
+ * акустичній системі. Перенесення їх на фізичну трубу потребує окремого
+ * виміряного датуму та емпіричної перевірки на знімній пілотній втулці.
  *
  * ## Межа
  *
- * Це не креслення. Формула не знає діаметра отвору, товщини стінки, частоти
- * зрізу, впливу сусідніх отворів і гнучкості тростини. Похибка в кілька
- * міліметрів — нормальна; отвір, просвердлений за цим числом без перевірки
- * тюнером, може не дати потрібної ноти.
+ * Це не креслення й не шаблон свердління. Модель не знає фактичної геометрії
+ * переходу мундштук/адаптер, акустичного датуму, діаметра отворів, товщини
+ * стінки, cutoff, взаємодії отворів і гнучкості тростини. Не переносити
+ * акустичні міліметри на основний корпус без окремої калібрації.
  */
 
 /** Швидкість звуку в повітрі за заданої температури, м/с. */
@@ -40,9 +42,10 @@ export function speedOfSound(temperatureC = 20): number {
 /**
  * Ефективна довжина чвертьхвильового резонатора для заданої нижньої ноти.
  *
- * `L_eff = c / (4f)`. Це та довжина, яку поводить себе як труба; вона завжди
- * коротша або довша за фізичну, і саме тому її треба вимірювати, а не брати з
- * креслення.
+ * `L_eff = c / (4f)`. Це еквівалентна акустична довжина чвертьхвильової
+ * моделі, а не фізично виміряна довжина каналу. Якщо вона суперечить фізичним
+ * вимірам (зокрема виявляється коротшою за простий закритий канал), це сигнал
+ * невідповідності моделі й інструмента, а не підстава «підганяти» корпус.
  */
 export function effectiveLengthFromFundamental(
   fundamentalHz: number,
@@ -90,7 +93,7 @@ export function openEndCorrection(boreRadiusM: number, flanged = false): number 
  *
  *     h′ = t + 1.5·b           (ефективна глибина «димаря»)
  *     ℓ_h = h′·(a/b)²          (інерція отвору, приведена до каналу)
- *     ℓ_d = (L_фіз − x) + δ    (довжина каналу нижче отвору)
+ *     ℓ_d = (L_eff − x) + δ  (залишок акустичної довжини до відкритого кінця)
  *     Δℓ = ℓ_d·ℓ_h/(ℓ_d + ℓ_h)
  *
  * Спрощена форма `Δℓ ≈ ℓ_h` дає для нашого корпуса 69 мм замість 35 мм — це
@@ -101,15 +104,15 @@ export function holeEndCorrection(options: {
   holeRadiusM: number;
   wallThicknessM: number;
   effectiveLengthM: number;
-  positionFromOpenEndM: number;
+  positionFromClosedReferenceM: number;
 }): number {
-  const { boreRadiusM, holeRadiusM, wallThicknessM, effectiveLengthM, positionFromOpenEndM } = options;
+  const { boreRadiusM, holeRadiusM, wallThicknessM, effectiveLengthM, positionFromClosedReferenceM } = options;
   if (boreRadiusM <= 0 || holeRadiusM <= 0) {
     throw new RangeError('Радіуси мусять бути додатними.');
   }
   const hPrime = wallThicknessM + 1.5 * holeRadiusM;
   const holeInertance = hPrime * (boreRadiusM / holeRadiusM) ** 2;
-  const belowHole = Math.max(effectiveLengthM - positionFromOpenEndM, 1e-9)
+  const belowHole = Math.max(effectiveLengthM - positionFromClosedReferenceM, 1e-9)
     + openEndCorrection(boreRadiusM);
   return (belowHole * holeInertance) / (belowHole + holeInertance);
 }
@@ -130,31 +133,31 @@ export interface HolePosition {
   ratio: { numerator: number; denominator: number };
   /** Частота ступеня, Гц. */
   frequencyHz: number;
-  /** Відстань від відкритого торця, м. */
-  fromOpenEndM: number;
-  /** Те саме в міліметрах — те, чим міряють. */
-  fromOpenEndMm: number;
+  /** Акустична координата від ідеалізованої закритої межі, м; не фізична мітка. */
+  acousticDistanceFromClosedReferenceM: number;
+  /** Те саме в міліметрах; не використовувати напряму як відстань для свердління. */
+  acousticDistanceFromClosedReferenceMm: number;
 }
 
 /**
- * Положення отворів для набору відношень.
+ * Акустичні координати отворів для набору відношень.
  *
- * Коли відкритий отвір стає новим кінцем труби, ефективна довжина дорівнює
- * відстані від нього до закритого кінця. Отже для ступеня `r` ця відстань —
- * `L_eff / r`, і саме вона є координатою отвору від відкритого торця:
+ * Початок координат — ідеалізована закрита межа резонатора (reed/closed
+ * reference). Для ступеня r:
  *
- *     x = L_eff / r
+ *     x_closed = L_eff / r
  *
- * Перевірка на октаві: `r = 2` дає `x = L_eff / 2` — половина труби, як і
- * мусить бути в закритого циліндра.
+ * Це акустична координата моделі, не фізична відстань від кінчика тростини чи
+ * механічного краю мундштука. Перенесення на корпус вимагає окремого виміру
+ * фізичного датуму та емпіричної калібрації.
  *
- * **Не** `L_eff · (1 − 1/r)`: ця формула збігається з правильною лише для
- * октави й дає 33 % замість 67 % для квінти. Помилка тим небезпечніша, що
- * виглядає правдоподібно.
+ * Координата від протилежного, відкритого кінця того самого ідеалізованого
+ * відрізка:
  *
- * Відлік від відкритого торця, а не від мундштука: свердлять з того боку, який
- * видно, і саме ця відстань не залежить від того, наскільки глибоко сидить
- * тростина.
+ *     x_open = L_eff · (1 − 1/r) = L_eff − x_closed
+ *
+ * Це не інша фізика, а та сама точка з іншим нулем лінійки. На октаві обидві
+ * координати дорівнюють L_eff/2; для квінти це відповідно 2L_eff/3 і L_eff/3.
  */
 export function holePositions(
   effectiveLengthM: number,
@@ -168,16 +171,15 @@ export function holePositions(
   const fundamentalHz = fundamentalFromEffectiveLength(effectiveLengthM, speedOfSoundMps);
 
   return ratios
-    // Відношення 1/1 — це сам відкритий торець: усі отвори закриті, труба
-    // працює на всю довжину. Свердлити там нічого, тому такий ступінь не стає
-    // отвором, а лишається підписом на корпусі.
+    // 1/1 — це основний тон повної труби із закритими отворами.
+    // Окремий отвір для нього не потрібен.
     .filter((entry) => entry.numerator / entry.denominator > 1 + 1e-12)
     .map((entry) => {
       if (entry.numerator <= 0 || entry.denominator <= 0) {
         throw new RangeError(`Відношення ${entry.label} мусить бути додатним.`);
       }
       const ratio = entry.numerator / entry.denominator;
-      let fromOpenEndM = effectiveLengthM / ratio;
+      let acousticDistanceFromClosedReferenceM = effectiveLengthM / ratio;
       if (geometry) {
         // Δℓ залежить від положення, а положення — від Δℓ. Кілька наближень
         // сходяться швидко; без цього отвір стоїть на 30 мм не там, де треба.
@@ -187,20 +189,20 @@ export function holePositions(
             holeRadiusM: geometry.holeDiameterM / 2,
             wallThicknessM: geometry.wallThicknessM,
             effectiveLengthM,
-            positionFromOpenEndM: fromOpenEndM,
+            positionFromClosedReferenceM: acousticDistanceFromClosedReferenceM,
           });
-          fromOpenEndM = effectiveLengthM / ratio - correction;
+          acousticDistanceFromClosedReferenceM = effectiveLengthM / ratio - correction;
         }
       }
       return {
         label: entry.label,
         ratio: { numerator: entry.numerator, denominator: entry.denominator },
         frequencyHz: fundamentalHz * ratio,
-        fromOpenEndM,
-        fromOpenEndMm: fromOpenEndM * 1000,
+        acousticDistanceFromClosedReferenceM,
+        acousticDistanceFromClosedReferenceMm: acousticDistanceFromClosedReferenceM * 1000,
       };
     })
-    .sort((a, b) => a.fromOpenEndM - b.fromOpenEndM);
+    .sort((a, b) => a.acousticDistanceFromClosedReferenceM - b.acousticDistanceFromClosedReferenceM);
 }
 
 /**
