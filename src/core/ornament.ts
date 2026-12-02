@@ -469,9 +469,6 @@ export function analyzeOrnamentTrace(
   const trace = resampleUniform(points, options.maxInterpolationGapMs);
   const durationMs = points.at(-1)!.timeMs - points[0]!.timeMs;
   const regression = linearRegression(trace.timeSeconds, trace.cents);
-  const residual = trace.cents.map((value, index) =>
-    value - (regression.intercept + regression.slope * trace.timeSeconds[index]!),
-  );
   const firstFrequencyHz = points[0]!.frequencyHz;
   const lastFrequencyHz = points.at(-1)!.frequencyHz;
   const intervalCents = centsBetween(lastFrequencyHz, firstFrequencyHz);
@@ -532,11 +529,16 @@ export function analyzeOrnamentTrace(
   );
   let modulation: { rateHz: number; depthCents: number; periodicity: number } | null = null;
   for (const segment of trace.segments) {
-    const candidate = estimateModulation(
-      residual.slice(segment.startIndex, segment.endIndex + 1),
-      trace.intervalMs,
-      options,
+    const segmentTimes = trace.timeSeconds.slice(segment.startIndex, segment.endIndex + 1);
+    const segmentCents = trace.cents.slice(segment.startIndex, segment.endIndex + 1);
+    if (segmentCents.length < 4) continue;
+    // Remove the local glide trend independently in each continuous segment.
+    // A step between segments is an unobserved gap, not periodic modulation.
+    const segmentTrend = linearRegression(segmentTimes, segmentCents);
+    const segmentResidual = segmentCents.map((value, index) =>
+      value - (segmentTrend.intercept + segmentTrend.slope * segmentTimes[index]!),
     );
+    const candidate = estimateModulation(segmentResidual, trace.intervalMs, options);
     if (candidate && (!modulation || candidate.periodicity > modulation.periodicity)) {
       modulation = candidate;
     }
