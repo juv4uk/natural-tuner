@@ -812,7 +812,7 @@ function playTones(label: string, frequencies: number[]) {
 }
 
 playTonicButton.addEventListener('click', () => {
-  playTones('тоніка', [activeProfile().tonicFrequencyHz]);
+  playTones('базову ноту', [activeProfile().tonicFrequencyHz]);
 });
 
 playTargetButton.addEventListener('click', () => {
@@ -822,7 +822,7 @@ playTargetButton.addEventListener('click', () => {
 playBothButton.addEventListener('click', () => {
   const tonic = activeProfile().tonicFrequencyHz;
   const target = lastPlayedTargetHz ?? currentTarget.frequencyHz;
-  playTones('тоніка + ціль', [tonic, target]);
+  playTones('базова нота + ціль', [tonic, target]);
 });
 
 stopToneButton.addEventListener('click', stopTones);
