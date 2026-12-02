@@ -13,6 +13,7 @@ import {
   summarizeBansaxTrials,
   trialFrequencyHz,
   updateBansaxSession,
+  upsertBansaxSession,
   type BansaxTrial,
 } from '../src/core/bansax-experiment';
 
