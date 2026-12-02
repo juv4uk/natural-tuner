@@ -123,7 +123,7 @@ export interface BoreGeometry {
   wallThicknessM: number;
 }
 
-export interface HolePosition {
+export interface TheoreticalHoleAcousticDistance {
   /** Підпис ступеня, як він має стояти в дослідницькій таблиці. */
   label: string;
   /** Відношення до нижньої ноти, чисельник і знаменник. */
@@ -156,12 +156,12 @@ export interface HolePosition {
  * Відношення r=2 дає L_eff/2; це корисна перевірка чвертьхвильової моделі, але
  * саме по собі не визначає, де фізично розмістити отвір на конкретному гібриді.
  */
-export function holePositions(
+export function estimateHoleAcousticDistances(
   effectiveLengthM: number,
   ratios: ReadonlyArray<{ label: string; numerator: number; denominator: number }>,
   speedOfSoundMps = speedOfSound(),
   geometry?: BoreGeometry,
-): HolePosition[] {
+): TheoreticalHoleAcousticDistance[] {
   if (!Number.isFinite(effectiveLengthM) || effectiveLengthM <= 0) {
     throw new RangeError('Ефективна довжина мусить бути додатною.');
   }

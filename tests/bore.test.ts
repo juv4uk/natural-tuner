@@ -5,11 +5,11 @@ import {
   openEndCorrection,
   effectiveLengthFromFundamental,
   fundamentalFromEffectiveLength,
-  holePositions,
+  estimateHoleAcousticDistances,
   speedOfSound,
 } from '../src/core/bore';
 
-describe('Bore geometry', () => {
+describe('Theoretical bore acoustic distances', () => {
   it('gives a quarter-wave length for a closed cylinder', () => {
     const c = 343.4;
     expect(effectiveLengthFromFundamental(177.5, c)).toBeCloseTo(0.4837, 4);
@@ -26,20 +26,20 @@ describe('Bore geometry', () => {
     expect(() => effectiveLengthFromFundamental(0)).toThrow(RangeError);
     expect(() => effectiveLengthFromFundamental(Number.NaN)).toThrow(RangeError);
     expect(() => fundamentalFromEffectiveLength(-1)).toThrow(RangeError);
-    expect(() => holePositions(0, TWELVE_DEGREE_5_LIMIT)).toThrow(RangeError);
+    expect(() => estimateHoleAcousticDistances(0, TWELVE_DEGREE_5_LIMIT)).toThrow(RangeError);
   });
 
   it('places the octave at half the effective length from the reed reference', () => {
     // The quarter-wave model places the octave at half the effective length from the
     // reed/closed reference. This ratio check does not define a physical bell-end mark.
-    const positions = holePositions(0.4837, [
+    const positions = estimateHoleAcousticDistances(0.4837, [
       { label: '2/1', numerator: 2, denominator: 1 },
     ]);
     expect(positions[0]!.acousticDistanceFromReedReferenceM).toBeCloseTo(0.4837 / 2, 6);
   });
 
   it('gives higher ratios a shorter reed-to-hole acoustic distance', () => {
-    const positions = holePositions(0.4837, TWELVE_DEGREE_5_LIMIT);
+    const positions = estimateHoleAcousticDistances(0.4837, TWELVE_DEGREE_5_LIMIT);
     const lowest = positions.find((item) => item.label === '16/15')!;
     const highest = positions.find((item) => item.label === '15/8')!;
     // A higher pitch needs a shorter acoustic segment from the reed reference to the hole.
@@ -49,7 +49,7 @@ describe('Bore geometry', () => {
   it('places the fifth at two thirds of the effective length from the reed reference', () => {
     // The trap: L_eff·(1−1/r) agrees with the correct formula at the octave and
     // is wrong everywhere else. A fifth is 3/2, so the hole is at L/1.5 = 2L/3.
-    const positions = holePositions(0.4837, [
+    const positions = estimateHoleAcousticDistances(0.4837, [
       { label: '3/2', numerator: 3, denominator: 2 },
       { label: '5/4', numerator: 5, denominator: 4 },
     ]);
@@ -60,7 +60,7 @@ describe('Bore geometry', () => {
   });
 
   it('keeps model coordinates within the effective acoustic length', () => {
-    for (const position of holePositions(0.4837, TWELVE_DEGREE_5_LIMIT)) {
+    for (const position of estimateHoleAcousticDistances(0.4837, TWELVE_DEGREE_5_LIMIT)) {
       expect(position.acousticDistanceFromReedReferenceM).toBeGreaterThan(0);
       expect(position.acousticDistanceFromReedReferenceM).toBeLessThanOrEqual(0.4837);
     }
@@ -69,7 +69,7 @@ describe('Bore geometry', () => {
   it('returns eleven theoretical positions for twelve degrees because 1/1 is the open end', () => {
     // The fundamental represents the closed-hole state. The 1/1 entry is the full
     // reference length, not a tone-hole coordinate.
-    const positions = holePositions(0.4837, TWELVE_DEGREE_5_LIMIT);
+    const positions = estimateHoleAcousticDistances(0.4837, TWELVE_DEGREE_5_LIMIT);
     expect(positions).toHaveLength(11);
     expect(positions.some((item) => item.label === '1/1')).toBe(false);
     const distinct = new Set(positions.map((item) => item.acousticDistanceFromReedReferenceMm.toFixed(2)));
@@ -78,7 +78,7 @@ describe('Bore geometry', () => {
 
   it('keeps the theoretical acoustic intervals non-uniform for rational ratios', () => {
     // Equal spacing would be the flute assumption this module exists to reject.
-    const positions = holePositions(0.4837, TWELVE_DEGREE_5_LIMIT);
+    const positions = estimateHoleAcousticDistances(0.4837, TWELVE_DEGREE_5_LIMIT);
     const gaps = positions.slice(1).map((item, index) => item.acousticDistanceFromReedReferenceMm - positions[index]!.acousticDistanceFromReedReferenceMm);
     const spread = Math.max(...gaps) - Math.min(...gaps);
     expect(spread).toBeGreaterThan(5);
@@ -93,8 +93,8 @@ describe('Bore geometry', () => {
   });
 
   it('reports the same answer for the same input, because a drill needs that', () => {
-    const first = holePositions(0.4837, TWELVE_DEGREE_5_LIMIT);
-    const second = holePositions(0.4837, TWELVE_DEGREE_5_LIMIT);
+    const first = estimateHoleAcousticDistances(0.4837, TWELVE_DEGREE_5_LIMIT);
+    const second = estimateHoleAcousticDistances(0.4837, TWELVE_DEGREE_5_LIMIT);
     expect(first).toEqual(second);
   });
 
@@ -107,8 +107,8 @@ describe('Bore geometry', () => {
     // This is the difference the research warned about: ignoring the hole's own
     // end correction puts a hole nearly two semitones away from where it belongs.
     const geometry = { boreRadiusM: 0.0126, holeDiameterM: 0.01, wallThicknessM: 0.0034 };
-    const plain = holePositions(0.4834, TWELVE_DEGREE_5_LIMIT);
-    const corrected = holePositions(0.4834, TWELVE_DEGREE_5_LIMIT, undefined, geometry);
+    const plain = estimateHoleAcousticDistances(0.4834, TWELVE_DEGREE_5_LIMIT);
+    const corrected = estimateHoleAcousticDistances(0.4834, TWELVE_DEGREE_5_LIMIT, undefined, geometry);
     for (const item of corrected) {
       const before = plain.find((entry) => entry.label === item.label)!;
       expect(before.acousticDistanceFromReedReferenceMm - item.acousticDistanceFromReedReferenceMm).toBeGreaterThan(30);
@@ -117,7 +117,7 @@ describe('Bore geometry', () => {
 
   it('keeps corrected holes in order and inside the tube', () => {
     const geometry = { boreRadiusM: 0.0126, holeDiameterM: 0.01, wallThicknessM: 0.0034 };
-    const positions = holePositions(0.4834, TWELVE_DEGREE_5_LIMIT, undefined, geometry);
+    const positions = estimateHoleAcousticDistances(0.4834, TWELVE_DEGREE_5_LIMIT, undefined, geometry);
     for (let index = 1; index < positions.length; index += 1) {
       expect(positions[index]!.acousticDistanceFromReedReferenceM).toBeGreaterThan(positions[index - 1]!.acousticDistanceFromReedReferenceM);
     }
