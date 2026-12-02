@@ -152,6 +152,44 @@ describe('перебір кандидатів серед піків', () => {
     expect(hasEnoughEvidence(fits[0]!)).toBe(false);
   });
 
+  it('відновлює кандидата F₀ за піками 3f, 5f і 7f без видимого фундаментального піка', () => {
+    const peaks = oddSeries(177.5, [3, 5, 7]);
+    const fits = rankSeriesFits(peaks);
+
+    expect(fits[0]!.fundamentalHz).toBeCloseTo(177.5, 6);
+    expect(fits[0]!.matched).toBe(3);
+    expect(fits[0]!.matches.map((match) => match.partial)).toEqual([3, 5, 7]);
+    expect(fits[0]!.fundamentalObserved).toBe(false);
+    expect(hasEnoughEvidence(fits[0]!)).toBe(true);
+  });
+
+  it('позначає фундамент як спостережений, коли пік f присутній', () => {
+    const fits = rankSeriesFits(oddSeries(177.5, [1, 3, 5]));
+    expect(fits[0]!.fundamentalHz).toBeCloseTo(177.5, 6);
+    expect(fits[0]!.fundamentalObserved).toBe(true);
+  });
+
+  it('об’єднує близькі оцінки однієї основної частоти в cents-просторі', () => {
+    const peaks = [
+      peak(177.5 * 3),
+      peak(177.5 * 5 * Math.pow(2, 1 / 1_200)),
+      peak(177.5 * 7 * Math.pow(2, -1 / 1_200)),
+    ];
+    const fits = rankSeriesFits(peaks);
+    const nearFundamental = fits.filter(
+      (fit) => Math.abs(1_200 * Math.log2(fit.fundamentalHz / 177.5)) < 5,
+    );
+    expect(nearFundamental).toHaveLength(1);
+    expect(nearFundamental[0]!.fundamentalObserved).toBe(false);
+  });
+
+  it('перевіряє діапазон і кількість кандидатів', () => {
+    expect(() => rankSeriesFits([peak(480)], { minFundamentalHz: 0 })).toThrow(RangeError);
+    expect(() => rankSeriesFits([peak(480)], { maxFundamentalHz: 0 })).toThrow(RangeError);
+    expect(() => rankSeriesFits([peak(480)], { maxCandidates: 0 })).toThrow(RangeError);
+    expect(() => rankSeriesFits([peak(480)], { candidateMergeToleranceCents: -1 })).toThrow(RangeError);
+  });
+
   it('порожній спектр дає порожній список', () => {
     expect(rankSeriesFits([])).toEqual([]);
   });
