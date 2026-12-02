@@ -390,7 +390,7 @@ try {
     check((await page.$eval('#trial-count', (node) => node.textContent)).includes('3'), 'Bansax repeats did not survive reload');
     check((await page.$eval('#trial-rows tr', (node) => node.textContent)).includes('Мікрофон'),
       'Bansax capture provenance did not survive reload into the journal');
-    const reloadedRowTexts = await page.$eval('#trial-rows tr', (rows) => rows.map((row) => row.textContent ?? ''));
+    const reloadedRowTexts = await page.$$eval('#trial-rows tr', (rows) => rows.map((row) => row.textContent ?? ''));
     check(reloadedRowTexts[0]?.includes('корпус 440 мм'),
       'First Bansax trial condition snapshot did not survive reload');
     check(reloadedRowTexts[1]?.includes('корпус 452 мм'),
