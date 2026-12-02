@@ -267,7 +267,7 @@ describe('Bansax experiment protocol', () => {
     expect(restoredProvenance?.estimators.mpm.octaveFlipDetected).toBe(true);
 
     const csv = bansaxSessionToCsv(restored.sessions[0]!);
-    expect(csv.split('\\r\\n')[0]!.split(';')).toContain('capture_provenance_json');
+    expect(csv.split(String.fromCharCode(13, 10))[0]!.split(';')).toContain('capture_provenance_json');
     expect(csv).toContain('""audioContextSampleRateHz"":48000');
     expect(csv).toContain('""autoGainControlApplied"":null');
   });
