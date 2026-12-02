@@ -53,20 +53,32 @@
 
 ### Carnatic saxophone: Kadri Gopalnath
 
-Це ближчий прецедент саме для одинарної тростини. В інтерв'ю журналу *Sruti* Gopalnath пояснював, що наносив шкіроподібний матеріал на шість головних пальцевих пластин саксофона, щоб отримати ковзний тип звучання між нотами для gamaka. Його Carnatic-практика показує, що музичну техніку іноді підтримують змінами механіки інструмента, а не лише зміною вправ.
+Це ближчий прецедент саме для одинарної тростини. Тут важливо розділити два свідчення, які описують споріднені, але не тотожні деталі.
 
-Докторська дисертація Caleb Carpenter (2023) окремо аналізує його виконавську традицію, модифікації саксофона й педагогічні аспекти. Описані для клапанного саксофона накладки, тяги та важелі не можна механічно копіювати на наш корпус без клапанного механізму. Переносимо дослідницький принцип: **плавність і керованість важливіші за максимальний набір нот, якщо конкретна музична задача цього вимагає.**
+- В інтерв'ю журналу *Sruti* (1997) Gopalnath описував шкіроподібний матеріал на шести основних клавішних накладках як частину адаптації саксофона до ковзного фразування.
+- У власному технічному викладі для Chembur Fine Arts Society (2000) він перелічив три модифікації: блокування деяких низькорегістрових отворів, чиї важелі заважали його аплікатурі; заміну жорстких металевих тяг еластичними гумовими шнурами; заміну шкіряних клапанних подушок на опуклі повстяні.
+
+У тому ж описі Gopalnath прямо визнавав свідоме скорочення діапазону: він вважав його достатнім для майже всіх виконуваних kriti, але згадував труднощі з Prati Madhyama та Sadharana Gandhara. Це не універсальна специфікація Carnatic saxophone, а його власне рішення під конкретний репертуар і посадку рук. Воно показує важливий компроміс: механічну свободу й контроль над gamaka можна поставити вище за максимальний діапазон.
+
+Докторська дисертація Caleb Carpenter (2023) аналізує цю традицію та інтерпретує м'якші повстяні накладки як спосіб пом'якшити межі атаки й полегшити злиття висот. Це пояснення автора дисертації, а не виміряний механізм, заявлений самим Gopalnath. Тест із вільним повстяним матеріалом також показав ризик витоку; не слід робити висновок, що довільна повсть є придатною заміною герметичної накладки.
+
+Для нашої PE100-труби ці три зміни не є кресленням: у нас немає клапанних чашок, металевих тяг або клавіш, що перекривають отвори. Переносимо лише дослідницький принцип — спочатку визначити конкретну музичну задачу, а потім перевірити, чи виправданий конструктивний компроміс.
 
 ### Не змішувати назви
 
-Терміни мають різні визначення й акценти в різних школах. Практичний поділ для наших записів:
-- **meend** — спрямований плавний перехід / портаменто між висотами;
-- **andolan** — повільне, контрольоване, часто нерівномірне коливання навколо певного свара; його вживання раґоспецифічне;
-- **kampita / kampan** — швидша коливальна прикраса; не кожне випадкове вібрато є стилістично доречним;
-- **gamak / gamaka** — контекстно залежна назва прикраси; не слід зводити всі Hindustani та Carnatic реалізації до одного сигналу;
-- **murki** — коротка швидка група сусідніх нот, тобто не просто періодична модуляція однієї висоти.
+Термінологія залежить від традиції, раґи та школи. Для Hindustani й Carnatic не варто використовувати один набір ярликів для схожих акустичних рухів.
 
-Аналізатор має повертати числа — напрямок, інтервал, швидкість, монотонність, глибину й періодичність — але не автоматично називати жест. Назву підтверджує музикант у контексті конкретної раґи та фрази.
+- **Hindustani meend** — спрямоване безперервне ковзання між нотами; воно може мати змінну швидкість і короткі зупинки на проміжних сварах.
+- **Hindustani andolan** — повільне, контрольоване, часто нерівномірне коливання біля опорного свара; його форма й доречність раґоспецифічні.
+- **Carnatic gamaka** — широка категорія мелодичного руху, в якій важливі точний свара, напрямок, час і місце жесту у фразі конкретної раґи. Це не синонім західного vibrato.
+- **Carnatic kampita** — осциляційна/струсова прикраса навколо свара; вона може зовні нагадувати вібрато, але її амплітуда, асиметрія й ритмічне місце визначаються раґою.
+- **Carnatic jaru** — ковзання/глісандо між нотами; за фізичною формою може нагадувати meend, але музичний контекст і правила називання відрізняються.
+- **Janta** — наголошене повторення/підкреслення свара; його не можна звести до плавного pitch-bend.
+- **Murki** — коротка швидка група сусідніх нот; це послідовність нот і атак, а не просто періодична модуляція однієї висоти.
+
+У конкретному аналізі Ґоша Клементс описує вокальний gamak під час повторення ноти як верхній або нижній сусідній звук. Це приклад певної фрази, а не універсальне визначення всіх Hindustani або Carnatic gamaka. У записах нашого інструмента спершу зберігати сирий звук, висотну траєкторію та музичний контекст; назву жесту підтверджувати на слух, а не присвоювати автоматично.
+
+Аналізатор має повертати вимірювані ознаки — напрямок, інтервал, швидкість, проміжні утримання, зміну напряму, глибину й періодичність — але не оцінювати правильність виконання й не класифікувати раґу.
 
 ## 3. Як фізика змінює спосіб перенесення техніки
 
@@ -154,20 +166,28 @@
 
 ## 7. Як читати звіт Indian Ornament Lab
 
-Наявне ядро аналізу траєкторій висоти приймає часовий ряд із мітками часу та частотами й повертає:
+Ядро аналізу траєкторій висоти приймає часовий ряд із часовими мітками та частотами й повертає:
 - intervalCents — загальну зміну висоти;
 - direction — висхідний/низхідний/майже нерухомий жест;
 - glideRateCentsPerSecond — середню швидкість тренду;
 - monotonicityPercent — наскільки рух послідовний;
-- modulationRateHz, modulationDepthCents, modulationPeriodicity — характеристики періодичної компоненти після усунення тренду.
+- phases — часову послідовність локальних фаз glide та hold;
+- pauseCount і totalPauseDurationMs — кількість і тривалість достатньо довгих утримань між рухомими фазами;
+- directionChanges — кількість змін напряму між висхідними й низхідними glide;
+- peakLocalGlideRateCentsPerSecond — максимальну локальну швидкість ковзання;
+- modulationRateHz, modulationDepthCents і modulationPeriodicity — характеристики періодичної компоненти після усунення загального тренду.
 
-Це вимірювальні показники, не оцінка правильності виконання. Вони не відрізняють самі по собі навмисний andolan від нестабільної тростини, помилки pitch tracker чи шуму. Для коливань нижче 2 Гц запис має бути довгим; 20–30 точок достатньо лише для короткого glide, але не для надійного аналізу повільного andolan.
+Початкове й кінцеве утримання ноти не рахується проміжною паузою meend. Короткий hold між glide-фазами того самого напряму може зливатися з рухом, щоб шум не створював фальшиву зупинку. Пороги швидкості, згладжування та мінімальної тривалості паузи — параметри алгоритму, а не універсальні межі для раґ.
+
+Це вимірювальні показники, не оцінка правильності виконання. Вони не відрізняють самі по собі навмисний andolan від нестабільної тростини, помилки pitch tracker чи шуму. Для коливань нижче 2 Гц запис має бути довгим; 20–30 точок достатньо лише для короткого glide, але не для надійного аналізу повільного andolan. Лише після накопичення власних записів можна обговорювати порівняння жестів через DTW; класифікатор за однією pitch-кривою зараз недоречний.
 
 ## 8. Тоніка та інтонація: що не можна узагальнювати
 
 Виконавець обирає Sa; це не одна частота для всіх музикантів. Пресети A4=415/432/440/442 Гц — зовнішні опори програми, а не «індійський камертон». Дослідження Joan Serrà та співавторів (ISMIR 2011) аналізувало співочі записи Hindustani й Carnatic окремо та виявило відмінності між розподілами інтервалів. Воно не доводить, що кожен інструмент або виконавець має один фіксований стрій.
 
 П'ятиграничні профілі Яман, Бгайрав і Тоді в Natural Tuner — корисні реконструкції/проєктний вибір із джерелом, не універсальний «індійський стандарт». Альтернативні висоти потрібно зберігати явно. Для раґоспецифічного andolan статичний профіль має показувати лише опорну зону, а не прикидатися повним описом рухомої ноти.
+
+У поточній реалізації базова нота раґового профілю обчислюється через A4 та раціональне відношення anchor. Тому Sa вже є початком інтервальної таблиці, але її довільна абсолютна частота ще не задається незалежно від A4. Це окремо зафіксовано в [issue #35 — вимірювана довільна Sa](https://github.com/juv4uk/natural-tuner/issues/35). До появи такого режиму не слід називати пресети 415/432/440/442 виміряною Sa конкретного інструмента.
 
 ## 9. Критерії прийняття експерименту
 
@@ -182,13 +202,17 @@
 ## Джерела
 
 1. Carl Clements, “Tradition and Innovation in the Bānsurī Performance Style of Pannalal Ghosh”, *Analytical Approaches to World Music*, 2011: https://journal.iftawm.org/previous/vol1no2/clements/
-2. Caleb James Carpenter, *A Pedagogical and Analytical Study of the Carnatic Saxophone Performance Tradition of Kadri Gopalnath*, doctoral dissertation, University of South Carolina, 2023: https://scholarcommons.sc.edu/etd/7321/
-3. “An Interview with Sri Kadri Gopalnath”, *Sruti*, 1997: https://www.sruti.org/wp-content/uploads/2020/01/sn_98_01-1.pdf
-4. Joan Serrà, Gopala K. Koduri, Marius Miron, Xavier Serra, “Assessing the Tuning of Sung Indian Classical Music”, ISMIR 2011: https://mtg.upf.edu/files/publications/jserra11ismir_icmtuning.pdf
-5. Joe Wolfe et al., UNSW, “Introduction to saxophone acoustics”: https://www.phys.unsw.edu.au/jw/saxacoustics.html
-6. Sami Karkar, Christophe Vergez, Bruno Cochelin, “Toward the systematic investigation of periodic solutions in single reed woodwind instruments”, ISMA 2010: https://www.acoustics.asn.au/conference_proceedings/ICA2010/cdrom-ISMA2010/papers/p18.pdf
-7. Alexis Guilloteau, Philippe Guillemain, Jean Kergomard, Michael Jousserand, “The effect of the size of the opening on the acoustic power radiated by a reed woodwind instrument”, *Journal of Sound and Vibration*, 2015: https://doi.org/10.1016/j.jsv.2015.01.020
-8. “A Reflection on the Aesthetics of Indian Music, With Special Reference to Hindustani Raga-Sangita”, *SAGE Open*, 2016: https://journals.sagepub.com/doi/10.1177/2158244016674512
-9. Prasant Radhakrishnan, “Carnatic Saxophone Gamaka Note Blending Tutorial and Introduction”, 2023: https://www.youtube.com/watch?v=J98ioq91iJ8
+2. Caleb James Carpenter, *A Pedagogical and Analytical Study of the Carnatic Saxophone Performance Tradition of Kadri Gopalnath*, doctoral dissertation, 2023: https://scholarcommons.sc.edu/etd/7321/
+3. Kadri Gopalnath, first-person technical account presented to Chembur Fine Arts Society, 2000; reproduced with source attribution: https://www.carnatica.net/sangeet/saxophone1.htm
+4. “An Interview with Sri Kadri Gopalnath”, *Sruti*, 1997: https://www.sruti.org/wp-content/uploads/2020/01/sn_98_01-1.pdf
+5. Pratyush, *Analysis and Classification of Ornaments in North Indian (Hindustani) Classical Music*, Master Thesis, UPF/MTG, 2010: https://mtg.upf.edu/node/2162
+6. Joan Serrà, Gopala K. Koduri, Marius Miron, Xavier Serra, “Assessing the Tuning of Sung Indian Classical Music”, ISMIR 2011: https://mtg.upf.edu/files/publications/jserra11ismir_icmtuning.pdf
+7. Joe Wolfe et al., UNSW, “Introduction to saxophone acoustics”: https://www.phys.unsw.edu.au/jw/saxacoustics.html
+8. Sami Karkar, Christophe Vergez, Bruno Cochelin, “Toward the systematic investigation of periodic solutions in single reed woodwind instruments”, ISMA 2010: https://www.acoustics.asn.au/conference_proceedings/ICA2010/cdrom-ISMA2010/papers/p18.pdf
+9. Alexis Guilloteau, Philippe Guillemain, Jean Kergomard, Michael Jousserand, “The effect of the size of the opening on the acoustic power radiated by a reed woodwind instrument”, *Journal of Sound and Vibration*, 2015: https://doi.org/10.1016/j.jsv.2015.01.020
+10. “A Reflection on the Aesthetics of Indian Music, With Special Reference to Hindustani Raga-Sangita”, *SAGE Open*, 2016: https://journals.sagepub.com/doi/10.1177/2158244016674512
+11. Prasant Radhakrishnan, “Carnatic Saxophone Gamaka Note Blending Tutorial and Introduction”, 2023: https://prasantmusic.com/2023/09/22/video-carnatic-saxophone-gamaka-note-blending-tutorial-and-introduction/
+12. Prasant Radhakrishnan, lesson on pitch bending on one fingering and vibrato pulses for note blending: https://www.youtube.com/watch?v=uZbIyQMD1fk
+13. Music Academy of Madras, lecture material on Carnatic gamaka movement and raga-specific pitch treatment, *Journal of the Music Academy*, 2012: https://musicacademymadras.in/catalogue/files/jindex/Vol%2083_2012-125-130.pdf
 
-**Рівень доказовості:** академічні статті та дисертації підтримують історичні й акустичні твердження в межах своїх об'єктів; перше-особисте інтерв'ю підтверджує конкретну модифікацію Gopalnath; навчальне відео — джерело для практичних вправ, але не універсальний стандарт. Жодне джерело не замінює вимірювання нашого PE100-прототипу.
+**Рівень доказовості:** академічні статті й дисертація підтримують історичні та аналітичні твердження в межах досліджених інструментів/співаків; технічний опис 2000 року та інтерв'ю 1997 року є першоособистими свідченнями Gopalnath, але відтворені на вебсайтах; навчальні уроки показують практичні вправи на звичайному саксофоні, а не на нашій PE100-трубі. Жодне джерело не замінює вимірювання нашого прототипу.
