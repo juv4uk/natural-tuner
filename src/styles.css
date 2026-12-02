@@ -758,3 +758,28 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   font-size: .86rem;
   line-height: 1.5;
 }
+
+
+/* Кнопки запуску й зупинки відтворення: однакова поведінка на desktop і mobile. */
+.interval-controls .playback-actions,
+.chord-controls .playback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.interval-controls .playback-actions .button,
+.chord-controls .playback-actions .button {
+  white-space: nowrap;
+}
+.playback-status { margin-top: 10px; }
+
+@media (max-width: 760px) {
+  .interval-controls .playback-actions,
+  .chord-controls .playback-actions {
+    grid-column: 1 / -1;
+  }
+  .interval-controls .playback-actions .button,
+  .chord-controls .playback-actions .button {
+    flex: 1 1 auto;
+  }
+}

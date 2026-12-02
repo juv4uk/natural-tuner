@@ -109,6 +109,8 @@ describe('UI contract', () => {
       'interval-direction',
       'interval-description',
       'play-interval',
+      'stop-interval',
+      'interval-playback-status',
     ]) {
       expect(html).toContain(`id="${id}"`);
     }
@@ -128,6 +130,8 @@ describe('UI contract', () => {
       'chord-partials',
       'chord-status',
       'play-chord',
+      'stop-chord',
+      'chord-playback-status',
     ]) {
       expect(html).toContain(`id="${id}"`);
     }
@@ -264,3 +268,35 @@ describe('keyboard access outside the dial', () => {
   });
 });
 
+
+
+describe('хроматичний режим і зупинка відтворення', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const tone = readFileSync(new URL('../src/audio/tone.ts', import.meta.url), 'utf8');
+
+  it('відкриває хроматичний профіль із 12 півтонами за замовчуванням', () => {
+    expect(main).toContain("const CHROMATIC_PROFILE_ID = 'c-major-5-limit-chromatic'");
+    expect(main).toContain('profileDefinitions.some((item) => item.id === CHROMATIC_PROFILE_ID)');
+    expect(main).toContain('Хроматичний стрій · 5-limit, 12 півтонів');
+  });
+
+  it('прибирає альтернативні дублікати з робочих селекторів, не з дослідницьких даних', () => {
+    expect(main).toContain("import { selectableNotes } from './core/tuner-selection'");
+    expect(main).toContain('nearestDegree(selectableNotes(profile), frequencyHz)');
+    expect(main).toContain('buildDialPositions(displayProfile)');
+    expect(main).not.toContain("isAlternative ? ' · альтернатива'");
+    expect(tone).toContain('playRequestVersion');
+  });
+
+  it('має окрему кнопку зупинки для опорного тону, інтервалу та акорду', () => {
+    for (const id of ['stop-tone', 'stop-interval', 'stop-chord']) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    expect(main).toContain('tonePlaybackGeneration');
+    expect(main).toContain("stopToneButton.addEventListener('click', stopTones)");
+    expect(main).toContain("stopIntervalButton.addEventListener('click', stopTones)");
+    expect(main).toContain("stopChordButton.addEventListener('click', stopTones)");
+    expect(main).toContain("void playTones(`${first.label} → ${second.label}`, [first.frequencyHz, second.frequencyHz], 'interval')");
+  });
+});
