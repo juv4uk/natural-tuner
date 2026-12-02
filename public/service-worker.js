@@ -66,7 +66,7 @@ self.addEventListener('fetch', (event) => {
         if (fresh.ok) await cache.put(url.href, fresh.clone());
         return fresh;
       } catch {
-        return (await cache.match(url.href)) || (await cache.match(APP_ROOT.href)) ||
+        return (await cache.match(url.href, { ignoreSearch: true })) || (await cache.match(APP_ROOT.href)) ||
           new Response('Natural Tuner недоступний офлайн: спочатку відкрий застосунок онлайн.', {
             status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' },
           });
