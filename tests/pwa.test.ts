@@ -106,6 +106,8 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(worker).toContain('self.clients.claim()');
     expect(worker).toContain('natural-tuner-shell-');
     expect(worker).toContain("cache: 'reload'");
+    expect(worker).toContain("new URL('worklets/pcm-capture-processor.js', APP_ROOT).href");
+    expect(worker).toContain("natural-tuner-shell-v4");
   });
 
   it('keeps the Bansax module entrypoint relative for GitHub Pages base rewriting', () => {
