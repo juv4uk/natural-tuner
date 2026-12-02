@@ -268,8 +268,8 @@ describe('Bansax experiment protocol', () => {
 
     const csv = bansaxSessionToCsv(restored.sessions[0]!);
     expect(csv.split('\\r\\n')[0]!.split(';')).toContain('capture_provenance_json');
-    expect(csv).toContain('"audioContextSampleRateHz":48000');
-    expect(csv).toContain('"autoGainControlApplied":null');
+    expect(csv).toContain('""audioContextSampleRateHz"":48000');
+    expect(csv).toContain('""autoGainControlApplied"":null');
   });
 
   it('loads legacy trials without capture provenance as unknown rather than failing', () => {
