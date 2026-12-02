@@ -32,6 +32,7 @@ import { comparePitchContoursDtw } from './core/contour-dtw';
 import { buildTraceChart, segmentPath } from './core/trace-chart';
 import { describePhases } from './core/phase-table';
 import { describeReferencePitch } from './core/reference-pitch';
+import { resolveDialKey } from './core/dial-keyboard';
 import { summariseTrend } from './core/practice-trend';
 import { analyzePitchContourComponents } from './core/pitch-contour-components';
 import { summarizePhrase } from './core/phrase-summary';
@@ -733,7 +734,8 @@ function renderDialProfile() {
     return;
   }
 
-  for (const position of buildDialPositions(displayProfile)) {
+  const dialPositions = buildDialPositions(displayProfile);
+  for (const [dialIndex, position] of dialPositions.entries()) {
     const marker = svgElement('g');
     marker.classList.add('dial-note-marker');
     marker.dataset.noteIds = position.notes.map((note) => note.id).join(',');
@@ -795,23 +797,17 @@ function renderDialProfile() {
     marker.addEventListener('click', activate);
     marker.addEventListener('focus', () => setRovingTabStop(marker));
     marker.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
+      // Що робити з клавішею, вирішує чистий модуль; тут лишається тільки
+      // браузерна частина — скасувати прокрутку й перевести фокус.
+      const action = resolveDialKey(event.key, dialIndex, dialPositions.length);
+      if (action.kind === 'ignore') return;
+      event.preventDefault();
+      if (action.kind === 'activate') {
         activate();
         return;
       }
-      const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1
-        : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1
-        : 0;
-      if (step !== 0) {
-        event.preventDefault();
-        moveDialFocus(marker, step);
-        return;
-      }
-      if (event.key === 'Home' || event.key === 'End') {
-        event.preventDefault();
-        focusDialEdge(event.key === 'Home' ? 'first' : 'last');
-      }
+      const target = dialMarkers.children[action.index];
+      if (target instanceof HTMLElement) target.focus();
     });
 
     marker.append(title, stem, dot, label);
@@ -840,29 +836,6 @@ function setRovingTabStop(active: Element) {
 
 function dialMarkerList(): SVGGElement[] {
   return [...dialMarkers.querySelectorAll<SVGGElement>('.dial-note-marker')];
-}
-
-/**
- * Переводить фокус на сусідній маркер по колу.
- *
- * По колу, а не з упором у краї: циферблат замкнений, C5 межує з C4, і упор у
- * кінці змушував би шукати початок заново.
- */
-function moveDialFocus(from: Element, step: number) {
-  const markers = dialMarkerList();
-  const index = markers.indexOf(from as SVGGElement);
-  if (index < 0 || markers.length === 0) return;
-  const next = markers[(index + step + markers.length) % markers.length]!;
-  setRovingTabStop(next);
-  next.focus();
-}
-
-function focusDialEdge(edge: 'first' | 'last') {
-  const markers = dialMarkerList();
-  const target = edge === 'first' ? markers[0] : markers[markers.length - 1];
-  if (!target) return;
-  setRovingTabStop(target);
-  target.focus();
 }
 
 /**
