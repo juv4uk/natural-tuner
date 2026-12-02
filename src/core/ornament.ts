@@ -3,6 +3,9 @@ export interface PitchTracePoint {
   frequencyHz: number;
 }
 
+/** Shared absolute gap threshold for the Ornament Lab UI. */
+export const DEFAULT_MAX_INTERPOLATION_GAP_MS = 100;
+
 export type GlideDirection = 'ascending' | 'descending' | 'stationary';
 export type OrnamentPhaseKind = 'glide' | 'hold' | 'gap';
 
@@ -104,7 +107,7 @@ const DEFAULTS: Required<OrnamentAnalysisOptions> = {
   glideThresholdCentsPerSecond: 25,
   minPauseDurationMs: 80,
   velocityWindowMs: 60,
-  maxInterpolationGapMs: 100,
+  maxInterpolationGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS,
 };
 
 function median(values: readonly number[]): number {
