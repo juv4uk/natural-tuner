@@ -1,10 +1,10 @@
-# Паспорт саксафона-бансурі в Natural Tuner — Implementation Plan
+# Паспорт Бансакса в Natural Tuner — Implementation Plan
 
 > **For agentic workers:** Виконувати inline у цій гілці; кроки позначені checkbox-списком.
 
-**Goal:** Додати в Natural Tuner згортану українську секцію з повним паспортом експериментального саксафона-бансурі.
+**Goal:** Додати в Natural Tuner згортану українську секцію з повним паспортом експериментального Бансакса.
 
-**Architecture:** Семантичний HTML `details/summary` у `index.html`, стилі секції у `src/styles.css`, окремий Markdown-паспорт у `docs/SAXOPHONE_BANSURI.md`. Аудіологіка й стан тюнера не змінюються.
+**Architecture:** Семантичний HTML `details/summary` у `index.html`, стилі секції у `src/styles.css`, окремий Markdown-паспорт у `docs/BANSAX.md`. Аудіологіка й стан тюнера не змінюються.
 
 **Tech Stack:** HTML, CSS, Markdown, Vitest.
 
@@ -36,7 +36,7 @@
 - Create: `tests/saxophone-bansuri.test.ts`
 - Modify: `index.html`
 - Modify: `src/styles.css`
-- Create: `docs/SAXOPHONE_BANSURI.md`
+- Create: `docs/BANSAX.md`
 - Modify: `docs/COORDINATION.md`
 
 **Interfaces:**
@@ -52,7 +52,7 @@
   Expected: FAIL because the dossier section does not yet exist.
 
 - [x] **Step 3: Implement the minimal passport section and styles.**
-  Додати згорнуту за замовчуванням секцію після вступу й перед тюнером; CSS має складатися в одну колонку на вузькому екрані. Додати повний Markdown-паспорт у `docs/SAXOPHONE_BANSURI.md`. Логіку `src/main.ts` не змінювати.
+  Додати згорнуту за замовчуванням секцію після вступу й перед тюнером; CSS має складатися в одну колонку на вузькому екрані. Додати повний Markdown-паспорт у `docs/BANSAX.md`. Логіку `src/main.ts` не змінювати.
 
 - [x] **Step 4: Run focused and full verification.**
   Run: `npm test -- tests/saxophone-bansuri.test.ts`
@@ -65,7 +65,7 @@
   Expected: GitHub Pages base-path build PASS.
 
 - [x] **Step 5: Review and commit.**
-  Перевірити diff на точність вимірювань/гіпотез і відсутність змін аудіологіки; commit message: `Додати паспорт саксафона-бансурі до тюнера`.
+  Перевірити diff на точність вимірювань/гіпотез і відсутність змін аудіологіки; commit message: `Додати паспорт Бансакса до тюнера`.
 
 
 ## Final verification
