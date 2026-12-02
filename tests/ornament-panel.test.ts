@@ -128,7 +128,7 @@ describe('Ornament reference comparison', () => {
 
 describe('Ornament trace chart', () => {
   it('declares the chart elements and a title for screen readers', () => {
-    for (const id of ['ornament-chart-wrap', 'ornament-chart-grid', 'ornament-chart-traces']) {
+    for (const id of ['ornament-chart-wrap', 'ornament-chart-grid', 'ornament-chart-traces', 'ornament-chart-components']) {
       expect(html, id).toContain(`id="${id}"`);
       expect(main, id).toContain(`'${id}'`);
     }
@@ -140,7 +140,7 @@ describe('Ornament trace chart', () => {
 
   it('draws the trace the analyser produced, not a second reading of the pitch', () => {
     expect(main).toContain('buildTraceChart');
-    expect(main).toMatch(/renderOrnamentChart\(points, analysis\)/);
+    expect(main).toMatch(/renderOrnamentChart\(points, analysis, components\)/);
   });
 
   it('marks a gap as a gap rather than a measured movement', () => {
