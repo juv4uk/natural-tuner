@@ -163,7 +163,7 @@ describe('Bansax experiment protocol', () => {
     expect(csv).toContain('session_created_at');
     expect(csv).toContain('captured_at');
     expect(csv).toContain('straight_body_mm');
-    expect(csv).toContain('21');
+    expect(csv.split('\r\n')[1]).toContain(';21;45;Tenor reed;');
   });
 
   it('removes an experiment row without changing the session geometry', () => {
