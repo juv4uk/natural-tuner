@@ -57,9 +57,11 @@ describe('Ornament phase review UI', () => {
 
   it('uses the same median-interval gap boundary for CPN/STA and phase analysis', () => {
     expect(main).toContain('function typicalPitchSampleIntervalMs');
-    expect(main).toContain('const typicalIntervalMs = typicalPitchSampleIntervalMs(points)');
-    expect(main).toContain('maxInterpolationGapMs: typicalPitchSampleIntervalMs(points) * 3');
-    expect(main).toContain('point.timeMs - previous.timeMs > typicalIntervalMs * 3');
+    expect(main).toContain('const CONTOUR_GAP_FACTOR = 3');
+    expect(main).toContain('analyzePitchContourComponents(points, { maxGapFactor: CONTOUR_GAP_FACTOR })');
+    expect(main).toContain('maxInterpolationGapMs: typicalPitchSampleIntervalMs(points) * CONTOUR_GAP_FACTOR');
+    expect(main).toContain('analysis.gaps.map((gap) => `${gap.startTimeMs}:${gap.endTimeMs}`)');
+    expect(main).toContain('gapTransitions.has(`${previous.timeMs}:${point.timeMs}`)');
   });
 
   it('does not estimate a pitch path or rate across a gap', () => {
