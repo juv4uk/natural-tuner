@@ -118,6 +118,18 @@ describe('Bansax experiment protocol', () => {
     expect(estimatorSpreadCents(entry)).toBeCloseTo(1200 * Math.log2(180 / 177.5), 8);
   });
 
+  it('does not call a single available reading a consensus', () => {
+    const entry = trial('low', 1, 177.5, {
+      fundamentalHz: null,
+      yinHz: 177.5,
+      mpmHz: null,
+      autocorrelationHz: null,
+    });
+    expect(estimatorConsensusHz(entry)).toBeNull();
+    expect(trialFrequencyHz(entry)).toBeNull();
+    expect(estimatorSpreadCents(entry)).toBeNull();
+  });
+
   it('rejects duplicate trial IDs in an imported session', () => {
     const session = createBansaxSession({ now: '2026-12-02T18:00:00.000Z', id: 's1' });
     const first = trial('low', 1, 177.5);
@@ -192,7 +204,7 @@ describe('Bansax experiment protocol', () => {
     expect(csv).toContain('стала позиція губ');
     expect(csv).toContain('session_created_at');
     expect(csv).toContain('captured_at');
-    expect(csv).toContain('estimator_consensus_hz');
+    expect(csv).toContain('estimator_median_hz');
     expect(csv).toContain('estimator_spread_cents');
     expect(csv.split('\r\n')[0]!.split(';')).toContain('estimator_consensus_hz');
     expect(csv).toContain('straight_body_mm');
