@@ -67,6 +67,8 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 .drone-settings .field { min-width: 190px; }
 .drone-settings select { min-height: 40px; }
 .drone-settings .check { min-height: 40px; }
+.drone-settings .check { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: .76rem; cursor: pointer; }
+.drone-settings .check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 .drone-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .drone-actions .button { min-height: 40px; font-size: .76rem; }
 .drone-status { grid-column: 1 / -1; min-height: 17px; margin: 0; font-variant-numeric: tabular-nums; }
