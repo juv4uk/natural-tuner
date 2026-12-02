@@ -49,25 +49,40 @@ Workflow `.github/workflows/deploy-pages.yml` використовує `actions/
 ### Що додано
 
 - `capacitor.config.ts` — `appId=com.juv4uk.naturaltuner`, `webDir=dist`, `androidScheme=https`.
-- `android/` — нативний Android-проєкт Capacitor.
+- `android/` — нативний Android-проєкт Capacitor 9.
 - Дозволи Android: `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`.
-- Скрипти: `npm run cap:sync`, `npm run cap:open`, `npm run android:debug`.
+- Локальні залежності зафіксовані на Capacitor 9: `@capacitor/core`, `@capacitor/android`, `@capacitor/app`; CLI встановлений як dev dependency.
+- Скрипти: `npm run cap:sync`, `npm run cap:open`, `npm run android:debug`. `cap:sync` спочатку збирає вебресурси, потім виконує `cap sync android`; debug-команда додатково запускає Gradle wrapper.
 
 ### Локальна збірка debug APK
 
-Потрібні JDK 17+ і Android SDK (platform-tools, platforms;android-36, build-tools;36.0.0 або сумісні з проєктом).
+Потрібні Node.js 24+ (у цьому репозиторії точна версія зафіксована в `.nvmrc`), JDK 21, Android 17 SDK Preview Platform `android-37.0` і Build Tools 37.0.0. API 37 наразі постачається через preview-канал SDK Manager, тому CI встановлює його з `--channel=3` (canary); Android `compileSdk` і `targetSdk` залишаються 37. Для IDE потрібен Android Studio 2026.1.4 або новіший. JDK 21 потрібен, бо Android-модуль компілюється з Java source/target 21.
+
+Windows PowerShell (підстав власний шлях до JDK 21):
 
 ```powershell
-$env:JAVA_HOME="C:\Program Files\Microsoft\jdk-25.0.5.102-hotspot"
+$env:JAVA_HOME="C:\Path\To\JDK-21"
 $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"
 $env:Path="$env:JAVA_HOME\bin;$env:ANDROID_HOME\platform-tools;$env:ANDROID_HOME\cmdline-tools\latest\bin;$env:Path"
+npm ci
 npm run android:debug
 ```
 
-Результат: `android/app/build/outputs/apk/debug/app-debug.apk`.
+Linux / macOS (підстав власні шляхи до JDK та Android SDK):
+
+```sh
+export JAVA_HOME="/path/to/jdk-21"
+export ANDROID_HOME="$HOME/Android/Sdk"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+npm ci
+npm run android:debug
+```
+
+Результат: `android/app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions перевіряє складання та зберігає APK як artifact на 14 днів; це не публікує його автоматично в GitHub Release.
 
 ### Примітки
 
 - Debug APK не призначений для Play Store.
 - Release потребує keystore, signing config, перевірки `versionCode/versionName`, політики приватності та мікрофона.
 - Перед публікацією перевірити роботу мікрофона на реальному пристрої: дозвіл має запитуватися лише після дії користувача.
+- Джерела вимог: [Capacitor 9 migration guide](https://capacitorjs.com/docs/updating/9-0), [Capacitor environment setup](https://capacitorjs.com/docs/getting-started/environment-setup), [Android Gradle Plugin 9.4 release notes](https://developer.android.com/build/releases/agp-9-4-0-release-notes).

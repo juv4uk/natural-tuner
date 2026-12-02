@@ -1,23 +1,12 @@
 import type { OrnamentPhase, PitchTracePoint } from './ornament';
+import type { PitchContourComponents } from './pitch-contour-components';
 
 /**
  * Геометрія графіка траєкторії висоти.
  *
- * ## Навіщо окремий модуль
- *
- * Панель орнаментики показувала числа: середнє відхилення, кількість зворотів,
- * глибину модуляції. Але музикант упізнає свій meend очима, а не з трьох
- * середніх. Тому траєкторія малюється — і малюється тут, чистою функцією, щоб
- * геометрію можна було перевірити без DOM.
- *
- * ## Що важливо в малюнку
- *
- * - **Пропуск не з'єднується лінією.** Пропуск означає атаку, тишу або зрив
- *   трекера; лінія через нього була б вигадкою про те, чого ніхто не міряв.
- * - **Вісь висоти в центах від першої точки**, а не в герцах: у центах око
- *   бачить інтервали, а не логарифми.
- * - **Фази малюються окремими відрізками**, щоб глісандо, стояння й пропуск
- *   читалися нарізно.
+ * Пропуск не з'єднується лінією: він може означати атаку, тишу або зрив
+ * трекера. CPN-смуги використовують фактичні P05/P95, а не симетричне
+ * наближення навколо медіани; STA маркери позначають виміряні повороти.
  */
 
 export interface ChartPoint {
@@ -31,10 +20,34 @@ export interface ChartSegment {
   points: ChartPoint[];
 }
 
+export interface ChartConstantPitchNote {
+  startX: number;
+  endX: number;
+  medianY: number;
+  p05Y: number;
+  p95Y: number;
+  p05Cents: number;
+  p95Cents: number;
+}
+
+export interface ChartStationaryPoint {
+  x: number;
+  y: number;
+  extremum: 'maximum' | 'minimum';
+  prominenceCents: number;
+}
+
 export interface ChartBounds {
   minCents: number;
   maxCents: number;
   durationMs: number;
+}
+
+export interface TraceChartOptions {
+  width?: number;
+  height?: number;
+  /** Already-computed CPN/STA results; pass one object to both phrase and chart. */
+  components?: PitchContourComponents;
 }
 
 export interface TraceChart {
@@ -42,6 +55,8 @@ export interface TraceChart {
   height: number;
   bounds: ChartBounds;
   segments: ChartSegment[];
+  constantPitchNotes: ChartConstantPitchNote[];
+  stationaryPoints: ChartStationaryPoint[];
   /** Горизонтальні лінії для центової сітки. */
   gridLines: Array<{ cents: number; y: number }>;
 }
@@ -52,23 +67,23 @@ function centsFrom(firstHz: number, frequencyHz: number): number {
   return CENTS_PER_OCTAVE * Math.log2(frequencyHz / firstHz);
 }
 
-/**
- * Побудувати геометрію графіка.
- *
- * `width` і `height` — у тих самих одиницях, що й `viewBox` SVG, тобто довільні.
- */
+/** Побудувати геометрію графіка без DOM. */
 export function buildTraceChart(
   points: readonly PitchTracePoint[],
   phases: readonly OrnamentPhase[],
-  width = 720,
-  height = 220,
+  options: TraceChartOptions = {},
 ): TraceChart {
+  const width = options.width ?? 720;
+  const height = options.height ?? 220;
+
   if (points.length === 0) {
     return {
       width,
       height,
       bounds: { minCents: 0, maxCents: 0, durationMs: 0 },
       segments: [],
+      constantPitchNotes: [],
+      stationaryPoints: [],
       gridLines: [],
     };
   }
@@ -118,6 +133,25 @@ export function buildTraceChart(
         points: points.map((point, index) => ({ x: toX(point.timeMs), y: toY(centsValues[index]!) })),
       }];
 
+  const constantPitchNotes: ChartConstantPitchNote[] =
+    (options.components?.constantPitchNotes ?? []).map((note) => ({
+      startX: toX(note.startTimeMs),
+      endX: toX(note.endTimeMs),
+      medianY: toY(note.medianCents),
+      p05Y: toY(note.p05Cents),
+      p95Y: toY(note.p95Cents),
+      p05Cents: note.p05Cents,
+      p95Cents: note.p95Cents,
+    }));
+
+  const stationaryPoints: ChartStationaryPoint[] =
+    (options.components?.stationaryPoints ?? []).map((point) => ({
+      x: toX(point.timeMs),
+      y: toY(centsFrom(firstHz, point.frequencyHz)),
+      extremum: point.extremum,
+      prominenceCents: point.prominenceCents,
+    }));
+
   // Сітка кратна 50 центам — півтону: око читає її як «на скільки я з'їхав».
   const gridLines: Array<{ cents: number; y: number }> = [];
   const step = 50;
@@ -131,6 +165,8 @@ export function buildTraceChart(
     height,
     bounds: { minCents, maxCents, durationMs },
     segments,
+    constantPitchNotes,
+    stationaryPoints,
     gridLines,
   };
 }
