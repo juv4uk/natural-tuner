@@ -20,6 +20,20 @@ describe('PitchTraceRecorder', () => {
     expect(recorder.durationMs).toBe(10);
   });
 
+  it('exposes the lead-in and can export timestamps aligned to the audio start', () => {
+    const recorder = new PitchTraceRecorder({ minSampleIntervalMs: 10 });
+    recorder.start();
+    expect(recorder.firstSampleOffsetMs).toBeNull();
+    recorder.add(240, 440);
+    recorder.add(250, 442);
+
+    expect(recorder.firstSampleOffsetMs).toBe(240);
+    expect(serializePitchTraceCsv(recorder.getPoints(), recorder.firstSampleOffsetMs ?? 0))
+      .toBe('time_ms,frequency_hz\n240.00,440.000\n250.00,442.000');
+    recorder.reset();
+    expect(recorder.firstSampleOffsetMs).toBeNull();
+  });
+
   it('throttles readings without inventing or repeating samples', () => {
     const recorder = new PitchTraceRecorder({ minSampleIntervalMs: 20 });
     recorder.start();
@@ -136,6 +150,7 @@ describe('PitchTraceRecorder', () => {
       { timeMs: 20.125, frequencyHz: 442.12345 },
     ])).toBe('time_ms,frequency_hz\n0.00,440.000\n20.13,442.123');
     expect(serializePitchTraceCsv([])).toBe('time_ms,frequency_hz');
+    expect(() => serializePitchTraceCsv([], -1)).toThrow(RangeError);
   });
 
   it('validates CSV input points', () => {
