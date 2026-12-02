@@ -255,6 +255,11 @@ export function rankSeriesFits(
     const errorDifference = a.meanAbsCents - b.meanAbsCents;
     if (Math.abs(errorDifference) > 0.001) return errorDifference;
     if (a.fundamentalObserved !== b.fundamentalObserved) return a.fundamentalObserved ? -1 : 1;
+    // When the evidence is still tied, prefer the lower-order partial series.
+    // This is only a display/ranking heuristic; it never increases evidence.
+    const aPartialSum = a.matches.reduce((sum, match) => sum + match.partial, 0);
+    const bPartialSum = b.matches.reduce((sum, match) => sum + match.partial, 0);
+    if (aPartialSum !== bPartialSum) return aPartialSum - bPartialSum;
     return a.fundamentalHz - b.fundamentalHz;
   }).slice(0, maxCandidates);
 }
