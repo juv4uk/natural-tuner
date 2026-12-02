@@ -239,8 +239,14 @@ describe('keyboard access outside the dial', () => {
   });
 
   it('keeps the dial markers focusable and named', () => {
-    expect(main).toContain("marker.setAttribute('tabindex', '0')");
+    // Властивість, а не літерал. Раніше тут стояло tabindex '0' на кожному
+    // маркері — тобто тест закріплював саме ту поведінку, яку потім виправили
+    // (один tab-stop на групу). Після виправлення цей рядок став червоним, і
+    // main поїхав із зеленим CI у червоне.
+    expect(main).toContain("marker.setAttribute('tabindex', '-1')");
+    expect(main).toContain('setRovingTabStop');
     expect(main).toContain("marker.addEventListener('keydown'");
+    expect(main).toContain("marker.setAttribute('role', 'button')");
   });
 });
 
