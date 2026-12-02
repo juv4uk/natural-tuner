@@ -496,7 +496,7 @@ export function analyzeOrnamentTrace(
       totalMovement += Math.abs(delta);
     }
     monotonicityPercent = totalMovement === 0
-      ? 100
+      ? null
       : Math.max(0, Math.min(100, (directedMovement / totalMovement) * 100));
   }
 
@@ -512,14 +512,18 @@ export function analyzeOrnamentTrace(
     phases[index - 1]!.kind === 'glide' &&
     phases[index + 1]!.kind === 'glide',
   );
-  const directionSequence = glidePhases
-    .map((phase) => phase.direction)
-    .filter((value): value is Exclude<GlideDirection, 'stationary'> => value !== null);
   let directionChanges = 0;
-  for (let index = 1; index < directionSequence.length; index += 1) {
-    if (directionSequence[index] !== directionSequence[index - 1]) {
+  let previousDirection: Exclude<GlideDirection, 'stationary'> | null = null;
+  let previousSegmentIndex = -1;
+  for (const phase of glidePhases) {
+    if (phase.direction === null) continue;
+    if (phase.segmentIndex === previousSegmentIndex &&
+        previousDirection !== null &&
+        phase.direction !== previousDirection) {
       directionChanges += 1;
     }
+    previousDirection = phase.direction;
+    previousSegmentIndex = phase.segmentIndex;
   }
   const peakLocalGlideRateCentsPerSecond = Math.max(
     0,
