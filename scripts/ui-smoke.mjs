@@ -317,6 +317,10 @@ try {
     const detachedStatus = await page.$eval('#capture-status', (node) => node.textContent);
     check(detachedStatus.startsWith('Метадані мікрофонного захоплення відв’язано'),
       'Manual estimator edit did not detach microphone provenance');
+    await page.$eval('#trial-fft', (input) => {
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
 
     for (const value of ['177.4', '177.8']) {
       await page.$eval('#trial-fundamental', (input, hz) => { input.value = hz; }, value);
