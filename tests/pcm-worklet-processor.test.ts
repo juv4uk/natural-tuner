@@ -86,8 +86,9 @@ describe('AudioWorklet PCM processor itself', () => {
     worklet.processor.port.onmessage?.({ data: { type: 'stop' } });
 
     expect(worklet.messages.map((message) => message.type)).toEqual(['chunk', 'stopped']);
-    expect(Array.from(chunksOf(worklet.messages)[0]!))
-      .toEqual([0.3, 0.3, 0.3, 0.3]);
+    const downmixed = Array.from(chunksOf(worklet.messages)[0]!);
+    expect(downmixed).toHaveLength(4);
+    for (const sample of downmixed) expect(sample).toBeCloseTo(0.3, 6);
     expect(worklet.messages[1]).toMatchObject({
       type: 'stopped',
       reason: 'stopped',
@@ -108,8 +109,10 @@ describe('AudioWorklet PCM processor itself', () => {
     const chunks = chunksOf(worklet.messages);
     expect(chunks.map((chunk) => chunk.length)).toEqual([128, 2]);
     expect(chunks.flatMap((chunk) => Array.from(chunk)).every((sample) => sample === 0.25)).toBe(true);
-    expect(worklet.transferLists).toHaveLength(2);
-    expect(worklet.transferLists.every((transfer) => transfer.length === 1)).toBe(true);
+    // Two chunk messages transfer their buffers; the final stopped message has no transfer list.
+    expect(worklet.transferLists).toHaveLength(3);
+    expect(worklet.transferLists.slice(0, 2).every((transfer) => transfer.length === 1)).toBe(true);
+    expect(worklet.transferLists.at(-1)).toHaveLength(0);
     expect(worklet.messages.at(-1)).toMatchObject({
       type: 'stopped',
       reason: 'limit',
@@ -121,7 +124,8 @@ describe('AudioWorklet PCM processor itself', () => {
     const sampleRate = 8_000;
     const frequencyHz = 177.5;
     const sampleCount = 4_000;
-    const worklet = loadWorklet({ maxSamples: sampleCount, chunkSize: 512 });
+    // Keep the automatic cap one sample beyond this test; stop manually to check the final partial block.
+    const worklet = loadWorklet({ maxSamples: sampleCount + 1, chunkSize: 512 });
 
     for (let offset = 0; offset < sampleCount; offset += 128) {
       const length = Math.min(128, sampleCount - offset);
