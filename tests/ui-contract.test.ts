@@ -84,6 +84,13 @@ describe('UI contract', () => {
     expect(main).toContain('loadImportedProfiles()');
   });
 
+  it('shows which degrees keep missing', () => {
+    expect(html).toContain('id="practice-summary"');
+    expect(html).toContain('id="practice-summary-rows"');
+    expect(main).toContain('summarisePractice(measurementHistory');
+    expect(main).toContain('renderPracticeSummary()');
+  });
+
   it('provides arbitrary CSV tuning table import', () => {
     expect(html).toContain('id="import-table"');
     expect(html).toContain('id="table-file"');
