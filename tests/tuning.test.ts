@@ -141,6 +141,24 @@ describe('chromatic profile', () => {
     expect(nearestDegree(profile.notes, 414.72)?.note.id).toBe('ab4');
   });
 
+  it('does not give different primary pitches the same note name', () => {
+    const primaryNames = profile.notes
+      .filter((item) => !item.isAlternative)
+      .map((item) => item.label.split(' ·')[0]!.trim());
+    const duplicates = primaryNames.filter((name, index) => primaryNames.indexOf(name) !== index);
+    expect(duplicates).toEqual([]);
+  });
+
+  it('spells 16/15 as D-flat and keeps 25/24 as the distinct C-sharp', () => {
+    const diatonicSemitone = profile.notes.find((item) => item.id === 'cs4')!;
+    const chromaticSemitone = profile.notes.find((item) => item.id === 'cs4-alt')!;
+    expect(diatonicSemitone.label).toBe('D♭4');
+    expect(diatonicSemitone.centsFromTonic).toBeCloseTo(111.73, 1);
+    expect(chromaticSemitone.label).toContain('C♯4');
+    expect(chromaticSemitone.centsFromTonic - diatonicSemitone.centsFromTonic)
+      .toBeCloseTo(-41.06, 1);
+  });
+
   it('keeps the alternative semitone as its own position', () => {
     expect(nearestDegree(profile.notes, 270)?.note.id).toBe('cs4-alt');
     expect(nearestDegree(profile.notes, 270)?.cents).toBeCloseTo(0, 8);
