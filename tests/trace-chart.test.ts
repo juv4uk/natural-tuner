@@ -35,6 +35,38 @@ describe('Trace chart geometry', () => {
     expect(chart.bounds.maxCents - chart.bounds.minCents).toBeCloseTo(701.96, 1);
   });
 
+  it('maps the real asymmetric P05/P95 offsets instead of centering half the spread', () => {
+    const points: PitchTracePoint[] = [
+      { timeMs: 0, frequencyHz: 440 * 2 ** (-20 / 1_200) },
+      { timeMs: 500, frequencyHz: 440 },
+      { timeMs: 1_000, frequencyHz: 440 * 2 ** (30 / 1_200) },
+    ];
+    const note = {
+      kind: 'constant-pitch-note' as const,
+      segmentIndex: 0,
+      startTimeMs: 100,
+      endTimeMs: 900,
+      durationMs: 800,
+      medianFrequencyHz: 440,
+      pitchSpreadCents: 18,
+      pitchP05OffsetCents: -5,
+      pitchP95OffsetCents: 13,
+      sampleCount: 80,
+    };
+
+    const chart = buildTraceChart(points, [], 400, 200, {
+      constantPitchNotes: [note],
+    });
+    const band = chart.constantPitchBands[0]!;
+
+    expect(band.pitchP05OffsetCents).toBe(-5);
+    expect(band.pitchP95OffsetCents).toBe(13);
+    // Relative to the first sample the bounds are 15¢ and 33¢, not
+    // the symmetric approximation 16¢ and 34¢.
+    expect(band.y).toBeCloseTo(67, 6);
+    expect(band.height).toBeCloseTo(74, 6);
+  });
+
   it('gives a flat trace a visible band instead of a line on the edge', () => {
     const flat = Array.from({ length: 20 }, (_, index) => ({
       timeMs: index * 20,
