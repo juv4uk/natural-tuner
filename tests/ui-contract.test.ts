@@ -108,7 +108,7 @@ describe('UI contract', () => {
   });
 
   it('records the active movable Sa and its provenance in measurement history', () => {
-    expect(main).toContain('measurementSaSnapshot(profile, capturedSaHz)');
+    expect(main).toContain('measurementSaSnapshot(profile)');
     expect(main).toContain('...saSnapshot');
     expect(main).toContain("Sa ${formatHz(record.saFrequencyHz)} Hz");
     expect(measurement).toContain("'saFrequencyHz'");
