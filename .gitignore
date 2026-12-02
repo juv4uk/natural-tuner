@@ -10,3 +10,7 @@ coverage/
 
 # Temporary file written by scripts/screenshots.mjs
 .screenshots-snapshot.html
+
+# Written by scripts/ui-smoke.mjs
+.ui-smoke-snapshot.html
+.ui-smoke/
