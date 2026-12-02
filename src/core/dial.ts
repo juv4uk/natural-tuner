@@ -12,6 +12,28 @@ export interface DialPosition {
   notes: TuningNote[];
 }
 
+/**
+ * The frequency the dial measures angles from.
+ *
+ * For every C-based profile this is C4, and the dial keeps its documented
+ * C4-at-twelve-o'clock geometry. A profile whose base note is not a C - an Indian raga
+ * whose origin is a movable Sa - would otherwise render no markers at all, which reads
+ * as a broken dial rather than as a different origin. For those the origin is the
+ * profile's own base note, and the dial is still "one octave from where the profile
+ * starts".
+ *
+ * Nothing is invented: the fallback uses the profile's own tonic frequency, not a
+ * guessed C.
+ */
+export function findDialOriginFrequency(profile: TuningProfile): number | null {
+  const c4 = findC4ReferenceFrequency(profile);
+  if (c4 !== null) {
+    return c4;
+  }
+  const tonic = profile.tonicFrequencyHz;
+  return Number.isFinite(tonic) && tonic > 0 ? tonic : null;
+}
+
 /** Find the profile's C4 anchor; a C-based dial must not invent one. */
 export function findC4ReferenceFrequency(profile: TuningProfile): number | null {
   const c4 = profile.notes.find((note) => note.id === 'c4' || note.label.trim() === 'C4');
@@ -54,7 +76,7 @@ function angularDistance(first: number, second: number): number {
  * (such as D4 10/9 and 9/8) remain separate.
  */
 export function buildDialPositions(profile: TuningProfile): DialPosition[] {
-  const c4FrequencyHz = findC4ReferenceFrequency(profile);
+  const c4FrequencyHz = findDialOriginFrequency(profile);
   if (c4FrequencyHz === null) return [];
 
   const positions: DialPosition[] = [];
