@@ -301,9 +301,9 @@ describe('Bansax experiment protocol', () => {
       frameIntervalMs: 120,
       totalFrameCount: 3,
       estimators: {
-        yin: { status: 'stable', frameCount: 4, spreadP95P05Cents: 1, octaveFlipDetected: false },
-        mpm: { status: 'stable', frameCount: 3, spreadP95P05Cents: 1, octaveFlipDetected: false },
-        autocorrelation: { status: 'stable', frameCount: 3, spreadP95P05Cents: 1, octaveFlipDetected: false },
+        yin: { status: 'stable', frequencyHz: 177.5, frameCount: 4, madCents: 1, percentileSpreadCents: 1, outlierFrameCount: 0, largestGapCents: 1 },
+        mpm: { status: 'stable', frequencyHz: 177.5, frameCount: 3, madCents: 1, percentileSpreadCents: 1, outlierFrameCount: 0, largestGapCents: 1 },
+        autocorrelation: { status: 'stable', frequencyHz: 177.5, frameCount: 3, madCents: 1, percentileSpreadCents: 1, outlierFrameCount: 0, largestGapCents: 1 }
       },
       audioProcessing: {
         echoCancellationRequested: false,
