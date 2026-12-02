@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const html = readFileSync(`${root}/index.html`, 'utf8');
+const css = readFileSync(`${root}/src/styles.css`, 'utf8');
 
 describe('Saxophone-Bansuri instrument dossier', () => {
   it('provides a native collapsed disclosure section before the tuner', () => {
@@ -100,5 +101,10 @@ describe('Saxophone-Bansuri instrument dossier', () => {
     ]) {
       expect(html).toContain(fact);
     }
+  });
+
+  it('shows a clear expand/collapse affordance on mobile and desktop', () => {
+    expect(css).toContain('.instrument-summary::after');
+    expect(css).toContain('.instrument-panel[open] .instrument-summary::after');
   });
 });
