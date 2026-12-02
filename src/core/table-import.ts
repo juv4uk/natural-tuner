@@ -215,6 +215,62 @@ export function tableRowsToProfile(
   };
 }
 
+export interface TableDrift {
+  /** Label of the row whose measured frequency disagrees with its ratio. */
+  label: string;
+  /** Index of the frequency column that was compared (1-based, as in the file). */
+  column: number;
+  /** How far the measured frequency sits from the ratio, in cents. */
+  cents: number;
+}
+
+/**
+ * Compare each row's measured frequencies with the ratios the same table declares.
+ *
+ * The comparison is anchor-free on purpose: it uses the *first* row that has a
+ * frequency in the same column as the reference, so it says nothing about absolute
+ * pitch and everything about whether the file agrees with itself. A table whose
+ * frequencies and ratios disagree is a table with a typo, and that is worth saying
+ * before the musician tunes to it.
+ *
+ * Rows without frequencies, and columns where the reference row has no value, are
+ * skipped rather than guessed.
+ */
+export function findTableDrift(
+  rows: readonly TuningTableRow[],
+  toleranceCents = 1,
+): TableDrift[] {
+  if (rows.length < 2) {
+    return [];
+  }
+
+  const drift: TableDrift[] = [];
+  const columnCount = Math.max(...rows.map((row) => row.frequenciesHz.length));
+
+  for (let column = 0; column < columnCount; column += 1) {
+    const reference = rows.find((row) => row.frequenciesHz[column] !== undefined);
+    if (reference === undefined) {
+      continue;
+    }
+    const referenceHz = reference.frequenciesHz[column]!;
+    const referenceRatio = reference.ratio.numerator / reference.ratio.denominator;
+
+    for (const row of rows) {
+      const measured = row.frequenciesHz[column];
+      if (measured === undefined || row === reference) {
+        continue;
+      }
+      const expected = referenceHz * (row.ratio.numerator / row.ratio.denominator) / referenceRatio;
+      const cents = 1200 * Math.log2(measured / expected);
+      if (Math.abs(cents) > toleranceCents) {
+        drift.push({ label: row.label, column: column + 1, cents });
+      }
+    }
+  }
+
+  return drift;
+}
+
 export function importTuningTable(
   text: string,
   options: TuningTableImportOptions,
