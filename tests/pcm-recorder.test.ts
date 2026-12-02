@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { encodeMonoPcm16Wav } from '../src/audio/pcm-recorder';
+import { encodeMonoPcm16Wav, PcmAudioRecorder } from '../src/audio/pcm-recorder';
 
 describe('mono PCM WAV encoding', () => {
   it('writes a valid 16-bit mono RIFF/WAVE header and signed little-endian samples', async () => {
