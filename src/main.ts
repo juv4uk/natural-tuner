@@ -275,12 +275,13 @@ function saOptions(): { saFrequencyHz?: number; saSource?: 'manual' | 'measured'
   return manualSaHz === null ? {} : { saFrequencyHz: manualSaHz, saSource: manualSaSource };
 }
 
+function hasMovableSa(profile: TuningProfile): boolean {
+  return profile.raga !== undefined || profile.id.startsWith('indian-');
+}
+
 function resolveProfiles(referenceHz: number): TuningProfile[] {
-  // Two independent ways to move the base note, and they compose:
-  //   saOptions()  — the Sa the player set or confirmed, per profile;
-  //   capturedSaHz — a Sa measured from the instrument, applied to all.
-  // A captured Sa wins: it is a measurement of the instrument in hand, while a
-  // typed Sa is a declaration about how that instrument should be tuned.
+  // A measured Sa applies to Indian profiles only; named Western pitches stay fixed.
+  // When present, the instrument measurement wins over a previously typed Sa.
   const built = [
     ...buildProfiles(referenceHz, saOptions()),
     ...importedProfileDefinitions.map((definition) =>
@@ -289,7 +290,9 @@ function resolveProfiles(referenceHz: number): TuningProfile[] {
   ];
   return capturedSaHz === null
     ? built
-    : built.map((profile) => retuneProfileToBase(profile, capturedSaHz!));
+    : built.map((profile) =>
+        hasMovableSa(profile) ? retuneProfileToBase(profile, capturedSaHz!) : profile
+      );
 }
 
 function allProfileDefinitions(): ProfileDefinition[] {
@@ -975,9 +978,9 @@ function makeMeasurementRecord(
   const capturedAt = new Date().toISOString();
   const tempered = nearestEqualTemperedPitch(frequencyHz, profile.referenceFrequencyHz);
   const context = readMeasurementContext();
-  const hasMovableSa = profile.raga !== undefined || profile.id.startsWith('indian-');
-  const saFrequencyHz = hasMovableSa ? profile.tonicFrequencyHz : null;
-  const saSource = !hasMovableSa
+  const movableSa = hasMovableSa(profile);
+  const saFrequencyHz = movableSa ? profile.tonicFrequencyHz : null;
+  const saSource = !movableSa
     ? null
     : capturedSaHz !== null
       ? 'measured'
