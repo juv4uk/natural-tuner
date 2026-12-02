@@ -185,6 +185,7 @@ h1 em { color: var(--accent); font-style: normal; }
 }
 .lab-summary-heading { display: flex; justify-content: space-between; align-items: start; gap: 9px; }
 .lab-summary-heading h3 { margin: 0; font-size: .86rem; line-height: 1.4; }
+.lab-summary-conditions { margin: 8px 0 0; color: var(--muted); font-size: .67rem; line-height: 1.45; overflow-wrap: anywhere; }
 .lab-completion {
   flex: 0 0 auto;
   padding: 4px 7px;
