@@ -442,7 +442,7 @@ try {
       'Second Bansax row did not show the updated 452 mm body length');
     await page.reload({ waitUntil: 'networkidle0', timeout: 60_000 });
     check((await page.$eval('#trial-count', (node) => node.textContent)).includes('3'), 'Bansax repeats did not survive reload');
-    const reloadedSummaryCounts = await page.$eval('#summary-cards .lab-completion', (nodes) => nodes.map((node) => node.textContent ?? ''));
+    const reloadedSummaryCounts = await page.$$eval('#summary-cards .lab-completion', (nodes) => nodes.map((node) => node.textContent ?? ''));
     check(reloadedSummaryCounts.includes('1/3') && reloadedSummaryCounts.includes('2/3'),
       'Bansax condition-separated summaries did not survive reload: ' + reloadedSummaryCounts.join(', '));
     check((await page.$eval('#trial-rows tr', (node) => node.textContent)).includes('Мікрофон'),
