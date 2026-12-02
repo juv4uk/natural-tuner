@@ -290,3 +290,15 @@ h1 em { color: var(--accent); font-style: normal; }
   opacity: .5;
   cursor: not-allowed;
 }
+
+.lab-conditions-snapshot {
+  display: block;
+  margin-top: 5px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255,255,255,.07);
+  color: var(--muted);
+  font-size: .65rem;
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
