@@ -1,0 +1,45 @@
+{
+  "generatedFrom": "npm run build",
+  "viewports": [
+    {
+      "viewport": "desktop",
+      "dialPresent": true,
+      "width": 480,
+      "height": 480,
+      "square": true,
+      "markers": 8,
+      "labels": [
+        "C",
+        "D",
+        "D′",
+        "E",
+        "F",
+        "G",
+        "A",
+        "B"
+      ],
+      "horizontalOverflow": false,
+      "errors": []
+    },
+    {
+      "viewport": "mobile",
+      "dialPresent": true,
+      "width": 330,
+      "height": 330,
+      "square": true,
+      "markers": 8,
+      "labels": [
+        "C",
+        "D",
+        "D′",
+        "E",
+        "F",
+        "G",
+        "A",
+        "B"
+      ],
+      "horizontalOverflow": false,
+      "errors": []
+    }
+  ]
+}
