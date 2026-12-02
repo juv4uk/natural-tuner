@@ -142,3 +142,8 @@ L_{\mathrm{eff}} \approx \frac{c}{4f},
 - Paul Dickens, Ryan France, John Smith, Joe Wolfe, UNSW: [Clarinet acoustics: an introduction](https://newt.phys.unsw.edu.au/jw/clarinetacoustics.html).
 - Joe Wolfe, UNSW: [Cutoff frequencies, crossfingering and half-holing in woodwinds](https://phys.unsw.edu.au/jw/cutoff.html).
 - Szwarcberg et al. (2026): [How localized nonlinear losses condition the acoustical design of a self-sustained oscillator: The clarinet and its register hole](https://doi.org/10.1016/j.ymssp.2026.114360). Дослідження корисне як сучасний приклад того, що параметри регістрового отвору й нелінійні втрати впливають на перехід між режимами; це не готовий рецепт для нашої геометрії.
+
+## Пов'язане дослідження
+
+- [AKUSTYKA-OTVORIV-25MM.pdf](AKUSTYKA-OTVORIV-25MM.pdf) — формули положень отворів, поправка на сам отвір, частота зрізу Бенада, чутливість до кожного параметра.
+- [BORE_CALCULATOR.md](BORE_CALCULATOR.md) — як ці формули застосовані в коді.
