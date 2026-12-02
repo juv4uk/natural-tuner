@@ -127,11 +127,15 @@ const cMajorFiveLimitChromatic: ProfileDefinition = {
   tonicLabel: 'C4',
   anchor: { numerator: 5, denominator: 3 },
   source:
-    'Стандартний 5-limit хроматизм: 16/15, 6/5, 45/32, 8/5, 9/5; альтернативні півтони й тритони — окремі позиції.',
+    'Стандартний 5-limit хроматизм: 16/15 (D♭), 6/5, 45/32, 8/5, 9/5; альтернативні півтони й тритони — окремі позиції. 16/15 — діатонічний півтон (D♭), 25/24 — хроматичний (C♯); це різні висоти.',
   notes: [
     note('c4', 'I', 'C4', 4, 1, 1, 'Тоніка'),
-    note('cs4', '♯I', 'C♯4', 4, 16, 15, 'Малий півтон 16:15'),
-    note('cs4-alt', '♯I', 'C♯4 · 25/24', 4, 25, 24, 'Великий півтон 25:24', true),
+    // 16/15 and 25/24 are different pitches, so they cannot share one name.
+    // 16/15 above C is a diatonic semitone — D♭; 25/24 is the chromatic semitone
+    // — C♯ proper. The profile used to label both "C♯4", which is why a player
+    // selecting that step got 276.48 Hz while the name promised a C♯.
+    note('cs4', '♯I', 'D♭4', 4, 16, 15, 'Діатонічний півтон 16:15 (D♭), не C♯'),
+    note('cs4-alt', '♯I', 'C♯4', 4, 25, 24, 'Хроматичний півтон 25:24 — власне C♯', true),
     note('d4-low', 'II', 'D4 · нижня', 4, 10, 9, 'Малий цілий тон 10:9'),
     note('d4-high', 'II', 'D4 · верхня', 4, 9, 8, 'Великий цілий тон 9:8', true),
     note('eb4', '♭III', 'E♭4', 4, 6, 5, 'Мала терція 6:5'),
