@@ -30,6 +30,7 @@ describe('Bore calculator panel', () => {
     expect(html).toMatch(/id="bore-diameter"[^>]*value="25\.2"/);
     expect(html).toMatch(/id="bore-hole-diameter"[^>]*value="10"/);
     expect(html).toMatch(/id="bore-wall"[^>]*value="3\.4"/);
+    expect(html).toMatch(/id="bore-temperature"[^>]*min="-50"[^>]*max="70"/);
     expect(html).toMatch(/id="bore-physical-length"[^>]*value=""/);
     expect(html).not.toMatch(/id="bore-physical-length"[^>]*value="55/);
   });
