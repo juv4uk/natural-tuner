@@ -517,4 +517,14 @@ importFileInput.addEventListener('change', async () => {
   }
 });
 
+function registerPwa(): void {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator) || !window.isSecureContext) return;
+  const baseUrl = new URL(import.meta.env.BASE_URL, window.location.origin);
+  const workerUrl = new URL('service-worker.js', baseUrl);
+  navigator.serviceWorker.register(workerUrl, { scope: baseUrl.pathname }).catch((error: unknown) => {
+    console.warn('Не вдалося зареєструвати офлайн-кеш Natural Tuner.', error);
+  });
+}
+
+registerPwa();
 renderAll();
