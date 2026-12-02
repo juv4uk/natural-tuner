@@ -12,6 +12,11 @@ import type { TuningProfile } from './scale';
 
 export type DroneCompanion = 'pa' | 'ma' | 'none';
 
+/** Map the selector value to a supported companion, defaulting safely to Pa. */
+export function droneCompanionFromValue(value: string): DroneCompanion {
+  return value === 'ma' || value === 'none' ? value : 'pa';
+}
+
 export interface DroneOptions {
   /** Which note sounds above Sa. `pa` is the usual choice. */
   companion?: DroneCompanion;
