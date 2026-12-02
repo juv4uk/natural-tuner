@@ -7,6 +7,7 @@ import {
   findBansaxSpectrumPeaks,
   summarizeBansaxCaptureFrames,
   type BansaxCaptureFrame,
+  type BansaxEstimatorStability,
 } from './core/bansax-capture';
 import { hasEnoughEvidence, rankSeriesFits } from './core/resonance-fit';
 import {
@@ -393,20 +394,25 @@ function clearTrialFields(): void {
   updateNextRepeat();
 }
 
-function formatCaptureQuality(
+function formatCaptureStability(
   label: string,
-  quality: { status: 'stable' | 'unstable' | 'insufficient'; frameCount: number; spreadP95P05Cents: number | null; octaveFlipDetected: boolean },
-  totalFrameCount: number,
+  stability: BansaxEstimatorStability,
 ): string {
-  const support = `${quality.frameCount}/${totalFrameCount} кадрів`;
-  const spread = quality.spreadP95P05Cents === null
-    ? 'розкид невідомий'
-    : `P05–P95 ${quality.spreadP95P05Cents.toFixed(1)} ¢`;
-  if (quality.status === 'insufficient') return `${label} ${support}: замало надійних кадрів (${spread})`;
-  if (quality.status === 'unstable') {
-    return `${label} ${support}: нестабільно (${spread}${quality.octaveFlipDetected ? ', октавний стрибок' : ''})`;
+  const support = `${stability.frameCount} кадрів`;
+  const mad = stability.madCents === null ? 'MAD невідомий' : `MAD ${stability.madCents.toFixed(1)} ¢`;
+  const spread = stability.percentileSpreadCents === null
+    ? 'P05–P95 невідомий'
+    : `P05–P95 ${stability.percentileSpreadCents.toFixed(1)} ¢`;
+  switch (stability.status) {
+    case 'insufficient': return `${label} ${support}: замало надійних кадрів`;
+    case 'octave-flip': return `${label} ${support}: октавне перемикання; оцінку приховано (${spread})`;
+    case 'multimodal': return `${label} ${support}: кілька кластерів; оцінку приховано (${spread})`;
+    case 'wide-spread': return `${label} ${support}: широкий розкид; оцінку приховано (${mad}, ${spread})`;
+    case 'stable':
+      return stability.outlierFrameCount > 0
+        ? `${label} ${support}: стабільно (${mad}, ${spread}); ізольованих кадрів ${stability.outlierFrameCount}`
+        : `${label} ${support}: стабільно (${mad}, ${spread})`;
   }
-  return `${label} ${support}: стабільно (${spread})`;
 }
 
 function setCaptureControls(active: boolean): void {
@@ -563,9 +569,9 @@ async function captureBansaxTrial(): Promise<void> {
       frameIntervalMs: BANSAX_CAPTURE_INTERVAL_MS,
       totalFrameCount: frames.length,
       estimators: {
-        yin: summary.yinQuality,
-        mpm: summary.mpmQuality,
-        autocorrelation: summary.autocorrelationQuality,
+        yin: summary.yinStability,
+        mpm: summary.mpmStability,
+        autocorrelation: summary.autocorrelationStability,
       },
       audioProcessing: {
         echoCancellationRequested: false,
@@ -600,9 +606,9 @@ async function captureBansaxTrial(): Promise<void> {
     ].filter((name): name is string => name !== null);
 
     const estimatorFrameCounts = [
-      formatCaptureQuality('YIN', summary.yinQuality, summary.totalFrameCount),
-      formatCaptureQuality('MPM', summary.mpmQuality, summary.totalFrameCount),
-      formatCaptureQuality('AC', summary.autocorrelationQuality, summary.totalFrameCount),
+      formatCaptureStability('YIN', summary.yinStability),
+      formatCaptureStability('MPM', summary.mpmStability),
+      formatCaptureStability('AC', summary.autocorrelationStability),
     ].join(' · ');
     const processingWarnings = [
       ['AEC', pendingCaptureProvenance.audioProcessing.echoCancellationApplied],
