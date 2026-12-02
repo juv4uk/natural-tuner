@@ -5,6 +5,8 @@ import {
   bansaxSessionToCsv,
   createBansaxLabArchive,
   createBansaxSession,
+  estimatorConsensusHz,
+  estimatorSpreadCents,
   factorLabel,
   modeLabel,
   parseBansaxLabArchive,
@@ -233,7 +235,7 @@ function renderTrials(): void {
   if (trials.length === 0) {
     const row = document.createElement('tr');
     const cell = document.createElement('td');
-    cell.colSpan = 9;
+    cell.colSpan = 11;
     cell.className = 'lab-empty';
     cell.textContent = 'Поки немає записів.';
     row.append(cell);
@@ -251,6 +253,8 @@ function renderTrials(): void {
       formatHz(trial.yinHz),
       formatHz(trial.mpmHz),
       formatHz(trial.autocorrelationHz),
+      formatHz(estimatorConsensusHz(trial)),
+      formatCents(estimatorSpreadCents(trial)),
       trial.fftPeaks.map((peak) => `${formatHz(peak.frequencyHz)}${peak.levelDb === null ? '' : ':' + peak.levelDb + ' дБ'}`).join(' · ') || '—',
     ];
     for (const value of values) {
