@@ -29,58 +29,57 @@ describe('Bore geometry', () => {
     expect(() => holePositions(0, TWELVE_DEGREE_5_LIMIT)).toThrow(RangeError);
   });
 
-  it('moves the octave to half the effective length, which is the far end', () => {
-    // The octave of a closed cylinder needs L/2, so its hole sits at L/2 from the
-    // open end — the defining check that the formula is a quarter-wave one and not
-    // a flute's half-wave one.
+  it('places the octave at half the effective length from the reed reference', () => {
+    // The quarter-wave model places the octave at half the effective length from the
+    // reed/closed reference. This ratio check does not define a physical bell-end mark.
     const positions = holePositions(0.4837, [
       { label: '2/1', numerator: 2, denominator: 1 },
     ]);
-    expect(positions[0]!.fromOpenEndM).toBeCloseTo(0.4837 / 2, 6);
+    expect(positions[0]!.acousticDistanceFromReedReferenceM).toBeCloseTo(0.4837 / 2, 6);
   });
 
-  it('puts the higher ratio closer to the open end', () => {
+  it('gives higher ratios a shorter reed-to-hole acoustic distance', () => {
     const positions = holePositions(0.4837, TWELVE_DEGREE_5_LIMIT);
     const lowest = positions.find((item) => item.label === '16/15')!;
     const highest = positions.find((item) => item.label === '15/8')!;
-    // A higher pitch needs a shorter tube, so its hole sits nearer the open end.
-    expect(highest.fromOpenEndM).toBeLessThan(lowest.fromOpenEndM);
+    // A higher pitch needs a shorter acoustic segment from the reed reference to the hole.
+    expect(highest.acousticDistanceFromReedReferenceM).toBeLessThan(lowest.acousticDistanceFromReedReferenceM);
   });
 
-  it('places the fifth at two thirds of the effective length, not one third', () => {
+  it('places the fifth at two thirds of the effective length from the reed reference', () => {
     // The trap: L_eff·(1−1/r) agrees with the correct formula at the octave and
     // is wrong everywhere else. A fifth is 3/2, so the hole is at L/1.5 = 2L/3.
     const positions = holePositions(0.4837, [
       { label: '3/2', numerator: 3, denominator: 2 },
       { label: '5/4', numerator: 5, denominator: 4 },
     ]);
-    expect(positions.find((item) => item.label === '3/2')!.fromOpenEndM)
+    expect(positions.find((item) => item.label === '3/2')!.acousticDistanceFromReedReferenceM)
       .toBeCloseTo((0.4837 * 2) / 3, 6);
-    expect(positions.find((item) => item.label === '5/4')!.fromOpenEndM)
+    expect(positions.find((item) => item.label === '5/4')!.acousticDistanceFromReedReferenceM)
       .toBeCloseTo((0.4837 * 4) / 5, 6);
   });
 
-  it('never places a hole beyond the tube', () => {
+  it('keeps model coordinates within the effective acoustic length', () => {
     for (const position of holePositions(0.4837, TWELVE_DEGREE_5_LIMIT)) {
-      expect(position.fromOpenEndM).toBeGreaterThan(0);
-      expect(position.fromOpenEndM).toBeLessThanOrEqual(0.4837);
+      expect(position.acousticDistanceFromReedReferenceM).toBeGreaterThan(0);
+      expect(position.acousticDistanceFromReedReferenceM).toBeLessThanOrEqual(0.4837);
     }
   });
 
-  it('drills eleven holes for twelve degrees, because 1/1 is the open end', () => {
-    // The fundamental is the whole tube with every hole closed. A "hole" at the
-    // open end would be a hole in nothing.
+  it('returns eleven theoretical positions for twelve degrees because 1/1 is the open end', () => {
+    // The fundamental represents the closed-hole state. The 1/1 entry is the full
+    // reference length, not a tone-hole coordinate.
     const positions = holePositions(0.4837, TWELVE_DEGREE_5_LIMIT);
     expect(positions).toHaveLength(11);
     expect(positions.some((item) => item.label === '1/1')).toBe(false);
-    const distinct = new Set(positions.map((item) => item.fromOpenEndMm.toFixed(2)));
+    const distinct = new Set(positions.map((item) => item.acousticDistanceFromReedReferenceMm.toFixed(2)));
     expect(distinct.size).toBe(11);
   });
 
-  it('makes the gap between holes uneven, as a rational scale must', () => {
+  it('keeps the theoretical acoustic intervals non-uniform for rational ratios', () => {
     // Equal spacing would be the flute assumption this module exists to reject.
     const positions = holePositions(0.4837, TWELVE_DEGREE_5_LIMIT);
-    const gaps = positions.slice(1).map((item, index) => item.fromOpenEndMm - positions[index]!.fromOpenEndMm);
+    const gaps = positions.slice(1).map((item, index) => item.acousticDistanceFromReedReferenceMm - positions[index]!.acousticDistanceFromReedReferenceMm);
     const spread = Math.max(...gaps) - Math.min(...gaps);
     expect(spread).toBeGreaterThan(5);
   });
@@ -112,7 +111,7 @@ describe('Bore geometry', () => {
     const corrected = holePositions(0.4834, TWELVE_DEGREE_5_LIMIT, undefined, geometry);
     for (const item of corrected) {
       const before = plain.find((entry) => entry.label === item.label)!;
-      expect(before.fromOpenEndMm - item.fromOpenEndMm).toBeGreaterThan(30);
+      expect(before.acousticDistanceFromReedReferenceMm - item.acousticDistanceFromReedReferenceMm).toBeGreaterThan(30);
     }
   });
 
@@ -120,11 +119,11 @@ describe('Bore geometry', () => {
     const geometry = { boreRadiusM: 0.0126, holeDiameterM: 0.01, wallThicknessM: 0.0034 };
     const positions = holePositions(0.4834, TWELVE_DEGREE_5_LIMIT, undefined, geometry);
     for (let index = 1; index < positions.length; index += 1) {
-      expect(positions[index]!.fromOpenEndM).toBeGreaterThan(positions[index - 1]!.fromOpenEndM);
+      expect(positions[index]!.acousticDistanceFromReedReferenceM).toBeGreaterThan(positions[index - 1]!.acousticDistanceFromReedReferenceM);
     }
     for (const item of positions) {
-      expect(item.fromOpenEndM).toBeGreaterThan(0);
-      expect(item.fromOpenEndM).toBeLessThan(0.4834);
+      expect(item.acousticDistanceFromReedReferenceM).toBeGreaterThan(0);
+      expect(item.acousticDistanceFromReedReferenceM).toBeLessThan(0.4834);
     }
   });
 
@@ -133,7 +132,7 @@ describe('Bore geometry', () => {
       boreRadiusM: 0.0126,
       wallThicknessM: 0.0034,
       effectiveLengthM: 0.4834,
-      positionFromOpenEndM: 0.3,
+      positionFromReedReferenceM: 0.3,
     };
     const small = holeEndCorrection({ ...base, holeRadiusM: 0.003 });
     const large = holeEndCorrection({ ...base, holeRadiusM: 0.006 });
