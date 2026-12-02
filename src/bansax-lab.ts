@@ -29,6 +29,7 @@ import {
   updateBansaxSession,
   upsertBansaxSession,
   type BansaxCaptureMetadata,
+  type BansaxCaptureEstimatorStability,
   type BansaxLabArchive,
   type BansaxSession,
   type BansaxTrial,
@@ -217,6 +218,28 @@ function captureStabilityMessage(
   }
 }
 
+function captureStabilityLabel(status: BansaxCaptureEstimatorStability['status']): string {
+  switch (status) {
+    case 'insufficient': return 'замало кадрів';
+    case 'stable': return 'стабільно';
+    case 'octave-flip': return 'октавне перемикання';
+    case 'multimodal': return 'кілька кластерів';
+    case 'wide-spread': return 'широкий розкид';
+  }
+}
+
+function captureStabilityMetadata(
+  stability: BansaxEstimatorStability,
+): BansaxCaptureEstimatorStability {
+  return {
+    status: stability.status,
+    madCents: stability.madCents,
+    percentileSpreadCents: stability.percentileSpreadCents,
+    outlierFrameCount: stability.outlierFrameCount,
+    largestGapCents: stability.largestGapCents,
+  };
+}
+
 function captureSettingLabel(value: boolean | null): string {
   return value === null ? 'не повідомлено' : value ? 'увімкнено' : 'вимкнено';
 }
@@ -340,13 +363,27 @@ function renderTrials(): void {
       const metadata = trial.captureMetadata;
       const details = document.createElement('small');
       details.className = 'lab-capture-provenance';
+      const stabilityText = [
+        ['YIN', metadata.yinStability],
+        ['MPM', metadata.mpmStability],
+        ['AC', metadata.autocorrelationStability],
+      ].filter((entry): entry is [string, BansaxCaptureEstimatorStability] => entry[1] !== null)
+        .map(([name, stability]) => {
+          const mad = stability.madCents === null ? '' : ` · MAD ${formatCents(stability.madCents)}`;
+          const spread = stability.percentileSpreadCents === null
+            ? ''
+            : ` · P05–P95 ${formatCents(stability.percentileSpreadCents)}`;
+          return `${name}: ${captureStabilityLabel(stability.status)}${mad}${spread}`;
+        })
+        .join(' / ');
       details.textContent =
         `Мікрофон · аналіз ${captureSampleRateLabel(metadata.analysisSampleRateHz)} · ` +
         `вхід ${metadata.inputSampleRateHz === null ? '—' : captureSampleRateLabel(metadata.inputSampleRateHz)} · FFT ${metadata.windowSizeSamples} · ` +
         `${metadata.validFrameCount}/${metadata.totalFrameCount} кадрів · ` +
         `EC ${shortCaptureSettingLabel(metadata.echoCancellation)} / ` +
         `NS ${shortCaptureSettingLabel(metadata.noiseSuppression)} / ` +
-        `AGC ${shortCaptureSettingLabel(metadata.autoGainControl)}`;
+        `AGC ${shortCaptureSettingLabel(metadata.autoGainControl)}` +
+        (stabilityText ? ` · ${stabilityText}` : '');
       fftCell.append(document.createElement('br'), details);
     }
     row.append(fftCell);
@@ -594,6 +631,9 @@ async function captureBansaxTrial(): Promise<void> {
       yinFrameCount: summary.yinFrameCount,
       mpmFrameCount: summary.mpmFrameCount,
       autocorrelationFrameCount: summary.autocorrelationFrameCount,
+      yinStability: captureStabilityMetadata(summary.yinStability),
+      mpmStability: captureStabilityMetadata(summary.mpmStability),
+      autocorrelationStability: captureStabilityMetadata(summary.autocorrelationStability),
       echoCancellation: typeof inputTrackSettings.echoCancellation === 'boolean' ? inputTrackSettings.echoCancellation : null,
       noiseSuppression: typeof inputTrackSettings.noiseSuppression === 'boolean' ? inputTrackSettings.noiseSuppression : null,
       autoGainControl: typeof inputTrackSettings.autoGainControl === 'boolean' ? inputTrackSettings.autoGainControl : null,
