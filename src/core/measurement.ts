@@ -9,6 +9,8 @@ export interface MeasurementContext {
   notes: string;
 }
 
+export type MeasurementSaSource = 'a4-anchor' | 'manual' | 'measured' | 'imported';
+
 export interface MeasurementRecord extends MeasurementContext {
   id: string;
   capturedAt: string;
@@ -16,6 +18,10 @@ export interface MeasurementRecord extends MeasurementContext {
   profileName: string;
   profileSource: string;
   referenceA4Hz: number;
+  /** Effective Sa at the time of measurement; null for fixed-pitch Western profiles. */
+  saFrequencyHz: number | null;
+  /** Provenance of the recorded Sa; null when this profile has no movable Sa. */
+  saSource: MeasurementSaSource | null;
   tonicLabel: string;
   targetId: string;
   targetLabel: string;
@@ -42,6 +48,8 @@ const CSV_COLUMNS: readonly (keyof MeasurementRecord)[] = [
   'profileName',
   'profileSource',
   'referenceA4Hz',
+  'saFrequencyHz',
+  'saSource',
   'tonicLabel',
   'targetId',
   'targetLabel',
@@ -96,6 +104,7 @@ const NUMBER_FIELDS: readonly (keyof MeasurementRecord)[] = [
 ];
 
 const OPTIONAL_NUMBER_FIELDS: readonly (keyof MeasurementRecord)[] = [
+  'saFrequencyHz',
   'mpmFrequencyHz',
   'autocorrelationFrequencyHz',
   'autocorrelationPeriodicity',
@@ -126,6 +135,8 @@ function validateMeasurement(value: unknown, index: number): MeasurementRecord {
   // Backward-compatible v1 migration: older stored records did not carry ACF fields.
   const normalized: Record<string, unknown> = {
     ...value,
+    saFrequencyHz: value.saFrequencyHz ?? null,
+    saSource: value.saSource ?? null,
     autocorrelationFrequencyHz: value.autocorrelationFrequencyHz ?? null,
     autocorrelationPeriodicity: value.autocorrelationPeriodicity ?? null,
   };
@@ -133,6 +144,7 @@ function validateMeasurement(value: unknown, index: number): MeasurementRecord {
     ...STRING_FIELDS,
     ...NUMBER_FIELDS,
     ...OPTIONAL_NUMBER_FIELDS,
+    'saSource',
   ]);
   const unexpected = Object.keys(normalized).filter((key) => !allowed.has(key));
   if (unexpected.length > 0) {
@@ -146,6 +158,18 @@ function validateMeasurement(value: unknown, index: number): MeasurementRecord {
   }
   for (const field of NUMBER_FIELDS) assertFiniteNumber(normalized[field], `${label}.${field}`);
   for (const field of OPTIONAL_NUMBER_FIELDS) assertOptionalNumber(normalized[field], `${label}.${field}`);
+  const validSaSources: readonly MeasurementSaSource[] = ['a4-anchor', 'manual', 'measured', 'imported'];
+  if (normalized.saSource !== null &&
+      (typeof normalized.saSource !== 'string' ||
+       !validSaSources.includes(normalized.saSource as MeasurementSaSource))) {
+    throw new TypeError(`${label}.saSource must be a known provenance value or null.`);
+  }
+  if ((normalized.saFrequencyHz === null) !== (normalized.saSource === null)) {
+    throw new TypeError(`${label}.saFrequencyHz and saSource must be provided together.`);
+  }
+  if (normalized.saFrequencyHz !== null && (normalized.saFrequencyHz as number) <= 0) {
+    throw new RangeError(`${label}.saFrequencyHz must be greater than zero.`);
+  }
 
   const record = normalized as unknown as MeasurementRecord;
   if (!Number.isFinite(Date.parse(record.capturedAt))) {
@@ -179,6 +203,8 @@ function validateMeasurement(value: unknown, index: number): MeasurementRecord {
     profileName: record.profileName,
     profileSource: record.profileSource,
     referenceA4Hz: record.referenceA4Hz,
+    saFrequencyHz: record.saFrequencyHz,
+    saSource: record.saSource,
     tonicLabel: record.tonicLabel,
     targetId: record.targetId,
     targetLabel: record.targetLabel,
