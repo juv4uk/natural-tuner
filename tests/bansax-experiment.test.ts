@@ -139,6 +139,35 @@ describe('Bansax experiment protocol', () => {
     expect(() => parseFftPeakList(Array.from({ length: 33 }, () => '177:-10').join(';'))).toThrow(/32/u);
   });
 
+  it('refuses to evict an older session when the archive reaches its limit', () => {
+    const sessions = Array.from({ length: 50 }, (_, index) =>
+      createBansaxSession({
+        id: `session-${index}`,
+        title: `Сесія ${index}`,
+        now: '2026-12-02T18:00:00.000Z',
+      }),
+    );
+    const archive = {
+      schemaVersion: 1 as const,
+      activeSessionId: 'session-49',
+      sessions,
+    };
+
+    const updatedExisting = upsertBansaxSession(archive, {
+      ...sessions[0]!,
+      title: 'Оновлена перша сесія',
+    });
+    expect(updatedExisting.sessions).toHaveLength(50);
+    expect(updatedExisting.sessions.find((entry) => entry.id === 'session-0')?.title)
+      .toBe('Оновлена перша сесія');
+
+    expect(() => upsertBansaxSession(
+      archive,
+      createBansaxSession({ id: 'session-new', now: '2026-12-02T18:01:00.000Z' }),
+    )).toThrow(/Експортуй JSON перед створенням нової/u);
+    expect(archive.sessions).toHaveLength(50);
+  });
+
   it('round-trips a session archive and preserves CSV metadata', () => {
     let session = createBansaxSession({ now: '2026-12-02T18:00:00.000Z', id: 's1', title: 'Базовий тест' });
     session = updateBansaxSession(session, {
