@@ -311,6 +311,8 @@ let ornamentTraceOffsetMs = 0;
 let ornamentRecordingStamp = '';
 let ornamentAudioRecorder: PcmAudioRecorder | null = null;
 let ornamentAudioBlob: Blob | null = null;
+let ornamentStartPromise: Promise<void> | null = null;
+let ornamentStopPromise: Promise<void> | null = null;
 // Еталон для порівняння форми контуру. Тримається в пам'яті сесії: траєкторія —
 // це не той артефакт, який варто мовчки зберігати на диск.
 let referenceTrace: ReturnType<PitchTraceRecorder['getPoints']> | null = null;
@@ -1577,7 +1579,7 @@ function tick() {
   if (!analyser || !sampleBuffer || !audioContext) return;
   if (traceRecorder.state === 'recording' && traceStartedAt > 0 &&
       performance.now() - traceStartedAt >= ORNAMENT_RECORDING_LIMIT_MS) {
-    stopOrnamentRecording();
+    void stopOrnamentRecording();
   }
   analyser.getFloatTimeDomainData(sampleBuffer);
   frameCounter += 1;
@@ -1608,7 +1610,7 @@ function tick() {
       if (traceRecorder.state === 'recording') {
         traceRecorder.add(performance.now() - traceStartedAt, smoothed);
       }
-      if (traceRecorder.state === 'complete') stopOrnamentRecording();
+      if (traceRecorder.state === 'complete') void stopOrnamentRecording();
       renderPitch(smoothed);
       const match = autoTarget ? nearestDegree(selectableNotes(activeProfile()), smoothed) : null;
       const note = match ? match.note : selectedNote();
@@ -1697,12 +1699,19 @@ async function startMicrophone() {
     const message = error instanceof Error ? error.message : 'Не вдалося запустити мікрофон.';
     errorMessage.textContent = message;
     errorMessage.hidden = false;
-    stopMicrophone();
+    await stopMicrophone();
   }
 }
 
-function stopMicrophone() {
-  if (traceRecorder.state === 'recording') stopOrnamentRecording();
+async function stopMicrophone(): Promise<void> {
+  // Do not close the AudioContext while addModule() or the final Worklet block is pending.
+  if (ornamentStartPromise) await ornamentStartPromise;
+  if (ornamentStopPromise) {
+    await ornamentStopPromise;
+  } else if (ornamentAudioRecorder || traceRecorder.state === 'recording' || traceRecorder.state === 'complete') {
+    await stopOrnamentRecording();
+  }
+
   microphoneSource?.disconnect();
   microphoneSource = null;
   cancelAnimationFrame(animationFrame);
@@ -1710,7 +1719,9 @@ function stopMicrophone() {
   stream = null;
   analyser = null;
   sampleBuffer = null;
-  if (audioContext) void audioContext.close();
+  if (audioContext) {
+    try { await audioContext.close(); } catch { /* The context may already be closed. */ }
+  }
   audioContext = null;
   recentFrequencies = [];
   saMeasurementFrames = [];
@@ -1842,7 +1853,7 @@ importTableButton.addEventListener('click', () => tableFileInput.click());
 tableFileInput.addEventListener('change', () => void importTableFile());
 
 startButton.addEventListener('click', () => void startMicrophone());
-stopButton.addEventListener('click', stopMicrophone);
+stopButton.addEventListener('click', () => void stopMicrophone());
 byId<HTMLButtonElement>('clear-log').addEventListener('click', () => {
   measurementHistory = [];
   lastLogAt = 0;
@@ -1852,7 +1863,7 @@ byId<HTMLButtonElement>('clear-log').addEventListener('click', () => {
 });
 exportMeasurementsButton.addEventListener('click', exportMeasurementHistory);
 window.addEventListener('pagehide', () => {
-  stopMicrophone();
+  void stopMicrophone();
   stopTones();
 });
 
@@ -2199,20 +2210,55 @@ function renderOrnamentComparison(points: ReturnType<PitchTraceRecorder['getPoin
     : `Вирівнювання в часі майже не допомогло (${warpGain.toFixed(1)} ¢): різниця у формі контуру, а не в темпі.`;
 }
 
-function startOrnamentRecording(): void {
-  if (!audioContext || !microphoneSource || audioContext.state !== 'running') {
+function startOrnamentRecording(): Promise<void> {
+  if (ornamentStartPromise) return ornamentStartPromise;
+  const task = startOrnamentRecordingTask().catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : 'невідома помилка';
+    ornamentStatus.textContent = `Не вдалося підготувати запис: ${message}`;
+    ornamentAudioStatus.textContent = 'Захоплення аудіо не запущено.';
+    ornamentRecordButton.disabled = false;
+  });
+  ornamentStartPromise = task;
+  void task.then(
+    () => { if (ornamentStartPromise === task) ornamentStartPromise = null; },
+    () => { if (ornamentStartPromise === task) ornamentStartPromise = null; },
+  );
+  return task;
+}
+
+async function startOrnamentRecordingTask(): Promise<void> {
+  const context = audioContext;
+  const source = microphoneSource;
+  if (!context || !source || context.state !== 'running') {
     ornamentStatus.textContent = 'Спершу увімкніть мікрофон, а тоді починайте запис.';
     return;
   }
 
-  const audioRecorder = new PcmAudioRecorder(audioContext, microphoneSource, {
+  const workletModuleUrl = new URL(
+    `${import.meta.env.BASE_URL}worklets/pcm-capture-processor.js`,
+    window.location.origin,
+  ).href;
+  const audioRecorder = new PcmAudioRecorder(context, source, {
     maxDurationMs: ORNAMENT_RECORDING_LIMIT_MS,
+    workletModuleUrl,
   });
+
+  ornamentRecordButton.disabled = true;
+  ornamentAudioStatus.textContent = 'Підготовка захоплення аудіо…';
   try {
-    audioRecorder.start();
+    await audioRecorder.start();
   } catch (error) {
     const message = error instanceof Error ? error.message : 'невідома помилка';
     ornamentStatus.textContent = `Не вдалося почати запис WAV: ${message}`;
+    ornamentAudioStatus.textContent = 'Запис аудіо недоступний у цьому браузері.';
+    ornamentRecordButton.disabled = false;
+    return;
+  }
+
+  // Microphone shutdown may have been requested while addModule() was pending.
+  if (audioContext !== context || microphoneSource !== source || context.state !== 'running') {
+    await audioRecorder.stop();
+    ornamentRecordButton.disabled = false;
     return;
   }
 
@@ -2220,11 +2266,16 @@ function startOrnamentRecording(): void {
   ornamentRecordingStamp = new Date().toISOString().slice(0, 19).replaceAll(':', '-');
   ornamentAudioBlob = null;
   ornamentAudioExportButton.disabled = true;
-  ornamentAudioStatus.textContent = `Запис моно PCM · ${audioRecorder.sampleRate} Гц · максимум 15 с`;
+  const backendLabel = audioRecorder.backend === 'audio-worklet'
+    ? 'AudioWorklet · окремий аудіопотік'
+    : `резервний ScriptProcessor · ${audioRecorder.fallbackReason ?? 'AudioWorklet недоступний'}`;
+  ornamentAudioStatus.textContent =
+    `Запис моно PCM · ${audioRecorder.sampleRate} Гц · ${backendLabel} · максимум 15 с`;
   traceRecorder.start();
   traceStartedAt = performance.now();
   ornamentTraceOffsetMs = 0;
   ornamentRecordButton.textContent = 'Зупинити запис';
+  ornamentRecordButton.disabled = false;
   ornamentExportButton.disabled = true;
   ornamentResults.hidden = true;
   ornamentStatus.textContent = 'Запис траєкторії та аудіо… грайте жест';
@@ -2239,24 +2290,53 @@ function saveOrnamentReference(): void {
   renderOrnamentComparison(points);
 }
 
-function stopOrnamentRecording(): void {
+function stopOrnamentRecording(): Promise<void> {
+  if (ornamentStopPromise) return ornamentStopPromise;
+  const task = stopOrnamentRecordingTask();
+  ornamentStopPromise = task;
+  void task.then(
+    () => { if (ornamentStopPromise === task) ornamentStopPromise = null; },
+    () => { if (ornamentStopPromise === task) ornamentStopPromise = null; },
+  );
+  return task;
+}
+
+async function stopOrnamentRecordingTask(): Promise<void> {
   ornamentTraceOffsetMs = traceRecorder.firstSampleOffsetMs ?? 0;
   const points = traceRecorder.stop();
   const audioRecorder = ornamentAudioRecorder;
   ornamentAudioRecorder = null;
-  ornamentAudioBlob = audioRecorder?.stop() ?? null;
+  ornamentRecordButton.disabled = true;
+
+  let audioStopError: string | null = null;
+  try {
+    ornamentAudioBlob = await audioRecorder?.stop() ?? null;
+  } catch (error) {
+    audioStopError = error instanceof Error ? error.message : 'невідома помилка';
+    ornamentAudioBlob = null;
+  }
+
   traceStartedAt = 0;
   ornamentRecordButton.textContent = 'Почати запис';
+  ornamentRecordButton.disabled = false;
   ornamentExportButton.disabled = points.length === 0;
   ornamentAudioExportButton.disabled = ornamentAudioBlob === null;
   ornamentSaveReferenceButton.disabled = points.length < 3;
 
-  if (ornamentAudioBlob && audioRecorder) {
+  if (audioStopError) {
+    ornamentAudioStatus.textContent = `Помилка завершення WAV: ${audioStopError}`;
+  } else if (ornamentAudioBlob && audioRecorder) {
     const seconds = (audioRecorder.durationMs / 1000).toFixed(2);
     const kilobytes = Math.round(ornamentAudioBlob.size / 1024);
-    ornamentAudioStatus.textContent = `WAV · моно PCM 16-bit · ${audioRecorder.sampleRate} Гц · ${seconds} с · ${kilobytes} КБ`;
+    const stopNote = audioRecorder.stopWarningMessage ? ` · ${audioRecorder.stopWarningMessage}` : '';
+    ornamentAudioStatus.textContent =
+      `WAV · моно PCM 16-bit · ${audioRecorder.sampleRate} Гц · ${seconds} с · ${kilobytes} КБ${stopNote}`;
   } else {
     ornamentAudioStatus.textContent = 'Аудіо не записано: мікрофон не передав кадрів.';
+  }
+
+  if (audioRecorder?.backend === 'script-processor' && audioRecorder.fallbackReason) {
+    ornamentAudioStatus.textContent += ` · Резервний режим: ${audioRecorder.fallbackReason}`;
   }
 
   ornamentStatus.textContent = points.length === 0
@@ -2309,9 +2389,9 @@ renderPitch(null);
 renderBoreCalculator();
 ornamentRecordButton.addEventListener('click', () => {
   if (traceRecorder.state === 'recording') {
-    stopOrnamentRecording();
+    void stopOrnamentRecording();
   } else {
-    startOrnamentRecording();
+    void startOrnamentRecording();
   }
 });
 ornamentExportButton.addEventListener('click', exportOrnamentTrace);
