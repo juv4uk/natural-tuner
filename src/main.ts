@@ -16,7 +16,7 @@ import { findTableDrift, importTuningTable, parseTuningTableCsv } from './core/t
 import { formatRatio } from './core/ratios';
 import { compareNotes } from './core/interval';
 import { analyzeChordHarmonicConvergence } from './core/chord';
-import { TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, holePositions, speedOfSound } from './core/bore';
+import { TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, firstOpenHolePositions, speedOfSound } from './core/bore';
 import { analyzeOrnamentTrace } from './core/ornament';
 import { comparePitchContoursDtw } from './core/contour-dtw';
 import { buildTraceChart, segmentPath } from './core/trace-chart';
@@ -78,6 +78,7 @@ const ornamentModulation = byId<HTMLElement>('ornament-modulation');
 const ornamentGaps = byId<HTMLElement>('ornament-gaps');
 const ornamentNote = byId<HTMLElement>('ornament-note');
 const boreFundamentalInput = byId<HTMLInputElement>('bore-fundamental');
+const borePhysicalLengthInput = byId<HTMLInputElement>('bore-physical-length');
 const boreDiameterInput = byId<HTMLInputElement>('bore-diameter');
 const boreHoleDiameterInput = byId<HTMLInputElement>('bore-hole-diameter');
 const boreWallInput = byId<HTMLInputElement>('bore-wall');
@@ -1674,33 +1675,57 @@ function updateConnectionStatus(): void {
  */
 function renderBoreCalculator(): void {
   const fundamentalHz = Number(boreFundamentalInput.value);
+  const physicalBoreLengthMm = Number(borePhysicalLengthInput.value);
   const boreMm = Number(boreDiameterInput.value);
   const holeMm = Number(boreHoleDiameterInput.value);
   const wallMm = Number(boreWallInput.value);
-  const temperatureC = Number(boreTemperatureInput.value);
+  const temperatureRaw = boreTemperatureInput.value.trim();
+  const temperatureC = Number(temperatureRaw);
+  const temperatureValid = temperatureRaw.length > 0 &&
+    Number.isFinite(temperatureC) && temperatureC >= -50 && temperatureC <= 70;
 
-  const valid = [fundamentalHz, boreMm, holeMm, wallMm].every(
+  const otherInputsValid = [fundamentalHz, boreMm, holeMm, wallMm].every(
     (value) => Number.isFinite(value) && value > 0,
-  ) && Number.isFinite(temperatureC) && temperatureC >= -50 && temperatureC <= 70
-    && boreMm > holeMm;
+  ) && temperatureValid;
+  const physicalLengthValid = Number.isFinite(physicalBoreLengthMm) && physicalBoreLengthMm > 0;
 
-  if (!valid) {
+  if (!otherInputsValid || !physicalLengthValid || boreMm <= holeMm) {
     boreRows.replaceChildren();
-    boreSummary.textContent = boreMm <= holeMm
-      ? 'Отвір не може бути ширшим за канал: він перестає бути отвором.'
-      : !Number.isFinite(temperatureC) || temperatureC < -50 || temperatureC > 70
-        ? 'Температура має бути в межах −50…70 °C.'
-        : 'Перевірте додатні значення частоти й геометрії.';
+    if (boreMm <= holeMm) {
+      boreSummary.textContent = 'Отвір не може бути ширшим за канал: він перестає бути отвором.';
+    } else if (!temperatureValid) {
+      boreSummary.textContent = 'Температура має бути в межах −50…70 °C.';
+    } else if (!physicalLengthValid) {
+      boreSummary.textContent =
+        'Введіть фізичну довжину каналу по осі від прийнятої площини збудження до відкритого торця. Загальні 55 см зовнішньої довжини не підставляються автоматично.';
+    } else {
+      boreSummary.textContent = 'Перевірте додатні значення частоти й геометрії.';
+    }
     return;
   }
 
   const speed = speedOfSound(temperatureC);
   const effectiveLengthM = effectiveLengthFromFundamental(fundamentalHz, speed);
-  const positions = holePositions(effectiveLengthM, TWELVE_DEGREE_5_LIMIT, speed, {
-    boreRadiusM: boreMm / 2000,
-    holeDiameterM: holeMm / 1000,
-    wallThicknessM: wallMm / 1000,
-  });
+  let positions: ReturnType<typeof firstOpenHolePositions>;
+  try {
+    positions = firstOpenHolePositions({
+      fundamentalHz,
+      ratios: TWELVE_DEGREE_5_LIMIT,
+      speedOfSoundMps: speed,
+      geometry: {
+        boreRadiusM: boreMm / 2000,
+        holeDiameterM: holeMm / 1000,
+        wallThicknessM: wallMm / 1000,
+        physicalBoreLengthM: physicalBoreLengthMm / 1000,
+      },
+    });
+  } catch (error: unknown) {
+    boreRows.replaceChildren();
+    boreSummary.textContent = error instanceof Error
+      ? error.message
+      : 'Не вдалося узгодити виміряні частоту та геометрію каналу.';
+    return;
+  }
 
   const rows = positions.map((position) => {
     const row = document.createElement('tr');
@@ -1716,16 +1741,13 @@ function renderBoreCalculator(): void {
   });
   boreRows.replaceChildren(...rows);
 
-  // Довжина труби — це те, що можна прикласти лінійкою; якщо отвір виходить за
-  // неї, число марне, і краще сказати це, ніж показати рівний рядок.
-  const physicalM = effectiveLengthM;
-  const beyond = positions.filter((position) => position.fromOpenEndM > physicalM);
-  boreSummary.textContent = beyond.length === 0
-    ? `Ефективна довжина ${(effectiveLengthM * 100).toFixed(2)} см за ${fundamentalHz.toFixed(1)} Гц і ${temperatureC} °C. ` +
-      `${positions.length} отворів; перший — ${positions[0]!.fromOpenEndMm.toFixed(1)} мм від торця.`
-    : `Ефективна довжина ${(effectiveLengthM * 100).toFixed(2)} см, але ${beyond.length} отворів виходять за неї — перевірте числа.`;
+  const firstPosition = positions[0];
+  boreSummary.textContent =
+    `L_eff ≈ ${(effectiveLengthM * 100).toFixed(2)} см; фізичний bore ${physicalBoreLengthMm.toFixed(1)} мм. ` +
+    (firstPosition
+      ? `Оцінка першого одиночного отвору для ${firstPosition.label}: ${firstPosition.fromOpenEndMm.toFixed(1)} мм від торця.`
+      : 'Для заданого набору немає ступенів вище базової ноти.');
 }
-
 
 /**
  * Панель орнаментики: запис траєкторії висоти й аналіз, який уже був у
@@ -1921,6 +1943,7 @@ ornamentExportButton.addEventListener('click', exportOrnamentTrace);
 ornamentSaveReferenceButton.addEventListener('click', saveOrnamentReference);
 for (const input of [
   boreFundamentalInput,
+  borePhysicalLengthInput,
   boreDiameterInput,
   boreHoleDiameterInput,
   boreWallInput,
