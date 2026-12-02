@@ -47,8 +47,8 @@ describe('PWA shell and GitHub Pages deployment', () => {
   });
 
   it('declares every element used by the standalone practice page', () => {
-    const referenced = [...practice.matchAll(/byId<[^>]*>\\('([^']+)'\\)/g)].map((match) => match[1]!);
-    const declared = new Set([...practiceHtml.matchAll(/\\sid="([^"]+)"/g)].map((match) => match[1]));
+    const referenced = [...practice.matchAll(/byId<[^>]*>\('([^']+)'\)/g)].map((match) => match[1]!);
+    const declared = new Set([...practiceHtml.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]));
     expect(referenced.length).toBeGreaterThan(20);
     expect(referenced.filter((id) => !declared.has(id))).toEqual([]);
   });
