@@ -148,6 +148,25 @@ describe('Bansax experiment protocol', () => {
     expect(summaries.find((entry) => entry.conditionsSnapshot !== null)?.medianHz).toBe(181);
   });
 
+  it('requires three usable frequencies, not just three saved rows, for completion', () => {
+    let session = createBansaxSession({ now: '2026-12-02T18:00:00.000Z', id: 'evidence-count' });
+    session = addBansaxTrial(session, trial('low', 1, 177.4, { id: 'evidence-low-1' }));
+    session = addBansaxTrial(session, trial('low', 2, 177.5, { id: 'evidence-low-2' }));
+    session = addBansaxTrial(session, trial('low', 3, 177.6, {
+      id: 'evidence-low-3',
+      fundamentalHz: null,
+      mpmHz: null,
+      autocorrelationHz: null,
+      // One estimator alone is not a usable consensus frequency.
+      yinHz: 177.6,
+    }));
+
+    const [summary] = summarizeBansaxTrials(session.trials);
+    expect(summary?.repeatCount).toBe(3);
+    expect(summary?.frequencyCount).toBe(2);
+    expect(summary?.complete).toBe(false);
+  });
+
   it('computes estimator consensus and the disagreement in cents', () => {
     const entry = {
       ...trial('low', 1, 177.5),
