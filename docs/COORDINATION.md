@@ -47,7 +47,7 @@
 | Калькулятор положень отворів для циліндричного тростинного корпуса | `src/core/bore.ts`, `tests/bore.test.ts`, `docs/BORE_CALCULATOR.md` | агент WASI-лінії | у роботі · 2026-12-02 |
 | Android APK packaging / wrapper integration | `capacitor.config.ts`, `android/`, `package.json`, `README.md`, `docs/PWA.md` | локальний агент | готово · debug APK у [release v0.4.0](https://github.com/juv4uk/natural-tuner/releases/tag/v0.4.0) · handoff у issue #6 |
 | Доступність: озвучення висоти замість щокадрового aria-live, стан мікрофона, контрактні тести | `src/core/announce.ts`, `tests/announce.test.ts`, `index.html`, `src/styles.css`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
-| Цілі строю Бансакса в активному профілі: перевірка 180/194,4 Гц і відношення 27/25 | `tests/bansax-targets.test.ts`, `docs/BANSAX.md` | агент-помічник (сесія 2026-12-02) | у роботі |
+| Цілі строю Бансакса в активному профілі: перевірка 180/194,4 Гц і відношення 27/25 | `tests/bansax-targets.test.ts`, `docs/BANSAX.md` | агент-помічник (сесія 2026-12-02) | готово · тести цілей перенесено до Bansax suite |
 
 | Скриншоти desktop/mobile, перевірка циферблата в CI | `scripts/screenshots.mjs`, `tests/screenshots-contract.test.ts`, `docs/SCREENSHOTS.md`, `docs/screenshots/*`, `package.json`, `.github/workflows/ci.yml` | агент (поточна сесія) | готово · 182 тести · job `dial-acceptance` · 2026-12-02 |
 
@@ -62,11 +62,12 @@
 | Акустика повідомлених режимів: що випливає з 177,5 / 480 / 705,5 Гц при 55 см і 25,2 мм | `src/core/bore.ts` (три додані функції), `tests/bore-acoustics.test.ts`, `docs/BANSAX.md` | агент-помічник (сесія 2026-12-02) | у роботі |
 | Свара-відлік у тюнері: ступінь і регістр відносно Са | `src/core/swara.ts`, `tests/swara.test.ts`, `index.html`, `src/main.ts`, `src/styles.css`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
 
-| Назва інструмента: Бансакс / Bansax — у паспорті, README, UI, усіх документах | `docs/BANSAX.md` (перейменовано з `SAXOPHONE_BANSURI.md`), `README.md`, `index.html`, `docs/*.md` | агент (поточна сесія) | готово · 418 тестів · UI smoke і діал-перевірка зелені · 2026-12-03 |
+| Уніфікація назви інструмента: Бансакс / Bansax у власних HTML ID, CSS, тестах, іменах файлів і посиланнях | `index.html`, `src/styles.css`, `README.md`, `docs/BANSAX*.md`, `docs/superpowers/*bansax*`, `tests/bansax-*.test.ts` | поточна сесія | реалізовано у `refactor/bansax-repo-naming`; CI очікується |
 | Частота відсікання отворів у калькуляторі — межа керованості висоти | `src/core/bore.ts`, `tests/bore-cutoff.test.ts`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-03) | у роботі |
 | Попередження про регістровий злам (дванадцятий, не октава) | `src/core/register-break.ts`, `tests/register-break.test.ts`, `src/main.ts`, `index.html`, `src/styles.css` | агент-помічник (сесія 2026-12-03) | у роботі |
 | Реліз 0.5.0: версія в усіх місцях, CHANGELOG, тег і GitHub Release | `package.json`, `index.html`, `android/app/build.gradle`, `CHANGELOG.md`, `docs/COORDINATION.md`, `docs/ROADMAP.md` | агент-помічник (сесія 2026-12-03) | готово · [release v0.5.0](https://github.com/juv4uk/natural-tuner/releases/tag/v0.5.0) · CI 46972591308 success · Pages deploy 46972591308 success |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
+| Мікрофонне захоплення повтору Бансакса: 2,4 с, YIN/MPM/AC confidence-gated медіани, усереднений FFT; F₀ лишається ручним | `src/core/bansax-capture.ts`, `src/bansax-lab.ts`, `bansax-lab.html`, `tests/bansax-capture.test.ts`, `scripts/ui-smoke.mjs` | PR #146 | готово · merge `64c5260`; CI 46972768902: verify, ui-smoke, dial-acceptance — success · 2026-12-02 |
 | Лабораторія контрольованих вимірювань Бансакса: паспорт сесії, нульова геометрія, тростина й умови, три режими окремо, повтори, медіана YIN/MPM/AC, розкид у ¢, JSON/CSV і безпечне керування архівом | `bansax-lab.html`, `src/bansax-lab.ts`, `src/core/bansax-experiment.ts`, `tests/bansax-experiment.test.ts`, `tests/pwa.test.ts`, `scripts/ui-smoke.mjs`, `public/manifest.webmanifest`, `public/service-worker.js` | ChatGPT session | готово · PR #137 злитий · CI run 46970263278 і Pages deploy 46970263238 успішні · 2026-12-02 |
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
