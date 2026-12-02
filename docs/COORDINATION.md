@@ -5,6 +5,9 @@
 ## Правила
 
 1. **Перед початком** — `git pull --rebase origin main`, потім перевір цей файл.
+   **І перед відкриттям PR — перевір відкриті PR ще раз.** Заявка на дошці фіксує
+   область, а не момент: 2026-12-02 два агенти взяли клавіатурну навігацію
+   циферблатом з різницею у дванадцять хвилин і відкрили PR #12 і #20 на те саме.
 2. **Перед пушем** — знову `git pull --rebase origin main`; історія лінійна, force-push заборонено.
 3. **Не чіпай чужі файли** з активних заявок, поки їх не звільнено. Якщо потрібна правка — допиши рядок у «Заявки» і дочекайся, або узгодь у коментарі до PR.
 4. **Кожен коміт** лишає `npm test` і `npm run build` зеленими. CI — джерело правди, не локальний вихід.
@@ -23,6 +26,7 @@
 | Ядро строю, профілі, UI тюнера | `src/core/*`, `src/data/profiles.ts`, `src/main.ts`, `index.html`, `src/styles.css` | основний агент | вільно з `0.4.0` |
 | Аналіз звуку | `src/audio/yin.ts`, `src/audio/mpm.ts`, `src/audio/spectrum.ts` | основний агент | вільно з `0.4.0` |
 | Історія вимірювань + контекст інструмента + CSV-експорт | `src/core/measurement.ts`, `tests/measurement.test.ts`, `index.html`, `src/main.ts`, `src/styles.css` | ChatGPT session | готово · 74 тести · CI зелений · 2026-12-01 |
+| Індійський стрій: три раґи (Яман, Бгайрав, Тоді) як раціональні профілі; діал від власної базової ноти | `src/data/ragas.ts`, `src/core/dial.ts`, `docs/INDIAN-TUNING.md`, `tests/ragas.test.ts`, `tests/dial.test.ts` | агент 2026-12-02 | готово · 172 тести · PR #20 |
 | Довільний імпорт CSV-таблиць + перевірка згоди таблиці з собою | `src/core/table-import.ts`, `tests/table-import.test.ts`, `index.html`, `src/main.ts`, `tests/ui-contract.test.ts`, `docs/data/README.md` | агент 2026-12-02 | готово · 155 тестів · build зелений · PR #7, #15 |
 | Дані та таблиця `nat.csv` | `docs/data/*`, `public/data/*`, `tests/table-import.test.ts` | — | вільно |
 | Розбір відео FaaR | `docs/FAAR_VIDEO_ANALYSIS.md` | паралельний агент | вільний, але не переписуй висновки без джерел |
@@ -33,11 +37,13 @@
 | Перше ввімкнення Pages і публікація PWA 0.4.0 | GitHub Settings → Pages; `.github/workflows/deploy-pages.yml` | локальний агент / власник репо | готово · [issue #3 закрито](https://github.com/juv4uk/natural-tuner/issues/3) · deploy run 46905140476 success |
 | Паспорт саксафона-бансурі в UI та Markdown | `index.html`, `src/styles.css`, `docs/SAXOPHONE_BANSURI.md`, `tests/saxophone-bansuri.test.ts` | ChatGPT session | готово · PR #5 злитий · 111 тестів · CI + Pages deploy успішні · 2026-12-02 |
 | Акустична модель, контрольні розрахунки та протокол вимірювань саксафона-бансурі | `index.html`, `docs/SAXOPHONE_BANSURI.md`, `docs/SAXOPHONE_BANSURI_ACOUSTIC_METHOD.md`, `tests/saxophone-bansuri.test.ts` | ChatGPT session | готово · PR #9 злитий · PR CI run 46909937619 success · 2026-12-02 |
+| Індійська традиція, sargam/Sa, стиль Pannalal Ghosh, виконавські прийоми й адаптація до тростинного гібрида | `docs/INDIAN_BANSURI_HYBRID_RESEARCH.md`, `docs/SAXOPHONE_BANSURI.md` | ChatGPT session | готово · PR #27 злитий у main · CI run 46915833423 успішно виконав npm ci, npm test, build і build:pages; `index.html` не змінювали через активну роботу над доступністю |
 | Клавіатурна навігація циферблатом: один tab-stop, стрілки, Home/End | `src/main.ts`, `tests/dial-keyboard.test.ts`, `tests/ui-contract.test.ts` | агент WASI-лінії | у роботі · 2026-12-02 |
-| Android APK packaging / wrapper integration | Android-specific files to be declared by implementer | локальний агент | очікується handoff у [issue #6](https://github.com/juv4uk/natural-tuner/issues/6); не перетинатися з акустичним дослідженням |
+| Android APK packaging / wrapper integration | `capacitor.config.ts`, `android/`, `package.json`, `README.md`, `docs/PWA.md` | локальний агент | готово · debug APK у [release v0.4.0](https://github.com/juv4uk/natural-tuner/releases/tag/v0.4.0) · handoff у issue #6 |
 | Доступність: озвучення висоти замість щокадрового aria-live, стан мікрофона, контрактні тести | `src/core/announce.ts`, `tests/announce.test.ts`, `index.html`, `src/styles.css`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
 | Скриншоти desktop/mobile і відтворювана перевірка циферблата | `scripts/screenshots.mjs`, `docs/SCREENSHOTS.md`, `docs/screenshots/*`, `package.json` | агент (поточна сесія) | готово · 131 тест · build зелений · 2026-12-02 |
 | Цілі строю саксафона-бансурі в активному профілі: перевірка 180/194,4 Гц і відношення 27/25 | `tests/bansuri-targets.test.ts`, `docs/SAXOPHONE_BANSURI.md` | агент-помічник (сесія 2026-12-02) | у роботі |
+
 | Дослідження саксафона-бансурі та індійської традиції + перевірка посилань у документації | `docs/INDIAN_BANSURI_HYBRID_RESEARCH.md`, `tests/docs-links.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
 
@@ -54,7 +60,7 @@
 - GitHub Pages активовано; перший production deploy успішний у workflow run `46905140476`. Environment URL: `https://juv4uk.github.io/natural-tuner/`. Issue #3 закрито як завершене.
 - Паспорт саксафона-бансурі доданий у PR #5 і злитий у `main` комітом `2f73f7e`; post-merge CI `46907932933` та Pages deploy `46907932905` успішні. Issue #4 закрито автоматично.
 - Акустична методика доповнила паспорт: PR #9 злитий у `main` комітом `54aee44`; pull-request CI run `46909937619` успішно виконав `npm test`, `npm run build` та `npm run build:pages`. Результат окремого post-merge Pages deploy для цього коміту ще не перевірений.
-- Для локального агента, який готує APK, створено handoff issue #6; пряма координація через Desktop Commander зараз недоступна, бо зареєстровані пристрої offline.
+- Android APK зібрано як debug-signed через Capacitor і опубліковано в [release v0.4.0](https://github.com/juv4uk/natural-tuner/releases/tag/v0.4.0). APK не комітиться в git; у WebView лежить локальний web bundle, без залежності від hosted PWA. Release signing для Play Store потребує окремого keystore.
 
 ## Як ділити великі задачі
 
