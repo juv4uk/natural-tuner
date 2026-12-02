@@ -211,6 +211,16 @@ h1 em { color: var(--accent); font-style: normal; }
 .lab-table th, .lab-table td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
 .lab-table thead th { color: var(--muted); font-size: .66rem; text-transform: uppercase; letter-spacing: .06em; }
 .lab-table td:nth-child(n+4):nth-child(-n+7) { text-align: right; }
+.lab-table td:nth-child(10) { max-width: 360px; white-space: normal; }
+.lab-capture-provenance {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: .65rem;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .lab-empty { color: var(--muted); font-size: .8rem; line-height: 1.5; padding: 12px 0; }
 .lab-remove {
   padding: 6px 8px;
