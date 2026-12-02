@@ -163,8 +163,8 @@ function nullableBoolean(value: unknown, label: string): boolean | null {
   return value;
 }
 
-function integerCount(value: unknown, label: string, max: number): number {
-  const count = finiteNumber(value, label, 0, max);
+function integerCount(value: unknown, label: string, max: number, min = 0): number {
+  const count = finiteNumber(value, label, min, max);
   if (!Number.isInteger(count)) throw new RangeError(`${label}: очікується ціле число.`);
   return count;
 }
@@ -174,7 +174,7 @@ function validateCaptureMetadata(value: unknown): BansaxCaptureMetadata | null {
   if (typeof value !== 'object') throw new TypeError('Метадані захоплення мають бути об’єктом.');
 
   const raw = value as Record<string, unknown>;
-  const totalFrameCount = integerCount(raw.totalFrameCount, 'Усього кадрів', 100);
+  const totalFrameCount = integerCount(raw.totalFrameCount, 'Усього кадрів', 100, 1);
   const validFrameCount = integerCount(raw.validFrameCount, 'Придатних кадрів', totalFrameCount);
   const yinFrameCount = integerCount(raw.yinFrameCount, 'Кадрів YIN', totalFrameCount);
   const mpmFrameCount = integerCount(raw.mpmFrameCount, 'Кадрів MPM', totalFrameCount);
@@ -187,7 +187,7 @@ function validateCaptureMetadata(value: unknown): BansaxCaptureMetadata | null {
   return {
     analysisSampleRateHz: finiteNumber(raw.analysisSampleRateHz, 'Частота дискретизації аналізу', 8_000, 384_000),
     inputSampleRateHz: nullableNumber(raw.inputSampleRateHz, 'Частота дискретизації входу', 8_000, 384_000),
-    windowSizeSamples: integerCount(raw.windowSizeSamples, 'Розмір FFT-вікна', 32_768),
+    windowSizeSamples: integerCount(raw.windowSizeSamples, 'Розмір FFT-вікна', 32_768, 32),
     requestedDurationMs: finiteNumber(raw.requestedDurationMs, 'Запитана тривалість захоплення', 1, 30_000),
     actualDurationMs: finiteNumber(raw.actualDurationMs, 'Фактична тривалість захоплення', 1, 30_000),
     totalFrameCount,
