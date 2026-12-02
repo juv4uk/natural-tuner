@@ -97,6 +97,24 @@ describe('UI contract', () => {
     expect(measurement).toContain("'mpmFrequencyHz'");
   });
 
+
+  it('connects CPN / STA contour research to the ornament recording panel', () => {
+    for (const id of [
+      'pitch-contour-status',
+      'pitch-contour-results',
+      'pitch-contour-chart',
+      'pitch-contour-components',
+    ]) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    expect(main).toContain("import { analyzePitchContourComponents } from './core/pitch-contour-components'");
+    expect(main).toContain('analyzePitchContourComponents(points)');
+    expect(main).toContain('analysis.constantPitchNotes');
+    expect(main).toContain('analysis.stationaryPoints');
+    expect(main).toContain('point.timeMs - previous.timeMs > typicalIntervalMs * 3');
+    expect(html).toContain('Це опис кривої, а не автоматичне розпізнавання');
+  });
+
   it('exposes exact interval comparison and simultaneous playback controls', () => {
     for (const id of [
       'interval-first',
