@@ -1,0 +1,158 @@
+/**
+ * Геометрія циліндричного тростинного корпуса.
+ *
+ * ## Що це рахує, а що ні
+ *
+ * Інструмент цього класу — закритий циліндр із тростиною на одному кінці й
+ * відкритим другим: ксифун, шалюмо, кларнет. Основний резонанс такого каналу
+ * лежить біля чвертьхвилі:
+ *
+ *     f = c / (4 · L_eff)
+ *
+ * Тому **перший отвір задає ефективну довжину**, а не «відстань між отворами».
+ * Рівні проміжки дають нерівні інтервали — це не особливість, а прямий наслідок
+ * формули.
+ *
+ * ## Чому вхід — виміряна нота, а не фізична довжина
+ *
+ * Фізичні 55 см корпуса й акустичні 48,4 см — різні числа: мундштук, тростина,
+ * перехідник і кінцева поправка зсувають ефективну довжину. Прирівняти одне до
+ * одного означало б порахувати отвори для інструмента, якого немає.
+ *
+ * Тому розрахунок починається з **виміряної** нижньої ноти: з неї виводиться
+ * власна L_eff цього екземпляра, і вже від неї рахуються отвори. Так само
+ * робить майстер: спершу чує ноту, потім свердлить.
+ *
+ * ## Межа
+ *
+ * Це не креслення. Формула не знає діаметра отвору, товщини стінки, частоти
+ * зрізу, впливу сусідніх отворів і гнучкості тростини. Похибка в кілька
+ * міліметрів — нормальна; отвір, просвердлений за цим числом без перевірки
+ * тюнером, може не дати потрібної ноти.
+ */
+
+/** Швидкість звуку в повітрі за заданої температури, м/с. */
+export function speedOfSound(temperatureC = 20): number {
+  // c ≈ 331.3 · sqrt(1 + T/273.15) — стандартне наближення для ідеального газу.
+  return 331.3 * Math.sqrt(1 + temperatureC / 273.15);
+}
+
+/**
+ * Ефективна довжина чвертьхвильового резонатора для заданої нижньої ноти.
+ *
+ * `L_eff = c / (4f)`. Це та довжина, яку поводить себе як труба; вона завжди
+ * коротша або довша за фізичну, і саме тому її треба вимірювати, а не брати з
+ * креслення.
+ */
+export function effectiveLengthFromFundamental(
+  fundamentalHz: number,
+  speedOfSoundMps = speedOfSound(),
+): number {
+  if (!Number.isFinite(fundamentalHz) || fundamentalHz <= 0) {
+    throw new RangeError('Нижня нота мусить бути додатною скінченною частотою.');
+  }
+  if (!Number.isFinite(speedOfSoundMps) || speedOfSoundMps <= 0) {
+    throw new RangeError('Швидкість звуку мусить бути додатною.');
+  }
+  return speedOfSoundMps / (4 * fundamentalHz);
+}
+
+/** Нижня нота для заданої ефективної довжини — обернене до попереднього. */
+export function fundamentalFromEffectiveLength(
+  effectiveLengthM: number,
+  speedOfSoundMps = speedOfSound(),
+): number {
+  if (!Number.isFinite(effectiveLengthM) || effectiveLengthM <= 0) {
+    throw new RangeError('Ефективна довжина мусить бути додатною.');
+  }
+  return speedOfSoundMps / (4 * effectiveLengthM);
+}
+
+export interface HolePosition {
+  /** Підпис ступеня, як він має стояти на корпусі. */
+  label: string;
+  /** Відношення до нижньої ноти, чисельник і знаменник. */
+  ratio: { numerator: number; denominator: number };
+  /** Частота ступеня, Гц. */
+  frequencyHz: number;
+  /** Відстань від відкритого торця, м. */
+  fromOpenEndM: number;
+  /** Те саме в міліметрах — те, чим міряють. */
+  fromOpenEndMm: number;
+}
+
+/**
+ * Положення отворів для набору відношень.
+ *
+ * Коли відкритий отвір стає новим кінцем труби, ефективна довжина дорівнює
+ * відстані від нього до закритого кінця. Отже для ступеня `r` ця відстань —
+ * `L_eff / r`, і саме вона є координатою отвору від відкритого торця:
+ *
+ *     x = L_eff / r
+ *
+ * Перевірка на октаві: `r = 2` дає `x = L_eff / 2` — половина труби, як і
+ * мусить бути в закритого циліндра.
+ *
+ * **Не** `L_eff · (1 − 1/r)`: ця формула збігається з правильною лише для
+ * октави й дає 33 % замість 67 % для квінти. Помилка тим небезпечніша, що
+ * виглядає правдоподібно.
+ *
+ * Відлік від відкритого торця, а не від мундштука: свердлять з того боку, який
+ * видно, і саме ця відстань не залежить від того, наскільки глибоко сидить
+ * тростина.
+ */
+export function holePositions(
+  effectiveLengthM: number,
+  ratios: ReadonlyArray<{ label: string; numerator: number; denominator: number }>,
+  speedOfSoundMps = speedOfSound(),
+): HolePosition[] {
+  if (!Number.isFinite(effectiveLengthM) || effectiveLengthM <= 0) {
+    throw new RangeError('Ефективна довжина мусить бути додатною.');
+  }
+  const fundamentalHz = fundamentalFromEffectiveLength(effectiveLengthM, speedOfSoundMps);
+
+  return ratios
+    // Відношення 1/1 — це сам відкритий торець: усі отвори закриті, труба
+    // працює на всю довжину. Свердлити там нічого, тому такий ступінь не стає
+    // отвором, а лишається підписом на корпусі.
+    .filter((entry) => entry.numerator / entry.denominator > 1 + 1e-12)
+    .map((entry) => {
+      if (entry.numerator <= 0 || entry.denominator <= 0) {
+        throw new RangeError(`Відношення ${entry.label} мусить бути додатним.`);
+      }
+      const ratio = entry.numerator / entry.denominator;
+      const fromOpenEndM = effectiveLengthM / ratio;
+      return {
+        label: entry.label,
+        ratio: { numerator: entry.numerator, denominator: entry.denominator },
+        frequencyHz: fundamentalHz * ratio,
+        fromOpenEndM,
+        fromOpenEndMm: fromOpenEndM * 1000,
+      };
+    })
+    .sort((a, b) => a.fromOpenEndM - b.fromOpenEndM);
+}
+
+/**
+ * Дванадцять ступенів у 5-limit — типовий набір для першої розмітки.
+ *
+ * Саме ці відношення, а не рівні проміжки: див. `docs/BORE_CALCULATOR.md`.
+ */
+export const TWELVE_DEGREE_5_LIMIT: ReadonlyArray<{
+  label: string;
+  numerator: number;
+  denominator: number;
+}> = [
+  { label: '1/1', numerator: 1, denominator: 1 },
+  { label: '16/15', numerator: 16, denominator: 15 },
+  { label: '9/8', numerator: 9, denominator: 8 },
+  { label: '6/5', numerator: 6, denominator: 5 },
+  { label: '5/4', numerator: 5, denominator: 4 },
+  { label: '4/3', numerator: 4, denominator: 3 },
+  { label: '45/32', numerator: 45, denominator: 32 },
+  { label: '3/2', numerator: 3, denominator: 2 },
+  { label: '8/5', numerator: 8, denominator: 5 },
+  { label: '5/3', numerator: 5, denominator: 3 },
+  { label: '9/5', numerator: 9, denominator: 5 },
+  { label: '15/8', numerator: 15, denominator: 8 },
+];
