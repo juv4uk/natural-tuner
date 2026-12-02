@@ -43,7 +43,7 @@ describe('UI contract', () => {
 
   it('starts in the chromatic 12-semitone profile and keeps alternatives out of player controls', () => {
     expect(main).toContain("const CHROMATIC_PROFILE_ID = 'c-major-5-limit-chromatic'");
-    expect(main).toContain("return profileDefinitions.some((item) => item.id === CHROMATIC_PROFILE_ID)");
+    expect(main).toContain("profileDefinitions.some((item) => item.id === CHROMATIC_PROFILE_ID)");
     expect(main).toContain('function selectableNotes(');
     expect(main).toContain('profile.notes.filter((note) => !note.isAlternative)');
     expect(main).toContain('nearestDegree(selectableNotes(profile), frequencyHz)');
