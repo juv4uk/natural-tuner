@@ -1,3 +1,5 @@
+import type { BansaxEstimatorQuality } from './bansax-capture';
+
 export const BANSAX_LAB_SCHEMA_VERSION = 1 as const;
 export const BANSAX_LAB_STORAGE_KEY = 'natural-tuner.bansax-lab.v1';
 export const BANSAX_REPEAT_TARGET = 3;
@@ -54,7 +56,6 @@ export interface BansaxFftPeak {
   levelDb: number | null;
 }
 
-import type { BansaxEstimatorQuality } from './bansax-capture';
 
 /** Reproducibility metadata for a microphone-based capture. Device identifiers are intentionally omitted. */
 export interface BansaxCaptureProvenance {
@@ -265,7 +266,7 @@ function validateCaptureQuality(value: unknown, label: string): BansaxEstimatorQ
   }
   const raw = value as Record<string, unknown>;
   const status = enumValue(raw.status, ['stable', 'unstable', 'insufficient'] as const, `${label}, статус`);
-  const frameCount = finiteNumber(raw.frameCount, `${label}, кадри", 0, 500);
+  const frameCount = finiteNumber(raw.frameCount, `${label}, кадри`, 0, 500);
   if (!Number.isInteger(frameCount)) throw new RangeError(`${label}: кількість кадрів має бути цілим числом.`);
   if (typeof raw.octaveFlipDetected !== 'boolean') {
     throw new TypeError(`${label}: ознака октавного стрибка має бути логічною.`);
