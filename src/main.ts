@@ -261,16 +261,15 @@ function renderSaField(profile: TuningProfile) {
   const isRaga = profile.raga !== undefined;
   saField.hidden = !isRaga;
   saClearWrap.hidden = !isRaga || manualSaHz === null;
+  captureSaButton.disabled = !isRaga;
+  resetSaButton.disabled = !isRaga || manualSaHz === null;
   if (!isRaga) return;
   saSourceBadge.textContent =
     profile.saSource === 'manual' ? 'вручну'
     : profile.saSource === 'measured' ? 'виміряно'
     : profile.saSource === 'imported' ? 'імпортовано'
     : 'з A4';
-  captureSaButton.disabled = false;
-  resetSaButton.disabled = manualSaHz === null;
-  if (manualSaHz !== null) saCustom.value = String(manualSaHz);
-  else saCustom.value = '';
+  saCustom.value = manualSaHz === null ? '' : String(manualSaHz);
 }
 
 function applyManualSa(value: string, source: 'manual' | 'measured' = 'manual') {
