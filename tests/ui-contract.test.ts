@@ -398,3 +398,23 @@ describe('злам регістра в панелі орнаментики', () 
     expect(main).toContain('Ковзання тут можливе');
   });
 });
+
+describe('накладання піків на непарну серію в лабораторії', () => {
+  const html = readFileSync(new URL('../bansax-lab.html', import.meta.url), 'utf8');
+  const lab = readFileSync(new URL('../src/bansax-lab.ts', import.meta.url), 'utf8');
+
+  it('має окремий рядок для результату', () => {
+    expect(html).toContain('id="series-fit"');
+  });
+
+  it('показує числа, а не вердикт', () => {
+    expect(lab).toContain('rankSeriesFits');
+    expect(lab).toContain('Найкраще накладання');
+    expect(lab).toContain('середнє відхилення');
+  });
+
+  it('каже прямо, коли доказів замало', () => {
+    expect(lab).toContain('Цього замало');
+    expect(lab).toContain('hasEnoughEvidence');
+  });
+});
