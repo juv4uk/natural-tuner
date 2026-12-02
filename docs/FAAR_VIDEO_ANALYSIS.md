@@ -5,7 +5,7 @@
 - English video: https://www.youtube.com/watch?v=NFxDcsCMMnM
 - Russian-language counterpart shared earlier: https://www.youtube.com/watch?v=2T1Y0a09CtM
 - Creator/channel: ФAAR — https://www.youtube.com/@faar
-- English version: approximately 9:54, published 27 April 2020 (YouTube's UTC metadata; commonly displayed as 28 April depending on timezone).
+- English version: approximately 9:54. Publication timestamp `2020-04-28T05:53:40Z` (UTC), so the UTC date is **28 April 2020**; YouTube's US-Pacific display shows **27 April 2020**, which is what the page shows to most viewers. Earlier versions of this document had the direction backwards.
 - The Russian version is approximately 9:58 and covers the same lecture. The chapter timings differ slightly because of the two edits/translations.
 
 The creator's website describes a practice of composing music and making instruments in a Natural Tuning System: https://faar.kz/about/. This is useful context for understanding the video as the creator's own musical and instrument-making approach. It is not an independent scientific validation of every claim in the video.
@@ -144,6 +144,28 @@ The video suggests several concrete product requirements:
 7. Keep experimental systems (including golden-ratio-derived profiles) separate from established rational-ratio profiles.
 8. Store the source and method for every profile so a video-derived or user-defined scale is not mistaken for a generally accepted standard.
 
+## Verification status of the metadata (2026-12-03)
+
+A fresh fetch of both watch pages on 2026-12-03 was used to re-check the metadata in this document.
+
+| Claim | Status |
+|---|---|
+| Title and channel of `NFxDcsCMMnM` | **confirmed** — oEmbed returns "Natural tuning system, 432 Hz & harmonic overtones vs 440 Hz" by ФAAR |
+| Publication timestamp `2020-04-28T05:53:40Z` | **confirmed** by search metadata; the page itself displays `Apr 27, 2020` |
+| Both video lengths (9:54 / 9:58) | **not re-confirmed** — the current page markup no longer exposes a per-video duration in a form this environment can read; the figures are retained from the earlier extraction and should be treated as unverified |
+| Two English caption tracks | **not re-confirmed** — the caption track list is not in the fetched markup |
+| Russian counterpart `2T1Y0a09CtM` exists and is by the same channel | **confirmed** |
+| The Russian video is 9:58 and covers the same lecture | **not re-confirmed** — same reason as above; do not cite the length |
+
+Nothing else in this document depends on the page markup. Every number below was re-computed on 2026-12-03 and matches:
+
+- all thirteen rows of the A-centred table (`A0 = 27 Hz`, `A3 = 216 Hz`, `A4 = 432 Hz`), with the stated cents values;
+- the twelve adjacent interval sizes, summing to 1199.998¢ — one octave within displayed rounding;
+- all thirteen rows of the C4-centred table, including every ratio from C4 and every dial angle at 0.3° per cent;
+- `432 × 25/24 = 450`, `432 × 9/8 = 486`, and `432/440 ≈ −31.77¢`;
+- the polygon interior-angle sums `180, 360, 540, 720, 900` (total 2700) and the digit sums `440 → 8`, `432 → 9`;
+- the string table `216 Hz × {2, 3/2, 4/3, 5/4, 6/5}` at the stated lengths.
+
 ## Accuracy and attribution note
 
 This document summarizes and analyses the publicly available video transcript and its stated examples. It does not reproduce the full transcript. The English and Russian videos are creator-produced presentations; they are not independent sources corroborating one another. Where the transcript omits the complete twelve-note ratio table, this project records the omission rather than guessing the missing values.
@@ -245,7 +267,7 @@ The statement that digit sums of “any frequency” are always 9 is not general
 
 1. **12-TET mathematics.** Each equal-tempered semitone multiplies frequency by (2^{1/12}\); the interval after (n) semitones is (2^{n/12}\). This follows directly from dividing the octave ratio 2 into twelve equal logarithmic intervals. See the University of Michigan-hosted *The Science of Music* chapter on equal temperament and its side-by-side major-scale table: https://websites.umich.edu/~mejn/tsom/chapters/chapter2.pdf
 2. **Just intonation variety.** Just intonation means rational frequency relationships broadly, but there are many possible scales and choices of ratios. The 5-limit family restricts ratios to prime factors 2, 3 and 5. The lesser chromatic semitone 25/24 is a recognised just-intonation interval, not a ratio invented by the video. See John Baez's treatment: https://math.ucr.edu/home/baez/tuning_book/index.html
-3. **A4=440 standard.** ISO 16:1975 specifies A = 440 Hz and was confirmed by ISO in 2022. It is a standard reference, not a physical law that prevents musicians from selecting another reference: https://www.iso.org/standard/3601.html
+3. **A4=440 standard.** ISO 16:1975 specifies A = 440 Hz **with a tuning accuracy of ±0.5 Hz** (its abstract: "Tuning and retuning shall be effected by instruments producing it within an accuracy of 0,5 Hz"), and was last reviewed and confirmed in 2022 (stage 90.93, effective 2022-09-30). It is a standard reference, not a physical law that prevents musicians from selecting another reference: https://www.iso.org/standard/3601.html
 4. **432 vs 440.** The ratio 432/440 is 54/55; the difference is about 31.77 cents. Changing A4 from 440 to 432 in an otherwise unchanged equal-tempered instrument shifts all notes by the same multiplicative factor and leaves all interval ratios unchanged. The historical and cultural claims around 432 Hz are surveyed in Ruth E. Rosenberg, “Perfect Pitch: 432 Hz Music and the Promise of Frequency,” *Journal of Popular Music Studies* 33(1), 2021: https://doi.org/10.1525/jpms.2021.33.1.137
 5. **Air columns.** A closed cylindrical air column supports odd resonances in the ideal model; the clarinet is an approximate example, and the open-end correction changes effective length. See HyperPhysics: https://www.hyperphysics.gsu.edu/hbase/Waves/clocol.html. A teaching overview distinguishing open/closed pipes and end correction is also available from Flipping Physics: https://www.youtube.com/watch?v=yW5vMCdBeMw
 6. **CMB.** NASA's LAMBDA explanation describes the CMB angular power-spectrum peaks as an imprint of acoustic waves in the early ionized gas; at last scattering those oscillations are frozen into the temperature pattern: https://lambda.gsfc.nasa.gov/resources/graphic_history/power_spectrum.html. Planck's review describes acoustic peaks from oscillations of the coupled photon-baryon fluid: https://doi.org/10.1051/0004-6361/201833880. This is a genuine cosmological acoustic phenomenon, but it is not a musical air-column spectrum and does not single out 432 Hz.
