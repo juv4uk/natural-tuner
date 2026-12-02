@@ -133,15 +133,20 @@ const session = {
       captureProvenance: makeCaptureProvenance({ edited: true, yin: 'unstable', autocorrelation: 'insufficient' }),
       conditionsSnapshot: makeConditionsSnapshot(),
     }),
-    makeTrial('baseline-2', 'low', 'baseline', '', 3, 177.8),
+    makeTrial('baseline-2', 'low', 'baseline', '', 3, 177.8, {
+      conditionsSnapshot: makeConditionsSnapshot(),
+    }),
     makeTrial('pressure-0', 'low', 'air-pressure', 'трохи сильніше', 1, 180.9, {
       captureProvenance: makeCaptureProvenance({ mpm: 'unstable' }),
       conditionsSnapshot: makeConditionsSnapshot(),
     }),
     makeTrial('pressure-1', 'low', 'air-pressure', 'трохи сильніше', 2, 181, {
       captureProvenance: makeCaptureProvenance({ autocorrelation: 'insufficient' }),
+      conditionsSnapshot: makeConditionsSnapshot(),
     }),
-    makeTrial('pressure-2', 'low', 'air-pressure', 'трохи сильніше', 3, 181.1),
+    makeTrial('pressure-2', 'low', 'air-pressure', 'трохи сильніше', 3, 181.1, {
+      conditionsSnapshot: makeConditionsSnapshot(),
+    }),
     makeTrial('middle-jaw', 'middle', 'jaw', 'розслаблена щелепа', 1, 482),
   ],
 };
