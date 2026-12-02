@@ -35,6 +35,13 @@ describe('Ornament phase review UI', () => {
     expect(main).toContain('fragment.append(item)');
   });
 
+  it('uses the same median-interval gap boundary for CPN/STA and phase analysis', () => {
+    expect(main).toContain('function typicalPitchSampleIntervalMs');
+    expect(main).toContain('const typicalIntervalMs = typicalPitchSampleIntervalMs(points)');
+    expect(main).toContain('maxInterpolationGapMs: typicalPitchSampleIntervalMs(points) * 3');
+    expect(main).toContain('point.timeMs - previous.timeMs > typicalIntervalMs * 3');
+  });
+
   it('does not estimate a pitch path or rate across a gap', () => {
     expect(main).toContain('Траєкторія невідома; інтервал і швидкість не обчислюються.');
     expect(main).toContain('phase.intervalCents === null');
