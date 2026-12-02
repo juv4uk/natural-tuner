@@ -7,13 +7,16 @@ const read = (path: string) => readFileSync(`${root}/${path}`, 'utf8');
 
 describe('PWA shell and GitHub Pages deployment', () => {
   const html = read('index.html');
+  const practiceHtml = read('raga-practice.html');
   const main = read('src/main.ts');
   const manifest = JSON.parse(read('public/manifest.webmanifest')) as { name: string; start_url: string; scope: string; display: string; icons: Array<{ src: string; sizes: string; type: string }> };
   const worker = read('public/service-worker.js');
+  const vite = read('vite.config.ts');
   const packageJson = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
 
   it('has a standalone manifest with installable PNG icon sizes', () => {
     expect(html).toContain('rel="manifest" href="%BASE_URL%manifest.webmanifest"');
+    expect(practiceHtml).toContain('rel="manifest" href="%BASE_URL%manifest.webmanifest"');
     expect(manifest.name).toBe('Natural Tuner');
     expect(manifest.start_url).toBe('./');
     expect(manifest.scope).toBe('./');
@@ -32,16 +35,21 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(main).toContain('import.meta.env.BASE_URL');
   });
 
-  it('pre-caches the app shell and referenced assets for offline navigation', () => {
+  it('pre-caches both app pages and their referenced assets for offline navigation', () => {
     expect(worker).toContain('precacheAppShell');
+    expect(worker).toContain("new URL('raga-practice.html', APP_ROOT).href");
     expect(worker).toContain("request.mode === 'navigate'");
+    expect(worker).toContain('cache.match(url.href)');
+    expect(worker).toContain('cache.put(url.href');
     expect(worker).toContain('cache.match(APP_ROOT.href)');
     expect(worker).toContain('self.clients.claim()');
     expect(worker).toContain('natural-tuner-shell-');
-    expect(worker).toContain('cache: \'reload\'');
+    expect(worker).toContain("cache: 'reload'");
   });
 
-  it('builds using the GitHub Pages project-site base path', () => {
+  it('builds both HTML entry points using the GitHub Pages project-site base path', () => {
+    expect(vite).toContain("resolve(process.cwd(), 'index.html')");
+    expect(vite).toContain("resolve(process.cwd(), 'raga-practice.html')");
     expect(packageJson.scripts['build:pages']).toContain('--base=/natural-tuner/');
   });
 
