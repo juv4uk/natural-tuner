@@ -28,6 +28,7 @@ import {
   summarizeBansaxTrials,
   updateBansaxSession,
   upsertBansaxSession,
+  type BansaxCaptureProvenance,
   type BansaxLabArchive,
   type BansaxSession,
   type BansaxTrial,
@@ -101,6 +102,26 @@ const BANSAX_CAPTURE_MIN_HZ = 65;
 const BANSAX_CAPTURE_MAX_HZ = 1_500;
 let captureGeneration = 0;
 let activeCaptureCleanup: (() => void) | null = null;
+let pendingCaptureProvenance: BansaxCaptureProvenance | null = null;
+
+function clearCapturedMeasurements(): void {
+  pendingCaptureProvenance = null;
+  trialFundamentalInput.value = '';
+  trialYinInput.value = '';
+  trialMpmInput.value = '';
+  trialAutocorrelationInput.value = '';
+  trialFftInput.value = '';
+}
+
+function markCaptureMeasurementsEdited(): void {
+  if (pendingCaptureProvenance) {
+    pendingCaptureProvenance = { ...pendingCaptureProvenance, measurementsEdited: true };
+  }
+}
+
+for (const input of [trialYinInput, trialMpmInput, trialAutocorrelationInput, trialFftInput]) {
+  input.addEventListener('input', markCaptureMeasurementsEdited);
+}
 
 function numberOrNull(input: HTMLInputElement): number | null {
   if (input.value.trim() === '') return null;
@@ -366,13 +387,23 @@ function makeTrialId(now: string): string {
 }
 
 function clearTrialFields(): void {
-  trialFundamentalInput.value = '';
-  trialYinInput.value = '';
-  trialMpmInput.value = '';
-  trialAutocorrelationInput.value = '';
-  trialFftInput.value = '';
+  clearCapturedMeasurements();
   trialNotesInput.value = '';
   updateNextRepeat();
+}
+
+function formatCaptureQuality(
+  label: string,
+  quality: { status: 'stable' | 'unstable' | 'insufficient'; spreadP95P05Cents: number | null; octaveFlipDetected: boolean },
+): string {
+  const spread = quality.spreadP95P05Cents === null
+    ? 'розкид невідомий'
+    : `P05–P95 ${quality.spreadP95P05Cents.toFixed(1)} ¢`;
+  if (quality.status === 'insufficient') return `${label}: замало надійних кадрів (${spread})`;
+  if (quality.status === 'unstable') {
+    return `${label}: нестабільно (${spread}${quality.octaveFlipDetected ? ', октавний стрибок' : ''})`;
+  }
+  return `${label}: стабільно (${spread})`;
 }
 
 function setCaptureControls(active: boolean): void {
@@ -393,7 +424,9 @@ function cancelBansaxCapture(): void {
 async function captureBansaxTrial(): Promise<void> {
   if (captureButton.disabled) return;
   const request = ++captureGeneration;
+  clearCapturedMeasurements();
   let stream: MediaStream | null = null;
+  let trackSettings: MediaTrackSettings | null = null;
   let audioContext: AudioContext | null = null;
   let source: MediaStreamAudioSourceNode | null = null;
   let analyser: AnalyserNode | null = null;
@@ -434,6 +467,7 @@ async function captureBansaxTrial(): Promise<void> {
       stream.getTracks().forEach((track) => track.stop());
       return;
     }
+    trackSettings = stream.getAudioTracks()[0]?.getSettings() ?? null;
 
     audioContext = new AudioContext();
     await audioContext.resume();
@@ -447,6 +481,8 @@ async function captureBansaxTrial(): Promise<void> {
 
     const sampleBuffer = new Float32Array(analyser.fftSize);
     const sampleRate = audioContext.sampleRate;
+    const estimatorWindowSamples = Math.min(sampleBuffer.length, 4_096);
+    const spectrumWindowSamples = sampleBuffer.length;
     const frames: BansaxCaptureFrame[] = [];
     const spectrumFrames: Float32Array[] = [];
     const startedAt = performance.now();
@@ -465,8 +501,8 @@ async function captureBansaxTrial(): Promise<void> {
         analyser.getFloatTimeDomainData(sampleBuffer);
         const snapshot = new Float32Array(sampleBuffer);
         spectrumFrames.push(snapshot);
-        const analysisSamples = snapshot.length > 4_096
-          ? snapshot.subarray(snapshot.length - 4_096)
+        const analysisSamples = snapshot.length > estimatorWindowSamples
+          ? snapshot.subarray(snapshot.length - estimatorWindowSamples)
           : snapshot;
 
         const yin = detectPitchYin(analysisSamples, sampleRate, {
@@ -510,6 +546,39 @@ async function captureBansaxTrial(): Promise<void> {
     const summary = summarizeBansaxCaptureFrames(frames);
     const averagedSpectrum = averageBansaxSpectra(spectrumFrames, sampleRate);
     const peaks = averagedSpectrum ? findBansaxSpectrumPeaks(averagedSpectrum) : [];
+    pendingCaptureProvenance = {
+      schemaVersion: 1,
+      audioContextSampleRateHz: sampleRate,
+      mediaTrackSampleRateHz: typeof trackSettings?.sampleRate === 'number'
+        ? trackSettings.sampleRate
+        : null,
+      analyserFftSize: analyser.fftSize,
+      estimatorWindowSamples,
+      spectrumWindowSamples,
+      captureDurationMs: Math.max(1, Math.round(performance.now() - startedAt)),
+      frameIntervalMs: BANSAX_CAPTURE_INTERVAL_MS,
+      totalFrameCount: frames.length,
+      estimators: {
+        yin: summary.yinQuality,
+        mpm: summary.mpmQuality,
+        autocorrelation: summary.autocorrelationQuality,
+      },
+      audioProcessing: {
+        echoCancellationRequested: false,
+        noiseSuppressionRequested: false,
+        autoGainControlRequested: false,
+        echoCancellationApplied: typeof trackSettings?.echoCancellation === 'boolean'
+          ? trackSettings.echoCancellation
+          : null,
+        noiseSuppressionApplied: typeof trackSettings?.noiseSuppression === 'boolean'
+          ? trackSettings.noiseSuppression
+          : null,
+        autoGainControlApplied: typeof trackSettings?.autoGainControl === 'boolean'
+          ? trackSettings.autoGainControl
+          : null,
+      },
+      measurementsEdited: false,
+    };
 
     setNullableInput(trialYinInput, summary.yinHz);
     setNullableInput(trialMpmInput, summary.mpmHz);
@@ -527,13 +596,28 @@ async function captureBansaxTrial(): Promise<void> {
     ].filter((name): name is string => name !== null);
 
     const estimatorFrameCounts = [
-      `YIN ${summary.yinFrameCount}/${summary.totalFrameCount}`,
-      `MPM ${summary.mpmFrameCount}/${summary.totalFrameCount}`,
-      `AC ${summary.autocorrelationFrameCount}/${summary.totalFrameCount}`,
+      formatCaptureQuality('YIN', summary.yinQuality),
+      formatCaptureQuality('MPM', summary.mpmQuality),
+      formatCaptureQuality('AC', summary.autocorrelationQuality),
     ].join(' · ');
+    const processingWarnings = [
+      ['AEC', pendingCaptureProvenance.audioProcessing.echoCancellationApplied],
+      ['noise suppression', pendingCaptureProvenance.audioProcessing.noiseSuppressionApplied],
+      ['AGC', pendingCaptureProvenance.audioProcessing.autoGainControlApplied],
+    ].filter((entry) => entry[1] === true).map((entry) => entry[0]);
+    const processingUnknown = [
+      pendingCaptureProvenance.audioProcessing.echoCancellationApplied,
+      pendingCaptureProvenance.audioProcessing.noiseSuppressionApplied,
+      pendingCaptureProvenance.audioProcessing.autoGainControlApplied,
+    ].some((value) => value === null);
+    const processingNote = processingWarnings.length > 0
+      ? ` Браузер залишив увімкненим: ${processingWarnings.join(', ')}.`
+      : processingUnknown
+        ? ' Браузер не повідомив усі фактичні налаштування аудіообробки.'
+        : ' Аудіообробка мікрофона фактично вимкнена.';
     captureStatus.textContent = available.length > 0
-      ? `Готово: ${summary.validFrameCount}/${summary.totalFrameCount} придатних кадрів · ${estimatorFrameCounts} · ${available.join(' / ')} · ${peaks.length} FFT-піків. F₀ не змінено — обери його після перегляду спектра.`
-      : `Не вдалося отримати 3 стабільні кадри оцінювачів. ${estimatorFrameCounts} · FFT-піків: ${peaks.length}. Перевір рівень сигналу й повтори запис.`;
+      ? `Готово: ${summary.validFrameCount}/${summary.totalFrameCount} придатних кадрів · ${estimatorFrameCounts} · ${available.join(' / ')} · ${peaks.length} FFT-піків. F₀ не змінено — обери його після перегляду спектра.${processingNote}`
+      : `Не вдалося отримати стабільну оцінку. ${estimatorFrameCounts} · FFT-піків: ${peaks.length}. Перевір рівень сигналу й повтори запис.${processingNote}`;
     captureStatus.classList.toggle('is-error', available.length === 0);
     trialStatus.textContent = available.length > 0
       ? 'Автоматичні оцінки заповнено медіанами кадрів. Перевір спектр і вручну обери основну частоту F₀.'
@@ -567,6 +651,7 @@ function createTrialFromForm(): BansaxTrial {
     mpmHz: numberOrNull(trialMpmInput),
     autocorrelationHz: numberOrNull(trialAutocorrelationInput),
     fftPeaks: parseFftPeakList(trialFftInput.value),
+    captureProvenance: pendingCaptureProvenance,
     embouchureNotes: trialNotesInput.value,
   };
 }
@@ -628,7 +713,7 @@ sessionSelect.addEventListener('change', () => {
     renderSessionFields();
     renderSummary();
     renderTrials();
-    updateNextRepeat();
+    clearTrialFields();
   } catch (error) {
     setStatus(error instanceof Error ? error.message : 'Не вдалося відкрити сесію.', true);
   }
@@ -674,7 +759,10 @@ deleteSessionButton.addEventListener('click', () => {
 });
 
 for (const input of [trialModeInput, trialFactorInput, trialFactorValueInput]) {
-  input.addEventListener('change', updateNextRepeat);
+  input.addEventListener('change', () => {
+    clearCapturedMeasurements();
+    updateNextRepeat();
+  });
 }
 
 captureButton.addEventListener('click', () => void captureBansaxTrial());
