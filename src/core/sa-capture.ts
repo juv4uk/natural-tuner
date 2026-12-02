@@ -33,6 +33,7 @@ export function retuneProfileToBase(
   return {
     ...profile,
     tonicFrequencyHz: baseFrequencyHz,
+    saSource: 'measured',
     notes,
   };
 }
