@@ -758,3 +758,19 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   font-size: .86rem;
   line-height: 1.5;
 }
+
+/* Порівняння з еталоном: відділене від основних чисел, бо це інша дія —
+   не «що я зіграв», а «наскільки це схоже на те, що я зіграв раніше». */
+.ornament-compare {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.ornament-compare h3 { margin: 0 0 8px; font-size: .95rem; }
+
+.ornament-compare-intro {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: .86rem;
+}
