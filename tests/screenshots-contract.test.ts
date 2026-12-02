@@ -26,7 +26,9 @@ describe('screenshot acceptance contract', () => {
   });
 
   it('expects all twelve chromatic pitch-class labels', () => {
-    expect(source).toContain("['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B']");
+    // The first semitone above C is 16/15 — a diatonic semitone, D♭. It was
+    // labelled C♯ alongside 25/24, so the dial showed one name for two pitches.
+    expect(source).toContain("['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B']");
   });
 
   it('checks for horizontal scrolling', () => {
