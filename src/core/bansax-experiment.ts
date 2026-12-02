@@ -370,12 +370,16 @@ export function upsertBansaxSession(
   session: BansaxSession,
 ): BansaxLabArchive {
   const validated = validateBansaxSession(session);
+  const alreadyExists = archive.sessions.some((entry) => entry.id === validated.id);
   const sessions = archive.sessions.filter((entry) => entry.id !== validated.id);
+  if (!alreadyExists && sessions.length >= 50) {
+    throw new RangeError('Архів уже містить 50 сесій. Експортуй JSON перед створенням нової, щоб не втратити дані.');
+  }
   sessions.push(validated);
   return {
     schemaVersion: BANSAX_LAB_SCHEMA_VERSION,
     activeSessionId: validated.id,
-    sessions: sessions.slice(-50),
+    sessions,
   };
 }
 
