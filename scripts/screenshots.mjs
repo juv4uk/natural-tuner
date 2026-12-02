@@ -2,25 +2,26 @@
 /**
  * Regenerate docs/screenshots/ from the built app.
  *
- * Why this exists: issue #1 asks for desktop/mobile screenshots, and a
- * screenshot taken once by hand is a picture, not evidence - nobody can tell
- * which build it came from or reproduce it. This script builds the app,
- * inlines the bundle into one file so no server is needed, drives headless
- * Chromium, and prints the measurements the acceptance criteria name
- * (square dial, marker count, horizontal overflow) as machine-readable JSON.
+ * This is an acceptance check, not just a screenshot helper: it measures the
+ * circular dial, chromatic marker count/labels and mobile horizontal overflow.
+ *
+ * Serve the real Vite build over localhost instead of rewriting its HTML into a
+ * file:// snapshot. Vite may split shared dependencies into additional chunks;
+ * a local HTTP origin lets Chromium load those modules under the same CORS and
+ * module-preload rules as the deployed PWA.
  *
  * Usage: npm run shots
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname, join, resolve, sep } from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
 
 const OUT = 'docs/screenshots';
-const SNAPSHOT = '.screenshots-snapshot.html';
 const VIEWPORTS = [
   { name: 'desktop', width: 1280, height: 900, deviceScaleFactor: 1 },
   { name: 'mobile', width: 390, height: 844, deviceScaleFactor: 2 },
@@ -29,7 +30,6 @@ const VIEWPORTS = [
 function findChromium() {
   const candidates = [
     process.env.CHROMIUM_PATH,
-    // GitHub's ubuntu-latest ships Google Chrome, not a `chromium` binary.
     '/usr/bin/google-chrome',
     '/usr/bin/google-chrome-stable',
     '/usr/local/bin/chromium',
@@ -47,38 +47,76 @@ function findChromium() {
   throw new Error('No Chromium found. Set CHROMIUM_PATH to a Chromium binary.');
 }
 
-function inlineBundle() {
-  const html = readFileSync('dist/index.html', 'utf8');
-  const asset = (extension) =>
-    readdirSync('dist/assets').find((name) => name.endsWith(extension));
+function startDistServer() {
+  const distRoot = resolve('dist');
+  const contentTypes = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.ico': 'image/x-icon',
+    '.json': 'application/json; charset=utf-8',
+    '.webmanifest': 'application/manifest+json; charset=utf-8',
+  };
 
-  const css = readFileSync(join('dist/assets', asset('.css')), 'utf8');
-  const js = readFileSync(join('dist/assets', asset('.js')), 'utf8');
+  const server = createServer((request, response) => {
+    let pathname;
+    try {
+      pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
+    } catch {
+      response.writeHead(400).end('Bad request');
+      return;
+    }
 
-  // Inline everything: a file:// page cannot load sibling assets (CORS), and
-  // running a server just to take a picture adds a moving part that can fail.
-  return html
-    .replace(/<link[^>]+rel="stylesheet"[^>]*>/, `<style>${css}</style>`)
-    .replace(/<script[^>]+src="[^"]+"[^>]*><\/script>/, `<script type="module">${js}</script>`)
-    // Anything still pointing at an absolute path cannot resolve under file://
-    // and shows up as ERR_FILE_NOT_FOUND. Those are shell assets - icon,
-    // manifest, canonical link - not the dial, so they are dropped from the
-    // snapshot rather than allowed to pollute the error check.
-    .replace(/<link[^>]+(?:rel="(?:manifest|icon|apple-touch-icon)"|href="\/")[^>]*>/g, '')
-    .replace(/<a[^>]+href="\/"[^>]*>/g, '<a>');
+    const requestedPath = resolve(distRoot, `.${pathname}`);
+    if (requestedPath !== distRoot && !requestedPath.startsWith(distRoot + sep)) {
+      response.writeHead(403).end('Forbidden');
+      return;
+    }
+    const filePath = pathname.endsWith('/') ? join(requestedPath, 'index.html') : requestedPath;
+
+    try {
+      const body = readFileSync(filePath);
+      response.writeHead(200, {
+        'Content-Type': contentTypes[extname(filePath)] ?? 'application/octet-stream',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      response.end(body);
+    } catch {
+      response.writeHead(404).end('Not found');
+    }
+  });
+
+  return new Promise((resolveServer, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      if (!address || typeof address === 'string') {
+        server.close();
+        reject(new Error('Could not start the screenshot server.'));
+        return;
+      }
+      resolveServer({
+        server,
+        origin: `http://127.0.0.1:${address.port}`,
+      });
+    });
+  });
 }
 
 execFileSync('npm', ['run', 'build'], { stdio: 'inherit' });
 mkdirSync(OUT, { recursive: true });
-writeFileSync(SNAPSHOT, inlineBundle(), 'utf8');
 
 const browser = await puppeteer.launch({
   executablePath: findChromium(),
   headless: true,
   args: ['--no-sandbox', '--disable-dev-shm-usage'],
 });
-
+const { server, origin } = await startDistServer();
 const report = [];
+
 try {
   for (const viewport of VIEWPORTS) {
     const page = await browser.newPage();
@@ -89,7 +127,7 @@ try {
       if (message.type() === 'error') errors.push(message.text());
     });
 
-    await page.goto(`file://${process.cwd()}/${SNAPSHOT}`, {
+    await page.goto(origin + '/', {
       waitUntil: 'networkidle0',
       timeout: 60_000,
     });
@@ -102,21 +140,16 @@ try {
         dialPresent: true,
         width: Math.round(box.width),
         height: Math.round(box.height),
-        // Acceptance criterion 6: the circle stays a circle on a narrow screen.
         square: Math.abs(box.width - box.height) <= 1,
         markers: document.querySelectorAll('.dial-note-dot').length,
         labels: [...document.querySelectorAll('.dial-note-label')].map((el) =>
           el.textContent.trim(),
         ),
-        // Acceptance criterion 6: no horizontal scrolling.
         horizontalOverflow:
           document.documentElement.scrollWidth > document.documentElement.clientWidth,
       };
     });
 
-    // Full-page shots are large; JPEG at 82 keeps them a fraction of the size
-    // without visible loss on a flat dark UI. The dial itself stays PNG so the
-    // tick marks and labels remain crisp.
     await page.screenshot({
       path: join(OUT, `${viewport.name}.jpg`),
       fullPage: true,
@@ -131,6 +164,9 @@ try {
   }
 } finally {
   await browser.close();
+  await new Promise((resolveClose, rejectClose) => {
+    server.close((error) => error ? rejectClose(error) : resolveClose());
+  });
 }
 
 writeFileSync(
@@ -140,10 +176,6 @@ writeFileSync(
 );
 console.log(JSON.stringify(report, null, 2));
 
-// With --assert the script is a check, not a generator: it exits non-zero when
-// the acceptance criteria are not met, so CI can run it on every push. Without
-// this the screenshots would rot silently - a script nothing runs is a script
-// nobody has checked.
 if (process.argv.includes('--assert')) {
   const failures = [];
   for (const entry of report) {
