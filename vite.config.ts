@@ -9,6 +9,7 @@ export default defineConfig({
         main: resolve(process.cwd(), 'index.html'),
         ragaPractice: resolve(process.cwd(), 'raga-practice.html'),
         bansaxLab: resolve(process.cwd(), 'bansax-lab.html'),
+        bansaxAnalysis: resolve(process.cwd(), 'bansax-analysis.html'),
       },
     },
   },
