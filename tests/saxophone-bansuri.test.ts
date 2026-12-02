@@ -85,4 +85,20 @@ describe('Saxophone-Bansuri instrument dossier', () => {
       expect(html).toContain(fact);
     }
   });
+
+  it('records the three-octave research goal and flags the unresolved length history', () => {
+    for (const fact of [
+      '1360 Гц',
+      '1440 Гц',
+      'три октави',
+      'довгострокова ціль',
+      '45 см',
+      '2–2,1 см',
+      '8 мм',
+      'не складаються в одну підтверджену довжину',
+      'перед свердлінням повторно виміряти прямий корпус',
+    ]) {
+      expect(html).toContain(fact);
+    }
+  });
 });
