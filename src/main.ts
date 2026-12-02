@@ -1638,7 +1638,11 @@ function typicalPitchSampleIntervalMs(
   const intervals = points.slice(1)
     .map((point, index) => point.timeMs - points[index]!.timeMs)
     .sort((first, second) => first - second);
-  return intervals[Math.floor(intervals.length / 2)] ?? 0;
+  const middle = Math.floor(intervals.length / 2);
+  if (intervals.length === 0) return 0;
+  return intervals.length % 2 === 0
+    ? (intervals[middle - 1]! + intervals[middle]!) / 2
+    : intervals[middle]!;
 }
 
 const CONTOUR_CHART = {
