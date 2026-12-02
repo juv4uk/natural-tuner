@@ -30,6 +30,7 @@
 | Третій оцінювач висоти: autocorrelation vs YIN/MPM | `src/audio/autocorrelation.ts`, `tests/autocorrelation.test.ts`, `src/main.ts`, `index.html`, `src/styles.css`, `src/core/measurement.ts`, `tests/measurement.test.ts` | ChatGPT session | готово · 97 тестів · CI зелений · 2026-12-01 |
 | PWA shell, manifest, icons, service worker та base-path CI | `public/manifest.webmanifest`, `public/service-worker.js`, `public/icons/*`, `src/main.ts`, `index.html`, `package.json`, `tests/pwa.test.ts`, `.github/workflows/ci.yml` | ChatGPT session | реалізовано · CI зелений; публікація очікує активації Pages · 2026-12-02 |
 | Перше ввімкнення Pages і публікація PWA 0.4.0 | GitHub Settings → Pages; `.github/workflows/deploy-pages.yml` | локальний агент / власник репо | handoff у [issue #3](https://github.com/juv4uk/natural-tuner/issues/3) · очікує Source = GitHub Actions |
+| Паспорт саксафона-бансурі в UI та Markdown | `index.html`, `src/styles.css`, `docs/SAXOPHONE_BANSURI.md`, `tests/saxophone-bansuri.test.ts` | ChatGPT session | PR #5 у роботі; не змінювати ці файли паралельно · 2026-12-02 |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно, крім активного handoff #3 |
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
