@@ -369,3 +369,64 @@ export function cutoffFrequencyHz(options: {
   const effectiveHoleLength = wallThicknessM + 1.5 * holeRadiusM;
   return (0.11 * (holeRadiusM / boreRadiusM) * speed) / Math.sqrt(halfSpacingM * effectiveHoleLength);
 }
+
+export type LengthVerdict = 'plausible' | 'suspicious' | 'impossible';
+
+export interface LengthCheck {
+  /** Наскільки акустична довжина більша за фізичну, мм. Додатна — норма. */
+  deltaMm: number;
+  verdict: LengthVerdict;
+  /** Чому саме такий вердикт, одним реченням. */
+  reason: string;
+}
+
+/**
+ * Чи узгоджуються виміряна нота й фізична довжина труби.
+ *
+ * У закритого циліндра поправки **тільки подовжують** акустичний шлях: відкритий
+ * торець додає близько 0,61 радіуса, об'єм мундштука — ще кілька міліметрів.
+ * Тому `L_eff` мусить бути більшою за фізичну довжину.
+ *
+ * Якщо вона **коротша** — щось не те, і це не похибка округлення:
+ * або виміряна нота не є основним тоном повної труби, або фізичні 44+11 см не є
+ * акустичним шляхом, або канал не поводиться як простий циліндр. Знати це
+ * важливо **до** першого отвору, а не після.
+ */
+export function checkLengthConsistency(
+  effectiveLengthM: number,
+  physicalLengthM: number,
+): LengthCheck {
+  if (!Number.isFinite(physicalLengthM) || physicalLengthM <= 0) {
+    throw new RangeError('Фізична довжина мусить бути додатною.');
+  }
+  if (!Number.isFinite(effectiveLengthM) || effectiveLengthM <= 0) {
+    throw new RangeError('Ефективна довжина мусить бути додатною.');
+  }
+
+  const deltaMm = (effectiveLengthM - physicalLengthM) * 1000;
+
+  if (deltaMm < 0) {
+    return {
+      deltaMm,
+      verdict: 'impossible',
+      reason:
+        `Акустична довжина на ${Math.abs(deltaMm).toFixed(1)} мм коротша за фізичну, ` +
+        'а поправки можуть тільки подовжувати. Перевірте аплікатуру виміру й те, ' +
+        'що саме названо довжиною труби.',
+    };
+  }
+  if (deltaMm > physicalLengthM * 1000 * 0.25) {
+    return {
+      deltaMm,
+      verdict: 'suspicious',
+      reason:
+        `Поправка ${deltaMm.toFixed(1)} мм — понад чверть труби. Для циліндра це ` +
+        'забагато: ймовірно, виміряна нота нижча за основний тон труби.',
+    };
+  }
+  return {
+    deltaMm,
+    verdict: 'plausible',
+    reason: `Поправка ${deltaMm.toFixed(1)} мм — у межах, які дають відкритий торець і об'єм мундштука.`,
+  };
+}
