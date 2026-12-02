@@ -17,7 +17,8 @@ import { formatRatio } from './core/ratios';
 import { compareNotes } from './core/interval';
 import { analyzeChordHarmonicConvergence } from './core/chord';
 import { TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, firstOpenHolePositions, speedOfSound } from './core/bore';
-import { analyzeOrnamentTrace } from './core/ornament';
+import { analyzeOrnamentTrace, DEFAULT_MAX_INTERPOLATION_GAP_MS } from './core/ornament';
+import { analyzePitchContourComponents } from './core/pitch-contour-components';
 import { comparePitchContoursDtw } from './core/contour-dtw';
 import { buildTraceChart, segmentPath } from './core/trace-chart';
 import { describePhases } from './core/phase-table';
@@ -36,6 +37,7 @@ import { detectPitchMpm } from './audio/mpm';
 import { detectPitchAutocorrelation } from './audio/autocorrelation';
 import { computeSpectrum, findHarmonics } from './audio/spectrum';
 import { TonePlayer } from './audio/tone';
+import { PcmAudioRecorder } from './audio/pcm-recorder';
 import {
   MAX_MEASUREMENT_RECORDS,
   MEASUREMENT_STORAGE_KEY,
@@ -59,7 +61,9 @@ const ornamentPhases = byId<HTMLElement>('ornament-phases');
 const ornamentPhaseRows = byId<HTMLElement>('ornament-phase-rows');
 const ornamentChartWrap = byId<HTMLElement>('ornament-chart-wrap');
 const ornamentChartGrid = byId<SVGGElement>('ornament-chart-grid');
+const ornamentChartCpn = byId<SVGGElement>('ornament-chart-cpn');
 const ornamentChartTraces = byId<SVGGElement>('ornament-chart-traces');
+const ornamentChartSta = byId<SVGGElement>('ornament-chart-sta');
 const ornamentCompare = byId<HTMLElement>('ornament-compare');
 const ornamentCompareMean = byId<HTMLElement>('ornament-compare-mean');
 const ornamentCompareRms = byId<HTMLElement>('ornament-compare-rms');
@@ -68,6 +72,8 @@ const ornamentCompareDuration = byId<HTMLElement>('ornament-compare-duration');
 const ornamentCompareOffset = byId<HTMLElement>('ornament-compare-offset');
 const ornamentCompareNote = byId<HTMLElement>('ornament-compare-note');
 const ornamentExportButton = byId<HTMLButtonElement>('ornament-export');
+const ornamentAudioExportButton = byId<HTMLButtonElement>('ornament-audio-export');
+const ornamentAudioStatus = byId<HTMLElement>('ornament-audio-status');
 const ornamentStatus = byId<HTMLElement>('ornament-status');
 const ornamentResults = byId<HTMLElement>('ornament-results');
 const ornamentDuration = byId<HTMLElement>('ornament-duration');
@@ -79,6 +85,9 @@ const ornamentTurns = byId<HTMLElement>('ornament-turns');
 const ornamentModulation = byId<HTMLElement>('ornament-modulation');
 const ornamentGaps = byId<HTMLElement>('ornament-gaps');
 const ornamentNote = byId<HTMLElement>('ornament-note');
+const pitchContourResults = byId<HTMLDetailsElement>('pitch-contour-results');
+const pitchContourStatus = byId<HTMLElement>('pitch-contour-status');
+const pitchContourComponents = byId<HTMLDivElement>('pitch-contour-components');
 const boreFundamentalInput = byId<HTMLInputElement>('bore-fundamental');
 const borePhysicalLengthInput = byId<HTMLInputElement>('bore-physical-length');
 const boreDiameterInput = byId<HTMLInputElement>('bore-diameter');
@@ -241,14 +250,20 @@ let lastPlayedTargetHz: number | null = null;
 
 // Запис траєкторії для аналізу орнаментики. Дослідження описане в
 // docs/INDIAN_ORNAMENT_CAPTURE.md; тут воно вперше підключене до інтерфейсу.
-const traceRecorder = new PitchTraceRecorder();
+const ORNAMENT_RECORDING_LIMIT_MS = 15_000;
+const traceRecorder = new PitchTraceRecorder({ maxDurationMs: ORNAMENT_RECORDING_LIMIT_MS });
 let traceStartedAt = 0;
+let ornamentTraceOffsetMs = 0;
+let ornamentRecordingStamp = '';
+let ornamentAudioRecorder: PcmAudioRecorder | null = null;
+let ornamentAudioBlob: Blob | null = null;
 // Еталон для порівняння форми контуру. Тримається в пам'яті сесії: траєкторія —
 // це не той артефакт, який варто мовчки зберігати на диск.
 let referenceTrace: ReturnType<PitchTraceRecorder['getPoints']> | null = null;
 
 let audioContext: AudioContext | null = null;
 let stream: MediaStream | null = null;
+let microphoneSource: MediaStreamAudioSourceNode | null = null;
 let analyser: AnalyserNode | null = null;
 let animationFrame = 0;
 let sampleBuffer: Float32Array | null = null;
@@ -1377,6 +1392,10 @@ function clearAnalysis() {
 
 function tick() {
   if (!analyser || !sampleBuffer || !audioContext) return;
+  if (traceRecorder.state === 'recording' && traceStartedAt > 0 &&
+      performance.now() - traceStartedAt >= ORNAMENT_RECORDING_LIMIT_MS) {
+    stopOrnamentRecording();
+  }
   analyser.getFloatTimeDomainData(sampleBuffer);
   frameCounter += 1;
   const now = Date.now();
@@ -1403,6 +1422,7 @@ function tick() {
       liveFrequency = smoothed;
       if (traceRecorder.state === 'recording') {
         traceRecorder.add(performance.now() - traceStartedAt, smoothed);
+        if (traceRecorder.state === 'complete') stopOrnamentRecording();
       }
       renderPitch(smoothed);
       const match = autoTarget ? nearestDegree(selectableNotes(activeProfile()), smoothed) : null;
@@ -1472,6 +1492,7 @@ async function startMicrophone() {
     audioContext = new AudioContext();
     await audioContext.resume();
     const source = audioContext.createMediaStreamSource(stream);
+    microphoneSource = source;
     analyser = audioContext.createAnalyser();
     analyser.fftSize = 8192;
     analyser.smoothingTimeConstant = 0;
@@ -1493,6 +1514,9 @@ async function startMicrophone() {
 }
 
 function stopMicrophone() {
+  if (traceRecorder.state === 'recording') stopOrnamentRecording();
+  microphoneSource?.disconnect();
+  microphoneSource = null;
   cancelAnimationFrame(animationFrame);
   stream?.getTracks().forEach((track) => track.stop());
   stream = null;
@@ -1785,18 +1809,82 @@ function renderOrnamentPhases(analysis: ReturnType<typeof analyzeOrnamentTrace> 
   ornamentPhaseRows.replaceChildren(...rows);
 }
 
+function renderPitchContourComponents(
+  points: ReturnType<PitchTraceRecorder['getPoints']>,
+): ReturnType<typeof analyzePitchContourComponents> | null {
+  if (points.length < 4) {
+    pitchContourResults.hidden = true;
+    pitchContourComponents.replaceChildren();
+    pitchContourStatus.textContent = '';
+    return null;
+  }
+
+  const contour = analyzePitchContourComponents(points, {
+    maxGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS,
+  });
+  const fragment = document.createDocumentFragment();
+
+  const addSection = (headingText: string, rows: string[]): void => {
+    const section = document.createElement('section');
+    section.className = 'pitch-contour-component-group';
+    const heading = document.createElement('h4');
+    heading.textContent = headingText;
+    section.append(heading);
+    if (rows.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'pitch-contour-empty';
+      empty.textContent = 'У цій траєкторії не виявлено.';
+      section.append(empty);
+    } else {
+      const list = document.createElement('ul');
+      for (const text of rows) {
+        const item = document.createElement('li');
+        item.textContent = text;
+        list.append(item);
+      }
+      section.append(list);
+    }
+    fragment.append(section);
+  };
+
+  addSection('Стабільні ділянки · CPN', contour.constantPitchNotes.map((note, index) =>
+    `${index + 1}. ${(note.startTimeMs / 1000).toFixed(2)}–${(note.endTimeMs / 1000).toFixed(2)} с · ${note.medianFrequencyHz.toFixed(2)} Гц · розкид ${note.pitchSpreadCents.toFixed(1)}¢ · ${note.sampleCount} відліків`,
+  ));
+  addSection('Точки повороту · STA', contour.stationaryPoints.map((point, index) =>
+    `${index + 1}. ${(point.timeMs / 1000).toFixed(2)} с · ${point.extremum === 'maximum' ? 'локальний максимум' : 'локальний мінімум'} · ${point.frequencyHz.toFixed(2)} Гц · prominence ${point.prominenceCents.toFixed(1)}¢`,
+  ));
+
+  pitchContourComponents.replaceChildren(fragment);
+  pitchContourStatus.textContent =
+    `${contour.constantPitchNotes.length} CPN · ${contour.stationaryPoints.length} STA · ${contour.gaps.length} пропусків`;
+  pitchContourResults.hidden =
+    contour.constantPitchNotes.length === 0 &&
+    contour.stationaryPoints.length === 0 &&
+    contour.gaps.length === 0;
+  return contour;
+}
+
+
 function renderOrnamentChart(
   points: ReturnType<PitchTraceRecorder['getPoints']>,
   analysis: ReturnType<typeof analyzeOrnamentTrace> | null,
+  contour: ReturnType<typeof analyzePitchContourComponents> | null,
 ): void {
   if (points.length < 3 || analysis === null) {
     ornamentChartWrap.hidden = true;
     ornamentChartGrid.replaceChildren();
+    ornamentChartCpn.replaceChildren();
     ornamentChartTraces.replaceChildren();
+    ornamentChartSta.replaceChildren();
     return;
   }
 
-  const chart = buildTraceChart(points, analysis.phases);
+  const chart = buildTraceChart(points, analysis.phases, 720, 220, contour
+    ? {
+        constantPitchNotes: contour.constantPitchNotes,
+        stationaryPoints: contour.stationaryPoints,
+      }
+    : undefined);
   ornamentChartWrap.hidden = false;
 
   ornamentChartGrid.replaceChildren(...chart.gridLines.map((line) => {
@@ -1809,25 +1897,62 @@ function renderOrnamentChart(
     return rule;
   }));
 
+  ornamentChartCpn.replaceChildren(...chart.constantPitchBands.map((band) => {
+    const rect = svgElement('rect');
+    rect.setAttribute('x', band.x.toFixed(1));
+    rect.setAttribute('y', band.y.toFixed(1));
+    rect.setAttribute('width', band.width.toFixed(1));
+    rect.setAttribute('height', band.height.toFixed(1));
+    rect.setAttribute('rx', '4');
+    rect.classList.add('ornament-chart-cpn-band');
+    const title = svgElement('title');
+    title.textContent =
+      `CPN · ${band.medianFrequencyHz.toFixed(2)} Гц · розкид ${band.pitchSpreadCents.toFixed(1)}¢ · ${(band.startTimeMs / 1000).toFixed(2)}–${(band.endTimeMs / 1000).toFixed(2)} с`;
+    rect.append(title);
+    return rect;
+  }));
+
   ornamentChartTraces.replaceChildren(...chart.segments.map((segment) => {
     const path = svgElement('path');
     path.setAttribute('d', segmentPath(segment.points));
     path.classList.add('ornament-chart-trace', `is-${segment.kind}`);
     return path;
   }));
+
+  ornamentChartSta.replaceChildren(...chart.stationaryMarkers.map((marker) => {
+    const circle = svgElement('circle');
+    circle.setAttribute('cx', marker.x.toFixed(1));
+    circle.setAttribute('cy', marker.y.toFixed(1));
+    circle.setAttribute('r', '5');
+    circle.classList.add(
+      'ornament-chart-sta-marker',
+      marker.extremum === 'maximum' ? 'is-maximum' : 'is-minimum',
+    );
+    const title = svgElement('title');
+    title.textContent =
+      `STA · ${marker.extremum === 'maximum' ? 'максимум' : 'мінімум'} · ${marker.frequencyHz.toFixed(2)} Гц · ${(marker.timeMs / 1000).toFixed(2)} с · prominence ${marker.prominenceCents.toFixed(1)}¢`;
+    circle.append(title);
+    return circle;
+  }));
 }
+
+
 
 function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints']>): void {
   if (points.length < 3) {
     ornamentResults.hidden = true;
     ornamentChartWrap.hidden = true;
     ornamentPhases.hidden = true;
+    pitchContourResults.hidden = true;
     ornamentStatus.textContent = `Записано ${points.length} точок — замало для аналізу. Запишіть довше.`;
     return;
   }
 
-  const analysis = analyzeOrnamentTrace(points);
-  renderOrnamentChart(points, analysis);
+  const analysis = analyzeOrnamentTrace(points, {
+    maxInterpolationGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS,
+  });
+  const contour = renderPitchContourComponents(points);
+  renderOrnamentChart(points, analysis, contour);
   renderOrnamentPhases(analysis);
   ornamentResults.hidden = false;
   ornamentDuration.textContent = `${(analysis.durationMs / 1000).toFixed(2)} с`;
@@ -1895,12 +2020,34 @@ function renderOrnamentComparison(points: ReturnType<PitchTraceRecorder['getPoin
 }
 
 function startOrnamentRecording(): void {
+  if (!audioContext || !microphoneSource || audioContext.state !== 'running') {
+    ornamentStatus.textContent = 'Спершу увімкніть мікрофон, а тоді починайте запис.';
+    return;
+  }
+
+  const audioRecorder = new PcmAudioRecorder(audioContext, microphoneSource, {
+    maxDurationMs: ORNAMENT_RECORDING_LIMIT_MS,
+  });
+  try {
+    audioRecorder.start();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'невідома помилка';
+    ornamentStatus.textContent = `Не вдалося почати запис WAV: ${message}`;
+    return;
+  }
+
+  ornamentAudioRecorder = audioRecorder;
+  ornamentRecordingStamp = new Date().toISOString().slice(0, 19).replaceAll(':', '-');
+  ornamentAudioBlob = null;
+  ornamentAudioExportButton.disabled = true;
+  ornamentAudioStatus.textContent = `Запис моно PCM · ${audioRecorder.sampleRate} Гц · максимум 15 с`;
   traceRecorder.start();
   traceStartedAt = performance.now();
+  ornamentTraceOffsetMs = 0;
   ornamentRecordButton.textContent = 'Зупинити запис';
   ornamentExportButton.disabled = true;
   ornamentResults.hidden = true;
-  ornamentStatus.textContent = 'Запис… грайте жест';
+  ornamentStatus.textContent = 'Запис траєкторії та аудіо… грайте жест';
 }
 
 function saveOrnamentReference(): void {
@@ -1913,13 +2060,29 @@ function saveOrnamentReference(): void {
 }
 
 function stopOrnamentRecording(): void {
+  ornamentTraceOffsetMs = traceRecorder.firstSampleOffsetMs ?? 0;
   const points = traceRecorder.stop();
+  const audioRecorder = ornamentAudioRecorder;
+  ornamentAudioRecorder = null;
+  ornamentAudioBlob = audioRecorder?.stop() ?? null;
   traceStartedAt = 0;
   ornamentRecordButton.textContent = 'Почати запис';
   ornamentExportButton.disabled = points.length === 0;
+  ornamentAudioExportButton.disabled = ornamentAudioBlob === null;
   ornamentSaveReferenceButton.disabled = points.length < 3;
+
+  if (ornamentAudioBlob && audioRecorder) {
+    const seconds = (audioRecorder.durationMs / 1000).toFixed(2);
+    const kilobytes = Math.round(ornamentAudioBlob.size / 1024);
+    ornamentAudioStatus.textContent = `WAV · моно PCM 16-bit · ${audioRecorder.sampleRate} Гц · ${seconds} с · ${kilobytes} КБ`;
+  } else {
+    ornamentAudioStatus.textContent = 'Аудіо не записано: мікрофон не передав кадрів.';
+  }
+
   ornamentStatus.textContent = points.length === 0
-    ? 'Запис порожній: не було жодної стабільної оцінки висоти.'
+    ? (ornamentAudioBlob
+      ? 'Аудіо збережено в пам’яті, але трекер не дав стабільних оцінок висоти.'
+      : 'Запис порожній: не було стабільної оцінки висоти й аудіокадрів.')
     : `Записано ${points.length} точок.`;
   renderOrnamentAnalysis(points);
   renderOrnamentComparison(points);
@@ -1928,13 +2091,23 @@ function stopOrnamentRecording(): void {
 function exportOrnamentTrace(): void {
   const points = traceRecorder.getPoints();
   if (points.length === 0) return;
-  const blob = new Blob([serializePitchTraceCsv(points)], { type: 'text/csv;charset=utf-8' });
+  const blob = new Blob([serializePitchTraceCsv(points, ornamentTraceOffsetMs)], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `natural-tuner-trace-${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}.csv`;
+  link.download = `natural-tuner-ornament-${ornamentRecordingStamp || 'capture'}.csv`;
   link.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+function exportOrnamentAudio(): void {
+  if (!ornamentAudioBlob) return;
+  const url = URL.createObjectURL(ornamentAudioBlob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `natural-tuner-ornament-${ornamentRecordingStamp || 'capture'}.wav`;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 function registerPwa(): void {
@@ -1962,6 +2135,7 @@ ornamentRecordButton.addEventListener('click', () => {
   }
 });
 ornamentExportButton.addEventListener('click', exportOrnamentTrace);
+ornamentAudioExportButton.addEventListener('click', exportOrnamentAudio);
 ornamentSaveReferenceButton.addEventListener('click', saveOrnamentReference);
 for (const input of [
   boreFundamentalInput,
