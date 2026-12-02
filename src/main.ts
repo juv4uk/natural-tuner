@@ -23,7 +23,6 @@ import { buildTraceChart, segmentPath } from './core/trace-chart';
 import { PitchTraceRecorder, serializePitchTraceCsv } from './core/trace-recorder';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
 import { buildDrone } from './core/drone';
-import { baseOffsetCents, retuneProfileToBase } from './core/sa-capture';
 import {
   DEFAULT_PROFILE_ID,
   DEFAULT_REFERENCE_A4_HZ,
@@ -39,7 +38,6 @@ import { TonePlayer } from './audio/tone';
 import {
   MAX_MEASUREMENT_RECORDS,
   MEASUREMENT_STORAGE_KEY,
-  hasMovableSa,
   measurementSaSnapshot,
   parseMeasurementRecords,
   serializeMeasurementCsv,
@@ -224,15 +222,6 @@ function persistImportedProfiles(): void {
 
 const rejectedImportedProfiles = loadImportedProfiles();
 const restoredImportedProfiles = importedProfileDefinitions.length;
-/**
- * Sa measured on the actual instrument, if the player captured one.
- *
- * A real flute's Sa does not sit on a rational grid, and the profile format stores its
- * anchor as an exact fraction. Rather than round the instrument to a tidy number, the
- * captured frequency is kept here and applied after the profile is built.
- */
-let capturedSaHz: number | null = null;
-
 let profiles: TuningProfile[] = resolveProfiles(referenceA4Hz);
 const CHROMATIC_PROFILE_ID = 'c-major-5-limit-chromatic';
 let activeProfileId = profileDefinitions.some((item) => item.id === CHROMATIC_PROFILE_ID)
@@ -278,19 +267,12 @@ function saOptions(): { saFrequencyHz?: number; saSource?: 'manual' | 'measured'
 }
 
 function resolveProfiles(referenceHz: number): TuningProfile[] {
-  // A measured Sa applies to Indian profiles only; named Western pitches stay fixed.
-  // When present, the instrument measurement wins over a previously typed Sa.
-  const built = [
+  return [
     ...buildProfiles(referenceHz, saOptions()),
     ...importedProfileDefinitions.map((definition) =>
       buildProfile(definition, referenceHz, saOptions()),
     ),
   ];
-  return capturedSaHz === null
-    ? built
-    : built.map((profile) =>
-        hasMovableSa(profile) ? retuneProfileToBase(profile, capturedSaHz!) : profile
-      );
 }
 
 function allProfileDefinitions(): ProfileDefinition[] {
@@ -976,7 +958,7 @@ function makeMeasurementRecord(
   const capturedAt = new Date().toISOString();
   const tempered = nearestEqualTemperedPitch(frequencyHz, profile.referenceFrequencyHz);
   const context = readMeasurementContext();
-  const saSnapshot = measurementSaSnapshot(profile, capturedSaHz);
+  const saSnapshot = measurementSaSnapshot(profile);
   return {
     id: capturedAt,
     capturedAt,
@@ -1193,22 +1175,23 @@ captureSaButton.addEventListener('click', () => {
     toneStatus.textContent = 'Спершу виміряйте висоту — нема чого брати за Са';
     return;
   }
-  const previous = activeProfile();
-  const cents = baseOffsetCents(previous, lastStableFrequency);
-  capturedSaHz = lastStableFrequency;
+  const previousBase = activeProfile().tonicFrequencyHz;
+  const cents = 1200 * Math.log2(lastStableFrequency / previousBase);
+  manualSaHz = lastStableFrequency;
+  manualSaSource = 'measured';
   profiles = resolveProfiles(referenceA4Hz);
   currentTarget = selectableNotes(activeProfile())[0]!;
   manualTargetId = currentTarget.id;
   stopTones();
   renderAll();
   renderPitch(lastStableFrequency);
-  toneStatus.textContent = `Са = ${capturedSaHz.toFixed(2)} Hz (${cents >= 0 ? '+' : ''}${cents.toFixed(1)}¢ від профілю)`;
+  toneStatus.textContent = `Са = ${lastStableFrequency.toFixed(2)} Hz (${cents >= 0 ? '+' : ''}${cents.toFixed(1)}¢ від профілю)`;
   toneStatus.classList.add('is-playing');
 });
 
 resetSaButton.addEventListener('click', () => {
-  if (capturedSaHz === null) return;
-  capturedSaHz = null;
+  if (manualSaHz === null) return;
+  manualSaHz = null;
   profiles = resolveProfiles(referenceA4Hz);
   currentTarget = selectableNotes(activeProfile())[0]!;
   manualTargetId = currentTarget.id;
