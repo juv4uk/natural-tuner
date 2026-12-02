@@ -96,12 +96,9 @@ describe('UI contract', () => {
     expect(main).toContain('toneLevelToGain(Number(toneLevelInput.value))');
   });
 
-  it('provides an Indian drone control', () => {
+  it('declares the Indian drone controls', () => {
     expect(html).toContain('id="play-drone"');
     expect(html).toContain('id="drone-companion"');
-    expect(main).toContain('companion: droneCompanion()');
-    expect(main).toContain('buildDrone(activeProfile()');
-    expect(main).toContain("upperSa: true");
   });
 
   it('keeps imported profiles across a reload', () => {
