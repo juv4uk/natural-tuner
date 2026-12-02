@@ -18,7 +18,7 @@ import { formatRatio } from './core/ratios';
 import { compareNotes } from './core/interval';
 import { analyzeChordHarmonicConvergence } from './core/chord';
 import { cutoffFrequencyHz, TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, firstOpenHolePositions, speedOfSound } from './core/bore';
-import { analyzeOrnamentTrace } from './core/ornament';
+import { analyzeOrnamentTrace, DEFAULT_MAX_INTERPOLATION_GAP_MS } from './core/ornament';
 import { registerCrossing } from './core/register-break';
 import { comparePitchContoursDtw } from './core/contour-dtw';
 import { buildTraceChart, segmentPath } from './core/trace-chart';
@@ -72,7 +72,13 @@ const ornamentPhases = byId<HTMLElement>('ornament-phases');
 const ornamentPhaseRows = byId<HTMLElement>('ornament-phase-rows');
 const ornamentChartWrap = byId<HTMLElement>('ornament-chart-wrap');
 const ornamentChartGrid = byId<SVGGElement>('ornament-chart-grid');
+const ornamentChartCpn = byId<SVGGElement>('ornament-chart-cpn');
 const ornamentChartTraces = byId<SVGGElement>('ornament-chart-traces');
+const ornamentChartSta = byId<SVGGElement>('ornament-chart-sta');
+const ornamentPauses = byId<HTMLElement>('ornament-pauses');
+const ornamentPauseDuration = byId<HTMLElement>('ornament-pause-duration');
+const ornamentPeakGlide = byId<HTMLElement>('ornament-peak-glide');
+const ornamentPhaseCount = byId<HTMLElement>('ornament-phase-count');
 const ornamentCompare = byId<HTMLElement>('ornament-compare');
 const ornamentCompareMean = byId<HTMLElement>('ornament-compare-mean');
 const ornamentCompareRms = byId<HTMLElement>('ornament-compare-rms');
@@ -1981,7 +1987,10 @@ function renderBoreCalculator(): void {
  * Фази описують рух, складові — музику. Разом це вже опис фрази: скільки
  * трималася нота, наскільки рівно, і де виконавець повернув.
  */
-function renderOrnamentPhrase(points: ReturnType<PitchTraceRecorder['getPoints']>): void {
+function renderOrnamentPhrase(
+  points: ReturnType<PitchTraceRecorder['getPoints']>,
+  components: ReturnType<typeof analyzePitchContourComponents>,
+): void {
   if (points.length < 3) {
     ornamentPhrase.hidden = true;
     ornamentNoteRows.replaceChildren();
@@ -1989,7 +1998,7 @@ function renderOrnamentPhrase(points: ReturnType<PitchTraceRecorder['getPoints']
     return;
   }
 
-  const summary = summarizePhrase(analyzePitchContourComponents(points));
+  const summary = summarizePhrase(components);
   ornamentPhrase.hidden = false;
   ornamentPhraseSentence.textContent = summary.sentence;
 
@@ -2051,15 +2060,23 @@ function renderOrnamentPhases(analysis: ReturnType<typeof analyzeOrnamentTrace> 
 function renderOrnamentChart(
   points: ReturnType<PitchTraceRecorder['getPoints']>,
   analysis: ReturnType<typeof analyzeOrnamentTrace> | null,
+  contour: ReturnType<typeof analyzePitchContourComponents> | null,
 ): void {
   if (points.length < 3 || analysis === null) {
     ornamentChartWrap.hidden = true;
     ornamentChartGrid.replaceChildren();
+    ornamentChartCpn.replaceChildren();
     ornamentChartTraces.replaceChildren();
+    ornamentChartSta.replaceChildren();
     return;
   }
 
-  const chart = buildTraceChart(points, analysis.phases);
+  const chart = buildTraceChart(points, analysis.phases, 720, 220, contour
+    ? {
+        constantPitchNotes: contour.constantPitchNotes,
+        stationaryPoints: contour.stationaryPoints,
+      }
+    : undefined);
   ornamentChartWrap.hidden = false;
 
   ornamentChartGrid.replaceChildren(...chart.gridLines.map((line) => {
@@ -2072,11 +2089,39 @@ function renderOrnamentChart(
     return rule;
   }));
 
+  ornamentChartCpn.replaceChildren(...chart.constantPitchBands.map((band) => {
+    const rect = svgElement('rect');
+    rect.setAttribute('x', band.x.toFixed(1));
+    rect.setAttribute('y', band.y.toFixed(1));
+    rect.setAttribute('width', band.width.toFixed(1));
+    rect.setAttribute('height', band.height.toFixed(1));
+    rect.setAttribute('rx', '4');
+    rect.classList.add('ornament-chart-cpn-band');
+    const title = svgElement('title');
+    title.textContent =
+      `CPN · ${band.medianFrequencyHz.toFixed(2)} Гц · розкид ${band.pitchSpreadCents.toFixed(1)}¢ · ${(band.startTimeMs / 1000).toFixed(2)}–${(band.endTimeMs / 1000).toFixed(2)} с`;
+    rect.append(title);
+    return rect;
+  }));
+
   ornamentChartTraces.replaceChildren(...chart.segments.map((segment) => {
     const path = svgElement('path');
     path.setAttribute('d', segmentPath(segment.points));
     path.classList.add('ornament-chart-trace', `is-${segment.kind}`);
     return path;
+  }));
+
+  ornamentChartSta.replaceChildren(...chart.stationaryMarkers.map((marker) => {
+    const circle = svgElement('circle');
+    circle.setAttribute('cx', marker.x.toFixed(1));
+    circle.setAttribute('cy', marker.y.toFixed(1));
+    circle.setAttribute('r', '5');
+    circle.classList.add('ornament-chart-sta-marker', marker.extremum === 'maximum' ? 'is-maximum' : 'is-minimum');
+    const title = svgElement('title');
+    title.textContent =
+      `STA · ${marker.extremum === 'maximum' ? 'максимум' : 'мінімум'} · ${marker.frequencyHz.toFixed(2)} Гц · ${(marker.timeMs / 1000).toFixed(2)} с · виразність ${marker.prominenceCents.toFixed(1)}¢`;
+    circle.append(title);
+    return circle;
   }));
 }
 
@@ -2084,16 +2129,23 @@ function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints
   if (points.length < 3) {
     ornamentResults.hidden = true;
     ornamentChartWrap.hidden = true;
+    ornamentChartCpn.replaceChildren();
+    ornamentChartSta.replaceChildren();
     ornamentPhases.hidden = true;
     ornamentPhrase.hidden = true;
     ornamentStatus.textContent = `Записано ${points.length} точок — замало для аналізу. Запишіть довше.`;
     return;
   }
 
-  const analysis = analyzeOrnamentTrace(points);
-  renderOrnamentChart(points, analysis);
+  const analysis = analyzeOrnamentTrace(points, {
+    maxInterpolationGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS,
+  });
+  const contour = analyzePitchContourComponents(points, {
+    maxGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS,
+  });
+  renderOrnamentChart(points, analysis, contour);
   renderOrnamentPhases(analysis);
-  renderOrnamentPhrase(points);
+  renderOrnamentPhrase(points, contour);
   ornamentResults.hidden = false;
   ornamentDuration.textContent = `${(analysis.durationMs / 1000).toFixed(2)} с`;
   ornamentSamples.textContent = String(analysis.sampleCount);
@@ -2109,10 +2161,11 @@ function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints
   ornamentGaps.textContent = analysis.gapCount === 0
     ? 'немає'
     : `${analysis.gapCount} · ${(analysis.totalGapDurationMs / 1000).toFixed(2)} с`;
+  ornamentPauses.textContent = analysis.pauseCount === 0 ? 'немає' : String(analysis.pauseCount);
+  ornamentPauseDuration.textContent = `${(analysis.totalPauseDurationMs / 1000).toFixed(2)} с`;
+  ornamentPeakGlide.textContent = `${analysis.peakLocalGlideRateCentsPerSecond.toFixed(0)}¢/с`;
+  ornamentPhaseCount.textContent = String(analysis.phases.length);
 
-  // Смуга 3–7,5 Гц — виміряна для gamak і andolan у джерелах; вібрато 5–8 Гц.
-  // Поза нею періодичність найчастіше означає тремтіння рук або нестабільну
-  // тростину, а не жест.
   const rate = analysis.modulationRateHz;
   // Злам регістра рахуємо від основної ноти профілю: на циліндричному корпусі
   // він на дванадцятий, тому траєкторія, що проходить вище, перетинає межу, де
@@ -2124,10 +2177,8 @@ function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints
     : `Траєкторія лишається в одному регістрі (злам ≈${crossing.breakHz.toFixed(0)} Гц, найближче наближення ${crossing.closestCents.toFixed(0)} ¢). Ковзання тут можливе.`;
 
   ornamentNote.textContent = rate === null
-    ? 'Періодичної модуляції не виявлено. Стала висота або односпрямоване глісандо.'
-    : rate >= 3 && rate <= 8
-      ? `Модуляція ${rate.toFixed(1)} Гц лежить у смузі, яку джерела описують для gamak і andolan (3–7,5 Гц) та вібрато (5–8 Гц). Назву жесту визначає контекст, а не число.`
-      : `Модуляція ${rate.toFixed(1)} Гц поза смугою жестів (3–8 Гц). Частіше це тремтіння або нестабільна тростина, ніж навмисний орнамент.`;
+    ? 'Стійкої періодичної модуляції не виявлено в цьому записі. Це не доводить її відсутності: результат залежить від тривалості, якості сигналу й контексту.'
+    : `Кандидат періодичної модуляції: ${rate.toFixed(1)} Гц, глибина ${(analysis.modulationDepthCents ?? 0).toFixed(1)}¢. Це виміряна характеристика, а не автоматична назва прикраси чи діагноз причини коливань.`;
 }
 
 
@@ -2196,6 +2247,13 @@ function startOrnamentRecording(): void {
   ornamentRecordButton.textContent = 'Зупинити запис';
   ornamentExportButton.disabled = true;
   ornamentResults.hidden = true;
+  ornamentPhases.hidden = true;
+  ornamentPhrase.hidden = true;
+  ornamentChartWrap.hidden = true;
+  ornamentChartGrid.replaceChildren();
+  ornamentChartCpn.replaceChildren();
+  ornamentChartTraces.replaceChildren();
+  ornamentChartSta.replaceChildren();
   ornamentStatus.textContent = 'Запис траєкторії та аудіо… грайте жест';
 }
 
