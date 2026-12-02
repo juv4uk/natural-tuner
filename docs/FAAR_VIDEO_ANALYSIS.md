@@ -10,6 +10,19 @@
 
 The creator's website describes a practice of composing music and making instruments in a Natural Tuning System: https://faar.kz/about/. This is useful context for understanding the video as the creator's own musical and instrument-making approach. It is not an independent scientific validation of every claim in the video.
 
+## Захоплені кадри
+
+Чотири кадри повної роздільності (1280×720), узяті з публічних мініатюр відео, лежать у [`docs/faar-frames/`](faar-frames/). Це ті місця, на яких тримається вся аргументація відео.
+
+| Кадр | Що на ньому | Чому важливий |
+| :--- | :--- | :--- |
+| [`01-title-composite.jpg`](faar-frames/01-title-composite.jpg) | таблиця 12 відношень, суми кутів многокутників 180/360/540/720/900°, часто́тна драбина A 27→3456, A♯ 28.125→3600 із виділеним **900**, підписи «432 hz», «2/1», «30 cm» | тут зібрана вся теза відео в одному кадрі |
+| [`02-lissajous-25pct.jpg`](faar-frames/02-lissajous-25pct.jpg) | фігура Ліссажу, підписи відношень 25/24, 9/8, 6/5 | «просте відношення видно очима» |
+| [`03-spectrum-216hz-50pct.jpg`](faar-frames/03-spectrum-216hz-50pct.jpg) | живий спектр інструмента: пік, підписаний **216 hz**, і ще чотири піки зі стрілками | доказ «гармонічних обертонів» на реальному звуці |
+| [`04-cmb-75pct.jpg`](faar-frames/04-cmb-75pct.jpg) | карта реліктового випромінювання на весь екран | «гармонія в самій природі» |
+
+**Обмеження методу.** Це мініатюри, які YouTube віддає публічно (кадри на 25 %, 50 %, 75 % і титульний), а не покадровий розбір. Довільні моменти з відео з цього середовища не витягуються: сторінка віддає 440, API — 403, storyboard-кадри — 403 (потрібен підпис). Тому висновки нижче стосуються **цих чотирьох кадрів**, а не всього відео.
+
 ## English-video outline
 
 | Time | Subject | What is presented |
