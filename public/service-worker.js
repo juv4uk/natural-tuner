@@ -1,4 +1,4 @@
-const CACHE_NAME = 'natural-tuner-shell-v3';
+const CACHE_NAME = 'natural-tuner-shell-v4';
 const APP_ROOT = new URL('./', self.registration.scope);
 const APP_DOCUMENTS = [
   APP_ROOT.href,
@@ -17,6 +17,7 @@ async function precacheAppShell() {
     new URL('icon.svg', APP_ROOT).href,
     new URL('icons/icon-192.png', APP_ROOT).href,
     new URL('icons/icon-512.png', APP_ROOT).href,
+    new URL('worklets/pcm-capture-processor.js', APP_ROOT).href,
   ];
 
   for (const documentUrl of APP_DOCUMENTS) {
