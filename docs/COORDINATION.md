@@ -35,6 +35,7 @@
 | Акустична модель, контрольні розрахунки та протокол вимірювань саксафона-бансурі | `index.html`, `docs/SAXOPHONE_BANSURI.md`, `docs/SAXOPHONE_BANSURI_ACOUSTIC_METHOD.md`, `tests/saxophone-bansuri.test.ts` | ChatGPT session | готово · PR #9 злитий · PR CI run 46909937619 success · 2026-12-02 |
 | Android APK packaging / wrapper integration | Android-specific files to be declared by implementer | локальний агент | очікується handoff у [issue #6](https://github.com/juv4uk/natural-tuner/issues/6); не перетинатися з акустичним дослідженням |
 | Доступність: озвучення висоти замість щокадрового aria-live, стан мікрофона, контрактні тести | `src/core/announce.ts`, `tests/announce.test.ts`, `index.html`, `src/styles.css`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
+| Доступність: клавіатурна навігація колом — один крок Tab, стрілки всередині групи | `src/core/roving.ts`, `tests/roving.test.ts`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».

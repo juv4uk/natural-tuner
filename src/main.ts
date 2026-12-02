@@ -1,6 +1,7 @@
 import './styles.css';
 import { centsBetween, formatCents } from './core/cents';
 import { pitchAnnouncement, type PitchAnnouncementState } from './core/announce';
+import { rovingIndex, rovingMoveForKey, rovingTabStop } from './core/roving';
 import { correctOctaveError, nearestEqualTemperedPitch } from './core/notes';
 import { beatRateHz, buildProfile, nearestDegree } from './core/scale';
 import type { ProfileDefinition, TuningNote, TuningProfile } from './core/scale';
@@ -449,7 +450,10 @@ function renderDialProfile() {
     marker.classList.add('dial-note-marker');
     marker.dataset.noteIds = position.notes.map((note) => note.id).join(',');
     marker.setAttribute('role', 'button');
-    marker.setAttribute('tabindex', '0');
+    // У порядку Tab — лише один маркер (див. highlightDialTarget): інакше
+    // користувач клавіатури проходить двадцять із гаком кроків, щоб дістатися
+    // до наступного контролю після кола.
+    marker.setAttribute('tabindex', '-1');
 
     const start = dialPoint(position.angleDeg, 135);
     const end = dialPoint(position.angleDeg, 153);
@@ -505,7 +509,19 @@ function renderDialProfile() {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         activate();
+        return;
       }
+      const move = rovingMoveForKey(event.key);
+      if (move === null) return;
+      const markers = [...dialMarkers.querySelectorAll<SVGGElement>('.dial-note-marker')];
+      const currentIndex = markers.indexOf(marker);
+      const nextIndex = rovingIndex(currentIndex, markers.length, move);
+      if (nextIndex < 0) return;
+      event.preventDefault();
+      for (const [index, candidate] of markers.entries()) {
+        candidate.setAttribute('tabindex', index === nextIndex ? '0' : '-1');
+      }
+      markers[nextIndex]?.focus();
     });
 
     marker.append(title, stem, dot, label);
@@ -518,11 +534,17 @@ function renderDialProfile() {
 }
 
 function highlightDialTarget() {
-  for (const marker of dialMarkers.querySelectorAll<SVGGElement>('.dial-note-marker')) {
+  const markers = [...dialMarkers.querySelectorAll<SVGGElement>('.dial-note-marker')];
+  const activeIndex = markers.findIndex((marker) =>
+    (marker.dataset.noteIds ?? '').split(',').includes(currentTarget.id),
+  );
+  const tabStop = rovingTabStop(activeIndex, markers.length);
+  for (const [index, marker] of markers.entries()) {
     const noteIds = (marker.dataset.noteIds ?? '').split(',');
     const isTarget = noteIds.includes(currentTarget.id);
     marker.classList.toggle('is-target', isTarget);
     marker.setAttribute('aria-pressed', String(isTarget));
+    marker.setAttribute('tabindex', index === tabStop ? '0' : '-1');
   }
 }
 

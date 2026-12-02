@@ -134,7 +134,11 @@ describe('UI contract', () => {
 
   it('allows pointer and keyboard selection of a specific dial intonation', () => {
     expect(main).toContain("marker.setAttribute('role', 'button')");
-    expect(main).toContain("marker.setAttribute('tabindex', '0')");
+    // Властивість, а не літерал: маркери досяжні з клавіатури, і рівно один із
+    // них у порядку Tab. Раніше тут стояло tabindex '0' для кожного — тест
+    // закріплював саме ту поведінку, яку треба було виправити.
+    expect(main).toContain("marker.setAttribute('tabindex', '-1')");
+    expect(main).toContain('rovingTabStop(activeIndex, markers.length)');
     expect(main).toContain("marker.addEventListener('click', activate)");
     expect(main).toContain("marker.addEventListener('keydown'");
     expect(main).toContain("event.key === 'Enter' || event.key === ' '");
@@ -183,5 +187,27 @@ describe('доступність живого показу', () => {
   it('озвучує висоту через чисту функцію, а не з кожного кадру', () => {
     expect(main).toContain("from './core/announce'");
     expect(main).toContain('pitchAnnouncement(');
+  });
+});
+
+describe('клавіатурна навігація колом', () => {
+  const main = read('src/main.ts');
+
+  it('ставить у порядок Tab лише один маркер, а не всі', () => {
+    // Інакше користувач клавіатури проходить двадцять із гаком кроків, щоб
+    // дістатися до наступного контролю після кола.
+    expect(main).toContain("setAttribute('tabindex', '-1')");
+    expect(main).toContain('rovingTabStop');
+  });
+
+  it('переміщує фокус стрілками всередині кола', () => {
+    expect(main).toContain('rovingMoveForKey');
+    expect(main).toContain('rovingIndex');
+    expect(main).toContain('markers[nextIndex]?.focus()');
+  });
+
+  it('не забирає Enter і пробіл у активації', () => {
+    // Стрілки — навігація, Enter/пробіл — вибір; змішувати їх не можна.
+    expect(main).toContain("event.key === 'Enter' || event.key === ' '");
   });
 });
