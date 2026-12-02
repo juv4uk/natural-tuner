@@ -134,3 +134,46 @@ describe('UI contract', () => {
     expect(main).toContain('marker.setAttribute(\'aria-pressed\', String(isTarget))');
   });
 });
+
+describe('доступність живого показу', () => {
+  const html = read('index.html');
+  const css = read('src/styles.css');
+  const main = read('src/main.ts');
+
+  function tagWithId(id: string): string {
+    const match = new RegExp(`<[^>]*\\sid="${id}"[^>]*>`).exec(html);
+    expect(match, `елемент #${id} має існувати`).not.toBeNull();
+    return match![0];
+  }
+
+  it('не робить показник центів живим регіоном', () => {
+    // Він оновлюється на кожен кадр; aria-live на ньому перетворює читання
+    // екраном на безперервне бурмотіння, і корисне повідомлення тоне в ньому.
+    expect(tagWithId('cents-value')).not.toContain('aria-live');
+  });
+
+  it('має окремий регіон для озвучення висоти', () => {
+    const region = tagWithId('pitch-announcement');
+    expect(region).toContain('aria-live="polite"');
+    expect(region).toContain('role="status"');
+    expect(region).toContain('visually-hidden');
+  });
+
+  it('озвучує стан мікрофона, а не лише показує його', () => {
+    const status = tagWithId('audio-status');
+    expect(status.includes('aria-live') || status.includes('role="status"')).toBe(true);
+  });
+
+  it('ховає регіон озвучення візуально, але не через display:none', () => {
+    // display:none прибирає елемент і з дерева доступності — тоді його не
+    // прочитають взагалі.
+    expect(css).toContain('.visually-hidden');
+    const rule = css.slice(css.indexOf('.visually-hidden'));
+    expect(rule.slice(0, 400)).not.toContain('display: none');
+  });
+
+  it('озвучує висоту через чисту функцію, а не з кожного кадру', () => {
+    expect(main).toContain("from './core/announce'");
+    expect(main).toContain('pitchAnnouncement(');
+  });
+});
