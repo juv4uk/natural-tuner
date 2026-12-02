@@ -72,4 +72,25 @@ describe('Phrase summary', () => {
     expect(summary.turnings).toEqual([]);
     expect(summary.sentence).toContain('Сталих нот не знайдено');
   });
+  it('selects the longest hold numerically when durations cross ten seconds', () => {
+    const note = (startTimeMs: number, durationMs: number) => ({
+      kind: 'constant-pitch-note' as const,
+      segmentIndex: 0,
+      startTimeMs,
+      endTimeMs: startTimeMs + durationMs,
+      durationMs,
+      medianFrequencyHz: 220,
+      pitchSpreadCents: 4,
+      sampleCount: Math.max(4, Math.floor(durationMs / 20)),
+    });
+    const summary = summarizePhrase({
+      sampleCount: 2,
+      segmentCount: 1,
+      constantPitchNotes: [note(0, 9_500), note(9_600, 11_000)],
+      stationaryPoints: [],
+      gaps: [],
+    });
+    expect(summary.sentence).toContain('найдовша 11.00 с');
+  });
+
 });
