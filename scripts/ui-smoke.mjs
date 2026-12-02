@@ -165,7 +165,7 @@ try {
   };
   const staticServer = createServer((request, response) => {
     const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
-    const relative = pathname.replace(/^\\/+/, '') || 'index.html';
+    const relative = pathname.startsWith('/') ? pathname.slice(1) || 'index.html' : pathname || 'index.html';
     const filename = resolve(distRoot, relative);
     if (filename !== distRoot && !filename.startsWith(distRoot + sep)) {
       response.writeHead(403).end();
@@ -260,4 +260,4 @@ if (failures.length) {
   for (const failure of failures) console.error(`  - ${failure}`);
   process.exit(1);
 }
-console.log('\nUI smoke passed: the app loads, every raga opens, Sa moves pitches and not ratios.');
+console.log('\nUI smoke passed: the tuner loads, raga practice opens, Sa moves pitches, the drone and swara player start/stop, and mobile layout fits.');
