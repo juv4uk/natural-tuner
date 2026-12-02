@@ -32,7 +32,7 @@ describe('Ornament panel', () => {
 
   it('offers a separate WAV export for the audio captured with the pitch trace', () => {
     expect(main).toContain('new PcmAudioRecorder(audioContext, microphoneSource)');
-    expect(main).toContain('ornamentAudioRecorder.stop()');
+    expect(main).toContain('audioRecorder?.stop()');
     expect(main).toContain('exportOrnamentAudio');
     expect(main).toContain('ornamentAudioExportButton.disabled = ornamentAudioBlob === null');
     expect(html).toContain('Експорт аудіо WAV');
