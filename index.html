@@ -359,6 +359,57 @@
           <p id="permission-note" class="hint">Мікрофон працює локально в браузері. Потрібен дозвіл і захищене з'єднання HTTPS або localhost.</p>
           <p id="error-message" class="error" role="alert" hidden></p>
         </section>
+        <section class="panel ornament-panel" aria-labelledby="ornament-title">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">ORNAMENT TRACE</p>
+              <h2 id="ornament-title">Орнаментика</h2>
+            </div>
+            <span class="tag">запис траєкторії · без аудіо</span>
+          </div>
+          <p class="ornament-intro">Записує <strong>висоту</strong>, не звук. Пропуски в траєкторії зберігаються як пропуски: вони означають атаку, тишу або зрив трекера, і підставляти туди попереднє значення означало б малювати вигадану криву.</p>
+          <div class="ornament-controls">
+            <button id="ornament-record" class="button button-primary" type="button">Почати запис</button>
+            <button id="ornament-export" class="button" type="button" disabled>Експорт CSV</button>
+            <span id="ornament-status" class="ornament-status" role="status">Запис не почато</span>
+          </div>
+          <div class="ornament-results" id="ornament-results" hidden>
+            <div>
+              <span class="muted-label">Тривалість</span>
+              <strong id="ornament-duration">—</strong>
+            </div>
+            <div>
+              <span class="muted-label">Точок</span>
+              <strong id="ornament-samples">—</strong>
+            </div>
+            <div>
+              <span class="muted-label">Інтервал</span>
+              <strong id="ornament-interval">—</strong>
+            </div>
+            <div>
+              <span class="muted-label">Швидкість глісандо</span>
+              <strong id="ornament-glide">—</strong>
+            </div>
+            <div>
+              <span class="muted-label">Монотонність</span>
+              <strong id="ornament-monotonicity">—</strong>
+            </div>
+            <div>
+              <span class="muted-label">Зміни напрямку</span>
+              <strong id="ornament-turns">—</strong>
+            </div>
+            <div>
+              <span class="muted-label">Періодична модуляція</span>
+              <strong id="ornament-modulation">—</strong>
+            </div>
+            <div>
+              <span class="muted-label">Пропуски</span>
+              <strong id="ornament-gaps">—</strong>
+            </div>
+          </div>
+          <p class="ornament-note" id="ornament-note">Жест не називається автоматично: meend, andolan, kampan і gamak розрізняють за контекстом, а не за одним числом. Панель показує виміряні характеристики, з яких це рішення ухвалює людина.</p>
+        </section>
+
         <section class="panel interval-panel" aria-labelledby="interval-title">
           <div class="panel-heading">
             <div>
