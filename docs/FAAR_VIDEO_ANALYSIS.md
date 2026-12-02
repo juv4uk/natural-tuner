@@ -230,6 +230,51 @@ The video suggests several concrete product requirements:
 7. Keep experimental systems (including golden-ratio-derived profiles) separate from established rational-ratio profiles.
 8. Store the source and method for every profile so a video-derived or user-defined scale is not mistaken for a generally accepted standard.
 
+## The on-screen ratio table, transcribed from the video frame (2026-12-03)
+
+Earlier versions of this document recorded a gap: the spoken transcript names only 25/24 and 9/8, so the complete twelve-position table could not be recovered from words, and a direct transcription of the slide was still needed.
+
+That transcription is now possible. The video's own poster frame shows the complete interval table, and a 5× crop of it is legible. Frame and crop are stored as evidence:
+
+- `docs/faar/frames/poster.jpg` — the poster frame as served by YouTube;
+- `docs/faar/frames/table-crop.png` — 5× crop of the upper part of the table;
+- `docs/faar/frames/table-tail.png` — 6× crop of the lower part, where the last three rows sit.
+
+| On screen | Ratio | Cents | Present in `nat-tuning-table.csv` |
+|---|---:|---:|---|
+| Perfect unison | 1/1 | 0.000 | yes |
+| Minor second | 25/24 | 70.672 | yes |
+| Major second | 9/8 | 203.910 | yes |
+| Minor third | 6/5 | 315.641 | yes |
+| Major third | 5/4 | 386.314 | yes |
+| Perfect fourth | 4/3 | 498.045 | yes |
+| Augmented fourth | 45/32 | 590.224 | yes |
+| Perfect fifth | 3/2 | 701.955 | yes |
+| Minor sixth | 8/5 | 813.686 | yes |
+| Major sixth | 5/3 | 884.359 | yes |
+| Minor seventh | 9/5 | 1017.596 | yes |
+| Major seventh | 15/8 | 1088.269 | yes |
+| Perfect octave | 2/1 | 1200.000 | yes |
+
+**This closes the gap, and it does so in the video's favour.** The table the creator shows is exactly the twelve-position 5-limit chromatic set the repository has been carrying in `docs/data/nat-tuning-table.csv`, row for row. The CSV was previously described here as a transcription whose every label still needed checking against a frame; that check has now been done, and it agrees.
+
+Two things this does **not** establish:
+
+1. The table is shown as a list of intervals with no pitch labels and no absolute frequencies. The A-centred frequencies in the CSV come from applying these ratios to `A4 = 432 Hz`; that mapping is consistent with the video's spoken examples but the frame itself does not print it.
+2. A poster frame is one frame. It shows the table exists in the video; it does not show at which timestamp the table appears, nor whether the table on screen during the lecture is identical. The chapter outline below still rests on the spoken transcript.
+
+## Other frames from the video
+
+YouTube's auto-generated frame thumbnails (`1.jpg`, `2.jpg`, `3.jpg`, at full `maxres` resolution) give three more moments, stored as `docs/faar/frames/t25.jpg`, `t50.jpg` and `t75.jpg` — at roughly 25%, 50% and 75% of the runtime, so about 2:28, 4:57 and 7:25:
+
+| Frame | What it shows |
+|---|---|
+| `t25.jpg` | A Lissajous figure in yellow on a grid, with the ratios `25/24`, `9/8`, `6/5` stacked at the right — the interval-waveform section |
+| `t50.jpg` | A spectrum analyser trace with a large peak labelled `216 hz` and four arrows pointing to successive peaks, over a logarithmic frequency axis (20 Hz to 20 kHz) — the harmonic-series section |
+| `t75.jpg` | A full-sky oval map of the cosmic microwave background on a star field — the cosmology comparison |
+
+These confirm the section order in the outline below. They do not add new claims: a spectrum with arrows at 216 Hz is exactly the demonstration the transcript describes, and a CMB map is exactly the analogy the transcript makes.
+
 ## Verification status of the metadata (2026-12-03)
 
 A fresh fetch of both watch pages on 2026-12-03 was used to re-check the metadata in this document.
