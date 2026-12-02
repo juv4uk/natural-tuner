@@ -149,16 +149,22 @@ The shipped table defines 12 chromatic positions over 10 octaves from `A0 = 27 H
 
 This is a different enharmonic spelling from the C-starting chromatic profile, not a correction of it: here a sharp is usually `25/24` above its natural (`C♯4 = 270 Hz`), while the C-starting profile uses `16/15` (`C♯4 = 276.48 Hz`). The natural notes agree in both (`C4`, `D4`, `E4`, `F4`, `G4`, `A4`), so the difference is the chosen accidental. A is the table's coordinate origin, not a tonal-centre claim. The separate `A-minor · 5-limit` profile is the one that explicitly represents A minor. A test reads the CSV and checks every cell against the built profile.
 
+## Індійська музична практика та саксафон-бансурі
+
+- [Паспорт експериментального інструмента](docs/SAXOPHONE_BANSURI.md).
+- [Акустична модель і протокол вимірювань](docs/SAXOPHONE_BANSURI_ACOUSTIC_METHOD.md).
+- [Практичний посібник Hindustani riyaaz](docs/HINDUSTANI_RIYAZ_GUIDE.md).
+- [Indian Ornament Lab](docs/INDIAN_ORNAMENT_LAB.md): числовий аналіз meend і коливальних жестів без автоматичного присвоєння музичних назв.
+- [Академічне дослідження стилю Pannalal Ghosh (Clements, 2011)](https://journal.iftawm.org/previous/vol1no2/clements/).
 See [the tuning model](docs/TUNING_MODEL.md), [architecture](docs/ARCHITECTURE.md), [the FaaR video analysis](docs/FAAR_VIDEO_ANALYSIS.md), [the roadmap](docs/ROADMAP.md), and [coordination notes](docs/COORDINATION.md).
 
-## Planned
+## Подальша робота
 
-- Harmonic spectrum panel: measured partials against `n × f0`.
-- MPM and autocorrelation cross-checks.
-- Interval / beat comparison mode and deviation tables.
-- User-defined tuning profiles and harmonic-context alternatives.
-- Instrument and fingering measurement metadata.
-- CSV/JSON export and offline PWA support.
+- Підключити analyzeOrnamentTrace() до живого запису траєкторії висоти, зберігаючи часові мітки та оригінальне аудіо.
+- Додати рухому опору Hindustani Sa незалежно від калібрування A4 у застосунку.
+- Додати метадані раги й режим вправ для āroha/avaroha, vādī/samvādī та характерних фраз.
+- Виміряти реальну тростинну трубу перед призначенням координат отворів або публікацією аплікатури.
+- Окремо перевірити підписаний Android-реліз; браузерна/PWA-збірка не є ним.
 
 ## License
 
@@ -167,10 +173,21 @@ This repository uses the project's **ВОЛЬНІСТЬ** license text. Read [LI
 
 ## Android APK (Capacitor)
 
-?? ????????????? ??????? ???????? ?????? Android-???????? ????? Capacitor. ??? debug-?????? ???????? JDK + Android SDK:
+У репозиторії є Android-обгортка на Capacitor. Для debug-збірки потрібні JDK та Android SDK.
 
-```sh
+У Windows виконай:
+
+```powershell
 npm run android:debug
 ```
 
-APK: `android/app/build/outputs/apk/debug/app-debug.apk`. ??????: [docs/PWA.md](docs/PWA.md).
+У Linux або WSL після встановлення Android SDK:
+
+```sh
+npm run build
+npx cap sync android
+cd android
+./gradlew assembleDebug
+```
+
+Debug APK створюється в android/app/build/outputs/apk/debug/app-debug.apk. Це не підписаний реліз для Play Store. Ключі підпису мають зберігатися поза Git і передаватися через захищене середовище збірки.
