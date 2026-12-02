@@ -13,7 +13,6 @@ export interface OrnamentPhase {
   durationMs: number;
   startFrequencyHz: number;
   endFrequencyHz: number;
-  intervalCents: number;
   direction: GlideDirection | null;
   /** Null for a gap: endpoint distance is known, but the unobserved path is not. */
   intervalCents: number | null;
