@@ -189,7 +189,7 @@ try {
 
   try {
     await page.goto(origin + '/raga-practice.html', { waitUntil: 'networkidle0', timeout: 60_000 });
-    const practiceOptions = await page.$eval('#raga-select option', (nodes) =>
+    const practiceOptions = await page.$$eval('#raga-select option', (nodes) =>
       nodes.map((node) => node.value),
     );
     check(practiceOptions.length === 3, `raga practice should offer 3 researched ragas, found ${practiceOptions.length}`);
