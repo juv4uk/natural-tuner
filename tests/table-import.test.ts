@@ -39,6 +39,15 @@ describe('nat.csv tuning table', () => {
     ]);
   });
 
+  it('names nat.csv as an A-starting table, not as A minor', () => {
+    expect(definition.name).toBe('A-стартова хроматична таблиця · 5-limit');
+    expect(definition.description).not.toMatch(/ля-мінор|A-мінор|A-minor/i);
+    expect(profile.tonicLabel).toBe('A3'); // v1 field stores the table origin/base note.
+    expect(profile.tonicFrequencyHz).toBeCloseTo(216, 9);
+    expect(profile.notes.find((item) => item.id === 'fs4')?.frequencyHz).toBeCloseTo(360, 9);
+    expect(profile.notes.find((item) => item.id === 'fs4')!.frequencyHz / 2).toBeCloseTo(180, 9);
+  });
+
   it('reproduces the A3 octave column exactly', () => {
     expect(profile.notes).toHaveLength(table.length + 1);
     table.forEach((row, index) => {

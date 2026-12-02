@@ -17,7 +17,7 @@ Browser-based tuner for just intonation, harmonic relationships, and custom natu
 - Click or keyboard-select an individual dial marker to lock its exact intonation; when a pitch class has octave duplicates, the nearest register is selected.
 - Import custom tuning profiles from JSON v1 and export the active profile. Imported profiles remain in the current page session; export them to keep a portable copy.
 - Target frequency in Hz, exact rational ratio, and cents deviation.
-- Measured beat rate against the current target, and sustained reference tones (tonic, target, or both).
+- Measured beat rate against the current target, and sustained reference tones (base note, target, or both).
 - Two-note interval comparison: exact ratio B/A, signed cents, deviation from 12-TET, beat rate, and simultaneous playback.
 - Three-voice chord harmonic convergence: exact lowest common overtone and the partial number contributed by each note; theoretical result is kept distinct from measured FFT amplitudes.
 - Harmonic panel: measured partials against `n × f₀`, each with its own cents deviation and relative level.
@@ -69,13 +69,13 @@ Tuning profiles can be exported/imported as exact-rational JSON v1. The format k
 
 ## Tuning profiles
 
-A profile stores ratios to its tonic plus an **anchor**: the ratio of `A4` to that tonic. The reference pitch therefore scales the whole profile without touching the intervals, and `A4` always lands exactly on the chosen reference.
+A profile stores ratios to a **base note** (the ratio origin) plus an **anchor**: the ratio of `A4` to that base note. For a named scale the base note may be its tonic; for a reference table it can simply be the chosen starting point. The base note alone does not declare a musical key. Changing the reference pitch scales the whole profile without changing its interval ratios.
 
-| Profile | Tonic | Anchor `A4 : tonic` | Reference `A4` | Tonic frequency |
+| Profile | Base note / ratio origin | Anchor `A4 : base` | Reference `A4` | Base frequency |
 |---|---|---:|---:|---:|
 | C-major · 5-limit | C4 | 5/3 | 432 Hz | 259.20 Hz |
 | C-major · 5-limit, 12 degrees (chromatic) | C4 | 5/3 | 432 Hz | 259.20 Hz |
-| A-minor · 5-limit, 12 degrees (`nat.csv`) | A3 | 2/1 | 432 Hz | 216.00 Hz |
+| A-starting chromatic · 5-limit, 12 positions (`nat.csv`) | A3 (table start) | 2/1 | 432 Hz | 216.00 Hz |
 | C-major · 3-limit (Pythagorean) | C4 | 27/16 | 432 Hz | 256.00 Hz |
 | A-minor · 5-limit | A3 | 2/1 | 432 Hz | 216.00 Hz |
 | C-major · 7-limit | C4 | 5/3 | 432 Hz | 259.20 Hz |
@@ -120,7 +120,7 @@ These are project profiles, not claims that one universal just-intonation scale 
 
 With this profile every semitone has an exact rational position, so a chromatic passage is measured against a real interval rather than the nearest white key.
 
-### A-based chromatic table (`docs/data/nat-tuning-table.csv`)
+### A-starting chromatic table (`docs/data/nat-tuning-table.csv`)
 
 The table is committed as data, not only embedded in code:
 
@@ -129,7 +129,7 @@ The table is committed as data, not only embedded in code:
 - format and access notes: [`docs/data/README.md`](docs/data/README.md)
 - raw URL for agents: `https://raw.githubusercontent.com/juv4uk/natural-tuner/main/docs/data/nat-tuning-table.csv`
 
-The shipped table defines 12 positions over 10 octaves from `A0 = 27 Hz`, with `A4 = 432 Hz`:
+The shipped table defines 12 chromatic positions over 10 octaves from `A0 = 27 Hz`, with `A4 = 432 Hz`. A is simply the first row and ratio origin chosen for this table; this does **not** make the table an A-minor scale. The same pitch collection could be re-expressed from C or another starting note by recalculating every ratio against that new base.
 
 | Position | Ratio to A3 | Frequency (A3 octave) |
 |---|---:|---:|
@@ -147,7 +147,7 @@ The shipped table defines 12 positions over 10 octaves from `A0 = 27 Hz`, with `
 | G♯4 | 15/8 | 405.00 Hz |
 | A4 | 2/1 | 432.00 Hz |
 
-This is a different enharmonic spelling from the C-based chromatic profile, not a correction of it: here a sharp is usually `25/24` above its natural (`C♯4 = 270 Hz`), while the C-based profile uses `16/15` (`C♯4 = 276.48 Hz`). The natural notes agree in both (`C4`, `D4`, `E4`, `F4`, `G4`, `A4`), so the difference is exactly the choice of accidental. A test reads the CSV and checks every cell against the built profile.
+This is a different enharmonic spelling from the C-starting chromatic profile, not a correction of it: here a sharp is usually `25/24` above its natural (`C♯4 = 270 Hz`), while the C-starting profile uses `16/15` (`C♯4 = 276.48 Hz`). The natural notes agree in both (`C4`, `D4`, `E4`, `F4`, `G4`, `A4`), so the difference is the chosen accidental. A is the table's coordinate origin, not a tonal-centre claim. The separate `A-minor · 5-limit` profile is the one that explicitly represents A minor. A test reads the CSV and checks every cell against the built profile.
 
 See [the tuning model](docs/TUNING_MODEL.md), [architecture](docs/ARCHITECTURE.md), [the FaaR video analysis](docs/FAAR_VIDEO_ANALYSIS.md), [the roadmap](docs/ROADMAP.md), and [coordination notes](docs/COORDINATION.md).
 
