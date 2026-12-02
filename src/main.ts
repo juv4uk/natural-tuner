@@ -16,6 +16,7 @@ import { comparePitchContoursDtw } from './core/contour-dtw';
 import { PitchTraceRecorder, serializePitchTraceCsv } from './core/trace-recorder';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
 import { buildDrone } from './core/drone';
+import { isMovableSaProfile } from './core/scale';
 import { baseOffsetCents, retuneProfileToBase } from './core/sa-capture';
 import {
   DEFAULT_PROFILE_ID,
@@ -320,10 +321,10 @@ referenceCustom.value = String(DEFAULT_REFERENCE_A4_HZ);
  * box there would suggest a freedom the profile does not have.
  */
 function renderSaField(profile: TuningProfile) {
-  const isRaga = profile.raga !== undefined;
-  saField.hidden = !isRaga;
-  saClearWrap.hidden = !isRaga || manualSaHz === null;
-  if (!isRaga) return;
+  const movableSa = isMovableSaProfile(profile);
+  saField.hidden = !movableSa;
+  saClearWrap.hidden = !movableSa || manualSaHz === null;
+  if (!movableSa) return;
   saSourceBadge.textContent =
     profile.saSource === 'manual' ? 'вручну'
     : profile.saSource === 'measured' ? 'виміряно'
