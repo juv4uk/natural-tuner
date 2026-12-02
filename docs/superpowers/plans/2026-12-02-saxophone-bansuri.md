@@ -44,14 +44,14 @@
 - Нативний `<summary class="instrument-summary">` як доступний перемикач.
 - Дані статичні; ніяких JS API або localStorage.
 
-- [ ] **Step 1: Write the failing UI-contract test.**
+- [x] **Step 1: Write the failing UI-contract test.**
   Додати тести, які читають `index.html` і перевіряють наявність секції, нативного disclosure, PE100/25,2 мм/44 см/11 см, 9-отворної саме планованої схеми, цілей 180/194,4 Гц, вимірюваних діапазонів 177–178/478–482/702–709 Гц та застережень про 4:1 як спостереження і фізичну довжину як не акустичну.
 
-- [ ] **Step 2: Run the test and verify expected failure.**
+- [x] **Step 2: Run the test and verify expected failure.**
   Run: `npm test -- tests/saxophone-bansuri.test.ts`
   Expected: FAIL because the dossier section does not yet exist.
 
-- [ ] **Step 3: Implement the minimal passport section and styles.**
+- [x] **Step 3: Implement the minimal passport section and styles.**
   Додати згорнуту за замовчуванням секцію після вступу й перед тюнером; CSS має складатися в одну колонку на вузькому екрані. Додати повний Markdown-паспорт у `docs/SAXOPHONE_BANSURI.md`. Логіку `src/main.ts` не змінювати.
 
 - [ ] **Step 4: Run focused and full verification.**
@@ -66,3 +66,8 @@
 
 - [ ] **Step 5: Review and commit.**
   Перевірити diff на точність вимірювань/гіпотез і відсутність змін аудіологіки; commit message: `Додати паспорт саксафона-бансурі до тюнера`.
+
+
+## Final verification
+
+- [ ] CI for final head: `npm test`, `npm run build`, `npm run build:pages`.
