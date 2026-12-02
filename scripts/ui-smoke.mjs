@@ -301,11 +301,23 @@ try {
     await page.$eval('#trial-fundamental', (input) => { input.value = '177.5'; });
     await page.click('#trial-form button[type="submit"]');
 
-    // Manual estimator edits must not inherit the previous microphone provenance.
-    await page.$eval('#trial-fft', (input) => {
-      input.value = '';
+    // Editing a microphone-derived estimate must detach the capture provenance.
+    await page.click('#capture-microphone');
+    await page.waitForFunction(
+      () => {
+        const status = document.querySelector('#capture-status').textContent;
+        return status.startsWith('Готово:') || status.startsWith('Не вдалося отримати');
+      },
+      { timeout: 12_000 },
+    );
+    await page.$eval('#trial-yin', (input) => {
+      input.value = '177.6';
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
+    const detachedStatus = await page.$eval('#capture-status', (node) => node.textContent);
+    check(detachedStatus.startsWith('Метадані мікрофонного захоплення відв’язано'),
+      'Manual estimator edit did not detach microphone provenance');
+
     for (const value of ['177.4', '177.8']) {
       await page.$eval('#trial-fundamental', (input, hz) => { input.value = hz; }, value);
       await page.$eval('#trial-yin', (input, hz) => { input.value = hz; }, value);
