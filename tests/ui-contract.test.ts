@@ -82,6 +82,8 @@ describe('UI contract', () => {
     expect(html).toContain('id="reset-sa"');
     expect(main).toContain('capturedSaHz = lastStableFrequency');
     expect(main).toContain('retuneProfileToBase');
+    expect(main).toContain('isMovableSaProfile(profile) ? retuneProfileToBase(profile, capturedSaHz!) : profile');
+    expect(main).toContain('captureSaButton.disabled = !isMovableSaProfile(profile)');
     expect(main).toContain('capturedSaHz = null');
   });
 
