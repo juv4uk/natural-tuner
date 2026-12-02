@@ -7,6 +7,15 @@ const html = readFileSync(`${root}/index.html`, 'utf8');
 const main = readFileSync(`${root}/src/main.ts`, 'utf8');
 
 describe('Ornament phase review UI', () => {
+  it('keeps the DTW reference comparison alongside CPN/STA and phase analysis', () => {
+    expect(html).toContain('id="ornament-save-reference"');
+    expect(html).toContain('id="ornament-compare"');
+    expect(html).toContain('id="ornament-compare-rms"');
+    expect(main).toContain('function renderOrnamentComparison');
+    expect(main).toContain('comparePitchContoursDtw(referenceTrace, points)');
+    expect(main).toContain('renderOrnamentComparison(points)');
+  });
+
   it('exposes the shared CPN/STA contour plot and its measured components', () => {
     expect(html).toContain('id="pitch-contour-chart"');
     expect(html).toContain('id="pitch-contour-status"');
