@@ -230,6 +230,86 @@ The video suggests several concrete product requirements:
 7. Keep experimental systems (including golden-ratio-derived profiles) separate from established rational-ratio profiles.
 8. Store the source and method for every profile so a video-derived or user-defined scale is not mistaken for a generally accepted standard.
 
+## The on-screen ratio table, transcribed from the video frame (2026-12-03)
+
+Earlier versions of this document recorded a gap: the spoken transcript names only 25/24 and 9/8, so the complete twelve-position table could not be recovered from words, and a direct transcription of the slide was still needed.
+
+That transcription is now possible. The video's own poster frame shows the complete interval table, and a 5× crop of it is legible. Frame and crop are stored as evidence:
+
+- `docs/faar/frames/poster.jpg` — the poster frame as served by YouTube;
+- `docs/faar/frames/table-crop.png` — 5× crop of the upper part of the table;
+- `docs/faar/frames/table-tail.png` — 6× crop of the lower part, where the last three rows sit.
+
+| On screen | Ratio | Cents | Present in `nat-tuning-table.csv` |
+|---|---:|---:|---|
+| Perfect unison | 1/1 | 0.000 | yes |
+| Minor second | 25/24 | 70.672 | yes |
+| Major second | 9/8 | 203.910 | yes |
+| Minor third | 6/5 | 315.641 | yes |
+| Major third | 5/4 | 386.314 | yes |
+| Perfect fourth | 4/3 | 498.045 | yes |
+| Augmented fourth | 45/32 | 590.224 | yes |
+| Perfect fifth | 3/2 | 701.955 | yes |
+| Minor sixth | 8/5 | 813.686 | yes |
+| Major sixth | 5/3 | 884.359 | yes |
+| Minor seventh | 9/5 | 1017.596 | yes |
+| Major seventh | 15/8 | 1088.269 | yes |
+| Perfect octave | 2/1 | 1200.000 | yes |
+
+**This closes the gap, and it does so in the video's favour.** The table the creator shows is exactly the twelve-position 5-limit chromatic set the repository has been carrying in `docs/data/nat-tuning-table.csv`, row for row. The CSV was previously described here as a transcription whose every label still needed checking against a frame; that check has now been done, and it agrees.
+
+Two things this does **not** establish:
+
+1. The table is shown as a list of intervals with no pitch labels and no absolute frequencies. The A-centred frequencies in the CSV come from applying these ratios to `A4 = 432 Hz`; that mapping is consistent with the video's spoken examples but the frame itself does not print it.
+2. A poster frame is one frame. It shows the table exists in the video; it does not show at which timestamp the table appears, nor whether the table on screen during the lecture is identical. The chapter outline below still rests on the spoken transcript.
+
+## Other frames from the video
+
+YouTube's auto-generated frame thumbnails (`1.jpg`, `2.jpg`, `3.jpg`, at full `maxres` resolution) give three more moments, stored as `docs/faar/frames/t25.jpg`, `t50.jpg` and `t75.jpg` — at roughly 25%, 50% and 75% of the runtime, so about 2:28, 4:57 and 7:25:
+
+| Frame | What it shows |
+|---|---|
+| `t25.jpg` | A Lissajous figure in yellow on a grid, with the ratios `25/24`, `9/8`, `6/5` stacked at the right — the interval-waveform section |
+| `t50.jpg` | A spectrum analyser trace with a large peak labelled `216 hz` and four arrows pointing to successive peaks, over a logarithmic frequency axis (20 Hz to 20 kHz) — the harmonic-series section |
+| `t75.jpg` | A full-sky oval map of the cosmic microwave background on a star field — the cosmology comparison |
+
+These confirm the section order in the outline below.
+
+### What the 50 % frame can and cannot show
+
+The frequency axis in `t50.jpg` is genuinely logarithmic, and its calibration is checkable rather than assumed. Ten grid lines match the model `x = 374 + 360·log₁₀(f / 100)` within one pixel:
+
+| Frequency | Model x | Detected line | Difference |
+|---:|---:|---:|---:|
+| 300 Hz | 545.8 | 545.5 | 0.3 px |
+| 500 Hz | 625.6 | 625.5 | 0.1 px |
+| 800 Hz | 699.1 | 699.0 | 0.1 px |
+| 1 kHz | 734.0 | 734.0 | 0.0 px |
+| 2 kHz | 842.4 | 841.5 | 0.9 px |
+| 3 kHz | 905.8 | 905.5 | 0.3 px |
+| 5 kHz | 985.6 | 985.5 | 0.1 px |
+| 7 kHz | 1038.2 | 1037.5 | 0.7 px |
+| 10 kHz | 1094.0 | 1093.5 | 0.5 px |
+| 20 kHz | 1202.4 | 1201.5 | 0.9 px |
+
+So the axis spans roughly 20 Hz to 20 kHz at 360 px per decade, and a pixel position can be turned into a frequency.
+
+**But the arrows must not be treated as a measurement.** Read through that axis, the five arrow shafts sit at approximately 221, 433, 664, 866 and 1125 Hz — that is, near 1×, 2×, 3×, 4× and 5× of 216 Hz, with the second and fourth almost exact and the first, third and fifth two to four per cent high. The fifth sits about 7 px right of where 1080 Hz would be.
+
+Three reasons this is **not** a finding about the video's accuracy:
+
+1. The arrows are drawn by hand as pointers, not plotted as data markers.
+2. The frame is a compressed still, and the arrow shafts are thick; the tip centre carries an uncertainty of a few pixels, which at this scale is one to two per cent in frequency.
+3. The spectrum itself is a live analyser trace of a played instrument, not a synthetic harmonic series. Real partials of a real flute are not required to sit exactly on integer multiples, and a few per cent is ordinary for a resonant air column.
+
+The honest statement is therefore: **the frame shows a logarithmic spectrum with five arrows marking the first five partials of a sound near 216 Hz**. It does not certify that those partials are exact integer multiples, and this document does not claim it does.
+
+### What the 25 % frame can and cannot show
+
+The frame is an X–Y plot (a Lissajous-style phase figure) with the ratios `25/24`, `9/8` and `6/5` stacked in the top right corner. The corner labels are outside the plot grid, with no leader line, arrow or highlight connecting any of them to the drawn figure, and the plot's grid carries no numeric labels at all.
+
+So the frame establishes that the video presents these three ratios as interval identities. It does **not** establish that the figure on screen corresponds to any particular one of them, and it cannot be used to check the claim that a rational ratio produces a closed figure — that argument stands or falls on the mathematics in the interval-waveform section above, not on this picture.
+
 ## Verification status of the metadata (2026-12-03)
 
 A fresh fetch of both watch pages on 2026-12-03 was used to re-check the metadata in this document.
