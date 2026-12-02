@@ -58,6 +58,11 @@ const ornamentTurns = byId<HTMLElement>('ornament-turns');
 const ornamentModulation = byId<HTMLElement>('ornament-modulation');
 const ornamentGaps = byId<HTMLElement>('ornament-gaps');
 const ornamentNote = byId<HTMLElement>('ornament-note');
+const ornamentPauses = byId<HTMLElement>('ornament-pauses');
+const ornamentPeakGlide = byId<HTMLElement>('ornament-peak-glide');
+const ornamentPhaseCount = byId<HTMLElement>('ornament-phase-count');
+const ornamentPhaseDetails = byId<HTMLDetailsElement>('ornament-phase-details');
+const ornamentPhases = byId<HTMLOListElement>('ornament-phases');
 const pitchContourStatus = byId<HTMLElement>('pitch-contour-status');
 const pitchContourResults = byId<HTMLElement>('pitch-contour-results');
 const pitchContourChart = byId<SVGSVGElement>('pitch-contour-chart');
@@ -1847,9 +1852,54 @@ function renderPitchContourComponents(points: ReturnType<PitchTraceRecorder['get
   pitchContourComponents.append(gapNote);
 }
 
+/** Відображає фази, які вже обчислює ядро; пропуск не перетворюється на вигадане глісандо. */
+function renderOrnamentPhases(analysis: ReturnType<typeof analyzeOrnamentTrace>): void {
+  const fragment = document.createDocumentFragment();
+  for (const phase of analysis.phases) {
+    const item = document.createElement('li');
+    item.className = `ornament-phase-item ornament-phase-${phase.kind}`;
+
+    const heading = document.createElement('strong');
+    heading.textContent = phase.kind === 'gap'
+      ? 'Пропуск вимірювання'
+      : phase.kind === 'hold'
+        ? 'Утримання'
+        : phase.direction === 'ascending'
+          ? 'Ковзання вгору'
+          : phase.direction === 'descending'
+            ? 'Ковзання вниз'
+            : 'Ковзання без визначеного напрямку';
+
+    const timing = document.createElement('span');
+    timing.textContent =
+      `${phase.startTimeMs.toFixed(0)}–${phase.endTimeMs.toFixed(0)} мс · ${(phase.durationMs / 1000).toFixed(2)} с`;
+
+    const detail = document.createElement('span');
+    if (phase.kind === 'gap') {
+      detail.textContent = 'Траєкторія невідома; інтервал і швидкість не обчислюються.';
+    } else {
+      const interval = phase.intervalCents === null
+        ? 'інтервал не визначено'
+        : `${phase.intervalCents >= 0 ? '+' : ''}${phase.intervalCents.toFixed(1)}¢`;
+      const rate = phase.meanRateCentsPerSecond === null
+        ? ''
+        : ` · ${phase.meanRateCentsPerSecond >= 0 ? '+' : ''}${phase.meanRateCentsPerSecond.toFixed(0)}¢/с`;
+      detail.textContent = `${interval}${rate}`;
+    }
+
+    item.append(heading, timing, detail);
+    fragment.append(item);
+  }
+
+  ornamentPhases.replaceChildren(fragment);
+  ornamentPhaseCount.textContent = String(analysis.phases.length);
+  ornamentPhaseDetails.hidden = analysis.phases.length === 0;
+}
+
 function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints']>): void {
   if (points.length < 3) {
     ornamentResults.hidden = true;
+    ornamentPhaseDetails.hidden = true;
     pitchContourResults.hidden = true;
     pitchContourStatus.textContent = "Записано " + points.length + " точок — замало для аналізу CPN / STA.";
     ornamentStatus.textContent = `Записано ${points.length} точок — замало для аналізу. Запишіть довше.`;
@@ -1873,16 +1923,17 @@ function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints
   ornamentGaps.textContent = analysis.gapCount === 0
     ? 'немає'
     : `${analysis.gapCount} · ${(analysis.totalGapDurationMs / 1000).toFixed(2)} с`;
+  ornamentPauses.textContent = analysis.pauseCount === 0
+    ? 'немає'
+    : `${analysis.pauseCount} · ${(analysis.totalPauseDurationMs / 1000).toFixed(2)} с`;
+  ornamentPeakGlide.textContent = `${analysis.peakLocalGlideRateCentsPerSecond.toFixed(0)} ¢/с`;
 
-  // Смуга 3–7,5 Гц — виміряна для gamak і andolan у джерелах; вібрато 5–8 Гц.
-  // Поза нею періодичність найчастіше означає тремтіння рук або нестабільну
-  // тростину, а не жест.
+  renderOrnamentPhases(analysis);
+
   const rate = analysis.modulationRateHz;
   ornamentNote.textContent = rate === null
-    ? 'Періодичної модуляції не виявлено. Стала висота або односпрямоване глісандо.'
-    : rate >= 3 && rate <= 8
-      ? `Модуляція ${rate.toFixed(1)} Гц лежить у смузі, яку джерела описують для gamak і andolan (3–7,5 Гц) та вібрато (5–8 Гц). Назву жесту визначає контекст, а не число.`
-      : `Модуляція ${rate.toFixed(1)} Гц поза смугою жестів (3–8 Гц). Частіше це тремтіння або нестабільна тростина, ніж навмисний орнамент.`;
+    ? 'Стійкого періодичного компонента в цьому записі не виявлено. Це не доводить відсутності орнамента: результат залежить від довжини, якості сигналу й контексту виконання.'
+    : `Виявлено кандидат періодичної модуляції ${rate.toFixed(1)} Гц із глибиною ${(analysis.modulationDepthCents ?? 0).toFixed(1)}¢ (періодичність ${(analysis.modulationPeriodicity ?? 0).toFixed(2)}). Сам по собі цей показник не визначає назву прикраси чи причину коливань.`;
 }
 
 function startOrnamentRecording(): void {
@@ -1891,6 +1942,7 @@ function startOrnamentRecording(): void {
   ornamentRecordButton.textContent = 'Зупинити запис';
   ornamentExportButton.disabled = true;
   ornamentResults.hidden = true;
+  ornamentPhaseDetails.hidden = true;
   pitchContourResults.hidden = true;
   pitchContourStatus.textContent = "Після запису буде знайдено стабільні ділянки та точки зміни напряму.";
   ornamentStatus.textContent = 'Запис… грайте жест';
