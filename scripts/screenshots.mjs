@@ -12,15 +12,15 @@
  * Usage: npm run shots
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname, join, resolve, sep } from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
 
 const OUT = 'docs/screenshots';
-const SNAPSHOT = '.screenshots-snapshot.html';
 const VIEWPORTS = [
   { name: 'desktop', width: 1280, height: 900, deviceScaleFactor: 1 },
   { name: 'mobile', width: 390, height: 844, deviceScaleFactor: 2 },
@@ -47,30 +47,8 @@ function findChromium() {
   throw new Error('No Chromium found. Set CHROMIUM_PATH to a Chromium binary.');
 }
 
-function inlineBundle() {
-  const html = readFileSync('dist/index.html', 'utf8');
-  const asset = (extension) =>
-    readdirSync('dist/assets').find((name) => name.endsWith(extension));
-
-  const css = readFileSync(join('dist/assets', asset('.css')), 'utf8');
-  const js = readFileSync(join('dist/assets', asset('.js')), 'utf8');
-
-  // Inline everything: a file:// page cannot load sibling assets (CORS), and
-  // running a server just to take a picture adds a moving part that can fail.
-  return html
-    .replace(/<link[^>]+rel="stylesheet"[^>]*>/, `<style>${css}</style>`)
-    .replace(/<script[^>]+src="[^"]+"[^>]*><\/script>/, `<script type="module">${js}</script>`)
-    // Anything still pointing at an absolute path cannot resolve under file://
-    // and shows up as ERR_FILE_NOT_FOUND. Those are shell assets - icon,
-    // manifest, canonical link - not the dial, so they are dropped from the
-    // snapshot rather than allowed to pollute the error check.
-    .replace(/<link[^>]+(?:rel="(?:manifest|icon|apple-touch-icon)"|href="\/")[^>]*>/g, '')
-    .replace(/<a[^>]+href="\/"[^>]*>/g, '<a>');
-}
-
 execFileSync('npm', ['run', 'build'], { stdio: 'inherit' });
 mkdirSync(OUT, { recursive: true });
-writeFileSync(SNAPSHOT, inlineBundle(), 'utf8');
 
 const browser = await puppeteer.launch({
   executablePath: findChromium(),
@@ -79,7 +57,47 @@ const browser = await puppeteer.launch({
 });
 
 const report = [];
+let staticServer;
 try {
+  const distRoot = resolve('dist');
+  const contentTypes = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.json': 'application/json; charset=utf-8',
+    '.webmanifest': 'application/manifest+json; charset=utf-8',
+  };
+  staticServer = createServer((request, response) => {
+    let pathname;
+    try {
+      pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
+    } catch {
+      response.writeHead(400).end('Bad request');
+      return;
+    }
+    const relative = pathname.startsWith('/') ? pathname.slice(1) || 'index.html' : pathname || 'index.html';
+    const filename = resolve(distRoot, relative);
+    if (filename !== distRoot && !filename.startsWith(distRoot + sep)) {
+      response.writeHead(403).end('Forbidden');
+      return;
+    }
+    try {
+      const bytes = readFileSync(filename);
+      response.writeHead(200, { 'Content-Type': contentTypes[extname(filename)] ?? 'application/octet-stream' });
+      response.end(bytes);
+    } catch {
+      response.writeHead(404).end('Not found');
+    }
+  });
+  await new Promise((resolve, reject) => {
+    staticServer.once('error', reject);
+    staticServer.listen(0, '127.0.0.1', resolve);
+  });
+  const address = staticServer.address();
+  if (!address || typeof address === 'string') throw new Error('Could not start the screenshot HTTP server.');
+  const origin = 'http://127.0.0.1:' + address.port;
   for (const viewport of VIEWPORTS) {
     const page = await browser.newPage();
     await page.setViewport(viewport);
@@ -89,7 +107,7 @@ try {
       if (message.type() === 'error') errors.push(message.text());
     });
 
-    await page.goto(`file://${process.cwd()}/${SNAPSHOT}`, {
+    await page.goto(origin + '/index.html', {
       waitUntil: 'networkidle0',
       timeout: 60_000,
     });
@@ -131,6 +149,9 @@ try {
   }
 } finally {
   await browser.close();
+  if (staticServer?.listening) {
+    await new Promise((resolve) => staticServer.close(resolve));
+  }
 }
 
 writeFileSync(
