@@ -97,9 +97,9 @@ describe('UI contract', () => {
   });
 
   it('provides an Indian drone control', () => {
+    // The selector's byId lookup is covered by the markup cross-reference above;
+    // its value mapping is tested as a pure function in tests/drone.test.ts.
     expect(html).toContain('id="play-drone"');
-    expect(html).toContain('id="drone-companion"');
-    expect(main).toContain('companion: droneCompanion()');
     expect(main).toContain('buildDrone(activeProfile()');
     expect(main).toContain("upperSa: true");
   });
@@ -195,10 +195,10 @@ describe('UI contract', () => {
   });
 
   it('defaults to the chromatic 5-limit profile and filters routine note choices', () => {
+    // The dial's use of displayProfile is asserted in the circular-dial contract above.
     expect(main).toContain("const CHROMATIC_PROFILE_ID = 'c-major-5-limit-chromatic'");
     expect(main).toContain("12 півтонів");
     expect(main).toContain('selectableNotes(profile)');
-    expect(main).toContain('buildDialPositions(displayProfile)');
   });
 
   it('provides separate Stop controls for interval and chord playback', () => {
