@@ -158,6 +158,7 @@ This is a different enharmonic spelling from the C-starting chromatic profile, n
 ## Indian pitch-contour research
 
 - [Indian Ornament Lab](docs/INDIAN_ORNAMENT_LAB.md): analysis of measured glides, holds and modulation.
+- [DTW contour comparison](docs/INDIAN_CONTOUR_DTW.md): compare repeated meend/gamaka pitch curves while allowing bounded tempo variation.
 - [Pitch-contour components](docs/INDIAN_CONTOUR_COMPONENTS.md): CPN/STA measurements for stable note regions and contour turning points.
 - [Field study for the saxophone-bansuri](docs/SAXOPHONE_BANSURI_FIELD_STUDY.md): repeatable tests and Hindustani/Carnatic practice context.
 See [the tuning model](docs/TUNING_MODEL.md), [architecture](docs/ARCHITECTURE.md), [the FaaR video analysis](docs/FAAR_VIDEO_ANALYSIS.md), [the roadmap](docs/ROADMAP.md), and [coordination notes](docs/COORDINATION.md).
