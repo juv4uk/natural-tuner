@@ -92,6 +92,24 @@ describe('analyzePitchContourComponents', () => {
     expect(result.stationaryPoints).toHaveLength(0);
   });
 
+  it('uses an absolute gap ceiling when isolated samples outnumber continuous samples', () => {
+    const first = traceFromCents([0, 2, 4, 6], 20);
+    const isolated = Array.from({ length: 12 }, (_, index) => ({
+      timeMs: 1_000 + index * 1_000,
+      frequencyHz: 500 + index,
+    }));
+    const last = traceFromCents([80, 82, 84, 86], 20)
+      .map((point) => ({ ...point, timeMs: point.timeMs + 14_000 }));
+
+    const result = analyzePitchContourComponents([...first, ...isolated, ...last], {
+      maxGapMs: 100,
+    });
+
+    expect(result.segmentCount).toBe(2);
+    expect(result.gaps.length).toBeGreaterThan(10);
+    expect(result.gaps.every((gap) => gap.durationMs > 100)).toBe(true);
+  });
+
   it('resamples small timestamp jitter within a continuous segment', () => {
     const points = traceFromCents(Array.from({ length: 41 }, (_, index) => index * 2));
     const jittered = points.map((point, index) => ({
@@ -137,6 +155,9 @@ describe('analyzePitchContourComponents', () => {
     })).toThrow(RangeError);
     expect(() => analyzePitchContourComponents(valid, {
       maxGapFactor: 1,
+    })).toThrow(RangeError);
+    expect(() => analyzePitchContourComponents(valid, {
+      maxGapMs: 0,
     })).toThrow(RangeError);
   });
 
