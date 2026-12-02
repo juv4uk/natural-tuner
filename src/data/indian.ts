@@ -66,6 +66,7 @@ function note(
  */
 const ragaTwelve: ProfileDefinition = {
   id: 'indian-raga-12',
+  movableSa: true,
   name: 'Раґа · 12 ступенів (22 шруті)',
   description:
     'Дванадцять ступенів із системи 22 шруті: шуддга й комал/тівра форми. ' +
@@ -114,6 +115,7 @@ const ragaTwelve: ProfileDefinition = {
  */
 const shrutiTwentyTwo: ProfileDefinition = {
   id: 'indian-22-shruti',
+  movableSa: true,
   name: '22 шруті · повний набір',
   description:
     'Дванадцять ступенів і їхні сусідні шруті на 81/80. Показує, що 22 шруті — ' +
