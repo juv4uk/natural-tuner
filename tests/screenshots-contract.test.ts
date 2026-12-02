@@ -21,7 +21,7 @@ describe('screenshot acceptance contract', () => {
   });
 
   it('checks the marker count and the exact labels', () => {
-    expect(source).toContain('entry.markers !== 8');
+    expect(source).toContain('entry.markers !== 12');
     expect(source).toContain('entry.labels');
   });
 
