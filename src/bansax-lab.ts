@@ -8,6 +8,7 @@ import {
   summarizeBansaxCaptureFrames,
   type BansaxCaptureFrame,
 } from './core/bansax-capture';
+import { hasEnoughEvidence, rankSeriesFits } from './core/resonance-fit';
 import {
   BANSAX_LAB_STORAGE_KEY,
   addBansaxTrial,
@@ -84,6 +85,7 @@ const trialYinInput = byId<HTMLInputElement>('trial-yin');
 const trialMpmInput = byId<HTMLInputElement>('trial-mpm');
 const trialAutocorrelationInput = byId<HTMLInputElement>('trial-autocorrelation');
 const trialFftInput = byId<HTMLTextAreaElement>('trial-fft');
+const seriesFitLine = document.getElementById('series-fit');
 const trialNotesInput = byId<HTMLTextAreaElement>('trial-notes');
 const trialStatus = byId<HTMLElement>('trial-status');
 const captureButton = byId<HTMLButtonElement>('capture-microphone');
@@ -516,6 +518,8 @@ async function captureBansaxTrial(): Promise<void> {
       .map((peak) => `${peak.frequencyHz.toFixed(1)}:${peak.levelDb.toFixed(1)}`)
       .join('\n');
 
+    renderSeriesFit(peaks, seriesFitLine);
+
     const available = [
       summary.yinHz !== null ? 'YIN' : null,
       summary.mpmHz !== null ? 'MPM' : null,
@@ -757,3 +761,39 @@ function registerPwa(): void {
 
 registerPwa();
 renderAll();
+
+
+/**
+ * Показати, чи утворюють піки одну непарну серію.
+ *
+ * Числа, а не вердикт: за трьох піків будь-який висновок слабкий, і це мусить
+ * бути видно з тексту. Коли доказів замало — так і написано, без «ймовірно».
+ */
+function renderSeriesFit(
+  peaks: ReadonlyArray<{ frequencyHz: number; levelDb: number }>,
+  target: HTMLElement | null,
+): void {
+  if (!target) return;
+  if (peaks.length < 2) {
+    target.textContent = peaks.length === 0
+      ? 'FFT-піків не знайдено — серію не з чого складати.'
+      : 'Один пік: серію з нього не скласти. Запиши сталий тон довше.';
+    return;
+  }
+
+  const fits = rankSeriesFits(peaks);
+  const best = fits[0];
+  if (!best) {
+    target.textContent = 'FFT-піків не знайдено — серію не з чого складати.';
+    return;
+  }
+  const enough = hasEnoughEvidence(best);
+  const partials = best.matches.map((match: { partial: number }) => match.partial).join(':');
+  const summary =
+    `Найкраще накладання: ${best.fundamentalHz.toFixed(1)} Гц — ${best.matched} з ${best.total} піків ` +
+    `на непарних гармоніках ${partials}, середнє відхилення ${best.meanAbsCents.toFixed(0)} ¢, ` +
+    `найгірше ${best.worstCents.toFixed(0)} ¢.`;
+  target.textContent = enough
+    ? `${summary} Цього достатньо, щоб говорити про серію, а не про збіг.`
+    : `${summary} Цього замало: менше трьох піків або середнє понад 25 ¢. Запиши довший сталий тон.`;
+}
