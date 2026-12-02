@@ -22,6 +22,12 @@ describe('UI contract', () => {
     expect(missing).toEqual([]);
   });
 
+  it('links to the standalone raga-practice player from the main header', () => {
+    expect(html).toContain('class="practice-entry-link"');
+    expect(html).toContain('href="%BASE_URL%raga-practice.html"');
+    expect(html).toContain('Практика раґ');
+  });
+
   it('declares connection state for the base-aware PWA runtime', () => {
     expect(html).toContain('id="connection-status"');
     expect(main).toContain('function updateConnectionStatus()');
