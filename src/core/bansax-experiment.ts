@@ -453,7 +453,7 @@ function sampleStdDev(values: readonly number[], mean: number): number | null {
 export function summarizeBansaxTrials(trials: readonly BansaxTrial[]): BansaxModeSummary[] {
   const groups = new Map<string, BansaxTrial[]>();
   for (const trial of trials) {
-    const key = `${trial.mode}| ${trial.factor}|${trial.factorValue.toLocaleLowerCase()}`;
+    const key = `${trial.mode}|${trial.factor}|${trial.factorValue.toLocaleLowerCase()}`;
     const group = groups.get(key) ?? [];
     group.push(trial);
     groups.set(key, group);
