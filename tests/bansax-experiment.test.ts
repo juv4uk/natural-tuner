@@ -162,6 +162,9 @@ describe('Bansax experiment protocol', () => {
     expect(csv).toContain('стала позиція губ');
     expect(csv).toContain('session_created_at');
     expect(csv).toContain('captured_at');
+    expect(csv).toContain('estimator_consensus_hz');
+    expect(csv).toContain('estimator_spread_cents');
+    expect(csv.split('\r\n')[0]!.split(';')).toContain('estimator_consensus_hz');
     expect(csv).toContain('straight_body_mm');
     expect(csv.split('\r\n')[1]).toContain(';21;45;Tenor reed;');
   });
