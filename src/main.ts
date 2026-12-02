@@ -1608,15 +1608,18 @@ function renderBoreCalculator(): void {
   const wallMm = Number(boreWallInput.value);
   const temperatureC = Number(boreTemperatureInput.value);
 
-  const valid = [fundamentalHz, boreMm, holeMm, wallMm, temperatureC].every(
+  const valid = [fundamentalHz, boreMm, holeMm, wallMm].every(
     (value) => Number.isFinite(value) && value > 0,
-  ) && boreMm > holeMm;
+  ) && Number.isFinite(temperatureC) && temperatureC >= -50 && temperatureC <= 70
+    && boreMm > holeMm;
 
   if (!valid) {
     boreRows.replaceChildren();
     boreSummary.textContent = boreMm <= holeMm
       ? 'Отвір не може бути ширшим за канал: він перестає бути отвором.'
-      : 'Заповніть усі поля додатними числами.';
+      : !Number.isFinite(temperatureC) || temperatureC < -50 || temperatureC > 70
+        ? 'Температура має бути в межах −50…70 °C.'
+        : 'Перевірте додатні значення частоти й геометрії.';
     return;
   }
 
