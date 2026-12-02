@@ -801,7 +801,7 @@ export function summarizeBansaxTrials(trials: readonly BansaxTrial[]): BansaxMod
       factorValue: first.factorValue,
       conditionsSnapshot: first.conditionsSnapshot ?? null,
       repeatCount: group.length,
-      complete: group.length >= BANSAX_REPEAT_TARGET,
+      complete: frequencies.length >= BANSAX_REPEAT_TARGET,
       frequencyCount: frequencies.length,
       evidence,
       medianHz: median(frequencies),
