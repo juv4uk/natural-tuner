@@ -7,7 +7,7 @@ import { selectableNotes } from './core/tuner-selection';
 import { beatRateHz, buildProfile, nearestDegree } from './core/scale';
 import type { ProfileDefinition, TuningNote, TuningProfile } from './core/scale';
 import { parseProfileDefinition, serializeProfileDefinition } from './core/profile-io';
-import { summarisePractice } from './core/practice-summary';
+import { practiceInstruments, summarisePractice } from './core/practice-summary';
 import {
   IMPORTED_PROFILES_STORAGE_KEY,
   parseImportedProfiles,
@@ -176,6 +176,7 @@ const log = byId<HTMLDivElement>('measurement-log');
 const measurementCount = byId<HTMLElement>('measurement-count');
 const practiceSummary = byId<HTMLDivElement>('practice-summary');
 const practiceSummaryRows = byId<HTMLDivElement>('practice-summary-rows');
+const practiceInstrumentSelect = byId<HTMLSelectElement>('practice-instrument');
 const measurementStorageStatus = byId<HTMLElement>('measurement-storage-status');
 const exportMeasurementsButton = byId<HTMLButtonElement>('export-measurements');
 const instrumentInput = byId<HTMLInputElement>('context-instrument');
@@ -920,7 +921,29 @@ function persistMeasurementHistory(): void {
  * missing - a different question, and the one practice is about.
  */
 function renderPracticeSummary(): void {
-  const summaries = summarisePractice(measurementHistory, { minimumCount: 3 });
+  // The instrument list comes from the history itself: a fixed list would go stale the
+  // moment someone types a new instrument into the context field.
+  const instruments = practiceInstruments(measurementHistory);
+  const previous = practiceInstrumentSelect.value;
+  practiceInstrumentSelect.replaceChildren();
+  const allOption = document.createElement('option');
+  allOption.value = '';
+  allOption.textContent = 'усі';
+  practiceInstrumentSelect.append(allOption);
+  for (const instrument of instruments) {
+    const option = document.createElement('option');
+    option.value = instrument;
+    option.textContent = instrument;
+    practiceInstrumentSelect.append(option);
+  }
+  practiceInstrumentSelect.value = instruments.includes(previous) ? previous : '';
+  practiceInstrumentSelect.hidden = instruments.length < 2;
+
+  const chosen = practiceInstrumentSelect.value;
+  const summaries = summarisePractice(measurementHistory, {
+    minimumCount: 3,
+    ...(chosen === '' ? {} : { instrument: chosen }),
+  });
   practiceSummary.hidden = summaries.length === 0;
   practiceSummaryRows.replaceChildren();
   if (summaries.length === 0) return;
@@ -1241,6 +1264,8 @@ playTonicButton.addEventListener('click', () => {
 playTargetButton.addEventListener('click', () => {
   void playTones('ціль', [lastPlayedTargetHz ?? currentTarget.frequencyHz]);
 });
+
+practiceInstrumentSelect.addEventListener('change', () => renderPracticeSummary());
 
 const playDroneButton = byId<HTMLButtonElement>('play-drone');
 

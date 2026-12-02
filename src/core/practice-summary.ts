@@ -28,11 +28,30 @@ export interface DegreeSummary {
   meanAbsoluteCents: number;
 }
 
+/** Instruments present in a history, in the order they first appear. */
+export function practiceInstruments(records: readonly MeasurementRecord[]): string[] {
+  const seen = new Set<string>();
+  for (const record of records) {
+    const instrument = record.instrument.trim();
+    if (instrument.length > 0) {
+      seen.add(instrument);
+    }
+  }
+  return [...seen];
+}
+
 export interface PracticeSummaryOptions {
   /** Ignore degrees with fewer measurements than this. Default 3: two samples are not a habit. */
   minimumCount?: number;
   /** Restrict to one profile. Omitted means every profile in the history. */
   profileId?: string;
+  /**
+   * Restrict to one instrument. Omitted means every instrument.
+   *
+   * A summary that mixes a tenor saxophone with a bamboo flute says "you are sharp on
+   * Ga" about two different instruments, which is not a statement about either.
+   */
+  instrument?: string;
 }
 
 function keyOf(record: MeasurementRecord): string {
@@ -51,6 +70,9 @@ export function summarisePractice(
   const groups = new Map<string, MeasurementRecord[]>();
   for (const record of records) {
     if (options.profileId !== undefined && record.profileId !== options.profileId) {
+      continue;
+    }
+    if (options.instrument !== undefined && record.instrument !== options.instrument) {
       continue;
     }
     if (!Number.isFinite(record.centsDeviation)) {
