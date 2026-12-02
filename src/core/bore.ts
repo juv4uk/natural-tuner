@@ -1,49 +1,22 @@
 /**
  * Геометрія циліндричного тростинного корпуса.
  *
- * ## Що це рахує, а що ні
- *
- * Інструмент цього класу — закритий циліндр із тростиною на одному кінці й
- * відкритим другим: ксифун, шалюмо, кларнет. Основний резонанс такого каналу
- * лежить біля чвертьхвилі:
- *
- *     f = c / (4 · L_eff)
- *
- * Тому **перший отвір задає ефективну довжину**, а не «відстань між отворами».
- * Рівні проміжки дають нерівні інтервали — це не особливість, а прямий наслідок
- * формули.
- *
- * ## Чому вхід — виміряна нота, а не фізична довжина
- *
- * Фізичні 55 см корпуса й акустичні 48,4 см — різні числа: мундштук, тростина,
- * перехідник і кінцева поправка зсувають ефективну довжину. Прирівняти одне до
- * одного означало б порахувати отвори для інструмента, якого немає.
- *
- * Тому розрахунок починається з **виміряної** нижньої ноти: з неї виводиться
- * власна L_eff цього екземпляра, і вже від неї рахуються отвори. Так само
- * робить майстер: спершу чує ноту, потім свердлить.
- *
- * ## Межа
- *
- * Це не креслення. Формула не знає діаметра отвору, товщини стінки, частоти
- * зрізу, впливу сусідніх отворів і гнучкості тростини. Похибка в кілька
- * міліметрів — нормальна; отвір, просвердлений за цим числом без перевірки
- * тюнером, може не дати потрібної ноти.
+ * Розрахунок нижче — перше наближення для одного відкритого бокового отвору
+ * в циліндричному каналі. Воно не моделює кілька відкритих отворів, cutoff,
+ * взаємодію з тростиною, перехідник чи форму мундштука. Вихідні координати
+ * потрібні для планування знімного пілотного тесту, а не для негайного свердління.
  */
 
 /** Швидкість звуку в повітрі за заданої температури, м/с. */
 export function speedOfSound(temperatureC = 20): number {
-  // c ≈ 331.3 · sqrt(1 + T/273.15) — стандартне наближення для ідеального газу.
+  if (!Number.isFinite(temperatureC) || temperatureC <= -273.15) {
+    throw new RangeError('Температура має бути скінченною та вищою за абсолютний нуль.');
+  }
+  // Наближення для сухого повітря за помірних температур.
   return 331.3 * Math.sqrt(1 + temperatureC / 273.15);
 }
 
-/**
- * Ефективна довжина чвертьхвильового резонатора для заданої нижньої ноти.
- *
- * `L_eff = c / (4f)`. Це та довжина, яку поводить себе як труба; вона завжди
- * коротша або довша за фізичну, і саме тому її треба вимірювати, а не брати з
- * креслення.
- */
+/** Ефективна чвертьхвильова довжина, виведена з виміряної нижньої частоти. */
 export function effectiveLengthFromFundamental(
   fundamentalHz: number,
   speedOfSoundMps = speedOfSound(),
@@ -57,7 +30,7 @@ export function effectiveLengthFromFundamental(
   return speedOfSoundMps / (4 * fundamentalHz);
 }
 
-/** Нижня нота для заданої ефективної довжини — обернене до попереднього. */
+/** Нижня частота для заданої ефективної чвертьхвильової довжини. */
 export function fundamentalFromEffectiveLength(
   effectiveLengthM: number,
   speedOfSoundMps = speedOfSound(),
@@ -65,15 +38,13 @@ export function fundamentalFromEffectiveLength(
   if (!Number.isFinite(effectiveLengthM) || effectiveLengthM <= 0) {
     throw new RangeError('Ефективна довжина мусить бути додатною.');
   }
+  if (!Number.isFinite(speedOfSoundMps) || speedOfSoundMps <= 0) {
+    throw new RangeError('Швидкість звуку мусить бути додатною.');
+  }
   return speedOfSoundMps / (4 * effectiveLengthM);
 }
 
-/**
- * Поправка на відкритий торець.
- *
- * `δ = 0.6133·a` для труби без фланця, де `a` — радіус каналу. Отвір «акустично
- * довший» за фізичну трубу, і саме на цю величину.
- */
+/** Радіаційна поправка відкритого торця: δ ≈ 0,6133a. */
 export function openEndCorrection(boreRadiusM: number, flanged = false): number {
   if (!Number.isFinite(boreRadiusM) || boreRadiusM <= 0) {
     throw new RangeError('Радіус каналу мусить бути додатним.');
@@ -81,138 +52,214 @@ export function openEndCorrection(boreRadiusM: number, flanged = false): number 
   return (flanged ? 0.8216 : 0.6133) * boreRadiusM;
 }
 
-/**
- * Поправка на сам отвір — та, яку найлегше пропустити.
- *
- * Відкритий отвір не робить трубу коротшою рівно до свого центру: повітря в
- * ньому має масу, і ефективний кінець лежить **вище** отвору. За
- * Benade/UNSW:
- *
- *     h′ = t + 1.5·b           (ефективна глибина «димаря»)
- *     ℓ_h = h′·(a/b)²          (інерція отвору, приведена до каналу)
- *     ℓ_d = (L_фіз − x) + δ    (довжина каналу нижче отвору)
- *     Δℓ = ℓ_d·ℓ_h/(ℓ_d + ℓ_h)
- *
- * Спрощена форма `Δℓ ≈ ℓ_h` дає для нашого корпуса 69 мм замість 35 мм — це
- * майже два півтони. Тому тут повна форма, а не зручна.
- */
-export function holeEndCorrection(options: {
+export interface BoreGeometry {
+  /** Радіус основного каналу, м. */
   boreRadiusM: number;
-  holeRadiusM: number;
+  /** Діаметр бокового отвору, м. */
+  holeDiameterM: number;
+  /** Фізична товщина стінки/димаря, м. */
   wallThicknessM: number;
-  effectiveLengthM: number;
-  positionFromOpenEndM: number;
-}): number {
-  const { boreRadiusM, holeRadiusM, wallThicknessM, effectiveLengthM, positionFromOpenEndM } = options;
-  if (boreRadiusM <= 0 || holeRadiusM <= 0) {
-    throw new RangeError('Радіуси мусять бути додатними.');
-  }
-  const hPrime = wallThicknessM + 1.5 * holeRadiusM;
-  const holeInertance = hPrime * (boreRadiusM / holeRadiusM) ** 2;
-  const belowHole = Math.max(effectiveLengthM - positionFromOpenEndM, 1e-9)
-    + openEndCorrection(boreRadiusM);
-  return (belowHole * holeInertance) / (belowHole + holeInertance);
+  /** Фізичний шлях по осі від площини збудження біля тростини до відкритого торця, м. */
+  physicalBoreLengthM: number;
 }
 
-export interface BoreGeometry {
-  /** Радіус каналу, м. */
-  boreRadiusM: number;
-  /** Діаметр отвору, м. */
-  holeDiameterM: number;
-  /** Товщина стінки, м. */
-  wallThicknessM: number;
+export interface HoleRatio {
+  label: string;
+  numerator: number;
+  denominator: number;
+}
+
+export interface HolePositionOptions {
+  /** Виміряна нижня частота при всіх бокових отворах, герметично закритих, Hz. */
+  fundamentalHz: number;
+  /** Відношення цільової частоти до нижньої частоти. */
+  ratios: ReadonlyArray<HoleRatio>;
+  /** Фізична геометрія реального екземпляра. */
+  geometry: BoreGeometry;
+  /** Швидкість звуку в повітрі, м/с. */
+  speedOfSoundMps?: number;
 }
 
 export interface HolePosition {
-  /** Підпис ступеня, як він має стояти на корпусі. */
   label: string;
-  /** Відношення до нижньої ноти, чисельник і знаменник. */
   ratio: { numerator: number; denominator: number };
-  /** Частота ступеня, Гц. */
   frequencyHz: number;
-  /** Відстань від відкритого торця, м. */
+  /** Потрібне зменшення ефективної акустичної довжини, м. */
+  requiredLengthReductionM: number;
+  /** Перше наближення від фізичного відкритого торця до центра отвору, м. */
   fromOpenEndM: number;
-  /** Те саме в міліметрах — те, чим міряють. */
+  /** Те саме, мм. */
   fromOpenEndMm: number;
 }
 
 /**
- * Положення отворів для набору відношень.
+ * Зменшення ефективної довжини від одного відкритого бокового отвору.
  *
- * Коли відкритий отвір стає новим кінцем труби, ефективна довжина дорівнює
- * відстані від нього до закритого кінця. Отже для ступеня `r` ця відстань —
- * `L_eff / r`, і саме вона є координатою отвору від відкритого торця:
+ * Низькочастотне наближення Fletcher & Rossing, *The Physics of Musical
+ * Instruments*, 2nd ed., §15.2, eq. (15.14):
  *
- *     x = L_eff / r
+ *   R = S₁(D + Δ)² / (S₁(D + Δ) + S·l)
  *
- * Перевірка на октаві: `r = 2` дає `x = L_eff / 2` — половина труби, як і
- * мусить бути в закритого циліндра.
+ * де S — площа bore; S₁ — площа отвору; D — фізична відстань від центра
+ * отвору до відкритого торця; Δ ≈ 0,6a — поправка відкритого торця; l —
+ * ефективна довжина димаря (Benade: l ≈ t + 1,5b).
  *
- * **Не** `L_eff · (1 − 1/r)`: ця формула збігається з правильною лише для
- * октави й дає 33 % замість 67 % для квінти. Помилка тим небезпечніша, що
- * виглядає правдоподібно.
- *
- * Відлік від відкритого торця, а не від мундштука: свердлять з того боку, який
- * видно, і саме ця відстань не залежить від того, наскільки глибоко сидить
- * тростина.
+ * Це не «поправка, яку треба відняти від координати». Це довжина, на яку
+ * відкритий отвір зменшує ефективну акустичну довжину каналу.
  */
-export function holePositions(
-  effectiveLengthM: number,
-  ratios: ReadonlyArray<{ label: string; numerator: number; denominator: number }>,
-  speedOfSoundMps = speedOfSound(),
-  geometry?: BoreGeometry,
-): HolePosition[] {
-  if (!Number.isFinite(effectiveLengthM) || effectiveLengthM <= 0) {
-    throw new RangeError('Ефективна довжина мусить бути додатною.');
+export function singleHoleLengthReduction(options: {
+  boreRadiusM: number;
+  holeRadiusM: number;
+  wallThicknessM: number;
+  downstreamLengthM: number;
+}): number {
+  const { boreRadiusM, holeRadiusM, wallThicknessM, downstreamLengthM } = options;
+  if (![boreRadiusM, holeRadiusM, wallThicknessM, downstreamLengthM].every(Number.isFinite)) {
+    throw new TypeError('Геометричні параметри отвору мають бути скінченними.');
   }
-  const fundamentalHz = fundamentalFromEffectiveLength(effectiveLengthM, speedOfSoundMps);
+  if (boreRadiusM <= 0 || holeRadiusM <= 0 ||
+      wallThicknessM < 0 || downstreamLengthM < 0) {
+    throw new RangeError('Радіуси мають бути додатними; товщина й downstream length — невід’ємними.');
+  }
+  if (holeRadiusM > boreRadiusM) {
+    throw new RangeError('Радіус бокового отвору не може перевищувати радіус основного каналу.');
+  }
+
+  const boreArea = Math.PI * boreRadiusM ** 2;
+  const holeArea = Math.PI * holeRadiusM ** 2;
+  const effectiveHoleLength = wallThicknessM + 1.5 * holeRadiusM;
+  const downstreamWithRadiation = downstreamLengthM + openEndCorrection(boreRadiusM);
+  const denominator = holeArea * downstreamWithRadiation +
+    boreArea * effectiveHoleLength;
+
+  if (denominator <= 0) {
+    throw new RangeError('Неможливо обчислити поправку для заданої геометрії.');
+  }
+  return holeArea * downstreamWithRadiation ** 2 / denominator;
+}
+
+/**
+ * Перше наближення положення окремого відкритого бокового отвору.
+ *
+ * Для цільової частоти r·f₀ потрібне зменшення акустичної довжини
+ * R = L_eff·(1 − 1/r). Далі інвертуємо eq. (15.14) Fletcher & Rossing
+ * відносно D — відстані від отвору до відкритого торця:
+ *
+ *   q = D + Δ
+ *   q = (R + √(R² + 4R·l·S/S₁)) / 2
+ *   D = q − Δ
+ *
+ * Це модель одного отвору в низькочастотному наближенні. Вона не є готовою
+ * аплікатурою: наступні відкриті отвори, cutoff та нелінійність тростини
+ * змінять результат. Координати слід перевіряти на знімному пілотному вузлі.
+ */
+export function firstOpenHolePositions(options: HolePositionOptions): HolePosition[] {
+  const {
+    fundamentalHz,
+    ratios,
+    geometry,
+    speedOfSoundMps = speedOfSound(),
+  } = options;
+
+  if (!Number.isFinite(fundamentalHz) || fundamentalHz <= 0) {
+    throw new RangeError('Нижня нота мусить бути додатною скінченною частотою.');
+  }
+  if (!Number.isFinite(speedOfSoundMps) || speedOfSoundMps <= 0) {
+    throw new RangeError('Швидкість звуку мусить бути додатною.');
+  }
+
+  const {
+    boreRadiusM,
+    holeDiameterM,
+    wallThicknessM,
+    physicalBoreLengthM,
+  } = geometry;
+
+  if (![boreRadiusM, holeDiameterM, wallThicknessM, physicalBoreLengthM].every(Number.isFinite)) {
+    throw new TypeError('Усі геометричні параметри мають бути скінченними.');
+  }
+  if (boreRadiusM <= 0 || holeDiameterM <= 0 ||
+      wallThicknessM <= 0 || physicalBoreLengthM <= 0) {
+    throw new RangeError('Розміри каналу, отвору, стінки та фізична довжина мають бути додатними.');
+  }
+  if (holeDiameterM / 2 > boreRadiusM) {
+    throw new RangeError('Діаметр бокового отвору не може перевищувати діаметр bore.');
+  }
+
+  const effectiveLengthM = effectiveLengthFromFundamental(fundamentalHz, speedOfSoundMps);
+  const endCorrection = openEndCorrection(boreRadiusM);
+  const minimumExpectedEffectiveLengthM = physicalBoreLengthM + endCorrection;
+  // The simple closed-cylinder model cannot have an effective length materially
+  // shorter than its physical bore plus the open-end radiation correction.
+  // A larger disagreement means the measured path/reference plane or bore model
+  // is wrong, so do not produce plausible-looking positions.
+  if (effectiveLengthM + 0.005 < minimumExpectedEffectiveLengthM) {
+    throw new RangeError(
+      `Фізична довжина (${(physicalBoreLengthM * 1000).toFixed(1)} мм) несумісна з виміряною ефективною довжиною (${(effectiveLengthM * 1000).toFixed(1)} мм) для моделі закритого циліндра; повторно виміряйте канал від площини тростини до відкритого торця.`,
+    );
+  }
+  const holeRadiusM = holeDiameterM / 2;
+  const effectiveHoleLength = wallThicknessM + 1.5 * holeRadiusM;
+  const endCorrection = openEndCorrection(boreRadiusM);
+  const boreArea = Math.PI * boreRadiusM ** 2;
+  const holeArea = Math.PI * holeRadiusM ** 2;
+  const areaFactor = boreArea / holeArea;
 
   return ratios
-    // Відношення 1/1 — це сам відкритий торець: усі отвори закриті, труба
-    // працює на всю довжину. Свердлити там нічого, тому такий ступінь не стає
-    // отвором, а лишається підписом на корпусі.
-    .filter((entry) => entry.numerator / entry.denominator > 1 + 1e-12)
     .map((entry) => {
-      if (entry.numerator <= 0 || entry.denominator <= 0) {
-        throw new RangeError(`Відношення ${entry.label} мусить бути додатним.`);
+      if (!Number.isFinite(entry.numerator) || !Number.isFinite(entry.denominator) ||
+          entry.numerator <= 0 || entry.denominator <= 0) {
+        throw new RangeError(`Відношення ${entry.label} мусить мати додатні чисельник і знаменник.`);
       }
       const ratio = entry.numerator / entry.denominator;
-      let fromOpenEndM = effectiveLengthM / ratio;
-      if (geometry) {
-        // Δℓ залежить від положення, а положення — від Δℓ. Кілька наближень
-        // сходяться швидко; без цього отвір стоїть на 30 мм не там, де треба.
-        for (let pass = 0; pass < 8; pass += 1) {
-          const correction = holeEndCorrection({
-            boreRadiusM: geometry.boreRadiusM,
-            holeRadiusM: geometry.holeDiameterM / 2,
-            wallThicknessM: geometry.wallThicknessM,
-            effectiveLengthM,
-            positionFromOpenEndM: fromOpenEndM,
-          });
-          fromOpenEndM = effectiveLengthM / ratio - correction;
-        }
+      if (ratio < 1 - 1e-12) {
+        throw new RangeError(`Ступінь ${entry.label} нижче базової ноти; отвори для нього не розраховуються.`);
       }
+      if (Math.abs(ratio - 1) <= 1e-12) return null;
+
+      const targetFrequencyHz = fundamentalHz * ratio;
+      const requiredLengthReductionM = effectiveLengthM * (1 - 1 / ratio);
+      const discriminant = requiredLengthReductionM ** 2 +
+        4 * requiredLengthReductionM * effectiveHoleLength * areaFactor;
+      const q = (requiredLengthReductionM + Math.sqrt(discriminant)) / 2;
+      const fromOpenEndM = q - endCorrection;
+
+      if (!Number.isFinite(fromOpenEndM) || fromOpenEndM <= 0) {
+        throw new RangeError(
+          `Для ${entry.label} одинарний отвір мусив би лежати за межами відкритого торця; ця геометрія не дає такого кроку.`,
+        );
+      }
+      if (fromOpenEndM >= physicalBoreLengthM) {
+        throw new RangeError(
+          `Розрахована позиція ${entry.label} виходить за межі фізичного каналу (${(fromOpenEndM * 1000).toFixed(1)} мм від торця).`,
+        );
+      }
+
+      const achievedReductionM = singleHoleLengthReduction({
+        boreRadiusM,
+        holeRadiusM,
+        wallThicknessM,
+        downstreamLengthM: fromOpenEndM,
+      });
+      if (Math.abs(achievedReductionM - requiredLengthReductionM) > 1e-8) {
+        throw new RangeError(`Не вдалося узгодити акустичну поправку для ${entry.label}.`);
+      }
+
       return {
         label: entry.label,
         ratio: { numerator: entry.numerator, denominator: entry.denominator },
-        frequencyHz: fundamentalHz * ratio,
+        frequencyHz: targetFrequencyHz,
+        requiredLengthReductionM,
         fromOpenEndM,
         fromOpenEndMm: fromOpenEndM * 1000,
       };
     })
+    .filter((item): item is HolePosition => item !== null)
     .sort((a, b) => a.fromOpenEndM - b.fromOpenEndM);
 }
 
-/**
- * Дванадцять ступенів у 5-limit — типовий набір для першої розмітки.
- *
- * Саме ці відношення, а не рівні проміжки: див. `docs/BORE_CALCULATOR.md`.
- */
-export const TWELVE_DEGREE_5_LIMIT: ReadonlyArray<{
-  label: string;
-  numerator: number;
-  denominator: number;
-}> = [
+/** Дванадцять ступенів у 5-limit — довідковий набір, не універсальна рага. */
+export const TWELVE_DEGREE_5_LIMIT: ReadonlyArray<HoleRatio> = [
   { label: '1/1', numerator: 1, denominator: 1 },
   { label: '16/15', numerator: 16, denominator: 15 },
   { label: '9/8', numerator: 9, denominator: 8 },
