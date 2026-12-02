@@ -186,3 +186,58 @@ describe('доступність живого показу', () => {
     expect(main).toContain('pitchAnnouncement(');
   });
 });
+
+describe('keyboard access outside the dial', () => {
+  // The roadmap item says the dial markers are keyboard-reachable but the rest of the
+  // controls are only "native elements, not tested". This makes the claim checkable.
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+
+  const interactive = new Set(['button', 'select', 'input', 'a', 'textarea']);
+
+  function tagOf(id: string): string | null {
+    const match = new RegExp(`<(\\w+)[^>]*\\sid="${id}"`).exec(html);
+    return match ? match[1]!.toLowerCase() : null;
+  }
+
+  it('never uses an inline onclick handler', () => {
+    // An inline handler is invisible to this test and to the keyboard.
+    expect(html).not.toMatch(/\sonclick=/i);
+  });
+
+  it('binds click handlers only to elements the keyboard can reach', () => {
+    // Handlers are attached to variables, not to byId(...) inline, so the variable has
+    // to be resolved back to its id before the element can be checked.
+    const variableIds = new Map(
+      [...main.matchAll(/const\s+(\w+)\s*=\s*byId<[^>]*>\('([^']+)'\)/g)]
+        .map((match) => [match[1]!, match[2]!] as const),
+    );
+    const boundVariables = [...main.matchAll(/(\w+)\.addEventListener\('click'/g)]
+      .map((match) => match[1]!);
+
+    const boundIds = boundVariables
+      .map((name) => variableIds.get(name))
+      .filter((id): id is string => id !== undefined);
+
+    expect(boundIds.length).toBeGreaterThan(5);
+    for (const id of boundIds) {
+      const tag = tagOf(id);
+      expect(tag, `no element with id "${id}"`).not.toBeNull();
+      expect(interactive.has(tag!), `#${id} is a <${tag}> and cannot be focused`).toBe(true);
+    }
+  });
+
+  it('gives every button a type, so none of them submit a form by accident', () => {
+    const buttons = [...html.matchAll(/<button\b[^>]*>/g)].map((match) => match[0]);
+    expect(buttons.length).toBeGreaterThan(5);
+    for (const button of buttons) {
+      expect(button).toMatch(/type="(button|submit)"/);
+    }
+  });
+
+  it('keeps the dial markers focusable and named', () => {
+    expect(main).toContain("marker.setAttribute('tabindex', '0')");
+    expect(main).toContain("marker.addEventListener('keydown'");
+  });
+});
+
