@@ -66,6 +66,7 @@
 | Частота відсікання отворів у калькуляторі — межа керованості висоти | `src/core/bore.ts`, `tests/bore-cutoff.test.ts`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-03) | у роботі |
 | Попередження про регістровий злам (дванадцятий, не октава) | `src/core/register-break.ts`, `tests/register-break.test.ts`, `src/main.ts`, `index.html`, `src/styles.css` | агент-помічник (сесія 2026-12-03) | у роботі |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
+| Лабораторія контрольованих вимірювань Бансакса: паспорт сесії, нульова геометрія, тростина й умови, три режими окремо, повтори, медіана YIN/MPM/AC, розкид у ¢, JSON/CSV і безпечне керування архівом | `bansax-lab.html`, `src/bansax-lab.ts`, `src/core/bansax-experiment.ts`, `tests/bansax-experiment.test.ts`, `tests/pwa.test.ts`, `scripts/ui-smoke.mjs`, `public/manifest.webmanifest`, `public/service-worker.js` | ChatGPT session | готово · PR #137 злитий · CI run 46970263278 і Pages deploy 46970263238 успішні · 2026-12-02 |
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
 
