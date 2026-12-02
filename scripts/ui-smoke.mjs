@@ -157,6 +157,33 @@ try {
   check(after.ratio === before.ratio, 'a manual Sa changed the interval ratio');
   check(after.source.includes('вручну'), `the Sa provenance badge says "${after.source}", expected "вручну"`);
 
+  // 4. The selected-raga hand-off carries the exact Sa and its provenance.
+  const practiceHref = await page.$eval('#raga-practice-link', (node) => node.href);
+  const practiceUrl = new URL(practiceHref);
+  check(practiceUrl.pathname.endsWith('/raga-practice.html'), 'the raga practice link points to the wrong page');
+  check(practiceUrl.searchParams.get('raga') === ragas[0].value, 'the practice link lost the selected raga');
+  check(practiceUrl.searchParams.get('sa') === '300.00', 'the practice link did not carry the manual Sa');
+  check(practiceUrl.searchParams.get('sa-source') === 'manual', 'the practice link did not carry Sa provenance');
+
+  await page.goto(practiceHref, { waitUntil: 'networkidle0', timeout: 60_000 });
+  const handedOffSa = await page.evaluate(() => ({
+    readout: document.querySelector('#sa-readout').textContent,
+    source: document.querySelector('#sa-source-badge').textContent,
+    steps: document.querySelectorAll('#sequence-steps .sequence-step').length,
+  }));
+  check(handedOffSa.readout.includes('300.00'), `the practice page did not receive Sa: ${handedOffSa.readout}`);
+  check(handedOffSa.source.includes('вручну'), `the practice page lost Sa provenance: ${handedOffSa.source}`);
+  check(handedOffSa.steps === 7, `transferred Yaman aroha should show 7 steps, found ${handedOffSa.steps}`);
+
+  // With no explicitly selected Sa, the link must not substitute the A4 anchor.
+  await page.goto(origin + '/index.html', { waitUntil: 'networkidle0', timeout: 60_000 });
+  await page.select('#profile-select', ragas[0].value);
+  const unassignedSaHref = await page.$eval('#raga-practice-link', (node) => node.href);
+  const unassignedSaUrl = new URL(unassignedSaHref);
+  check(!unassignedSaUrl.searchParams.has('sa'), 'the practice link silently substituted the A4-derived tonic for Sa');
+  check((await page.$eval('#raga-practice-hint', (node) => node.textContent)).includes('A4'),
+    'the no-Sa hint does not explain the A4 distinction');
+
   // 4. A Western profile hides the Sa field again: it has no movable Sa.
   await page.select('#profile-select', 'c-major-5-limit');
   const western = await page.evaluate(() => ({
