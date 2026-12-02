@@ -7,6 +7,7 @@ import {
   findBansaxSpectrumPeaks,
   summarizeBansaxCaptureFrames,
   type BansaxCaptureFrame,
+  type BansaxEstimatorStability,
 } from './core/bansax-capture';
 import {
   BANSAX_LAB_STORAGE_KEY,
@@ -189,6 +190,31 @@ function formatCents(value: number | null): string {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   }) + ' ¢';
+}
+
+function captureStabilityMessage(
+  estimator: string,
+  stability: BansaxEstimatorStability,
+): string | null {
+  const spread = stability.percentileSpreadCents === null
+    ? ''
+    : ` · P05–P95 ${formatCents(stability.percentileSpreadCents)}`;
+  const mad = stability.madCents === null ? '' : ` · MAD ${formatCents(stability.madCents)}`;
+
+  switch (stability.status) {
+    case 'insufficient':
+      return null;
+    case 'octave-flip':
+      return `${estimator}: октавне перемикання; оцінку приховано${spread}.`;
+    case 'multimodal':
+      return `${estimator}: кілька кластерів висоти; оцінку приховано${spread}.`;
+    case 'wide-spread':
+      return `${estimator}: широкий розкид; оцінку приховано${mad}${spread}.`;
+    case 'stable':
+      return stability.outlierFrameCount > 0
+        ? `${estimator}: ${stability.outlierFrameCount} ізольований кадр не змінив стійкий центр.`
+        : null;
+  }
 }
 
 function captureSettingLabel(value: boolean | null): string {
@@ -586,6 +612,14 @@ async function captureBansaxTrial(): Promise<void> {
       summary.mpmHz !== null ? 'MPM' : null,
       summary.autocorrelationHz !== null ? 'AC' : null,
     ].filter((name): name is string => name !== null);
+    const stabilityMessages = [
+      captureStabilityMessage('YIN', summary.yinStability),
+      captureStabilityMessage('MPM', summary.mpmStability),
+      captureStabilityMessage('AC', summary.autocorrelationStability),
+    ].filter((message): message is string => message !== null);
+    const stabilitySummary = stabilityMessages.length > 0
+      ? ` Стійкість кадрів: ${stabilityMessages.join(' ')}`
+      : '';
 
     const micSettingsSummary =
       `аналіз ${captureSampleRateLabel(captureMetadata.analysisSampleRateHz)} · вхід ${captureMetadata.inputSampleRateHz === null ? 'не повідомлено' : captureSampleRateLabel(captureMetadata.inputSampleRateHz)} · ` +
@@ -603,8 +637,8 @@ async function captureBansaxTrial(): Promise<void> {
       captureMetadata.autoGainControl,
     ].some((setting) => setting === null);
     captureStatus.textContent = available.length > 0
-      ? `Готово: ${summary.validFrameCount}/${summary.totalFrameCount} придатних кадрів · ${available.join(' / ')} · ${peaks.length} FFT-піків. ${micSettingsSummary}. F₀ не змінено — обери його після перегляду спектра.`
-      : `Не вдалося отримати 3 стабільні кадри оцінювачів. FFT-піків: ${peaks.length}. ${micSettingsSummary}. Перевір рівень сигналу й повтори запис.`;
+      ? `Готово: ${summary.validFrameCount}/${summary.totalFrameCount} придатних кадрів · ${available.join(' / ')} · ${peaks.length} FFT-піків. ${micSettingsSummary}. F₀ не змінено — обери його після перегляду спектра.${stabilitySummary}`
+      : `Немає стабільної оцінки F₀. FFT-піків: ${peaks.length}. ${micSettingsSummary}. Перевір сигнал і повтори запис.${stabilitySummary}`;
     if (processingStillEnabled) {
       captureStatus.textContent += ' Увага: частина обробки мікрофона залишилася увімкненою.';
     } else if (settingsUnknown) {
@@ -612,8 +646,10 @@ async function captureBansaxTrial(): Promise<void> {
     }
     captureStatus.classList.toggle('is-error', available.length === 0);
     trialStatus.textContent = available.length > 0
-      ? 'Автоматичні оцінки заповнено медіанами кадрів. Перевір спектр і вручну обери основну частоту F₀.'
-      : 'Немає достатньо стабільних оцінок. Ручний запис усе ще доступний.';
+      ? stabilityMessages.length > 0
+        ? 'Стабільні оцінки заповнено; нестабільні залишено порожніми. Перевір FFT і вручну обери основну частоту F₀.'
+        : 'Стабільні оцінки заповнено медіанами кадрів. Перевір спектр і вручну обери основну частоту F₀.'
+      : 'Немає стабільної оцінки. Ручний запис усе ще доступний після перегляду FFT.';
     trialStatus.classList.toggle('is-error', available.length === 0);
   } catch (error) {
     if (request !== captureGeneration) return;
