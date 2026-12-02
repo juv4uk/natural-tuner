@@ -4,7 +4,7 @@ export interface PitchTracePoint {
 }
 
 export type GlideDirection = 'ascending' | 'descending' | 'stationary';
-export type OrnamentPhaseKind = 'glide' | 'hold';
+export type OrnamentPhaseKind = 'glide' | 'hold' | 'gap';
 
 export interface OrnamentPhase {
   kind: OrnamentPhaseKind;
@@ -15,7 +15,11 @@ export interface OrnamentPhase {
   endFrequencyHz: number;
   intervalCents: number;
   direction: GlideDirection | null;
-  meanRateCentsPerSecond: number;
+  /** Null for a gap: endpoint distance is known, but the unobserved path is not. */
+  intervalCents: number | null;
+  /** Null for a gap: no velocity is inferred across missing observations. */
+  meanRateCentsPerSecond: number | null;
+  segmentIndex: number;
 }
 
 export interface OrnamentAnalysisOptions {
@@ -31,6 +35,8 @@ export interface OrnamentAnalysisOptions {
   minPauseDurationMs?: number;
   /** Width of the centered window used to estimate local glide speed, in ms. */
   velocityWindowMs?: number;
+  /** Gaps longer than this are split into separate segments instead of interpolated. */
+  maxInterpolationGapMs?: number;
 }
 
 export interface OrnamentAnalysis {
@@ -55,7 +61,11 @@ export interface OrnamentAnalysis {
   directionChanges: number;
   /** Maximum absolute centered-window glide rate, in cents/s. */
   peakLocalGlideRateCentsPerSecond: number;
-  /** Time-ordered glide and steady phases; a steady phase is not automatically a musical pause. */
+  /** Number of long missing-data gaps kept separate from measured pitch movement. */
+  gapCount: number;
+  /** Total elapsed time across long gaps, in ms. */
+  totalGapDurationMs: number;
+  /** Time-ordered glide, steady and explicit gap phases. A gap is never a glide or a pause. */
   phases: OrnamentPhase[];
   /** Candidate periodic modulation rate after removing the overall glide trend. */
   modulationRateHz: number | null;
@@ -65,11 +75,19 @@ export interface OrnamentAnalysis {
   modulationPeriodicity: number | null;
 }
 
+interface TraceSegment {
+  startIndex: number;
+  endIndex: number;
+}
+
 interface UniformTrace {
   timeMs: number[];
   timeSeconds: number[];
   cents: number[];
   intervalMs: number;
+  segments: TraceSegment[];
+  gapCount: number;
+  totalGapDurationMs: number;
 }
 
 interface IndexedPhase {
@@ -77,6 +95,7 @@ interface IndexedPhase {
   direction: Exclude<GlideDirection, 'stationary'> | null;
   startIndex: number;
   endIndex: number;
+  segmentIndex: number;
 }
 
 const DEFAULTS: Required<OrnamentAnalysisOptions> = {
@@ -86,6 +105,7 @@ const DEFAULTS: Required<OrnamentAnalysisOptions> = {
   glideThresholdCentsPerSecond: 25,
   minPauseDurationMs: 80,
   velocityWindowMs: 60,
+  maxInterpolationGapMs: 100,
 };
 
 function median(values: readonly number[]): number {
@@ -100,33 +120,80 @@ function centsBetween(frequencyHz: number, referenceHz: number): number {
   return 1200 * Math.log2(frequencyHz / referenceHz);
 }
 
-function resampleUniform(points: readonly PitchTracePoint[]): UniformTrace {
+function resampleUniform(
+  points: readonly PitchTracePoint[],
+  maxInterpolationGapMs: number,
+): UniformTrace {
   const intervals = points.slice(1).map((point, index) => point.timeMs - points[index]!.timeMs);
-  const intervalMs = median(intervals);
-  const durationMs = points.at(-1)!.timeMs - points[0]!.timeMs;
-  const count = Math.floor(durationMs / intervalMs) + 1;
+  const continuousIntervals = intervals.filter((interval) => interval <= maxInterpolationGapMs);
+  const intervalMs = median(continuousIntervals.length > 0 ? continuousIntervals : intervals);
+  const rawSegments: Array<{ start: number; end: number }> = [];
+  let segmentStart = 0;
+
+  for (let index = 1; index < points.length; index += 1) {
+    const elapsed = points[index]!.timeMs - points[index - 1]!.timeMs;
+    if (elapsed > maxInterpolationGapMs) {
+      rawSegments.push({ start: segmentStart, end: index - 1 });
+      segmentStart = index;
+    }
+  }
+  rawSegments.push({ start: segmentStart, end: points.length - 1 });
+
   const timeMs: number[] = [];
   const timeSeconds: number[] = [];
   const cents: number[] = [];
+  const segments: TraceSegment[] = [];
   const referenceHz = points[0]!.frequencyHz;
-  let sourceIndex = 0;
 
-  for (let sampleIndex = 0; sampleIndex < count; sampleIndex += 1) {
-    const time = points[0]!.timeMs + sampleIndex * intervalMs;
-    while (sourceIndex < points.length - 2 && points[sourceIndex + 1]!.timeMs < time) {
-      sourceIndex += 1;
+  for (const rawSegment of rawSegments) {
+    const outputStart = timeMs.length;
+    const first = points[rawSegment.start]!;
+    const last = points[rawSegment.end]!;
+    const durationMs = last.timeMs - first.timeMs;
+    const count = Math.max(1, Math.floor(durationMs / intervalMs) + 1);
+    let sourceIndex = rawSegment.start;
+
+    for (let sampleIndex = 0; sampleIndex < count; sampleIndex += 1) {
+      const time = first.timeMs + sampleIndex * intervalMs;
+      while (sourceIndex < rawSegment.end - 1 && points[sourceIndex + 1]!.timeMs < time) {
+        sourceIndex += 1;
+      }
+      const left = points[sourceIndex]!;
+      const right = points[Math.min(sourceIndex + 1, rawSegment.end)]!;
+      const span = right.timeMs - left.timeMs;
+      const fraction = span === 0 ? 0 : (time - left.timeMs) / span;
+      const frequencyHz = left.frequencyHz + (right.frequencyHz - left.frequencyHz) * fraction;
+      timeMs.push(time);
+      timeSeconds.push((time - points[0]!.timeMs) / 1000);
+      cents.push(centsBetween(frequencyHz, referenceHz));
     }
-    const left = points[sourceIndex]!;
-    const right = points[sourceIndex + 1]!;
-    const span = right.timeMs - left.timeMs;
-    const fraction = span === 0 ? 0 : (time - left.timeMs) / span;
-    const frequencyHz = left.frequencyHz + (right.frequencyHz - left.frequencyHz) * fraction;
-    timeMs.push(time);
-    timeSeconds.push((time - points[0]!.timeMs) / 1000);
-    cents.push(centsBetween(frequencyHz, referenceHz));
+
+    // Preserve the exact final observation even when the duration is not an
+    // integer multiple of the uniform interval.
+    if (durationMs > 0 && timeMs.at(-1)! < last.timeMs) {
+      timeMs.push(last.timeMs);
+      timeSeconds.push((last.timeMs - points[0]!.timeMs) / 1000);
+      cents.push(centsBetween(last.frequencyHz, referenceHz));
+    }
+    segments.push({ startIndex: outputStart, endIndex: timeMs.length - 1 });
   }
 
-  return { timeMs, timeSeconds, cents, intervalMs };
+  let totalGapDurationMs = 0;
+  for (let index = 1; index < rawSegments.length; index += 1) {
+    totalGapDurationMs +=
+      points[rawSegments[index]!.start]!.timeMs -
+      points[rawSegments[index - 1]!.end]!.timeMs;
+  }
+
+  return {
+    timeMs,
+    timeSeconds,
+    cents,
+    intervalMs,
+    segments,
+    gapCount: Math.max(0, segments.length - 1),
+    totalGapDurationMs,
+  };
 }
 
 function linearRegression(
@@ -206,13 +273,20 @@ function estimateLocalRates(
   windowMs: number,
 ): number[] {
   const radius = Math.max(1, Math.round(windowMs / (2 * trace.intervalMs)));
-  return trace.cents.map((_, index) => {
-    const left = Math.max(0, index - radius);
-    const right = Math.min(trace.cents.length - 1, index + radius);
-    const elapsedSeconds = (trace.timeMs[right]! - trace.timeMs[left]!) / 1000;
-    if (elapsedSeconds <= 0) return 0;
-    return (trace.cents[right]! - trace.cents[left]!) / elapsedSeconds;
-  });
+  const rates = trace.cents.map(() => 0);
+
+  for (const segment of trace.segments) {
+    for (let index = segment.startIndex; index <= segment.endIndex; index += 1) {
+      const left = Math.max(segment.startIndex, index - radius);
+      const right = Math.min(segment.endIndex, index + radius);
+      const elapsedSeconds = (trace.timeMs[right]! - trace.timeMs[left]!) / 1000;
+      if (elapsedSeconds > 0) {
+        rates[index] = (trace.cents[right]! - trace.cents[left]!) / elapsedSeconds;
+      }
+    }
+  }
+
+  return rates;
 }
 
 function classifyPhases(
@@ -220,56 +294,79 @@ function classifyPhases(
   trace: UniformTrace,
   options: Required<OrnamentAnalysisOptions>,
 ): IndexedPhase[] {
-  const labels: IndexedPhase['kind'][] = localRates.map((rate) =>
-    Math.abs(rate) < options.glideThresholdCentsPerSecond ? 'hold' : 'glide',
-  );
-  const directions = localRates.map((rate): IndexedPhase['direction'] =>
-    rate > options.glideThresholdCentsPerSecond
-      ? 'ascending'
-      : rate < -options.glideThresholdCentsPerSecond
-        ? 'descending'
-        : null,
-  );
-
   const phases: IndexedPhase[] = [];
-  let startIndex = 0;
-  for (let index = 1; index <= labels.length; index += 1) {
-    if (index < labels.length &&
-        labels[index] === labels[startIndex] &&
-        directions[index] === directions[startIndex]) {
-      continue;
-    }
-    phases.push({
-      kind: labels[startIndex]!,
-      direction: directions[startIndex]!,
-      startIndex,
-      endIndex: index - 1,
-    });
-    startIndex = index;
-  }
 
-  // A short stationary dip between two glides in the same direction is usually
-  // smoothing noise, not a genuine intermediate held swara. Bridge only that case.
-  for (let index = 1; index < phases.length - 1;) {
-    const phase = phases[index]!;
-    const durationMs = trace.timeMs[phase.endIndex]! - trace.timeMs[phase.startIndex]!;
-    const previous = phases[index - 1]!;
-    const next = phases[index + 1]!;
-    if (phase.kind === 'hold' &&
-        durationMs < options.minPauseDurationMs &&
-        previous.kind === 'glide' &&
-        next.kind === 'glide' &&
-        previous.direction === next.direction) {
-      phases.splice(index - 1, 3, {
-        kind: 'glide',
-        direction: previous.direction,
-        startIndex: previous.startIndex,
-        endIndex: next.endIndex,
+  for (const [segmentIndex, segment] of trace.segments.entries()) {
+    if (segmentIndex > 0) {
+      const previous = trace.segments[segmentIndex - 1]!;
+      phases.push({
+        kind: 'gap',
+        direction: null,
+        startIndex: previous.endIndex,
+        endIndex: segment.startIndex,
+        segmentIndex: segmentIndex - 1,
       });
-      index = Math.max(1, index - 1);
-    } else {
-      index += 1;
     }
+
+    const labels: Array<'glide' | 'hold'> = [];
+    const directions: Array<Exclude<GlideDirection, 'stationary'> | null> = [];
+    for (let index = segment.startIndex; index <= segment.endIndex; index += 1) {
+      const rate = localRates[index]!;
+      labels.push(Math.abs(rate) < options.glideThresholdCentsPerSecond ? 'hold' : 'glide');
+      directions.push(rate > options.glideThresholdCentsPerSecond
+        ? 'ascending'
+        : rate < -options.glideThresholdCentsPerSecond
+          ? 'descending'
+          : null);
+    }
+
+    const segmentPhases: IndexedPhase[] = [];
+    let startIndex = segment.startIndex;
+    for (let index = segment.startIndex + 1; index <= segment.endIndex + 1; index += 1) {
+      const localStart = startIndex - segment.startIndex;
+      const localCurrent = index - segment.startIndex;
+      if (index <= segment.endIndex &&
+          labels[localCurrent] === labels[localStart] &&
+          directions[localCurrent] === directions[localStart]) {
+        continue;
+      }
+      segmentPhases.push({
+        kind: labels[localStart]!,
+        direction: directions[localStart]!,
+        startIndex,
+        endIndex: index - 1,
+        segmentIndex,
+      });
+      startIndex = index;
+    }
+
+    // A short stationary dip between two glides in the same direction is usually
+    // smoothing noise, not a genuine intermediate held swara. Bridge only within
+    // the same contiguous segment; never bridge across a data gap.
+    for (let index = 1; index < segmentPhases.length - 1;) {
+      const phase = segmentPhases[index]!;
+      const durationMs = trace.timeMs[phase.endIndex]! - trace.timeMs[phase.startIndex]!;
+      const previous = segmentPhases[index - 1]!;
+      const next = segmentPhases[index + 1]!;
+      if (phase.kind === 'hold' &&
+          durationMs < options.minPauseDurationMs &&
+          previous.kind === 'glide' &&
+          next.kind === 'glide' &&
+          previous.direction === next.direction) {
+        segmentPhases.splice(index - 1, 3, {
+          kind: 'glide',
+          direction: previous.direction,
+          startIndex: previous.startIndex,
+          endIndex: next.endIndex,
+          segmentIndex,
+        });
+        index = Math.max(1, index - 1);
+      } else {
+        index += 1;
+      }
+    }
+
+    phases.push(...segmentPhases);
   }
 
   return phases;
@@ -286,17 +383,36 @@ function materializePhases(
     const startCents = trace.cents[phase.startIndex]!;
     const endCents = trace.cents[phase.endIndex]!;
     const durationMs = Math.max(0, endTimeMs - startTimeMs);
+    const startFrequencyHz = referenceHz * 2 ** (startCents / 1200);
+    const endFrequencyHz = referenceHz * 2 ** (endCents / 1200);
+
+    if (phase.kind === 'gap') {
+      return {
+        kind: 'gap' as const,
+        startTimeMs,
+        endTimeMs,
+        durationMs,
+        startFrequencyHz,
+        endFrequencyHz,
+        intervalCents: null,
+        direction: null,
+        meanRateCentsPerSecond: null,
+        segmentIndex: phase.segmentIndex,
+      };
+    }
+
     const intervalCents = endCents - startCents;
     return {
       kind: phase.kind,
       startTimeMs,
       endTimeMs,
       durationMs,
-      startFrequencyHz: referenceHz * 2 ** (startCents / 1200),
-      endFrequencyHz: referenceHz * 2 ** (endCents / 1200),
+      startFrequencyHz,
+      endFrequencyHz,
       intervalCents,
       direction: phase.direction,
       meanRateCentsPerSecond: durationMs > 0 ? intervalCents / (durationMs / 1000) : 0,
+      segmentIndex: phase.segmentIndex,
     };
   });
 }
@@ -346,8 +462,11 @@ export function analyzeOrnamentTrace(
       !Number.isFinite(options.velocityWindowMs) || options.velocityWindowMs <= 0) {
     throw new RangeError('Pause duration and velocity window must be greater than zero.');
   }
+  if (!Number.isFinite(options.maxInterpolationGapMs) || options.maxInterpolationGapMs <= 0) {
+    throw new RangeError('Maximum interpolation gap must be greater than zero.');
+  }
 
-  const trace = resampleUniform(points);
+  const trace = resampleUniform(points, options.maxInterpolationGapMs);
   const durationMs = points.at(-1)!.timeMs - points[0]!.timeMs;
   const regression = linearRegression(trace.timeSeconds, trace.cents);
   const residual = trace.cents.map((value, index) =>
@@ -368,6 +487,8 @@ export function analyzeOrnamentTrace(
     let directedMovement = 0;
     let totalMovement = 0;
     for (let index = 1; index < points.length; index += 1) {
+      const elapsed = points[index]!.timeMs - points[index - 1]!.timeMs;
+      if (elapsed > options.maxInterpolationGapMs) continue;
       const previous = centsBetween(points[index - 1]!.frequencyHz, firstFrequencyHz);
       const current = centsBetween(points[index]!.frequencyHz, firstFrequencyHz);
       const delta = current - previous;
@@ -405,7 +526,17 @@ export function analyzeOrnamentTrace(
     ...localRates.filter((rate) => Math.abs(rate) >= options.glideThresholdCentsPerSecond)
       .map((rate) => Math.abs(rate)),
   );
-  const modulation = estimateModulation(residual, trace.intervalMs, options);
+  let modulation: { rateHz: number; depthCents: number; periodicity: number } | null = null;
+  for (const segment of trace.segments) {
+    const candidate = estimateModulation(
+      residual.slice(segment.startIndex, segment.endIndex + 1),
+      trace.intervalMs,
+      options,
+    );
+    if (candidate && (!modulation || candidate.periodicity > modulation.periodicity)) {
+      modulation = candidate;
+    }
+  }
 
   return {
     durationMs,
@@ -418,6 +549,8 @@ export function analyzeOrnamentTrace(
     direction,
     glideRateCentsPerSecond: regression.slope,
     monotonicityPercent,
+    gapCount: trace.gapCount,
+    totalGapDurationMs: trace.totalGapDurationMs,
     pauseCount: qualifyingPauses.length,
     totalPauseDurationMs: qualifyingPauses.reduce((sum, phase) => sum + phase.durationMs, 0),
     directionChanges,
