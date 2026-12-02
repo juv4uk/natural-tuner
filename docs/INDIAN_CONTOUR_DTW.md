@@ -8,7 +8,7 @@
 
 ## Наукова основа й межі
 
-Pratyush (2010), *Analysis and Classification of Ornaments in North Indian (Hindustani) Classical Music*, використовує autocorrelation та DTW на pitch contours для дослідження Kan/Meend/Andolan/Gamak. Автор працював із вручну позначеними прикладами співу Hindustani; повідомлену в роботі точність не можна переносити на наш саксафон-бансурі. Ми беремо лише принцип порівняння форми двох часових рядів.
+Pratyush (2010), *Analysis and Classification of Ornaments in North Indian (Hindustani) Classical Music*, використовує autocorrelation та DTW на pitch contours для дослідження Kan/Meend/Andolan/Gamak. Автор працював із вручну позначеними прикладами співу Hindustani; повідомлену в роботі точність не можна переносити на наш Бансакс. Ми беремо лише принцип порівняння форми двох часових рядів.
 
 Праця Venkatasubramanian et al. (2020) показує, що стабільні CPN та локальні STA мають різну роль у pitch curve Carnatic-музики. Праця Narasimhan et al. (2023) показує, що pitch contour, гармонічні ваги й амплітудна огинаюча є окремими частинами звучання флейти. Отже, DTW за f0 не охоплює тембр, атаку чи повну музичну доречність жесту.
 
