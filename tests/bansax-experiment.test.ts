@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest';
+import {
+  addBansaxTrial,
+  bansaxSessionToCsv,
+  createBansaxLabArchive,
+  createBansaxSession,
+  estimatorConsensusHz,
+  estimatorSpreadCents,
+  parseBansaxLabArchive,
+  parseFftPeakList,
+  removeBansaxTrial,
+  serializeBansaxLabArchive,
+  summarizeBansaxTrials,
+  trialFrequencyHz,
+  updateBansaxSession,
+} from '../src/core/bansax-experiment';
+
+function trial(
+  mode: 'low' | 'middle' | 'high',
+  repeatIndex: number,
+  fundamentalHz: number,
+  overrides: Record<string, unknown> = {},
+) {
+  return {
+    id: `${mode}-${repeatIndex}`,
+    mode,
+    factor: 'baseline',
+    factorValue: '',
+    repeatIndex,
+    capturedAt: '2026-12-02T18:00:00.000Z',
+    fundamentalHz,
+    yinHz: fundamentalHz,
+    mpmHz: fundamentalHz,
+    autocorrelationHz: fundamentalHz,
+    fftPeaks: [],
+    embouchureNotes: '',
+    ...overrides,
+  };
+}
+
+describe('Bansax experiment protocol', () => {
+  it('starts a new session with unverified measurements left blank', () => {
+    const session = createBansaxSession({
+      now: '2026-12-02T18:00:00.000Z',
+      id: 'test-session',
+    });
+    expect(session.geometry.straightBodyLengthMm).toBeNull();
+    expect(session.geometry.boreDiameterMm).toBeNull();
+    expect(session.geometry.holeState).toBe('none');
+    expect(session.environment.temperatureC).toBeNull();
+    expect(session.trials).toEqual([]);
+  });
+
+  it('requires a real frequency estimate and rejects duplicate repeat indices', () => {
+    const session = createBansaxSession({ now: '2026-12-02T18:00:00.000Z', id: 's1' });
+    expect(() => addBansaxTrial(session, {
+      ...trial('low', 1, 177.5),
+      fundamentalHz: null,
+      yinHz: null,
+      mpmHz: null,
+      autocorrelationHz: null,
+    })).toThrow(/хоча б одна частота/u);
+
+    const withFirst = addBansaxTrial(session, trial('low', 1, 177.5));
+    expect(() => addBansaxTrial(withFirst, trial('low', 1, 178))).toThrow(/вже є/u);
+    expect(addBansaxTrial(withFirst, trial('middle', 1, 480)).trials).toHaveLength(2);
+  });
+
+  it('summarizes three repeats without treating the three playing modes as harmonics', () => {
+    const session = createBansaxSession({ now: '2026-12-02T18:00:00.000Z', id: 's1' });
+    let next = session;
+    for (const [index, value] of [177.4, 177.5, 177.8].entries()) {
+      next = addBansaxTrial(next, trial('low', index + 1, value), '2026-12-02T18:01:00.000Z');
+    }
+    next = addBansaxTrial(next, trial('middle', 1, 480));
+    next = addBansaxTrial(next, trial('high', 1, 705.5));
+
+    const summaries = summarizeBansaxTrials(next.trials);
+    const low = summaries.find((entry) => entry.mode === 'low')!;
+    const middle = summaries.find((entry) => entry.mode === 'middle')!;
+    const high = summaries.find((entry) => entry.mode === 'high')!;
+
+    expect(low.repeatCount).toBe(3);
+    expect(low.complete).toBe(true);
+    expect(low.medianHz).toBeCloseTo(177.5, 6);
+    expect(low.minHz).toBeCloseTo(177.4, 6);
+    expect(low.maxHz).toBeCloseTo(177.8, 6);
+    expect(low.sampleStdDevHz).not.toBeNull();
+    expect(middle.complete).toBe(false);
+    expect(high.complete).toBe(false);
+    expect(middle.mode).not.toBe(high.mode);
+  });
+
+  it('keeps factor changes in separate comparison groups', () => {
+    let session = createBansaxSession({ now: '2026-12-02T18:00:00.000Z', id: 's1' });
+    session = addBansaxTrial(session, trial('low', 1, 177.5));
+    session = addBansaxTrial(session, trial('low', 1, 181, {
+      id: 'low-pressure-1',
+      factor: 'air-pressure',
+      factorValue: 'трохи сильніше',
+    }));
+    const summaries = summarizeBansaxTrials(session.trials);
+    expect(summaries).toHaveLength(2);
+    expect(summaries.map((entry) => entry.factor)).toEqual(['baseline', 'air-pressure']);
+  });
+
+  it('computes estimator consensus and the disagreement in cents', () => {
+    const entry = {
+      ...trial('low', 1, 177.5),
+      yinHz: 177.5,
+      mpmHz: 180,
+      autocorrelationHz: 178,
+    };
+    expect(estimatorConsensusHz(entry)).toBe(178);
+    expect(trialFrequencyHz(entry)).toBe(177.5);
+    expect(estimatorSpreadCents(entry)).toBeCloseTo(1200 * Math.log2(180 / 177.5), 8);
+  });
+
+  it('parses FFT peaks with optional level values and rejects impossible peaks', () => {
+    expect(parseFftPeakList('177.5:-18; 355:-25\n532.5')).toEqual([
+      { frequencyHz: 177.5, levelDb: -18 },
+      { frequencyHz: 355, levelDb: -25 },
+      { frequencyHz: 532.5, levelDb: null },
+    ]);
+    expect(() => parseFftPeakList('0:-18')).toThrow(/межах/u);
+    expect(() => parseFftPeakList(Array.from({ length: 33 }, () => '177:-10').join(';'))).toThrow(/32/u);
+  });
+
+  it('round-trips a session archive and preserves CSV metadata', () => {
+    let session = createBansaxSession({ now: '2026-12-02T18:00:00.000Z', id: 's1', title: 'Базовий тест' });
+    session = updateBansaxSession(session, {
+      geometry: { ...session.geometry, straightBodyLengthMm: 440, boreDiameterMm: 25.2 },
+      reed: { ...session.reed, makeModel: 'Tenor reed', strength: '2.5', moisture: 'soaked', soakMinutes: 8 },
+      environment: { temperatureC: 21, humidityPercent: 45 },
+    }, '2026-12-02T18:01:00.000Z');
+    session = addBansaxTrial(session, trial('low', 1, 177.5, {
+      fftPeaks: [{ frequencyHz: 177.5, levelDb: -18 }, { frequencyHz: 355, levelDb: -27 }],
+      embouchureNotes: 'стала позиція губ',
+    }));
+    const archive = createBansaxLabArchive(session);
+    const restored = parseBansaxLabArchive(serializeBansaxLabArchive(archive));
+    expect(restored.activeSessionId).toBe('s1');
+    expect(restored.sessions[0]!.geometry.straightBodyLengthMm).toBe(440);
+    expect(restored.sessions[0]!.trials[0]!.fftPeaks).toHaveLength(2);
+
+    const csv = bansaxSessionToCsv(restored.sessions[0]!);
+    expect(csv).toContain('Tenor reed');
+    expect(csv).toContain('177.5:-18;355:-27');
+    expect(csv).toContain('стала позиція губ');
+  });
+
+  it('removes an experiment row without changing the session geometry', () => {
+    const session = createBansaxSession({ now: '2026-12-02T18:00:00.000Z', id: 's1' });
+    const withTrial = addBansaxTrial(session, trial('low', 1, 177.5));
+    const reduced = removeBansaxTrial(withTrial, 'low-1', '2026-12-02T18:02:00.000Z');
+    expect(reduced.trials).toHaveLength(0);
+    expect(reduced.geometry).toEqual(session.geometry);
+  });
+});
