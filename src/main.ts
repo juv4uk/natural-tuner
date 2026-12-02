@@ -10,6 +10,8 @@ import { formatRatio } from './core/ratios';
 import { compareNotes } from './core/interval';
 import { analyzeChordHarmonicConvergence } from './core/chord';
 import { TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, holePositions, speedOfSound } from './core/bore';
+import { analyzeOrnamentTrace } from './core/ornament';
+import { PitchTraceRecorder, serializePitchTraceCsv } from './core/trace-recorder';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
 import { buildDrone } from './core/drone';
 import { baseOffsetCents, retuneProfileToBase } from './core/sa-capture';
@@ -42,6 +44,19 @@ const byId = <T extends Element>(id: string): T => {
 };
 
 const profileSelect = byId<HTMLSelectElement>('profile-select');
+const ornamentRecordButton = byId<HTMLButtonElement>('ornament-record');
+const ornamentExportButton = byId<HTMLButtonElement>('ornament-export');
+const ornamentStatus = byId<HTMLElement>('ornament-status');
+const ornamentResults = byId<HTMLElement>('ornament-results');
+const ornamentDuration = byId<HTMLElement>('ornament-duration');
+const ornamentSamples = byId<HTMLElement>('ornament-samples');
+const ornamentInterval = byId<HTMLElement>('ornament-interval');
+const ornamentGlide = byId<HTMLElement>('ornament-glide');
+const ornamentMonotonicity = byId<HTMLElement>('ornament-monotonicity');
+const ornamentTurns = byId<HTMLElement>('ornament-turns');
+const ornamentModulation = byId<HTMLElement>('ornament-modulation');
+const ornamentGaps = byId<HTMLElement>('ornament-gaps');
+const ornamentNote = byId<HTMLElement>('ornament-note');
 const boreFundamentalInput = byId<HTMLInputElement>('bore-fundamental');
 const boreDiameterInput = byId<HTMLInputElement>('bore-diameter');
 const boreHoleDiameterInput = byId<HTMLInputElement>('bore-hole-diameter');
@@ -158,6 +173,11 @@ let chordNoteIds = ['c4', 'e4', 'g4'];
 let measurementHistory: MeasurementRecord[] = loadMeasurementHistory();
 let dialReferenceC4Hz: number | null = findDialOriginFrequency(activeProfile());
 let lastPlayedTargetHz: number | null = null;
+
+// Запис траєкторії для аналізу орнаментики. Дослідження описане в
+// docs/INDIAN_ORNAMENT_CAPTURE.md; тут воно вперше підключене до інтерфейсу.
+const traceRecorder = new PitchTraceRecorder();
+let traceStartedAt = 0;
 
 let audioContext: AudioContext | null = null;
 let stream: MediaStream | null = null;
@@ -1211,6 +1231,9 @@ function tick() {
       lastStableFrequency = smoothed;
       lastValidAt = now;
       liveFrequency = smoothed;
+      if (traceRecorder.state === 'recording') {
+        traceRecorder.add(performance.now() - traceStartedAt, smoothed);
+      }
       renderPitch(smoothed);
       const match = autoTarget ? nearestDegree(activeProfile().notes, smoothed) : null;
       const note = match ? match.note : selectedNote();
@@ -1507,6 +1530,83 @@ function renderBoreCalculator(): void {
     : `Ефективна довжина ${(effectiveLengthM * 100).toFixed(2)} см, але ${beyond.length} отворів виходять за неї — перевірте числа.`;
 }
 
+
+/**
+ * Панель орнаментики: запис траєкторії висоти й аналіз, який уже був у
+ * `src/core/ornament.ts`, але до інтерфейсу не був підключений.
+ *
+ * Головне рішення — **не називати жест**. Аналіз дає виміряні характеристики:
+ * напрямок, швидкість, монотонність, кількість зворотів, періодичну модуляцію
+ * й пропуски. Meend, andolan, kampan і gamak розрізняють за контекстом, а не за
+ * одним числом, тож панель показує числа, а назву лишає людині.
+ */
+function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints']>): void {
+  if (points.length < 3) {
+    ornamentResults.hidden = true;
+    ornamentStatus.textContent = `Записано ${points.length} точок — замало для аналізу. Запишіть довше.`;
+    return;
+  }
+
+  const analysis = analyzeOrnamentTrace(points);
+  ornamentResults.hidden = false;
+  ornamentDuration.textContent = `${(analysis.durationMs / 1000).toFixed(2)} с`;
+  ornamentSamples.textContent = String(analysis.sampleCount);
+  ornamentInterval.textContent = `${analysis.intervalCents >= 0 ? '+' : ''}${analysis.intervalCents.toFixed(1)} ¢`;
+  ornamentGlide.textContent = `${analysis.glideRateCentsPerSecond >= 0 ? '+' : ''}${analysis.glideRateCentsPerSecond.toFixed(0)} ¢/с`;
+  ornamentMonotonicity.textContent = analysis.monotonicityPercent === null
+    ? 'стаціонарно'
+    : `${analysis.monotonicityPercent.toFixed(0)} %`;
+  ornamentTurns.textContent = String(analysis.directionChanges);
+  ornamentModulation.textContent = analysis.modulationRateHz === null
+    ? 'не виявлено'
+    : `${analysis.modulationRateHz.toFixed(1)} Гц · ${(analysis.modulationDepthCents ?? 0).toFixed(0)} ¢`;
+  ornamentGaps.textContent = analysis.gapCount === 0
+    ? 'немає'
+    : `${analysis.gapCount} · ${(analysis.totalGapDurationMs / 1000).toFixed(2)} с`;
+
+  // Смуга 3–7,5 Гц — виміряна для gamak і andolan у джерелах; вібрато 5–8 Гц.
+  // Поза нею періодичність найчастіше означає тремтіння рук або нестабільну
+  // тростину, а не жест.
+  const rate = analysis.modulationRateHz;
+  ornamentNote.textContent = rate === null
+    ? 'Періодичної модуляції не виявлено. Стала висота або односпрямоване глісандо.'
+    : rate >= 3 && rate <= 8
+      ? `Модуляція ${rate.toFixed(1)} Гц лежить у смузі, яку джерела описують для gamak і andolan (3–7,5 Гц) та вібрато (5–8 Гц). Назву жесту визначає контекст, а не число.`
+      : `Модуляція ${rate.toFixed(1)} Гц поза смугою жестів (3–8 Гц). Частіше це тремтіння або нестабільна тростина, ніж навмисний орнамент.`;
+}
+
+function startOrnamentRecording(): void {
+  traceRecorder.start();
+  traceStartedAt = performance.now();
+  ornamentRecordButton.textContent = 'Зупинити запис';
+  ornamentExportButton.disabled = true;
+  ornamentResults.hidden = true;
+  ornamentStatus.textContent = 'Запис… грайте жест';
+}
+
+function stopOrnamentRecording(): void {
+  const points = traceRecorder.stop();
+  traceStartedAt = 0;
+  ornamentRecordButton.textContent = 'Почати запис';
+  ornamentExportButton.disabled = points.length === 0;
+  ornamentStatus.textContent = points.length === 0
+    ? 'Запис порожній: не було жодної стабільної оцінки висоти.'
+    : `Записано ${points.length} точок.`;
+  renderOrnamentAnalysis(points);
+}
+
+function exportOrnamentTrace(): void {
+  const points = traceRecorder.getPoints();
+  if (points.length === 0) return;
+  const blob = new Blob([serializePitchTraceCsv(points)], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `natural-tuner-trace-${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 function registerPwa(): void {
   updateConnectionStatus();
   window.addEventListener('online', updateConnectionStatus);
@@ -1524,6 +1624,14 @@ renderMeasurementHistory();
 renderAll();
 renderPitch(null);
 renderBoreCalculator();
+ornamentRecordButton.addEventListener('click', () => {
+  if (traceRecorder.state === 'recording') {
+    stopOrnamentRecording();
+  } else {
+    startOrnamentRecording();
+  }
+});
+ornamentExportButton.addEventListener('click', exportOrnamentTrace);
 for (const input of [
   boreFundamentalInput,
   boreDiameterInput,
