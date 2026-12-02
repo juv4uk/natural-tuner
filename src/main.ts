@@ -11,7 +11,7 @@ import { compareNotes } from './core/interval';
 import { analyzeChordHarmonicConvergence } from './core/chord';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
 import { buildDrone } from './core/drone';
-import { baseOffsetCents, retuneProfileToBase } from './core/sa-capture';
+import { baseOffsetCents, isMovableSaProfile, retuneProfileToBase } from './core/sa-capture';
 import {
   DEFAULT_PROFILE_ID,
   DEFAULT_REFERENCE_A4_HZ,
@@ -184,7 +184,9 @@ function resolveProfiles(referenceHz: number): TuningProfile[] {
   ];
   return capturedSaHz === null
     ? built
-    : built.map((profile) => retuneProfileToBase(profile, capturedSaHz!));
+    : built.map((profile) =>
+        isMovableSaProfile(profile) ? retuneProfileToBase(profile, capturedSaHz!) : profile
+      );
 }
 
 function allProfileDefinitions(): ProfileDefinition[] {
@@ -283,6 +285,8 @@ function renderProfileMeta() {
   referenceFrequency.textContent = `${formatHz(profile.referenceFrequencyHz, 1)} Hz`;
   targetMode.textContent = autoTarget ? 'авто' : 'вручну';
   targetMode.classList.toggle('is-auto', autoTarget);
+  captureSaButton.disabled = !isMovableSaProfile(profile);
+  resetSaButton.disabled = capturedSaHz === null;
 }
 
 function renderTargetOptions() {
@@ -1023,6 +1027,10 @@ captureSaButton.addEventListener('click', () => {
   // The point of a movable Sa: the instrument decides, not the profile. Whatever is
   // being measured right now becomes Sa, and every ratio in the profile stays exactly
   // as written.
+  if (!isMovableSaProfile(activeProfile())) {
+    toneStatus.textContent = 'Захоплення Са доступне лише для індійських профілів.';
+    return;
+  }
   if (lastStableFrequency === null) {
     toneStatus.textContent = 'Спершу виміряйте висоту — нема чого брати за Са';
     return;
