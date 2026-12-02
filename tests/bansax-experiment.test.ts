@@ -36,6 +36,7 @@ function trial(
     mpmHz: fundamentalHz,
     autocorrelationHz: fundamentalHz,
     fftPeaks: [],
+    captureProvenance: null,
     embouchureNotes: '',
     ...overrides,
   };
@@ -229,6 +230,93 @@ describe('Bansax experiment protocol', () => {
     expect(csv.split('\r\n')[0]!.split(';')).toContain('estimator_median_hz');
     expect(csv).toContain('straight_body_mm');
     expect(csv.split('\r\n')[1]).toContain(';21;45;Tenor reed;');
+  });
+
+  it('round-trips microphone provenance and exports it as a CSV column', () => {
+    const captureProvenance = {
+      schemaVersion: 1 as const,
+      audioContextSampleRateHz: 48_000,
+      mediaTrackSampleRateHz: 48_000,
+      analyserFftSize: 8_192,
+      estimatorWindowSamples: 4_096,
+      spectrumWindowSamples: 8_192,
+      captureDurationMs: 2_401,
+      frameIntervalMs: 120,
+      totalFrameCount: 21,
+      estimators: {
+        yin: { status: 'stable' as const, frameCount: 20, spreadP95P05Cents: 4.2, octaveFlipDetected: false },
+        mpm: { status: 'unstable' as const, frameCount: 18, spreadP95P05Cents: 1_199.5, octaveFlipDetected: true },
+        autocorrelation: { status: 'stable' as const, frameCount: 19, spreadP95P05Cents: 6.1, octaveFlipDetected: false },
+      },
+      audioProcessing: {
+        echoCancellationRequested: false,
+        noiseSuppressionRequested: false,
+        autoGainControlRequested: false,
+        echoCancellationApplied: false,
+        noiseSuppressionApplied: false,
+        autoGainControlApplied: null,
+      },
+      measurementsEdited: false,
+    };
+    const session = createBansaxSession({ now: '2026-12-02T18:00:00.000Z', id: 'capture' });
+    const saved = addBansaxTrial(session, trial('low', 1, 177.5, { captureProvenance }));
+    const archive = createBansaxLabArchive(saved);
+    const restored = parseBansaxLabArchive(serializeBansaxLabArchive(archive));
+    const restoredProvenance = restored.sessions[0]!.trials[0]!.captureProvenance;
+    expect(restoredProvenance).toEqual(captureProvenance);
+    expect(restoredProvenance?.estimators.mpm.octaveFlipDetected).toBe(true);
+
+    const csv = bansaxSessionToCsv(restored.sessions[0]!);
+    expect(csv.split('\\r\\n')[0]!.split(';')).toContain('capture_provenance_json');
+    expect(csv).toContain('"audioContextSampleRateHz":48000');
+    expect(csv).toContain('"autoGainControlApplied":null');
+  });
+
+  it('loads legacy trials without capture provenance as unknown rather than failing', () => {
+    const session = createBansaxSession({ now: '2026-12-02T18:00:00.000Z', id: 'legacy' });
+    const legacyTrial = { ...trial('low', 1, 177.5) } as Record<string, unknown>;
+    delete legacyTrial.captureProvenance;
+    const legacySession = { ...session, trials: [legacyTrial] };
+    const legacyArchive = {
+      schemaVersion: 1,
+      activeSessionId: session.id,
+      sessions: [legacySession],
+    };
+
+    const restored = parseBansaxLabArchive(JSON.stringify(legacyArchive));
+    expect(restored.sessions[0]!.trials[0]!.captureProvenance).toBeNull();
+  });
+
+  it('rejects impossible capture provenance rather than treating it as measured metadata', () => {
+    const session = createBansaxSession({ now: '2026-12-02T18:00:00.000Z', id: 'invalid-capture' });
+    const invalid = {
+      schemaVersion: 1,
+      audioContextSampleRateHz: 48_000,
+      mediaTrackSampleRateHz: null,
+      analyserFftSize: 8_192,
+      estimatorWindowSamples: 4_096,
+      spectrumWindowSamples: 8_192,
+      captureDurationMs: 2_400,
+      frameIntervalMs: 120,
+      totalFrameCount: 3,
+      estimators: {
+        yin: { status: 'stable', frameCount: 4, spreadP95P05Cents: 1, octaveFlipDetected: false },
+        mpm: { status: 'stable', frameCount: 3, spreadP95P05Cents: 1, octaveFlipDetected: false },
+        autocorrelation: { status: 'stable', frameCount: 3, spreadP95P05Cents: 1, octaveFlipDetected: false },
+      },
+      audioProcessing: {
+        echoCancellationRequested: false,
+        noiseSuppressionRequested: false,
+        autoGainControlRequested: false,
+        echoCancellationApplied: false,
+        noiseSuppressionApplied: false,
+        autoGainControlApplied: false,
+      },
+      measurementsEdited: false,
+    };
+    expect(() => addBansaxTrial(session, trial('low', 1, 177.5, {
+      captureProvenance: invalid as never,
+    }))).toThrow(/перевищувати загальну кількість/u);
   });
 
   it('exports user text as literal spreadsheet cells, without changing numeric negatives', () => {
