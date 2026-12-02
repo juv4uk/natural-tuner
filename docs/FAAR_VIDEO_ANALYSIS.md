@@ -273,7 +273,42 @@ YouTube's auto-generated frame thumbnails (`1.jpg`, `2.jpg`, `3.jpg`, at full `m
 | `t50.jpg` | A spectrum analyser trace with a large peak labelled `216 hz` and four arrows pointing to successive peaks, over a logarithmic frequency axis (20 Hz to 20 kHz) — the harmonic-series section |
 | `t75.jpg` | A full-sky oval map of the cosmic microwave background on a star field — the cosmology comparison |
 
-These confirm the section order in the outline below. They do not add new claims: a spectrum with arrows at 216 Hz is exactly the demonstration the transcript describes, and a CMB map is exactly the analogy the transcript makes.
+These confirm the section order in the outline below.
+
+### What the 50 % frame can and cannot show
+
+The frequency axis in `t50.jpg` is genuinely logarithmic, and its calibration is checkable rather than assumed. Ten grid lines match the model `x = 374 + 360·log₁₀(f / 100)` within one pixel:
+
+| Frequency | Model x | Detected line | Difference |
+|---:|---:|---:|---:|
+| 300 Hz | 545.8 | 545.5 | 0.3 px |
+| 500 Hz | 625.6 | 625.5 | 0.1 px |
+| 800 Hz | 699.1 | 699.0 | 0.1 px |
+| 1 kHz | 734.0 | 734.0 | 0.0 px |
+| 2 kHz | 842.4 | 841.5 | 0.9 px |
+| 3 kHz | 905.8 | 905.5 | 0.3 px |
+| 5 kHz | 985.6 | 985.5 | 0.1 px |
+| 7 kHz | 1038.2 | 1037.5 | 0.7 px |
+| 10 kHz | 1094.0 | 1093.5 | 0.5 px |
+| 20 kHz | 1202.4 | 1201.5 | 0.9 px |
+
+So the axis spans roughly 20 Hz to 20 kHz at 360 px per decade, and a pixel position can be turned into a frequency.
+
+**But the arrows must not be treated as a measurement.** Read through that axis, the five arrow shafts sit at approximately 221, 433, 664, 866 and 1125 Hz — that is, near 1×, 2×, 3×, 4× and 5× of 216 Hz, with the second and fourth almost exact and the first, third and fifth two to four per cent high. The fifth sits about 7 px right of where 1080 Hz would be.
+
+Three reasons this is **not** a finding about the video's accuracy:
+
+1. The arrows are drawn by hand as pointers, not plotted as data markers.
+2. The frame is a compressed still, and the arrow shafts are thick; the tip centre carries an uncertainty of a few pixels, which at this scale is one to two per cent in frequency.
+3. The spectrum itself is a live analyser trace of a played instrument, not a synthetic harmonic series. Real partials of a real flute are not required to sit exactly on integer multiples, and a few per cent is ordinary for a resonant air column.
+
+The honest statement is therefore: **the frame shows a logarithmic spectrum with five arrows marking the first five partials of a sound near 216 Hz**. It does not certify that those partials are exact integer multiples, and this document does not claim it does.
+
+### What the 25 % frame can and cannot show
+
+The frame is an X–Y plot (a Lissajous-style phase figure) with the ratios `25/24`, `9/8` and `6/5` stacked in the top right corner. The corner labels are outside the plot grid, with no leader line, arrow or highlight connecting any of them to the drawn figure, and the plot's grid carries no numeric labels at all.
+
+So the frame establishes that the video presents these three ratios as interval identities. It does **not** establish that the figure on screen corresponds to any particular one of them, and it cannot be used to check the claim that a rational ratio produces a closed figure — that argument stands or falls on the mathematics in the interval-waveform section above, not on this picture.
 
 ## Verification status of the metadata (2026-12-03)
 
