@@ -210,6 +210,13 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(model).toContain('if (value === null || value === undefined) return null;');
   });
 
+  it('allows full-precision fractional values from automatic Bansax estimators', () => {
+    for (const id of ['trial-yin', 'trial-mpm', 'trial-autocorrelation']) {
+      expect(bansaxLabHtml).toMatch(new RegExp('<input id="' + id + '"[^>]*step="any"'));
+    }
+    expect(bansaxLabHtml).toMatch(/<input id="trial-fundamental"[^>]*step="0\.01"/);
+  });
+
   it('shows saved microphone provenance in the repeat journal without guessing legacy origin', () => {
     expect(bansaxLab).toContain('function formatCaptureProvenance');
     expect(bansaxLab).toContain('lab-capture-provenance');
