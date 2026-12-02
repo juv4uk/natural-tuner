@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildProfile } from '../src/core/scale';
-import { buildDrone } from '../src/core/drone';
+import { buildDrone, droneCompanionFromValue } from '../src/core/drone';
 import { ragaProfiles } from '../src/data/ragas';
 import { profileDefinitions } from '../src/data/profiles';
 
@@ -8,6 +8,14 @@ const yaman = () => buildProfile(ragaProfiles.find((item) => item.id === 'raga-y
 const cMajor = () => buildProfile(profileDefinitions.find((item) => item.id === 'c-major-5-limit')!, 432);
 
 describe('drone for tuning by ear', () => {
+  it('maps selector values to supported drone companions with a safe Pa fallback', () => {
+    expect(droneCompanionFromValue('pa')).toBe('pa');
+    expect(droneCompanionFromValue('ma')).toBe('ma');
+    expect(droneCompanionFromValue('none')).toBe('none');
+    expect(droneCompanionFromValue('invalid')).toBe('pa');
+    expect(droneCompanionFromValue('')).toBe('pa');
+  });
+
   it('sounds Sa at the profile base note', () => {
     const drone = buildDrone(yaman());
     expect(drone[0]).toEqual({ role: 'sa', frequencyHz: yaman().tonicFrequencyHz });
