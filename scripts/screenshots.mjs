@@ -2,29 +2,43 @@
 /**
  * Regenerate docs/screenshots/ from the built app.
  *
- * Why this exists: issue #1 asks for desktop/mobile screenshots, and a
- * screenshot taken once by hand is a picture, not evidence - nobody can tell
- * which build it came from or reproduce it. This script builds the app,
- * inlines the bundle into one file so no server is needed, drives headless
- * Chromium, and prints the measurements the acceptance criteria name
+ * The build may contain several HTML entry points and shared Vite chunks.
+ * Serve the real dist directory over HTTP so every stylesheet, script and
+ * shared module is loaded by Chromium exactly as it is on the deployed site.
+ *
+ * The script prints the measurements named by the dial acceptance criteria
  * (square dial, marker count, horizontal overflow) as machine-readable JSON.
  *
  * Usage: npm run shots
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { createServer } from 'node:http';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { extname, join, resolve, sep } from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
 
 const OUT = 'docs/screenshots';
-const SNAPSHOT = '.screenshots-snapshot.html';
+const DIST_ROOT = resolve('dist');
 const VIEWPORTS = [
   { name: 'desktop', width: 1280, height: 900, deviceScaleFactor: 1 },
   { name: 'mobile', width: 390, height: 844, deviceScaleFactor: 2 },
 ];
+
+const CONTENT_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+};
 
 function findChromium() {
   const candidates = [
@@ -47,39 +61,76 @@ function findChromium() {
   throw new Error('No Chromium found. Set CHROMIUM_PATH to a Chromium binary.');
 }
 
-function inlineBundle() {
-  const html = readFileSync('dist/index.html', 'utf8');
-  const asset = (extension) =>
-    readdirSync('dist/assets').find((name) => name.endsWith(extension));
+function createStaticServer() {
+  return createServer((request, response) => {
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      response.writeHead(405, { Allow: 'GET, HEAD' }).end('Method not allowed');
+      return;
+    }
 
-  const css = readFileSync(join('dist/assets', asset('.css')), 'utf8');
-  const js = readFileSync(join('dist/assets', asset('.js')), 'utf8');
+    let pathname;
+    try {
+      pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://127.0.0.1').pathname);
+    } catch {
+      response.writeHead(400).end('Invalid request path');
+      return;
+    }
 
-  // Inline everything: a file:// page cannot load sibling assets (CORS), and
-  // running a server just to take a picture adds a moving part that can fail.
-  return html
-    .replace(/<link[^>]+rel="stylesheet"[^>]*>/, `<style>${css}</style>`)
-    .replace(/<script[^>]+src="[^"]+"[^>]*><\/script>/, `<script type="module">${js}</script>`)
-    // Anything still pointing at an absolute path cannot resolve under file://
-    // and shows up as ERR_FILE_NOT_FOUND. Those are shell assets - icon,
-    // manifest, canonical link - not the dial, so they are dropped from the
-    // snapshot rather than allowed to pollute the error check.
-    .replace(/<link[^>]+(?:rel="(?:manifest|icon|apple-touch-icon)"|href="\/")[^>]*>/g, '')
-    .replace(/<a[^>]+href="\/"[^>]*>/g, '<a>');
+    const relative = pathname.replace(/^\/+/, '') || 'index.html';
+    const filename = resolve(DIST_ROOT, relative);
+    if (filename !== DIST_ROOT && !filename.startsWith(DIST_ROOT + sep)) {
+      response.writeHead(403).end('Forbidden');
+      return;
+    }
+
+    try {
+      const bytes = readFileSync(filename);
+      response.writeHead(200, {
+        'Content-Type': CONTENT_TYPES[extname(filename)] ?? 'application/octet-stream',
+        'Cache-Control': 'no-store',
+      });
+      if (request.method === 'HEAD') response.end();
+      else response.end(bytes);
+    } catch {
+      response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
+    }
+  });
+}
+
+async function listen(server) {
+  await new Promise((resolveListen, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolveListen);
+  });
+  const address = server.address();
+  if (!address || typeof address === 'string') {
+    throw new Error('Could not start the screenshots HTTP server.');
+  }
+  return 'http://127.0.0.1:' + address.port;
+}
+
+async function closeServer(server) {
+  if (!server.listening) return;
+  await new Promise((resolveClose, reject) => {
+    server.close((error) => error ? reject(error) : resolveClose());
+  });
 }
 
 execFileSync('npm', ['run', 'build'], { stdio: 'inherit' });
 mkdirSync(OUT, { recursive: true });
-writeFileSync(SNAPSHOT, inlineBundle(), 'utf8');
 
-const browser = await puppeteer.launch({
-  executablePath: findChromium(),
-  headless: true,
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
-});
+const server = createStaticServer();
+const origin = await listen(server);
+let browser;
 
 const report = [];
 try {
+  browser = await puppeteer.launch({
+    executablePath: findChromium(),
+    headless: true,
+    args: ['--no-sandbox', '--disable-dev-shm-usage'],
+  });
+
   for (const viewport of VIEWPORTS) {
     const page = await browser.newPage();
     await page.setViewport(viewport);
@@ -89,7 +140,7 @@ try {
       if (message.type() === 'error') errors.push(message.text());
     });
 
-    await page.goto(`file://${process.cwd()}/${SNAPSHOT}`, {
+    await page.goto(origin + '/index.html', {
       waitUntil: 'networkidle0',
       timeout: 60_000,
     });
@@ -118,19 +169,20 @@ try {
     // without visible loss on a flat dark UI. The dial itself stays PNG so the
     // tick marks and labels remain crisp.
     await page.screenshot({
-      path: join(OUT, `${viewport.name}.jpg`),
+      path: join(OUT, viewport.name + '.jpg'),
       fullPage: true,
       type: 'jpeg',
       quality: 82,
     });
     const stage = await page.$('.dial-stage');
-    if (stage) await stage.screenshot({ path: join(OUT, `${viewport.name}-dial.png`) });
+    if (stage) await stage.screenshot({ path: join(OUT, viewport.name + '-dial.png') });
 
     report.push({ viewport: viewport.name, ...metrics, errors });
     await page.close();
   }
 } finally {
-  await browser.close();
+  if (browser) await browser.close();
+  await closeServer(server);
 }
 
 writeFileSync(
@@ -141,26 +193,24 @@ writeFileSync(
 console.log(JSON.stringify(report, null, 2));
 
 // With --assert the script is a check, not a generator: it exits non-zero when
-// the acceptance criteria are not met, so CI can run it on every push. Without
-// this the screenshots would rot silently - a script nothing runs is a script
-// nobody has checked.
+// the acceptance criteria are not met, so CI can run it on every push.
 if (process.argv.includes('--assert')) {
   const failures = [];
   for (const entry of report) {
     const where = entry.viewport;
-    if (!entry.dialPresent) failures.push(`${where}: the dial is missing from the page`);
-    if (!entry.square) failures.push(`${where}: the dial is ${entry.width}x${entry.height}, not a circle`);
-    if (entry.markers !== 12) failures.push(`${where}: expected 12 chromatic markers, found ${entry.markers}`);
-    if (entry.horizontalOverflow) failures.push(`${where}: the page scrolls horizontally`);
-    if (entry.errors.length) failures.push(`${where}: page errors: ${entry.errors.join('; ')}`);
+    if (!entry.dialPresent) failures.push(where + ': the dial is missing from the page');
+    if (!entry.square) failures.push(where + ': the dial is ' + entry.width + 'x' + entry.height + ', not a circle');
+    if (entry.markers !== 12) failures.push(where + ': expected 12 chromatic markers, found ' + entry.markers);
+    if (entry.horizontalOverflow) failures.push(where + ': the page scrolls horizontally');
+    if (entry.errors.length) failures.push(where + ': page errors: ' + entry.errors.join('; '));
     const expected = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
     if (JSON.stringify(entry.labels) !== JSON.stringify(expected)) {
-      failures.push(`${where}: labels are ${JSON.stringify(entry.labels)}, expected ${JSON.stringify(expected)}`);
+      failures.push(where + ': labels are ' + JSON.stringify(entry.labels) + ', expected ' + JSON.stringify(expected));
     }
   }
   if (failures.length) {
     console.error('\nDial acceptance failed:');
-    for (const failure of failures) console.error(`  - ${failure}`);
+    for (const failure of failures) console.error('  - ' + failure);
     process.exit(1);
   }
   console.log('\nDial acceptance passed for every viewport.');
