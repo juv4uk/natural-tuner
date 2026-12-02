@@ -50,6 +50,6 @@ Pratyush (2010), *Analysis and Classification of Ornaments in North Indian (Hind
 - Pratyush (2010), [Analysis and Classification of Ornaments in North Indian (Hindustani) Classical Music](https://mtg.upf.edu/node/2162), Master Thesis, Music Technology Group / Universitat Pompeu Fabra. DTW та autocorrelation для аналізу pitch contours співу.
 - V. Venkatasubramanian et al. (2020), [Data-driven measurement of precision of components of pitch curves in Carnatic music](https://doi.org/10.1121/10.0001313), *The Journal of the Acoustical Society of America*, 147, 3657–3666.
 - R. Narasimhan et al. (2023), [A continuous time model for Karnatic flute music synthesis](https://doi.org/10.1080/23311916.2023.2251755), *Cogent Engineering*.
-- [Indian Ornament Lab](INDIAN_ORNAMENT_LAB.md), [components CPN/STA](INDIAN_CONTOUR_COMPONENTS.md) та [польовий протокол](SAXOPHONE_BANSURI_FIELD_STUDY.md) в цьому репозиторії.
+- [Indian Ornament Lab](INDIAN_ORNAMENT_LAB.md), [components CPN/STA](INDIAN_CONTOUR_COMPONENTS.md) та [польовий протокол](BANSAX_FIELD_STUDY.md) в цьому репозиторії.
 
 **Принцип:** DTW порівнює форму та час двох записаних жестів; музичну назву й коректність виконання перевіряє людина в контексті раги.
