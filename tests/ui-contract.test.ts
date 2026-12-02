@@ -22,6 +22,28 @@ describe('UI contract', () => {
     expect(missing).toEqual([]);
   });
 
+
+  it('shows one primary tuning position per degree and uses the chromatic 12-semitone profile by default', () => {
+    expect(main).toContain('function selectableNotes(');
+    expect(main).toContain('profile.notes.filter((note) => !note.isAlternative)');
+    expect(main).toContain('buildDialPositions(displayProfile)');
+    expect(main).toContain('nearestDegree(selectableNotes(profile), frequencyHz)');
+    expect(main).not.toContain("isAlternative ? ' · альтернатива'");
+    const profiles = read('src/data/profiles.ts');
+    expect(profiles).toContain('DEFAULT_PROFILE_ID = cMajorFiveLimitChromatic.id');
+    expect(profiles).toContain('Хроматичний стрій · 5-limit, 12 півтонів');
+  });
+
+  it('provides stop controls for every sustained playback section', () => {
+    expect(html).toContain('id="stop-tone"');
+    expect(html).toContain('id="stop-interval"');
+    expect(html).toContain('id="stop-chord"');
+    expect(main).toContain("stopToneButton.addEventListener('click', stopTones)");
+    expect(main).toContain("stopIntervalButton.addEventListener('click', stopTones)");
+    expect(main).toContain("stopChordButton.addEventListener('click', stopTones)");
+    expect(main).toContain('tonePlaybackGeneration');
+  });
+
   it('declares connection state for the base-aware PWA runtime', () => {
     expect(html).toContain('id="connection-status"');
     expect(main).toContain('function updateConnectionStatus()');
@@ -95,6 +117,8 @@ describe('UI contract', () => {
       'interval-direction',
       'interval-description',
       'play-interval',
+      'stop-interval',
+      'interval-playback-status',
     ]) {
       expect(html).toContain(`id="${id}"`);
     }
@@ -102,6 +126,7 @@ describe('UI contract', () => {
     expect(main).toContain('comparison.ratioText');
     expect(main).toContain('comparison.beatHz');
     expect(main).toContain('playTones(`');
+    expect(main).toContain("stopIntervalButton.addEventListener('click', stopTones)");
   });
 
   it('exposes three-voice chord harmonic convergence controls', () => {
@@ -114,12 +139,15 @@ describe('UI contract', () => {
       'chord-partials',
       'chord-status',
       'play-chord',
+      'stop-chord',
+      'chord-playback-status',
     ]) {
       expect(html).toContain(`id="${id}"`);
     }
     expect(main).toContain('analyzeChordHarmonicConvergence(selected, profile.tonicFrequencyHz)');
     expect(main).toContain('tone.partialNumber');
     expect(main).toContain('chord.map((note) => note.frequencyHz)');
+    expect(main).toContain("stopChordButton.addEventListener('click', stopTones)");
   });
 
   it('integrates autocorrelation as a third independent estimator', () => {
