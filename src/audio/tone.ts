@@ -19,6 +19,16 @@ export class TonePlayer {
   private master: GainNode | null = null;
   private voices: Voice[] = [];
   private current: number[] = [];
+  /**
+   * Bumped by every play() and stop().
+   *
+   * play() awaits the context resuming, and a browser may sit on that promise
+   * for a noticeable time on a suspended context. Without this counter, pressing
+   * Stop during that wait still produced a tone: the request was already in
+   * flight and resumed afterwards. The player must be able to cancel a request
+   * that has not produced sound yet.
+   */
+  private generation = 0;
 
   get isPlaying(): boolean {
     return this.current.length > 0;
@@ -33,7 +43,11 @@ export class TonePlayer {
       (frequencyHz) => Number.isFinite(frequencyHz) && frequencyHz > 0 && frequencyHz < 12_000,
     );
     const gain = options.gain ?? 0.12;
+    const request = ++this.generation;
     const context = await this.ensureContext();
+    // stop() or a newer play() ran while the context was resuming: this request
+    // is stale, and starting it now would play a tone the player cancelled.
+    if (request !== this.generation) return;
     this.releaseVoices();
     this.current = valid;
     if (valid.length === 0) return;
@@ -56,6 +70,7 @@ export class TonePlayer {
   }
 
   stop(): void {
+    this.generation += 1;
     this.current = [];
     this.releaseVoices();
   }
