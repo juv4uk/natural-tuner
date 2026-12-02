@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   TWELVE_DEGREE_5_LIMIT,
+  holeEndCorrection,
+  openEndCorrection,
   effectiveLengthFromFundamental,
   fundamentalFromEffectiveLength,
   holePositions,
@@ -95,5 +97,46 @@ describe('Bore geometry', () => {
     const first = holePositions(0.4837, TWELVE_DEGREE_5_LIMIT);
     const second = holePositions(0.4837, TWELVE_DEGREE_5_LIMIT);
     expect(first).toEqual(second);
+  });
+
+  it('corrects the open end by 0.6133 radii', () => {
+    expect(openEndCorrection(0.0126)).toBeCloseTo(0.00773, 5);
+    expect(openEndCorrection(0.0126, true)).toBeGreaterThan(openEndCorrection(0.0126));
+  });
+
+  it('moves holes by tens of millimetres when the hole itself is accounted for', () => {
+    // This is the difference the research warned about: ignoring the hole's own
+    // end correction puts a hole nearly two semitones away from where it belongs.
+    const geometry = { boreRadiusM: 0.0126, holeDiameterM: 0.01, wallThicknessM: 0.0034 };
+    const plain = holePositions(0.4834, TWELVE_DEGREE_5_LIMIT);
+    const corrected = holePositions(0.4834, TWELVE_DEGREE_5_LIMIT, undefined, geometry);
+    for (const item of corrected) {
+      const before = plain.find((entry) => entry.label === item.label)!;
+      expect(before.fromOpenEndMm - item.fromOpenEndMm).toBeGreaterThan(30);
+    }
+  });
+
+  it('keeps corrected holes in order and inside the tube', () => {
+    const geometry = { boreRadiusM: 0.0126, holeDiameterM: 0.01, wallThicknessM: 0.0034 };
+    const positions = holePositions(0.4834, TWELVE_DEGREE_5_LIMIT, undefined, geometry);
+    for (let index = 1; index < positions.length; index += 1) {
+      expect(positions[index]!.fromOpenEndM).toBeGreaterThan(positions[index - 1]!.fromOpenEndM);
+    }
+    for (const item of positions) {
+      expect(item.fromOpenEndM).toBeGreaterThan(0);
+      expect(item.fromOpenEndM).toBeLessThan(0.4834);
+    }
+  });
+
+  it('gives a smaller hole a larger correction, so it must sit further in', () => {
+    const base = {
+      boreRadiusM: 0.0126,
+      wallThicknessM: 0.0034,
+      effectiveLengthM: 0.4834,
+      positionFromOpenEndM: 0.3,
+    };
+    const small = holeEndCorrection({ ...base, holeRadiusM: 0.003 });
+    const large = holeEndCorrection({ ...base, holeRadiusM: 0.006 });
+    expect(small).toBeGreaterThan(large);
   });
 });
