@@ -16,6 +16,7 @@ async function precacheAppShell() {
     new URL('icon.svg', APP_ROOT).href,
     new URL('icons/icon-192.png', APP_ROOT).href,
     new URL('icons/icon-512.png', APP_ROOT).href,
+    new URL('worklets/pcm-capture-processor.js', APP_ROOT).href,
   ];
 
   for (const documentUrl of APP_DOCUMENTS) {
