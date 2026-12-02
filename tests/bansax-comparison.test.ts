@@ -22,6 +22,7 @@ function trial(
     mpmHz: frequencyHz,
     autocorrelationHz: frequencyHz,
     fftPeaks: [],
+    captureMetadata: null,
     embouchureNotes: '',
   };
 }
