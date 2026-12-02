@@ -85,6 +85,8 @@
 | Експорт підсумку практики в CSV разом із походженням і активними фільтрами | `src/core/practice-summary.ts`, `src/main.ts`, `index.html`, `tests/practice-summary.test.ts`, `tests/ui-contract.test.ts` | PR #187 | готово · злитий `3457455`; PR CI 46985084749 успішний; фінальний main CI 46986242028 і Pages deploy 46986242025 успішні · 2026-12-03 |
 
 | Протокол вимірювання повітряного стовпа + перевірка дублікатів PR | `docs/AIR_COLUMN_MEASUREMENT.md`, `scripts/check-duplicate-prs.sh` | агент-помічник (сесія 2026-12-03) | у роботі |
+
+| Відновити CI після PR #201: перевести вибір супутньої ноти дрону з текстових перевірок у browser smoke та зменшити ratchet | `tests/ui-contract.test.ts`, `scripts/ui-smoke.mjs`, `tests/source-text-ratchet.test.ts`, `docs/TESTING.md` | поточна сесія | готово · commit `c40e86e`; CI 46991852815 success (720 tests); Pages deploy 46991852729 success · 2026-12-03 |
 | Правило тестів: храповик на текстові перевірки джерел | `tests/source-text-ratchet.test.ts`, `docs/TESTING.md`, `README.md` | агент (поточна сесія) | готово · 691 тест · 2026-12-03 |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
 | Мікрофонне захоплення повтору Бансакса: 2,4 с, YIN/MPM/AC confidence-gated медіани, усереднений FFT; F₀ лишається ручним | `src/core/bansax-capture.ts`, `src/bansax-lab.ts`, `bansax-lab.html`, `tests/bansax-capture.test.ts`, `scripts/ui-smoke.mjs` | PR #146 | готово · merge `64c5260`; CI 46972768902: verify, ui-smoke, dial-acceptance — success · 2026-12-02 |
