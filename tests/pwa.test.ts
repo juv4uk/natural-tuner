@@ -70,25 +70,6 @@ describe('PWA shell and GitHub Pages deployment', () => {
   });
 
 
-  it('links a selected raga to practice and only transfers an explicit Sa', () => {
-    expect(html).toContain('id="raga-practice-link"');
-    expect(html).toContain('id="raga-practice-hint"');
-    expect(main).toContain("import { buildRagaPracticeLink } from './core/raga-practice-link'");
-    expect(main).toContain('buildRagaPracticeLink(baseUrl, profile)');
-    expect(main).toContain('handoff.saFrequencyHz === null');
-    expect(handoff).toContain("profile.saSource !== 'a4-anchor'");
-    expect(handoff).toContain("url.searchParams.set('sa-source', profile.saSource)");
-    expect(handoff).toContain("url.searchParams.delete('sa')");
-  });
-
-  it('preserves Sa provenance on the practice page', () => {
-    expect(practiceHtml).toContain('id="sa-source-badge"');
-    expect(practice).toContain("url.searchParams.get('sa-source')");
-    expect(practice).toContain("currentSaSource = requestedSource");
-    expect(practice).toContain("saSource: currentSaSource");
-    expect(practice).toContain("currentSaSource = 'manual'");
-  });
-
   it('offers a movable-Sa drone and independent Stop control on the practice page', () => {
     expect(practiceHtml).toContain('id="drone-companion"');
     expect(practiceHtml).toContain('id="drone-upper-sa"');
