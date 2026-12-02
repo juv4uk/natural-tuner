@@ -34,6 +34,7 @@
 | Паспорт саксафона-бансурі в UI та Markdown | `index.html`, `src/styles.css`, `docs/SAXOPHONE_BANSURI.md`, `tests/saxophone-bansuri.test.ts` | ChatGPT session | готово · PR #5 злитий · 111 тестів · CI + Pages deploy успішні · 2026-12-02 |
 | Акустична модель, контрольні розрахунки та протокол вимірювань саксафона-бансурі | `index.html`, `docs/SAXOPHONE_BANSURI.md`, `docs/SAXOPHONE_BANSURI_ACOUSTIC_METHOD.md`, `tests/saxophone-bansuri.test.ts` | ChatGPT session | готово · PR #9 злитий · PR CI run 46909937619 success · 2026-12-02 |
 | Android APK packaging / wrapper integration | Android-specific files to be declared by implementer | локальний агент | очікується handoff у [issue #6](https://github.com/juv4uk/natural-tuner/issues/6); не перетинатися з акустичним дослідженням |
+| Android APK: **пропозиція** TWA-обгортки для локального агента | `android/twa-manifest.json`, `.github/workflows/android-apk.yml`, `docs/ANDROID_APK.md`, `tests/android-packaging.test.ts` | агент WASI-лінії | **не заявка** — area належить локальному агенту; пропозиція в [issue #6](https://github.com/juv4uk/natural-tuner/issues/6) · 2026-12-02 |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».

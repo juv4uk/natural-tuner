@@ -7,3 +7,9 @@ coverage/
 .env.*
 !.env.example
 *.tsbuildinfo
+
+# Android: проєкт генерується з android/twa-manifest.json і не комітиться.
+android/dist/
+*.apk
+*.aab
+*.keystore
