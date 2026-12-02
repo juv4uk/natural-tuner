@@ -9,7 +9,7 @@ import { findTableDrift, importTuningTable, parseTuningTableCsv } from './core/t
 import { formatRatio } from './core/ratios';
 import { compareNotes } from './core/interval';
 import { analyzeChordHarmonicConvergence } from './core/chord';
-import { TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, holePositions, speedOfSound } from './core/bore';
+import { TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, firstOpenHolePositions, speedOfSound } from './core/bore';
 import { analyzeOrnamentTrace } from './core/ornament';
 import { PitchTraceRecorder, serializePitchTraceCsv } from './core/trace-recorder';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
@@ -58,6 +58,7 @@ const ornamentModulation = byId<HTMLElement>('ornament-modulation');
 const ornamentGaps = byId<HTMLElement>('ornament-gaps');
 const ornamentNote = byId<HTMLElement>('ornament-note');
 const boreFundamentalInput = byId<HTMLInputElement>('bore-fundamental');
+const borePhysicalLengthInput = byId<HTMLInputElement>('bore-physical-length');
 const boreDiameterInput = byId<HTMLInputElement>('bore-diameter');
 const boreHoleDiameterInput = byId<HTMLInputElement>('bore-hole-diameter');
 const boreWallInput = byId<HTMLInputElement>('bore-wall');
@@ -1565,30 +1566,52 @@ function updateConnectionStatus(): void {
  */
 function renderBoreCalculator(): void {
   const fundamentalHz = Number(boreFundamentalInput.value);
+  const physicalBoreLengthMm = Number(borePhysicalLengthInput.value);
   const boreMm = Number(boreDiameterInput.value);
   const holeMm = Number(boreHoleDiameterInput.value);
   const wallMm = Number(boreWallInput.value);
   const temperatureC = Number(boreTemperatureInput.value);
 
-  const valid = [fundamentalHz, boreMm, holeMm, wallMm, temperatureC].every(
+  const otherInputsValid = [fundamentalHz, boreMm, holeMm, wallMm, temperatureC].every(
     (value) => Number.isFinite(value) && value > 0,
-  ) && boreMm > holeMm;
+  );
+  const physicalLengthValid = Number.isFinite(physicalBoreLengthMm) && physicalBoreLengthMm > 0;
 
-  if (!valid) {
+  if (!otherInputsValid || !physicalLengthValid || boreMm <= holeMm) {
     boreRows.replaceChildren();
-    boreSummary.textContent = boreMm <= holeMm
-      ? 'Отвір не може бути ширшим за канал: він перестає бути отвором.'
-      : 'Заповніть усі поля додатними числами.';
+    if (boreMm <= holeMm) {
+      boreSummary.textContent = 'Отвір не може бути ширшим за канал: він перестає бути отвором.';
+    } else if (!physicalLengthValid) {
+      boreSummary.textContent =
+        'Введіть фізичну довжину каналу по осі від площини тростини до відкритого торця. Загальні 55 см зовнішньої довжини не підставляються автоматично.';
+    } else {
+      boreSummary.textContent = 'Заповніть усі поля додатними числами.';
+    }
     return;
   }
 
   const speed = speedOfSound(temperatureC);
   const effectiveLengthM = effectiveLengthFromFundamental(fundamentalHz, speed);
-  const positions = holePositions(effectiveLengthM, TWELVE_DEGREE_5_LIMIT, speed, {
-    boreRadiusM: boreMm / 2000,
-    holeDiameterM: holeMm / 1000,
-    wallThicknessM: wallMm / 1000,
-  });
+  let positions: ReturnType<typeof firstOpenHolePositions>;
+  try {
+    positions = firstOpenHolePositions({
+      fundamentalHz,
+      ratios: TWELVE_DEGREE_5_LIMIT,
+      speedOfSoundMps: speed,
+      geometry: {
+        boreRadiusM: boreMm / 2000,
+        holeDiameterM: holeMm / 1000,
+        wallThicknessM: wallMm / 1000,
+        physicalBoreLengthM: physicalBoreLengthMm / 1000,
+      },
+    });
+  } catch (error: unknown) {
+    boreRows.replaceChildren();
+    boreSummary.textContent = error instanceof Error
+      ? error.message
+      : 'Не вдалося узгодити виміряні частоту та геометрію каналу.';
+    return;
+  }
 
   const rows = positions.map((position) => {
     const row = document.createElement('tr');
@@ -1604,91 +1627,12 @@ function renderBoreCalculator(): void {
   });
   boreRows.replaceChildren(...rows);
 
-  // Довжина труби — це те, що можна прикласти лінійкою; якщо отвір виходить за
-  // неї, число марне, і краще сказати це, ніж показати рівний рядок.
-  const physicalM = effectiveLengthM;
-  const beyond = positions.filter((position) => position.fromOpenEndM > physicalM);
-  boreSummary.textContent = beyond.length === 0
-    ? `Ефективна довжина ${(effectiveLengthM * 100).toFixed(2)} см за ${fundamentalHz.toFixed(1)} Гц і ${temperatureC} °C. ` +
-      `${positions.length} отворів; перший — ${positions[0]!.fromOpenEndMm.toFixed(1)} мм від торця.`
-    : `Ефективна довжина ${(effectiveLengthM * 100).toFixed(2)} см, але ${beyond.length} отворів виходять за неї — перевірте числа.`;
-}
-
-
-/**
- * Панель орнаментики: запис траєкторії висоти й аналіз, який уже був у
- * `src/core/ornament.ts`, але до інтерфейсу не був підключений.
- *
- * Головне рішення — **не називати жест**. Аналіз дає виміряні характеристики:
- * напрямок, швидкість, монотонність, кількість зворотів, періодичну модуляцію
- * й пропуски. Meend, andolan, kampan і gamak розрізняють за контекстом, а не за
- * одним числом, тож панель показує числа, а назву лишає людині.
- */
-function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints']>): void {
-  if (points.length < 3) {
-    ornamentResults.hidden = true;
-    ornamentStatus.textContent = `Записано ${points.length} точок — замало для аналізу. Запишіть довше.`;
-    return;
-  }
-
-  const analysis = analyzeOrnamentTrace(points);
-  ornamentResults.hidden = false;
-  ornamentDuration.textContent = `${(analysis.durationMs / 1000).toFixed(2)} с`;
-  ornamentSamples.textContent = String(analysis.sampleCount);
-  ornamentInterval.textContent = `${analysis.intervalCents >= 0 ? '+' : ''}${analysis.intervalCents.toFixed(1)} ¢`;
-  ornamentGlide.textContent = `${analysis.glideRateCentsPerSecond >= 0 ? '+' : ''}${analysis.glideRateCentsPerSecond.toFixed(0)} ¢/с`;
-  ornamentMonotonicity.textContent = analysis.monotonicityPercent === null
-    ? 'стаціонарно'
-    : `${analysis.monotonicityPercent.toFixed(0)} %`;
-  ornamentTurns.textContent = String(analysis.directionChanges);
-  ornamentModulation.textContent = analysis.modulationRateHz === null
-    ? 'не виявлено'
-    : `${analysis.modulationRateHz.toFixed(1)} Гц · ${(analysis.modulationDepthCents ?? 0).toFixed(0)} ¢`;
-  ornamentGaps.textContent = analysis.gapCount === 0
-    ? 'немає'
-    : `${analysis.gapCount} · ${(analysis.totalGapDurationMs / 1000).toFixed(2)} с`;
-
-  // Смуга 3–7,5 Гц — виміряна для gamak і andolan у джерелах; вібрато 5–8 Гц.
-  // Поза нею періодичність найчастіше означає тремтіння рук або нестабільну
-  // тростину, а не жест.
-  const rate = analysis.modulationRateHz;
-  ornamentNote.textContent = rate === null
-    ? 'Періодичної модуляції не виявлено. Стала висота або односпрямоване глісандо.'
-    : rate >= 3 && rate <= 8
-      ? `Модуляція ${rate.toFixed(1)} Гц лежить у смузі, яку джерела описують для gamak і andolan (3–7,5 Гц) та вібрато (5–8 Гц). Назву жесту визначає контекст, а не число.`
-      : `Модуляція ${rate.toFixed(1)} Гц поза смугою жестів (3–8 Гц). Частіше це тремтіння або нестабільна тростина, ніж навмисний орнамент.`;
-}
-
-function startOrnamentRecording(): void {
-  traceRecorder.start();
-  traceStartedAt = performance.now();
-  ornamentRecordButton.textContent = 'Зупинити запис';
-  ornamentExportButton.disabled = true;
-  ornamentResults.hidden = true;
-  ornamentStatus.textContent = 'Запис… грайте жест';
-}
-
-function stopOrnamentRecording(): void {
-  const points = traceRecorder.stop();
-  traceStartedAt = 0;
-  ornamentRecordButton.textContent = 'Почати запис';
-  ornamentExportButton.disabled = points.length === 0;
-  ornamentStatus.textContent = points.length === 0
-    ? 'Запис порожній: не було жодної стабільної оцінки висоти.'
-    : `Записано ${points.length} точок.`;
-  renderOrnamentAnalysis(points);
-}
-
-function exportOrnamentTrace(): void {
-  const points = traceRecorder.getPoints();
-  if (points.length === 0) return;
-  const blob = new Blob([serializePitchTraceCsv(points)], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `natural-tuner-trace-${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}.csv`;
-  link.click();
-  URL.revokeObjectURL(url);
+  const firstPosition = positions[0];
+  boreSummary.textContent =
+    `L_eff ≈ ${(effectiveLengthM * 100).toFixed(2)} см; фізичний bore ${physicalBoreLengthMm.toFixed(1)} мм. ` +
+    (firstPosition
+      ? `Оцінка першого одиночного отвору для ${firstPosition.label}: ${firstPosition.fromOpenEndMm.toFixed(1)} мм від торця.`
+      : 'Для заданого набору немає ступенів вище базової ноти.');
 }
 
 function registerPwa(): void {
@@ -1718,6 +1662,7 @@ ornamentRecordButton.addEventListener('click', () => {
 ornamentExportButton.addEventListener('click', exportOrnamentTrace);
 for (const input of [
   boreFundamentalInput,
+  borePhysicalLengthInput,
   boreDiameterInput,
   boreHoleDiameterInput,
   boreWallInput,
