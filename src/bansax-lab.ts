@@ -554,7 +554,7 @@ async function captureBansaxTrial(): Promise<void> {
       mediaTrackSampleRateHz: typeof trackSettings?.sampleRate === 'number'
         ? trackSettings.sampleRate
         : null,
-      analyserFftSize: analyserFftSize: analyserNode.fftSize,
+      analyserFftSize: analyserNode.fftSize,
       estimatorWindowSamples,
       spectrumWindowSamples,
       captureDurationMs: Math.max(1, Math.round(performance.now() - startedAt)),
