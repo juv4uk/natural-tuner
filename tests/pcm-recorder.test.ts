@@ -110,7 +110,7 @@ describe('microphone PCM capture', () => {
       graph.context as unknown as AudioContext,
       graph.source as unknown as MediaStreamAudioSourceNode,
     );
-    recorder.start();
+    await recorder.start();
     expect(await recorder.stop()).toBeNull();
   });
 
