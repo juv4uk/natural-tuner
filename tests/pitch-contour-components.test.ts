@@ -28,6 +28,29 @@ describe('analyzePitchContourComponents', () => {
     expect(result.stationaryPoints).toHaveLength(0);
   });
 
+  it('preserves independent P05 and P95 offsets for a skewed stable note', () => {
+    // A slow quadratic rise remains below the stationary-rate threshold but
+    // has a strongly asymmetric value distribution.
+    const points = Array.from({ length: 101 }, (_, index) => {
+      const cents = 20 * (index / 100) ** 2;
+      return {
+        timeMs: index * 200,
+        frequencyHz: 440 * 2 ** (cents / 1_200),
+      };
+    });
+
+    const result = analyzePitchContourComponents(points);
+    expect(result.constantPitchNotes).toHaveLength(1);
+    const note = result.constantPitchNotes[0]!;
+    expect(note.pitchP05OffsetCents).toBeLessThan(0);
+    expect(note.pitchP95OffsetCents).toBeGreaterThan(0);
+    expect(note.pitchP95OffsetCents).toBeGreaterThan(Math.abs(note.pitchP05OffsetCents) * 1.5);
+    expect(note.pitchSpreadCents).toBeCloseTo(
+      note.pitchP95OffsetCents - note.pitchP05OffsetCents,
+      6,
+    );
+  });
+
   it('extracts stable swaras before and after a monotonic meend without inventing a turning point', () => {
     const values = [
       ...Array.from({ length: 16 }, () => 0),
