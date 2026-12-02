@@ -83,7 +83,9 @@ const ornamentPhases = byId<HTMLElement>('ornament-phases');
 const ornamentPhaseRows = byId<HTMLElement>('ornament-phase-rows');
 const ornamentChartWrap = byId<HTMLElement>('ornament-chart-wrap');
 const ornamentChartGrid = byId<SVGGElement>('ornament-chart-grid');
+const ornamentChartCpn = byId<SVGGElement>('ornament-chart-cpn');
 const ornamentChartTraces = byId<SVGGElement>('ornament-chart-traces');
+const ornamentChartSta = byId<SVGGElement>('ornament-chart-sta');
 const ornamentCompare = byId<HTMLElement>('ornament-compare');
 const ornamentCompareMean = byId<HTMLElement>('ornament-compare-mean');
 const ornamentCompareRms = byId<HTMLElement>('ornament-compare-rms');
@@ -2071,7 +2073,10 @@ function renderBoreCalculator(): void {
  * Фази описують рух, складові — музику. Разом це вже опис фрази: скільки
  * трималася нота, наскільки рівно, і де виконавець повернув.
  */
-function renderOrnamentPhrase(points: ReturnType<PitchTraceRecorder['getPoints']>): void {
+function renderOrnamentPhrase(
+  points: ReturnType<PitchTraceRecorder['getPoints']>,
+  components: ReturnType<typeof analyzePitchContourComponents>,
+): void {
   if (points.length < 3) {
     ornamentPhrase.hidden = true;
     ornamentNoteRows.replaceChildren();
@@ -2079,7 +2084,7 @@ function renderOrnamentPhrase(points: ReturnType<PitchTraceRecorder['getPoints']
     return;
   }
 
-  const summary = summarizePhrase(analyzePitchContourComponents(points));
+  const summary = summarizePhrase(components);
   ornamentPhrase.hidden = false;
   ornamentPhraseSentence.textContent = summary.sentence;
 
@@ -2141,15 +2146,21 @@ function renderOrnamentPhases(analysis: ReturnType<typeof analyzeOrnamentTrace> 
 function renderOrnamentChart(
   points: ReturnType<PitchTraceRecorder['getPoints']>,
   analysis: ReturnType<typeof analyzeOrnamentTrace> | null,
+  contour: ReturnType<typeof analyzePitchContourComponents> | null,
 ): void {
-  if (points.length < 3 || analysis === null) {
+  if (points.length < 3 || analysis === null || contour === null) {
     ornamentChartWrap.hidden = true;
     ornamentChartGrid.replaceChildren();
+    ornamentChartCpn.replaceChildren();
     ornamentChartTraces.replaceChildren();
+    ornamentChartSta.replaceChildren();
     return;
   }
 
-  const chart = buildTraceChart(points, analysis.phases);
+  const chart = buildTraceChart(points, analysis.phases, 720, 220, {
+    constantPitchNotes: contour.constantPitchNotes,
+    stationaryPoints: contour.stationaryPoints,
+  });
   ornamentChartWrap.hidden = false;
 
   ornamentChartGrid.replaceChildren(...chart.gridLines.map((line) => {
@@ -2162,11 +2173,42 @@ function renderOrnamentChart(
     return rule;
   }));
 
+  ornamentChartCpn.replaceChildren(...chart.constantPitchBands.map((band) => {
+    const rect = svgElement('rect');
+    rect.setAttribute('x', band.x.toFixed(1));
+    rect.setAttribute('y', band.y.toFixed(1));
+    rect.setAttribute('width', band.width.toFixed(1));
+    rect.setAttribute('height', band.height.toFixed(1));
+    rect.setAttribute('rx', '4');
+    rect.classList.add('ornament-chart-cpn-band');
+    const title = svgElement('title');
+    title.textContent =
+      `CPN · ${band.medianFrequencyHz.toFixed(2)} Гц · P05 ${band.pitchP05OffsetCents.toFixed(1)}¢ · P95 +${band.pitchP95OffsetCents.toFixed(1)}¢ · ${(band.startTimeMs / 1000).toFixed(2)}–${(band.endTimeMs / 1000).toFixed(2)} с`;
+    rect.append(title);
+    return rect;
+  }));
+
   ornamentChartTraces.replaceChildren(...chart.segments.map((segment) => {
     const path = svgElement('path');
     path.setAttribute('d', segmentPath(segment.points));
     path.classList.add('ornament-chart-trace', `is-${segment.kind}`);
     return path;
+  }));
+
+  ornamentChartSta.replaceChildren(...chart.stationaryMarkers.map((marker) => {
+    const circle = svgElement('circle');
+    circle.setAttribute('cx', marker.x.toFixed(1));
+    circle.setAttribute('cy', marker.y.toFixed(1));
+    circle.setAttribute('r', '5');
+    circle.classList.add(
+      'ornament-chart-sta-marker',
+      marker.extremum === 'maximum' ? 'is-maximum' : 'is-minimum',
+    );
+    const title = svgElement('title');
+    title.textContent =
+      `STA · ${marker.extremum === 'maximum' ? 'максимум' : 'мінімум'} · ${marker.frequencyHz.toFixed(2)} Гц · ${(marker.timeMs / 1000).toFixed(2)} с · виразність ${marker.prominenceCents.toFixed(1)}¢`;
+    circle.append(title);
+    return circle;
   }));
 }
 
@@ -2181,9 +2223,10 @@ function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints
   }
 
   const analysis = analyzeOrnamentTrace(points);
-  renderOrnamentChart(points, analysis);
+  const contour = analyzePitchContourComponents(points);
+  renderOrnamentChart(points, analysis, contour);
   renderOrnamentPhases(analysis);
-  renderOrnamentPhrase(points);
+  renderOrnamentPhrase(points, contour);
   ornamentResults.hidden = false;
   ornamentDuration.textContent = `${(analysis.durationMs / 1000).toFixed(2)} с`;
   ornamentSamples.textContent = String(analysis.sampleCount);
