@@ -38,6 +38,7 @@
 | Доступність: озвучення висоти замість щокадрового aria-live, стан мікрофона, контрактні тести | `src/core/announce.ts`, `tests/announce.test.ts`, `index.html`, `src/styles.css`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
 | Скриншоти desktop/mobile і відтворювана перевірка циферблата | `scripts/screenshots.mjs`, `docs/SCREENSHOTS.md`, `docs/screenshots/*`, `package.json` | агент (поточна сесія) | готово · 131 тест · build зелений · 2026-12-02 |
 | Цілі строю саксафона-бансурі в активному профілі: перевірка 180/194,4 Гц і відношення 27/25 | `tests/bansuri-targets.test.ts`, `docs/SAXOPHONE_BANSURI.md` | агент-помічник (сесія 2026-12-02) | у роботі |
+| Дослідження саксафона-бансурі та індійської традиції + перевірка посилань у документації | `docs/INDIAN_BANSURI_HYBRID_RESEARCH.md`, `tests/docs-links.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
