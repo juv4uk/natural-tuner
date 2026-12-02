@@ -10,6 +10,7 @@ describe('PWA shell and GitHub Pages deployment', () => {
   const practiceHtml = read('raga-practice.html');
   const main = read('src/main.ts');
   const practice = read('src/raga-practice.ts');
+  const handoff = read('src/core/raga-practice-link.ts');
   const manifest = JSON.parse(read('public/manifest.webmanifest')) as { name: string; description: string; start_url: string; scope: string; display: string; icons: Array<{ src: string; sizes: string; type: string }>; shortcuts?: Array<{ name: string; url: string }> };
   const worker = read('public/service-worker.js');
   const vite = read('vite.config.ts');
@@ -46,6 +47,26 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(practice).toContain('navigator.serviceWorker.register(workerUrl, { scope: baseUrl.pathname })');
     expect(practice).toContain("url.searchParams.set('raga', ragaSelect.value)");
     expect(practice).toContain("url.searchParams.set('sa', rawSa)");
+    expect(practice).toContain("url.searchParams.set('sa-source', currentSaSource)");
+  });
+
+  it('links a selected raga to practice and only transfers an explicit Sa', () => {
+    expect(html).toContain('id="raga-practice-link"');
+    expect(html).toContain('id="raga-practice-hint"');
+    expect(main).toContain("import { buildRagaPracticeLink } from './core/raga-practice-link'");
+    expect(main).toContain('buildRagaPracticeLink(baseUrl, profile)');
+    expect(main).toContain('handoff.saFrequencyHz === null');
+    expect(handoff).toContain("profile.saSource !== 'a4-anchor'");
+    expect(handoff).toContain("url.searchParams.set('sa-source', profile.saSource)");
+    expect(handoff).toContain("url.searchParams.delete('sa')");
+  });
+
+  it('preserves Sa provenance on the practice page', () => {
+    expect(practiceHtml).toContain('id="sa-source-badge"');
+    expect(practice).toContain("url.searchParams.get('sa-source')");
+    expect(practice).toContain("currentSaSource = requestedSource");
+    expect(practice).toContain("saSource: currentSaSource");
+    expect(practice).toContain("currentSaSource = 'manual'");
   });
 
 
