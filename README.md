@@ -106,13 +106,16 @@ npm run build:pages
 
 Вебзастосунок опубліковано на GitHub Pages: <https://juv4uk.github.io/natural-tuner/>. Після першого завантаження service worker кешує оболонку та локальні ресурси.
 
-Android-версія побудована на Capacitor і містить локальний web bundle. Для локальної debug-збірки потрібні JDK 17+ та Android SDK:
+Android-версія побудована на Capacitor 9 і містить локальний web bundle. Для локальної debug-збірки потрібні Node.js із `.nvmrc` (зараз 26.13.1; Capacitor 9 вимагає 24+), JDK 21 та Android SDK API 37 із Build Tools 36.0.0. Для роботи в IDE потрібен Android Studio 2026.1.4 або новіший.
 
 ```sh
+npm ci
 npm run android:debug
 ```
 
-Готовий APK для ручного встановлення: [Natural Tuner 0.4.0 — debug APK](https://github.com/juv4uk/natural-tuner/releases/download/v0.4.0/natural-tuner-0.4.0-debug.apk). Він підписаний debug-ключем; для Google Play потрібен окремий release keystore.
+`npm run cap:sync` окремо збирає вебресурси й синхронізує їх з Android-проєктом; `npm run cap:open` відкриває проєкт в Android Studio. Скрипт debug-збірки використовує Gradle wrapper і працює у Windows, Linux та macOS. APK з'являється в `android/app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions також зберігає його як тимчасовий artifact; це ще не означає публікацію в GitHub Release.
+
+Готовий APK для ручного встановлення: [Natural Tuner 0.4.0 — debug APK](https://github.com/juv4uk/natural-tuner/releases/download/v0.4.0/natural-tuner-0.4.0-debug.apk). Він підписаний debug-ключем; для Google Play потрібен окремий release keystore. Реліз `v0.5.0` поки не містить APK.
 
 ## Дані та приватність
 
