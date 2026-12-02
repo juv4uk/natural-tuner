@@ -62,22 +62,29 @@ export function summarizeBansaxCaptureFrames(
   let validFrameCount = 0;
 
   for (const frame of frames) {
-    const yinValid = validFrequency(frame.yinHz) &&
-      frame.yinPeriodicity !== null &&
-      Number.isFinite(frame.yinPeriodicity) &&
-      frame.yinPeriodicity >= YIN_PERIODICITY_MIN;
-    const mpmValid = validFrequency(frame.mpmHz) &&
-      frame.mpmClarity !== null &&
-      Number.isFinite(frame.mpmClarity) &&
-      frame.mpmClarity >= MPM_CLARITY_MIN;
-    const autocorrelationValid = validFrequency(frame.autocorrelationHz) &&
-      frame.autocorrelationPeriodicity !== null &&
-      Number.isFinite(frame.autocorrelationPeriodicity) &&
-      frame.autocorrelationPeriodicity >= AUTOCORRELATION_PERIODICITY_MIN;
+    const yinFrequency = frame.yinHz;
+    const yinConfidence = frame.yinPeriodicity;
+    const mpmFrequency = frame.mpmHz;
+    const mpmConfidence = frame.mpmClarity;
+    const autocorrelationFrequency = frame.autocorrelationHz;
+    const autocorrelationConfidence = frame.autocorrelationPeriodicity;
 
-    if (yinValid) yin.push(frame.yinHz);
-    if (mpmValid) mpm.push(frame.mpmHz);
-    if (autocorrelationValid) autocorrelation.push(frame.autocorrelationHz);
+    const yinValid = validFrequency(yinFrequency) &&
+      yinConfidence !== null &&
+      Number.isFinite(yinConfidence) &&
+      yinConfidence >= YIN_PERIODICITY_MIN;
+    const mpmValid = validFrequency(mpmFrequency) &&
+      mpmConfidence !== null &&
+      Number.isFinite(mpmConfidence) &&
+      mpmConfidence >= MPM_CLARITY_MIN;
+    const autocorrelationValid = validFrequency(autocorrelationFrequency) &&
+      autocorrelationConfidence !== null &&
+      Number.isFinite(autocorrelationConfidence) &&
+      autocorrelationConfidence >= AUTOCORRELATION_PERIODICITY_MIN;
+
+    if (yinValid) yin.push(yinFrequency);
+    if (mpmValid) mpm.push(mpmFrequency);
+    if (autocorrelationValid) autocorrelation.push(autocorrelationFrequency);
     if (yinValid || mpmValid || autocorrelationValid) validFrameCount += 1;
   }
 
