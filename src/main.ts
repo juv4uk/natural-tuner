@@ -6,6 +6,11 @@ import { selectableNotes } from './core/tuner-selection';
 import { beatRateHz, buildProfile, nearestDegree } from './core/scale';
 import type { ProfileDefinition, TuningNote, TuningProfile } from './core/scale';
 import { parseProfileDefinition, serializeProfileDefinition } from './core/profile-io';
+import {
+  IMPORTED_PROFILES_STORAGE_KEY,
+  parseImportedProfiles,
+  serializeImportedProfiles,
+} from './core/profile-store';
 import { findTableDrift, importTuningTable, parseTuningTableCsv } from './core/table-import';
 import { formatRatio } from './core/ratios';
 import { compareNotes } from './core/interval';
@@ -183,6 +188,37 @@ let manualSaSource: 'manual' | 'measured' = 'manual';
 
 let referenceA4Hz = DEFAULT_REFERENCE_A4_HZ;
 const importedProfileDefinitions: ProfileDefinition[] = [];
+
+/**
+ * Imported profiles survive a reload. Before this they lived for one page session, and a
+ * musician whose own tuning table is the reason they opened the app had to import it
+ * again every time.
+ */
+function loadImportedProfiles(): number {
+  try {
+    const stored = window.localStorage.getItem(IMPORTED_PROFILES_STORAGE_KEY);
+    if (!stored) return 0;
+    const { definitions, rejected } = parseImportedProfiles(stored);
+    importedProfileDefinitions.push(...definitions);
+    return rejected;
+  } catch {
+    return 0;
+  }
+}
+
+function persistImportedProfiles(): void {
+  try {
+    window.localStorage.setItem(
+      IMPORTED_PROFILES_STORAGE_KEY,
+      serializeImportedProfiles(importedProfileDefinitions),
+    );
+  } catch {
+    // A full or blocked store must not break the session; the export button still works.
+  }
+}
+
+const rejectedImportedProfiles = loadImportedProfiles();
+const restoredImportedProfiles = importedProfileDefinitions.length;
 /**
  * Sa measured on the actual instrument, if the player captured one.
  *
@@ -1516,6 +1552,7 @@ async function importProfileFile(): Promise<void> {
     }
 
     importedProfileDefinitions.push(definition);
+    persistImportedProfiles();
     profiles = resolveProfiles(referenceA4Hz);
     addProfileOption(definition);
     activeProfileId = definition.id;
@@ -1558,6 +1595,7 @@ async function importTableFile(): Promise<void> {
     const drift = findTableDrift(parseTuningTableCsv(text));
 
     importedProfileDefinitions.push(definition);
+    persistImportedProfiles();
     profiles = resolveProfiles(referenceA4Hz);
     addProfileOption(definition);
     activeProfileId = definition.id;
@@ -1581,6 +1619,14 @@ async function importTableFile(): Promise<void> {
 
 exportProfileButton.addEventListener('click', exportActiveProfile);
 importProfileButton.addEventListener('click', () => profileFileInput.click());
+// Say what came back from the store, and say plainly if part of it could not be read -
+// a profile silently missing after a reload looks like a bug in the import.
+if (restoredImportedProfiles > 0 || rejectedImportedProfiles > 0) {
+  profileIoStatus.textContent = rejectedImportedProfiles > 0
+    ? `Відновлено ${restoredImportedProfiles} профілів; ${rejectedImportedProfiles} не вдалося прочитати.`
+    : `Відновлено ${restoredImportedProfiles} збережених профілів.`;
+}
+
 profileFileInput.addEventListener('change', () => void importProfileFile());
 importTableButton.addEventListener('click', () => tableFileInput.click());
 tableFileInput.addEventListener('change', () => void importTableFile());
