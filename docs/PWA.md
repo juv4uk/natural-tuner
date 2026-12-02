@@ -56,7 +56,7 @@ Workflow `.github/workflows/deploy-pages.yml` використовує `actions/
 
 ### Локальна збірка debug APK
 
-Потрібні Node.js 24+ (у цьому репозиторії точна версія зафіксована в `.nvmrc`), JDK 21, Android SDK Platform 37 і Build Tools 36.0.0. Для IDE потрібен Android Studio 2026.1.4 або новіший. JDK 21 потрібен, бо Android-модуль компілюється з Java source/target 21.
+Потрібні Node.js 24+ (у цьому репозиторії точна версія зафіксована в `.nvmrc`), JDK 21, Android 17 SDK Platform `android-37.0` і Build Tools 37.0.0. Для IDE потрібен Android Studio 2026.1.4 або новіший. JDK 21 потрібен, бо Android-модуль компілюється з Java source/target 21.
 
 Windows PowerShell (підстав власний шлях до JDK 21):
 
