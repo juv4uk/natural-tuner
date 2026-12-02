@@ -54,6 +54,21 @@ function formatCents(value: number | null): string {
   }) + ' ¢';
 }
 
+function conditionsDescription(snapshot: BansaxModeSummary['conditionsSnapshot']): string {
+  if (!snapshot) return 'Умови не зафіксовано (старий запис)';
+  const number = (value: number | null, digits = 1) => value === null
+    ? '—'
+    : value.toLocaleString('uk-UA', { maximumFractionDigits: digits });
+  const { geometry, reed, environment } = snapshot;
+  return [
+    `корпус ${number(geometry.straightBodyLengthMm)} мм`,
+    `канал ⌀${number(geometry.boreDiameterMm)} мм`,
+    `тростина ${reed.makeModel.trim() || 'не вказана'}`,
+    `T ${number(environment.temperatureC)} °C`,
+    `RH ${number(environment.humidityPercent)} %`,
+  ].join(' · ');
+}
+
 function formatDate(value: string): string {
   return new Date(value).toLocaleString('uk-UA', {
     dateStyle: 'medium',
@@ -165,6 +180,7 @@ function comparisonRow(comparison: BansaxFactorComparison): HTMLTableRowElement 
   const factorCell = createElement('td');
   factorCell.append(createElement('span', 'analysis-factor', factorLabel(comparison.factor)));
   factorCell.append(createElement('span', 'analysis-factor-value', comparison.factorValue || 'Значення не уточнено'));
+  factorCell.append(createElement('span', 'analysis-factor-conditions', conditionsDescription(comparison.changed.conditionsSnapshot)));
   row.append(factorCell);
 
   const baseline = comparison.baseline;
