@@ -15,6 +15,9 @@ on:
       - '*.html'
       - 'vite.config.ts'
       - 'tsconfig*.json'
+      - '.nvmrc'
+      - '*.js'
+      - '*.css'
   workflow_dispatch:
   pull_request:
     branches: [main]
@@ -30,6 +33,9 @@ on:
       - '*.html'
       - 'vite.config.ts'
       - 'tsconfig*.json'
+      - '.nvmrc'
+      - '*.js'
+      - '*.css'
 
 permissions:
   contents: read
