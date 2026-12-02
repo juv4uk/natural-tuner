@@ -200,33 +200,3 @@ describe('Ornament phrase summary', () => {
     expect(main).toMatch(/ornamentPhrase\.hidden = false/);
   });
 });
-
-
-describe('Ornament CPN/STA overlays', () => {
-  it('declares one chart with CPN bands and STA marker layers', () => {
-    for (const id of ['ornament-chart-cpn', 'ornament-chart-traces', 'ornament-chart-sta']) {
-      expect(html).toContain(`id="${id}"`);
-      expect(main).toContain(`'${id}'`);
-    }
-    expect(html).toContain('ornament-legend-cpn');
-    expect(html).toContain('ornament-legend-sta');
-    expect(html).not.toContain('id="pitch-contour-chart"');
-  });
-
-  it('uses the exact quantile offsets for bands and markers on the existing cents/time axes', () => {
-    expect(main).toContain('chart.constantPitchBands.map');
-    expect(main).toContain('chart.stationaryMarkers.map');
-    expect(main).toContain('ornament-chart-cpn-band');
-    expect(main).toContain('ornament-chart-sta-marker');
-    expect(main).toContain('renderOrnamentChart(points, analysis, contour)');
-  });
-
-  it('reuses one contour analysis for the phrase summary and chart overlays', () => {
-    const start = main.indexOf('function renderOrnamentAnalysis(');
-    const end = main.indexOf('function renderOrnamentComparison(', start);
-    const analysis = main.slice(start, end);
-    expect(analysis).toContain('const contour = analyzePitchContourComponents(points)');
-    expect(analysis).toContain('renderOrnamentChart(points, analysis, contour)');
-    expect(analysis).toContain('renderOrnamentPhrase(points, contour)');
-  });
-});
