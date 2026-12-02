@@ -55,12 +55,16 @@ describe('UI contract', () => {
     expect(main).toContain('profiles = resolveProfiles(referenceA4Hz)');
   });
 
-  it('lets the player capture a measured Sa', () => {
+  it('requires a stable measured Sa candidate and explicit acceptance', () => {
     expect(html).toContain('id="capture-sa"');
+    expect(html).toContain('id="accept-sa-candidate"');
+    expect(html).toContain('id="sa-capture-status"');
     expect(html).toContain('id="reset-sa"');
-    expect(main).toContain('manualSaHz = lastStableFrequency');
-    expect(main).toContain("manualSaSource = 'measured'");
-    expect(main).toContain('manualSaHz = null');
+    expect(main).toContain('measureSa(saMeasurementFrames)');
+    expect(main).toContain("acceptSaCandidateButton.addEventListener('click'");
+    expect(main).toContain("applyManualSa(String(candidate.frequencyHz), 'measured')");
+    expect(main).toContain('persistSaSetting()');
+    expect(main).toContain('SA_STORAGE_KEY');
   });
 
   it('records the active movable Sa and its provenance in measurement history', () => {
