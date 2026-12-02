@@ -382,25 +382,31 @@
               <p class="eyebrow">ORNAMENT TRACE</p>
               <h2 id="ornament-title">Орнаментика</h2>
             </div>
-            <span class="tag">запис траєкторії · без аудіо</span>
+            <span class="tag">траєкторія + PCM WAV · локальний запис</span>
           </div>
-          <p class="ornament-intro">Записує <strong>висоту</strong>, не звук. Пропуски в траєкторії зберігаються як пропуски: вони означають атаку, тишу або зрив трекера, і підставляти туди попереднє значення означало б малювати вигадану криву.</p>
+          <p class="ornament-intro">Одночасно записує <strong>траєкторію висоти</strong> та моно PCM-аудіо з того самого мікрофона. Пропуски у pitch-кривій залишаються пропусками: вони можуть означати атаку, тишу або зрив трекера. WAV зберігається в пам’яті вкладки до явного експорту, не надсилається на сервер і не потрапляє в історію вимірювань.</p>
           <div class="ornament-controls">
             <button id="ornament-record" class="button button-primary" type="button">Почати запис</button>
             <button id="ornament-save-reference" class="button" type="button" disabled>Зберегти еталон</button>
             <button id="ornament-export" class="button" type="button" disabled>Експорт CSV</button>
+            <button id="ornament-audio-export" class="button" type="button" disabled>Експорт WAV</button>
             <span id="ornament-status" class="ornament-status" role="status">Запис не почато</span>
+            <span id="ornament-audio-status" class="ornament-status" role="status">Аудіо ще не записано</span>
           </div>
           <figure class="ornament-chart" id="ornament-chart-wrap" hidden>
             <svg id="ornament-chart" viewBox="0 0 720 220" role="img" aria-labelledby="ornament-chart-title">
               <title id="ornament-chart-title">Траєкторія висоти: час по горизонталі, відхилення в центах по вертикалі</title>
               <g id="ornament-chart-grid"></g>
+              <g id="ornament-chart-cpn"></g>
               <g id="ornament-chart-traces"></g>
+              <g id="ornament-chart-sta"></g>
             </svg>
             <figcaption class="ornament-chart-caption">
               <span class="ornament-legend ornament-legend-glide">глісандо</span>
               <span class="ornament-legend ornament-legend-hold">стояння</span>
               <span class="ornament-legend ornament-legend-gap">пропуск</span>
+              <span class="ornament-legend ornament-legend-cpn">стабільна висота · CPN</span>
+              <span class="ornament-legend ornament-legend-sta">точка повороту · STA</span>
               <span class="ornament-chart-note">Пропуск не з'єднується лінією: це атака, тиша або зрив трекера, а не виміряний рух.</span>
             </figcaption>
           </figure>
@@ -472,6 +478,10 @@
             <p class="ornament-note">У пропуску немає ні інтервалу, ні швидкості: там нічого не виміряно. Нуль означав би «висота стояла», а це твердження про дані, яких немає.</p>
           </div>
 
+          <details id="pitch-contour-results" class="pitch-contour-details" hidden>
+            <summary>CPN / STA · стабільні ділянки та точки повороту <span id="pitch-contour-status"></span></summary>
+            <div id="pitch-contour-components" class="pitch-contour-components"></div>
+          </details>
           <p class="ornament-note" id="ornament-note">Жест не називається автоматично: meend, andolan, kampan і gamak розрізняють за контекстом, а не за одним числом. Панель показує виміряні характеристики, з яких це рішення ухвалює людина.</p>
         </section>
 
