@@ -214,6 +214,14 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(referenced.filter((id) => !declared.has(id))).toEqual([]);
   });
 
+  it('labels a missing fundamental as an inferred candidate rather than a measured F0', () => {
+    expect(bansaxLab).toContain('peak.frequencyHz / partial');
+    expect(bansaxLab).toContain('fundamentalObserved');
+    expect(bansaxLab).toContain('Пік F₀ не виявлений: кандидат математично виведений');
+    expect(bansaxLab).toContain('trialFftInput.addEventListener');
+    expect(bansaxLab).toContain('F₀ лишається на ручному підтвердженні');
+  });
+
   it('keeps the Bansax repeatability model versioned and bounded', () => {
     expect(bansaxExperiment).toContain('BANSAX_LAB_SCHEMA_VERSION = 1');
     expect(bansaxExperiment).toContain('BANSAX_REPEAT_TARGET = 3');
