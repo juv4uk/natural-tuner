@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildProfile } from '../src/core/scale';
 import { baseOffsetCents, retuneProfileToBase } from '../src/core/sa-capture';
+import { indianProfileDefinitions } from '../src/data/indian';
 import { ragaProfiles } from '../src/data/ragas';
 import { profileDefinitions } from '../src/data/profiles';
 
@@ -18,6 +19,18 @@ describe('absolute Sa options', () => {
     expect(at440.notes.map((note) => note.frequencyHz)).toEqual(
       at432.notes.map((note) => note.frequencyHz),
     );
+  });
+
+  it('also applies Sa to the independent 12-degree and 22-shruti Indian grids', () => {
+    for (const definition of indianProfileDefinitions) {
+      const built = buildProfile(definition, 432, {
+        saFrequencyHz: 264.3,
+        saSource: 'measured',
+      });
+      expect(built.tonicFrequencyHz, definition.id).toBeCloseTo(264.3, 9);
+      expect(built.saSource, definition.id).toBe('measured');
+      expect(built.notes[0]!.ratio, definition.id).toEqual({ numerator: 1, denominator: 1 });
+    }
   });
 
   it('does not transpose Western profiles when a Sa option is present', () => {
