@@ -59,14 +59,19 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || !isInsideAppScope(url)) return;
   if (request.mode === 'navigate') {
+    // Raga and Sa are URL parameters, while the cached document shell is shared.
+    // Strip query/hash from the cache key so saved practice links reopen offline.
+    const documentUrl = new URL(url.href);
+    documentUrl.search = '';
+    documentUrl.hash = '';
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
         const fresh = await fetch(request);
-        if (fresh.ok) await cache.put(url.href, fresh.clone());
+        if (fresh.ok) await cache.put(documentUrl.href, fresh.clone());
         return fresh;
       } catch {
-        return (await cache.match(url.href)) || (await cache.match(APP_ROOT.href)) ||
+        return (await cache.match(documentUrl.href)) || (await cache.match(APP_ROOT.href)) ||
           new Response('Natural Tuner недоступний офлайн: спочатку відкрий застосунок онлайн.', {
             status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' },
           });

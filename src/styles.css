@@ -919,8 +919,33 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   color: var(--muted);
   font-size: .76rem;
   line-height: 1.45;
+
+/* Фраза: дві таблиці поруч, бо їх читають разом — «тримав цю ноту, повернув тут». */
+.ornament-phrase { margin-top: 18px; }
+.ornament-phrase h3 { margin: 0 0 8px; font-size: .95rem; }
+
+.ornament-phrase-sentence {
+  margin: 0 0 12px;
+  font-size: .92rem;
 }
 
+
+.ornament-phrase-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+/* Practice summary: which degrees keep missing, and in which direction. */
+.practice-summary { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #16222b; }
+.practice-rows { display: grid; gap: 6px; }
+.practice-row { display: grid; grid-template-columns: minmax(4rem, auto) 1fr auto; gap: 10px; align-items: center; font-size: .78rem; font-variant-numeric: tabular-nums; }
+.practice-bar { position: relative; height: 6px; border-radius: 999px; background: #24333d; overflow: hidden; }
+.practice-bar > span { position: absolute; top: 0; bottom: 0; border-radius: 999px; }
+.practice-bar > span.is-sharp { background: #f0a35e; }
+.practice-bar > span.is-flat { background: #6ea8f0; }
+.practice-note { color: var(--muted); font-size: .72rem; }
 /* Попередження про регістровий злам: це не примітка, а причина, чому жест
    неможливий, тому тримаємо окремим рядком над таблицею результатів. */
 .ornament-register-break {
