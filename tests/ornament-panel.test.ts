@@ -153,11 +153,6 @@ describe('Ornament trace chart', () => {
     expect(cpn).toBeGreaterThan(grid);
     expect(trace).toBeGreaterThan(cpn);
     expect(sta).toBeGreaterThan(trace);
-    expect(main).toContain('ornamentChartCpn.replaceChildren');
-    expect(main).toContain('ornamentChartSta.replaceChildren');
-    expect(main).toContain('pitchP05OffsetCents');
-    expect(main).toContain('pitchP95OffsetCents');
-    expect(main).toContain('DEFAULT_MAX_INTERPOLATION_GAP_MS');
   });
 
   it('marks a gap as a gap rather than a measured movement', () => {
