@@ -61,13 +61,13 @@ describe('Ornament panel', () => {
 
   it('does not name a gesture, because a single number cannot', () => {
     expect(html).toContain('Жест не називається автоматично');
-    expect(main).toContain('Назву жесту визначає контекст');
+    expect(main).toContain('автоматична назва прикраси');
   });
 
-  it('reads the modulation band the sources give, and says what lies outside it', () => {
-    expect(main).toContain('3–7,5 Гц');
-    expect(main).toContain('5–8 Гц');
-    expect(main).toContain('поза смугою жестів');
+  it('reports periodic modulation as a measured candidate without diagnosing the reed', () => {
+    expect(main).toContain('Кандидат періодичної модуляції');
+    expect(main).toContain('виміряна характеристика');
+    expect(main).toContain('діагноз причини коливань');
   });
 
   it('exports the trace as CSV rather than only showing it', () => {
@@ -154,26 +154,26 @@ describe('Ornament trace chart', () => {
   });
 });
 
-describe('Ornament phase table', () => {
-  it('declares the table elements', () => {
-    for (const id of ['ornament-phases', 'ornament-phase-rows']) {
+describe('Ornament phase details', () => {
+  it('declares the expandable phase and component elements', () => {
+    for (const id of ['ornament-phase-details', 'ornament-phases', 'pitch-contour-results', 'pitch-contour-status', 'pitch-contour-components']) {
       expect(html, id).toContain(`id="${id}"`);
       expect(main, id).toContain(`'${id}'`);
     }
   });
 
-  it('uses the formatter instead of building strings in the renderer', () => {
-    expect(main).toContain('describePhases');
+  it('renders the already-computed phase analysis as a time-ordered list', () => {
+    expect(main).toContain('renderOrnamentPhases');
     expect(main).toMatch(/renderOrnamentPhases\(analysis\)/);
   });
 
-  it('says why a gap has no numbers', () => {
-    expect(html).toContain('У пропуску немає ні інтервалу, ні швидкості');
+  it('says why a gap has no measured path, interval or speed', () => {
+    expect(main).toContain('Траєкторія невідома; інтервал і швидкість не обчислюються.');
   });
 
-  it('marks the gap row so it is not read as movement', () => {
-    expect(main).toContain('dataset.kind');
-    expect(html).toContain('ornament-phase-rows');
+  it('keeps gaps distinct from glides and hides empty detail sections', () => {
+    expect(main).toContain("phase.kind === 'gap'");
+    expect(main).toContain('ornamentPhaseDetails.hidden = analysis.phases.length === 0');
   });
 });
 
