@@ -444,7 +444,8 @@ export function estimatorSpreadCents(trial: BansaxTrial): number | null {
 }
 
 export function estimatorConsensusHz(trial: BansaxTrial): number | null {
-  return median(estimatorValues(trial));
+  const values = estimatorValues(trial);
+  return values.length < 2 ? null : median(values);
 }
 
 export function trialFrequencyHz(trial: BansaxTrial): number | null {
@@ -535,7 +536,7 @@ export function bansaxSessionToCsv(session: BansaxSession): string {
     'session_id', 'session_title', 'session_created_at', 'session_updated_at',
     'trial_id', 'captured_at', 'mode', 'factor', 'factor_value', 'repeat',
     'fundamental_hz', 'yin_hz', 'mpm_hz', 'autocorrelation_hz',
-    'estimator_consensus_hz', 'estimator_spread_cents', 'fft_peaks_hz_db', 'temperature_c', 'humidity_percent',
+    'estimator_median_hz', 'estimator_spread_cents', 'fft_peaks_hz_db', 'temperature_c', 'humidity_percent',
     'reed_make_model', 'reed_strength', 'reed_moisture', 'reed_soak_minutes',
     'reed_position_notes', 'straight_body_mm', 'adapter_centerline_mm',
     'adapter_bend_deg', 'mouthpiece_insertion_mm', 'bore_diameter_mm',
