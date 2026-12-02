@@ -1,5 +1,7 @@
 # Індійський стрій у Natural Tuner
 
+> Решітка 22 шруті як дані (окремо від раґ) — у [INDIAN_SHRUTI.md](INDIAN_SHRUTI.md).
+
 <!-- SPDX-License-Identifier: LicenseRef-Volnist -->
 
 Три раґи як точні раціональні відношення: Яман, Бгайрав, Міян-кі Тоді.
