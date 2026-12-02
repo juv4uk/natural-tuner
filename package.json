@@ -15,10 +15,12 @@
     "test": "vitest run --config vitest.config.ts",
     "test:watch": "vitest",
     "build:pages": "tsc -b && vite build --base=/natural-tuner/",
-    "shots": "node scripts/screenshots.mjs"
+    "shots": "node scripts/screenshots.mjs",
+    "shots:verify": "node scripts/screenshots.mjs --assert"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
+    "puppeteer-core": "^24.43.1",
     "typescript": "~5.7.2",
     "vite": "^6.0.5",
     "vitest": "^2.1.8"
