@@ -117,6 +117,18 @@ describe('Bansax experiment protocol', () => {
     expect(estimatorSpreadCents(entry)).toBeCloseTo(1200 * Math.log2(180 / 177.5), 8);
   });
 
+  it('rejects duplicate trial IDs in an imported session', () => {
+    const session = createBansaxSession({ now: '2026-12-02T18:00:00.000Z', id: 's1' });
+    const first = trial('low', 1, 177.5);
+    const second = trial('middle', 1, 480, { id: first.id });
+    const withTwo = {
+      ...session,
+      trials: [first, second],
+    };
+    expect(() => parseBansaxLabArchive(JSON.stringify(createBansaxLabArchive(withTwo as never))))
+      .toThrow(/дублікати ID повторів/u);
+  });
+
   it('parses FFT peaks with optional level values and rejects impossible peaks', () => {
     expect(parseFftPeakList('177.5:-18; 355:-25\n532.5')).toEqual([
       { frequencyHz: 177.5, levelDb: -18 },
@@ -148,6 +160,10 @@ describe('Bansax experiment protocol', () => {
     expect(csv).toContain('Tenor reed');
     expect(csv).toContain('177.5:-18;355:-27');
     expect(csv).toContain('стала позиція губ');
+    expect(csv).toContain('session_created_at');
+    expect(csv).toContain('captured_at');
+    expect(csv).toContain('straight_body_mm');
+    expect(csv).toContain('21');
   });
 
   it('removes an experiment row without changing the session geometry', () => {
