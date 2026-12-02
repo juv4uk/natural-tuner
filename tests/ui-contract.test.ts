@@ -108,13 +108,12 @@ describe('UI contract', () => {
   });
 
   it('records the active movable Sa and its provenance in measurement history', () => {
-    expect(main).toContain("const hasMovableSa = profile.raga !== undefined || profile.id.startsWith('indian-')");
-    expect(main).toContain("capturedSaHz !== null");
-    expect(main).toContain("saFrequencyHz,");
-    expect(main).toContain("saSource,");
+    expect(main).toContain('measurementSaSnapshot(profile, capturedSaHz)');
+    expect(main).toContain('...saSnapshot');
     expect(main).toContain("Sa ${formatHz(record.saFrequencyHz)} Hz");
     expect(measurement).toContain("'saFrequencyHz'");
     expect(measurement).toContain("'saSource'");
+    expect(measurement).toContain('function hasMovableSa(');
   });
 
   it('exposes exact interval comparison and simultaneous playback controls', () => {
