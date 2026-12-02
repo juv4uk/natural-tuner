@@ -81,6 +81,8 @@ const intervalDescription = byId<HTMLElement>('interval-description');
 const playIntervalButton = byId<HTMLButtonElement>('play-interval');
 const stopIntervalButton = byId<HTMLButtonElement>('stop-interval');
 const intervalPlaybackStatus = byId<HTMLElement>('interval-playback-status');
+const stopIntervalButton = byId<HTMLButtonElement>('stop-interval');
+const intervalPlaybackStatus = byId<HTMLElement>('interval-playback-status');
 const chordFirstSelect = byId<HTMLSelectElement>('chord-first');
 const chordSecondSelect = byId<HTMLSelectElement>('chord-second');
 const chordThirdSelect = byId<HTMLSelectElement>('chord-third');
@@ -89,6 +91,8 @@ const chordCommonFrequency = byId<HTMLElement>('chord-common-frequency');
 const chordPartials = byId<HTMLDivElement>('chord-partials');
 const chordStatus = byId<HTMLElement>('chord-status');
 const playChordButton = byId<HTMLButtonElement>('play-chord');
+const stopChordButton = byId<HTMLButtonElement>('stop-chord');
+const chordPlaybackStatus = byId<HTMLElement>('chord-playback-status');
 const stopChordButton = byId<HTMLButtonElement>('stop-chord');
 const chordPlaybackStatus = byId<HTMLElement>('chord-playback-status');
 const referenceSelect = byId<HTMLSelectElement>('reference-select');
@@ -1047,21 +1051,56 @@ autoTargetInput.addEventListener('change', () => {
 
 /* ----- reference tones ---------------------------------------------------- */
 
-function describeTone(label: string, frequencies: number[]) {
-  const beats =
-    frequencies.length > 1 ? ` · биття ${beatRateHz(frequencies[0]!, frequencies[1]!).toFixed(2)} Hz` : '';
-  toneStatus.textContent = `Грає: ${label}${beats}`;
-  toneStatus.classList.add('is-playing');
-}
-
 function stopTones() {
+  tonePlaybackGeneration += 1;
   tonePlayer.stop();
-  toneStatus.textContent = 'Тон вимкнено';
+  toneStatus.textContent = 'Звук зупинено';
   toneStatus.classList.remove('is-playing');
+  intervalPlaybackStatus.textContent = 'Прослуховування зупинено';
+  intervalPlaybackStatus.classList.remove('is-playing');
+  chordPlaybackStatus.textContent = 'Прослуховування зупинено';
+  chordPlaybackStatus.classList.remove('is-playing');
+  stopToneButton.disabled = true;
+  stopIntervalButton.disabled = true;
+  stopChordButton.disabled = true;
 }
 
-function playTones(label: string, frequencies: number[]) {
-  void tonePlayer.play(frequencies).then(() => describeTone(label, frequencies));
+async function playTones(
+  label: string,
+  frequencies: number[],
+  source: PlaybackSource = 'reference',
+): Promise<void> {
+  stopTones();
+  const generation = ++tonePlaybackGeneration;
+  const stopButton =
+    source === 'interval' ? stopIntervalButton
+    : source === 'chord' ? stopChordButton
+    : stopToneButton;
+  const status =
+    source === 'interval' ? intervalPlaybackStatus
+    : source === 'chord' ? chordPlaybackStatus
+    : toneStatus;
+  stopButton.disabled = false;
+  if (source !== 'reference') status.textContent = 'Підготовка відтворення…';
+
+  try {
+    await tonePlayer.play(frequencies);
+    if (generation !== tonePlaybackGeneration || !tonePlayer.isPlaying) return;
+
+    const beats = frequencies.length > 1
+      ? ` · биття ${beatRateHz(frequencies[0]!, frequencies[1]!).toFixed(2)} Hz`
+      : '';
+    toneStatus.textContent = `Грає: ${label}${beats}`;
+    toneStatus.classList.add('is-playing');
+    if (source !== 'reference') {
+      status.textContent = `Грає: ${label}`;
+      status.classList.add('is-playing');
+    }
+  } catch {
+    if (generation !== tonePlaybackGeneration) return;
+    stopTones();
+    status.textContent = 'Не вдалося відтворити звук';
+  }
 }
 
 playTonicButton.addEventListener('click', () => {
@@ -1130,6 +1169,8 @@ playBothButton.addEventListener('click', () => {
 });
 
 stopToneButton.addEventListener('click', stopTones);
+stopIntervalButton.addEventListener('click', stopTones);
+stopChordButton.addEventListener('click', stopTones);
 
 intervalFirstSelect.addEventListener('change', () => {
   intervalFirstId = intervalFirstSelect.value;
@@ -1143,7 +1184,7 @@ intervalSecondSelect.addEventListener('change', () => {
 
 playIntervalButton.addEventListener('click', () => {
   const [first, second] = selectedIntervalNotes();
-  playTones(`${first.label} → ${second.label}`, [first.frequencyHz, second.frequencyHz]);
+  playTones(`${first.label} → ${second.label}`, [first.frequencyHz, second.frequencyHz], 'interval');
 });
 
 chordFirstSelect.addEventListener('change', () => {
@@ -1163,7 +1204,7 @@ chordThirdSelect.addEventListener('change', () => {
 
 playChordButton.addEventListener('click', () => {
   const chord = selectedChordNotes();
-  playTones(chord.map((note) => note.label).join(' + '), chord.map((note) => note.frequencyHz));
+  playTones(chord.map((note) => note.label).join(' + '), chord.map((note) => note.frequencyHz), 'chord');
 });
 
 /* ----- microphone --------------------------------------------------------- */
