@@ -502,7 +502,7 @@ export function analyzeOrnamentTrace(
       }
     }
     monotonicityPercent = totalMovement === 0
-      ? 100
+      ? null
       : Math.max(0, Math.min(100, (directedMovement / totalMovement) * 100));
   }
 
