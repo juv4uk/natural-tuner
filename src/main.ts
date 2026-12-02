@@ -19,6 +19,7 @@ import { compareNotes } from './core/interval';
 import { analyzeChordHarmonicConvergence } from './core/chord';
 import { cutoffFrequencyHz, TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, firstOpenHolePositions, speedOfSound } from './core/bore';
 import { analyzeOrnamentTrace } from './core/ornament';
+import { registerCrossing } from './core/register-break';
 import { comparePitchContoursDtw } from './core/contour-dtw';
 import { buildTraceChart, segmentPath } from './core/trace-chart';
 import { describePhases } from './core/phase-table';
@@ -87,6 +88,7 @@ const ornamentResults = byId<HTMLElement>('ornament-results');
 const ornamentDuration = byId<HTMLElement>('ornament-duration');
 const ornamentSamples = byId<HTMLElement>('ornament-samples');
 const ornamentInterval = byId<HTMLElement>('ornament-interval');
+const ornamentRegisterBreak = byId<HTMLElement>('ornament-register-break');
 const ornamentGlide = byId<HTMLElement>('ornament-glide');
 const ornamentMonotonicity = byId<HTMLElement>('ornament-monotonicity');
 const ornamentTurns = byId<HTMLElement>('ornament-turns');
@@ -2112,6 +2114,15 @@ function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints
   // Поза нею періодичність найчастіше означає тремтіння рук або нестабільну
   // тростину, а не жест.
   const rate = analysis.modulationRateHz;
+  // Злам регістра рахуємо від основної ноти профілю: на циліндричному корпусі
+  // він на дванадцятий, тому траєкторія, що проходить вище, перетинає межу, де
+  // безперервне ковзання неможливе.
+  const crossing = registerCrossing(points, activeProfile().tonicFrequencyHz);
+  ornamentRegisterBreak.classList.toggle('is-crossing', crossing.crosses);
+  ornamentRegisterBreak.textContent = crossing.crosses
+    ? `Траєкторія перетинає злам регістра ≈${crossing.breakHz.toFixed(0)} Гц: ${crossing.pointsBelow} точок нижче, ${crossing.pointsAbove} вище. На циліндричному корпусі злам лежить на дванадцятий (19 півтонів), а не на октаву, тому безперервне ковзання через нього неможливе — це стрибок, і називати його meend не можна.`
+    : `Траєкторія лишається в одному регістрі (злам ≈${crossing.breakHz.toFixed(0)} Гц, найближче наближення ${crossing.closestCents.toFixed(0)} ¢). Ковзання тут можливе.`;
+
   ornamentNote.textContent = rate === null
     ? 'Періодичної модуляції не виявлено. Стала висота або односпрямоване глісандо.'
     : rate >= 3 && rate <= 8

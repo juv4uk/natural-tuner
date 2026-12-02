@@ -64,6 +64,7 @@
 
 | Назва інструмента: Бансакс / Bansax — у паспорті, README, UI, усіх документах | `docs/BANSAX.md` (перейменовано з `SAXOPHONE_BANSURI.md`), `README.md`, `index.html`, `docs/*.md` | агент (поточна сесія) | готово · 418 тестів · UI smoke і діал-перевірка зелені · 2026-12-03 |
 | Частота відсікання отворів у калькуляторі — межа керованості висоти | `src/core/bore.ts`, `tests/bore-cutoff.test.ts`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-03) | у роботі |
+| Попередження про регістровий злам (дванадцятий, не октава) | `src/core/register-break.ts`, `tests/register-break.test.ts`, `src/main.ts`, `index.html`, `src/styles.css` | агент-помічник (сесія 2026-12-03) | у роботі |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
