@@ -102,6 +102,48 @@ describe('analyzeOrnamentTrace', () => {
     expect(() => analyzeOrnamentTrace(points, { minPeriodicity: 2 })).toThrow(RangeError);
   });
 
+  it('segments a variable-speed meend and counts an intermediate held swara as a pause', () => {
+    const values: number[] = [];
+    for (let index = 0; index <= 20; index += 1) values.push(index * 2);
+    for (let index = 1; index <= 20; index += 1) values.push(40);
+    for (let index = 1; index <= 20; index += 1) values.push(40 + index * 4);
+
+    const result = analyzeOrnamentTrace(traceFromCents(values, 20));
+
+    expect(result.direction).toBe('ascending');
+    expect(result.phases.filter((phase) => phase.kind === 'glide').length).toBeGreaterThanOrEqual(2);
+    expect(result.phases.some((phase) => phase.kind === 'hold')).toBe(true);
+    expect(result.pauseCount).toBe(1);
+    expect(result.totalPauseDurationMs).toBeGreaterThanOrEqual(100);
+    expect(result.peakLocalGlideRateCentsPerSecond).toBeGreaterThan(100);
+  });
+
+  it('counts a change from ascending to descending glide without naming the musical ornament', () => {
+    const values = [
+      ...Array.from({ length: 21 }, (_, index) => index * 2),
+      ...Array.from({ length: 21 }, (_, index) => 40 - index * 2),
+    ];
+    const result = analyzeOrnamentTrace(traceFromCents(values, 20));
+
+    expect(result.direction).toBe('stationary');
+    expect(result.directionChanges).toBe(1);
+    expect(result.phases.filter((phase) => phase.kind === 'glide').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('does not count the initial or final held note as an intermediate meend pause', () => {
+    const values = [
+      ...Array.from({ length: 16 }, () => 0),
+      ...Array.from({ length: 21 }, (_, index) => index * 2),
+      ...Array.from({ length: 16 }, () => 40),
+    ];
+    const result = analyzeOrnamentTrace(traceFromCents(values, 20));
+
+    expect(result.phases[0]!.kind).toBe('hold');
+    expect(result.phases.at(-1)!.kind).toBe('hold');
+    expect(result.pauseCount).toBe(0);
+    expect(result.totalPauseDurationMs).toBe(0);
+  });
+
   it('reports duration, sample count and observed frequency range', () => {
     const result = analyzeOrnamentTrace(traceFromCents([0, 20, 40, 60, 80], 25));
 
