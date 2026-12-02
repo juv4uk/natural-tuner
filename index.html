@@ -415,6 +415,18 @@
               <span class="muted-label">Пропуски</span>
               <strong id="ornament-gaps">—</strong>
             </div>
+            <div>
+              <span class="muted-label">Проміжні утримання</span>
+              <strong id="ornament-pauses">—</strong>
+            </div>
+            <div>
+              <span class="muted-label">Пікова локальна швидкість</span>
+              <strong id="ornament-peak-glide">—</strong>
+            </div>
+            <div>
+              <span class="muted-label">Фази траєкторії</span>
+              <strong id="ornament-phase-count">—</strong>
+            </div>
           </div>
           <div class="ornament-compare" id="ornament-compare" hidden>
             <h3>Порівняння з еталоном</h3>
@@ -429,7 +441,33 @@
             <p class="ornament-note" id="ornament-compare-note"></p>
           </div>
 
+          <details id="ornament-phase-details" class="ornament-phase-details" hidden>
+            <summary>Переглянути фази: ковзання, утримання й пропуски</summary>
+            <ol id="ornament-phases" class="ornament-phases"></ol>
+          </details>
+
           <p class="ornament-note" id="ornament-note">Жест не називається автоматично: meend, andolan, kampan і gamak розрізняють за контекстом, а не за одним числом. Панель показує виміряні характеристики, з яких це рішення ухвалює людина.</p>
+          <div class="pitch-contour-panel">
+            <div class="pitch-contour-heading">
+              <h3>Компоненти контуру · CPN / STA</h3>
+              <span class="tag">структура руху, не назва раґи</span>
+            </div>
+            <p id="pitch-contour-status" class="ornament-status" role="status">Після запису буде знайдено стабільні ділянки та точки зміни напряму.</p>
+            <div id="pitch-contour-results" hidden>
+              <svg id="pitch-contour-chart" class="pitch-contour-chart" viewBox="0 0 720 240" role="img" aria-labelledby="pitch-contour-chart-title pitch-contour-chart-desc">
+                <title id="pitch-contour-chart-title">Виміряний контур висоти</title>
+                <desc id="pitch-contour-chart-desc">Лінія показує виміряну висоту; смуги — стабільні ділянки CPN; точки — локальні максимуми та мінімуми STA; затінені зони — пропуски.</desc>
+              </svg>
+              <div class="pitch-contour-legend" aria-label="Умовні позначення">
+                <span><i class="pitch-contour-legend-line"></i> Контур висоти</span>
+                <span><i class="pitch-contour-legend-cpn"></i> Стабільна ділянка CPN</span>
+                <span><i class="pitch-contour-legend-sta"></i> Точка повороту STA</span>
+                <span><i class="pitch-contour-legend-gap"></i> Пропуск вимірювань</span>
+              </div>
+              <div id="pitch-contour-components" class="pitch-contour-components"></div>
+            </div>
+            <p class="pitch-contour-disclaimer">CPN (constant-pitch note) позначає стабільну ділянку, STA (stationary point) — локальну точку зміни напряму. Це опис кривої, а не автоматичне розпізнавання gamaka, meend чи конкретної раґи. Пороги аналізу — дослідницькі й потребують калібрування на реальних записах інструмента. <a href="https://github.com/juv4uk/natural-tuner/blob/main/docs/INDIAN_CONTOUR_COMPONENTS.md">Методика й джерела</a>.</p>
+          </div>
         </section>
 
         <section class="panel interval-panel" aria-labelledby="interval-title">
