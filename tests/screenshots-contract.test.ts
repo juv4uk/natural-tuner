@@ -48,17 +48,23 @@ describe('screenshot acceptance contract', () => {
   });
 });
 
-describe('snapshot isolation', () => {
-  const script = readFileSync(resolve(process.cwd(), 'scripts/screenshots.mjs'), 'utf8');
-
-  it('drops shell assets that cannot resolve under file://', () => {
-    // An absolute href under file:// resolves to the filesystem root and shows
-    // up as ERR_FILE_NOT_FOUND, which would fail the error check for a reason
-    // that has nothing to do with the dial.
-    expect(script).toContain('manifest|icon|apple-touch-icon');
+describe('built app screenshot server', () => {
+  it('serves the production build over HTTP so split Vite chunks load normally', () => {
+    expect(source).toContain("import { createServer } from 'node:http'");
+    expect(source).toContain('function startDistServer()');
+    expect(source).toContain("server.listen(0, '127.0.0.1'");
+    expect(source).toContain('http://127.0.0.1:');
+    expect(source).toContain("await page.goto(origin + '/',");
   });
 
-  it('still fails on real page errors', () => {
-    expect(script).toContain('entry.errors.length');
+  it('serves content types and prevents paths from escaping dist', () => {
+    expect(source).toContain("'text/javascript; charset=utf-8'");
+    expect(source).toContain("requestedPath.startsWith(distRoot + sep)");
+    expect(source).toContain("response.writeHead(404)");
+  });
+
+  it('closes the local server and still fails on real page errors', () => {
+    expect(source).toContain('server.close(');
+    expect(source).toContain('entry.errors.length');
   });
 });
