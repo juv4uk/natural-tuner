@@ -1,6 +1,7 @@
 import './styles.css';
 import { centsBetween, formatCents } from './core/cents';
 import { pitchAnnouncement, type PitchAnnouncementState } from './core/announce';
+import { formatSwaraReadout, swaraReadout } from './core/swara';
 import { correctOctaveError, nearestEqualTemperedPitch } from './core/notes';
 import { selectableNotes } from './core/tuner-selection';
 import { beatRateHz, buildProfile, nearestDegree } from './core/scale';
@@ -140,6 +141,7 @@ const connectionStatus = byId<HTMLElement>('connection-status');
 const measuredFrequency = byId<HTMLDivElement>('measured-frequency');
 const measuredNote = byId<HTMLDivElement>('measured-note');
 const detectedNote = byId<HTMLDivElement>('detected-note');
+const swaraLine = byId<HTMLDivElement>('swara-readout');
 const centsValue = byId<HTMLElement>('cents-value');
 const pitchAnnouncementRegion = byId<HTMLParagraphElement>('pitch-announcement');
 let lastAnnouncedPitch: PitchAnnouncementState | null = null;
@@ -807,6 +809,7 @@ function renderPitch(frequencyHz: number | null) {
     measuredNote.textContent = 'Очікування сигналу';
     measuredNote.classList.remove('is-out-of-profile');
     detectedNote.textContent = '';
+  swaraLine.textContent = '';
     centsValue.textContent = '—';
     lastAnnouncedPitch = null;
     pitchAnnouncementRegion.textContent = '';
@@ -855,6 +858,12 @@ function renderPitch(frequencyHz: number | null) {
   const tempered = nearestEqualTemperedPitch(frequencyHz, profile.referenceFrequencyHz);
   dialNote.textContent = tempered.label;
   detectedNote.textContent = `12-TET: ${tempered.label} ${formatCents(tempered.cents)}¢ · ${reference.label} ${formatCents(cents)}¢`;
+
+  // Свара-відлік: для індійських профілів — назва ступеня й регістр відносно
+  // Са, бо «F♯4» гравцеві нічого не каже. Для західних профілів рядок
+  // лишається порожнім: вигадувати свара-назви для західної гами не можна.
+  const swara = swaraReadout(profile, frequencyHz, profile.tonicFrequencyHz);
+  swaraLine.textContent = swara === null ? '' : formatSwaraReadout(swara);
   moveDialNeedle(frequencyHz);
   dialDescription.textContent = dialReferenceC4Hz === null
     ? `Поточний профіль ${profile.name} не містить C4.`
