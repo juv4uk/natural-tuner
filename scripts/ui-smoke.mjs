@@ -197,6 +197,19 @@ try {
   check(western.panelHidden, 'the raga panel is still visible on a Western profile');
   check(western.markers >= 6, `expected dial markers on a Western profile, found ${western.markers}`);
 
+  // 4b. The shruti lattice needs Sa even more than a raga does. It has no raga
+  // metadata, and the field used to be gated on exactly that, so it vanished.
+  const shruti = options.find((option) => option.value === 'indian-22-shruti');
+  if (shruti) {
+    await page.select('#profile-select', shruti.value);
+    const state = await page.evaluate(() => ({
+      saHidden: document.querySelector('#sa-field').hidden,
+      markers: document.querySelectorAll('.dial-note-dot').length,
+    }));
+    check(!state.saHidden, `${shruti.value}: the Sa field is hidden on a shruti profile`);
+    check(state.markers > 12, `${shruti.value}: expected more than 12 markers, found ${state.markers}`);
+  }
+
   // 5. Nothing threw while we clicked through all of that.
   check(errors.length === 0, `interaction produced page errors: ${errors.join(' | ')}`);
 

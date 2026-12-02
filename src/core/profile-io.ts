@@ -57,7 +57,7 @@ function validateDefinition(value: unknown): ProfileDefinition {
   if (!isRecord(value)) throw new TypeError('Profile document must be a JSON object.');
   assertOnlyKeys(
     value,
-    ['id', 'name', 'description', 'tonicLabel', 'anchor', 'source', 'notes'],
+    ['id', 'name', 'description', 'tonicLabel', 'anchor', 'source', 'notes', 'movableSa'],
     'profile',
   );
 
@@ -66,6 +66,13 @@ function validateDefinition(value: unknown): ProfileDefinition {
   assertNonEmptyString(value.description, 'profile.description');
   assertNonEmptyString(value.tonicLabel, 'profile.tonicLabel');
   assertNonEmptyString(value.source, 'profile.source');
+
+  // Optional so files written before the field existed still import. When it is
+  // present it must be a boolean: a profile either follows the player's Sa or it
+  // does not, and "maybe" is not a state the tuner can render.
+  if (value.movableSa !== undefined && typeof value.movableSa !== 'boolean') {
+    throw new TypeError('profile.movableSa must be a boolean when present.');
+  }
 
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value.id)) {
     throw new TypeError('profile.id must use lowercase kebab-case.');
@@ -120,6 +127,7 @@ function validateDefinition(value: unknown): ProfileDefinition {
     anchor,
     source: value.source,
     notes,
+    ...(value.movableSa === undefined ? {} : { movableSa: value.movableSa }),
   };
 }
 
@@ -156,7 +164,7 @@ export function parseProfileDefinition(json: string): ProfileDefinition {
   if (!isRecord(document)) throw new TypeError('Profile document must be a JSON object.');
   assertOnlyKeys(
     document,
-    ['format', 'version', 'id', 'name', 'description', 'tonicLabel', 'anchor', 'source', 'notes'],
+    ['format', 'version', 'id', 'name', 'description', 'tonicLabel', 'anchor', 'source', 'notes', 'movableSa'],
     'document',
   );
   if (document.format !== FORMAT_ID) throw new TypeError(`Unsupported profile format: ${String(document.format)}.`);
