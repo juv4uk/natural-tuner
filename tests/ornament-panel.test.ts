@@ -22,6 +22,17 @@ describe('Ornament panel', () => {
       'ornament-modulation',
       'ornament-gaps',
       'ornament-note',
+      'ornament-chart-cpn',
+      'ornament-chart-sta',
+      'ornament-pauses',
+      'ornament-pause-duration',
+      'ornament-peak-glide',
+      'ornament-phase-count',
+      'ornament-phase-details',
+      'ornament-phases',
+      'pitch-contour-results',
+      'pitch-contour-status',
+      'pitch-contour-components',
     ]) {
       expect(html, id).toContain(`id="${id}"`);
       expect(main, id).toContain(`'${id}'`);
@@ -42,15 +53,26 @@ describe('Ornament panel', () => {
     expect(tick.slice(0, 120)).toContain('smoothed');
   });
 
-  it('does not name a gesture, because a single number cannot', () => {
+  it('does not assign a musical gesture from one pitch-only metric', () => {
     expect(html).toContain('Жест не називається автоматично');
-    expect(main).toContain('Назву жесту визначає контекст');
+    expect(main).toContain('Кандидат періодичної модуляції');
+    expect(main).toContain('не автоматична назва прикраси');
+    expect(main).not.toContain('Назву жесту визначає контекст');
   });
 
-  it('reads the modulation band the sources give, and says what lies outside it', () => {
-    expect(main).toContain('3–7,5 Гц');
-    expect(main).toContain('5–8 Гц');
-    expect(main).toContain('поза смугою жестів');
+  it('does not diagnose a reed or call out-of-band modulation a defect', () => {
+    expect(main).not.toContain('нестабільну тростину');
+    expect(main).not.toContain('поза смугою жестів');
+  });
+
+  it('uses one cents chart for the trace, CPN bands and STA markers', () => {
+    expect(html).toContain('id="ornament-chart-cpn"');
+    expect(html).toContain('id="ornament-chart-traces"');
+    expect(html).toContain('id="ornament-chart-sta"');
+    expect(html).not.toContain('id="pitch-contour-chart"');
+    expect(main).toContain('buildTraceChart(points, analysis.phases, 720, 220, contour');
+    expect(main).toContain('ornamentChartCpn.replaceChildren');
+    expect(main).toContain('ornamentChartSta.replaceChildren');
   });
 
   it('exports the trace as CSV rather than only showing it', () => {
