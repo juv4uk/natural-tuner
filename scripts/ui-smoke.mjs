@@ -175,6 +175,9 @@ try {
   check(handedOffSa.source.includes('вручну'), `practice did not preserve Sa provenance: ${handedOffSa.source}`);
   check(handedOffSa.steps === 7, `Yaman aroha should show 7 swaras after hand-off, found ${handedOffSa.steps}`);
 
+  // Sa persists per browser by design. Clear only this setting before testing the
+  // genuinely unassigned state; otherwise the previous manual Sa survives reload.
+  await page.evaluate(() => localStorage.removeItem('natural-tuner.sa.v1'));
   // Without an explicit Sa, the tuner must not substitute the A4 anchor.
   await page.goto(origin + '/index.html', { waitUntil: 'networkidle0', timeout: 60_000 });
   await page.select('#profile-select', ragas[0].value);
