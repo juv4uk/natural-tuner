@@ -20,6 +20,7 @@ import { TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, firstOpenHolePos
 import { analyzeOrnamentTrace } from './core/ornament';
 import { comparePitchContoursDtw } from './core/contour-dtw';
 import { buildTraceChart, segmentPath } from './core/trace-chart';
+import { describePhases } from './core/phase-table';
 import { PitchTraceRecorder, serializePitchTraceCsv } from './core/trace-recorder';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
 import { buildDrone } from './core/drone';
@@ -55,6 +56,8 @@ const byId = <T extends Element>(id: string): T => {
 const profileSelect = byId<HTMLSelectElement>('profile-select');
 const ornamentRecordButton = byId<HTMLButtonElement>('ornament-record');
 const ornamentSaveReferenceButton = byId<HTMLButtonElement>('ornament-save-reference');
+const ornamentPhases = byId<HTMLElement>('ornament-phases');
+const ornamentPhaseRows = byId<HTMLElement>('ornament-phase-rows');
 const ornamentChartWrap = byId<HTMLElement>('ornament-chart-wrap');
 const ornamentChartGrid = byId<SVGGElement>('ornament-chart-grid');
 const ornamentChartTraces = byId<SVGGElement>('ornament-chart-traces');
@@ -1761,6 +1764,40 @@ function renderBoreCalculator(): void {
  * Музикант упізнає свій meend очима, а не з трьох середніх. Тому числа в панелі
  * стоять поруч із лінією, а не замість неї.
  */
+
+/**
+ * Таблиця фаз: те, чого не видно на графіку.
+ *
+ * Графік показує форму, таблиця — числа. Разом вони дають те, чого не дає жодне
+ * з них окремо: «ось ця крута ділянка тривала 180 мс і йшла зі швидкістю
+ * 640 ¢/с».
+ */
+function renderOrnamentPhases(analysis: ReturnType<typeof analyzeOrnamentTrace> | null): void {
+  if (analysis === null || analysis.phases.length === 0) {
+    ornamentPhases.hidden = true;
+    ornamentPhaseRows.replaceChildren();
+    return;
+  }
+
+  const rows = describePhases(analysis.phases).map((row) => {
+    const tr = document.createElement('tr');
+    tr.dataset.kind = row.phase.kind;
+    const label = document.createElement('th');
+    label.scope = 'row';
+    label.textContent = row.label;
+    const cells = [row.duration, row.interval, row.rate, row.direction].map((text) => {
+      const td = document.createElement('td');
+      td.textContent = text;
+      return td;
+    });
+    tr.append(label, ...cells);
+    return tr;
+  });
+
+  ornamentPhases.hidden = false;
+  ornamentPhaseRows.replaceChildren(...rows);
+}
+
 function renderOrnamentChart(
   points: ReturnType<PitchTraceRecorder['getPoints']>,
   analysis: ReturnType<typeof analyzeOrnamentTrace> | null,
@@ -1797,12 +1834,14 @@ function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints
   if (points.length < 3) {
     ornamentResults.hidden = true;
     ornamentChartWrap.hidden = true;
+    ornamentPhases.hidden = true;
     ornamentStatus.textContent = `Записано ${points.length} точок — замало для аналізу. Запишіть довше.`;
     return;
   }
 
   const analysis = analyzeOrnamentTrace(points);
   renderOrnamentChart(points, analysis);
+  renderOrnamentPhases(analysis);
   ornamentResults.hidden = false;
   ornamentDuration.textContent = `${(analysis.durationMs / 1000).toFixed(2)} с`;
   ornamentSamples.textContent = String(analysis.sampleCount);
