@@ -9,10 +9,35 @@ export interface BansaxCaptureFrame {
   autocorrelationPeriodicity: number | null;
 }
 
+export type BansaxEstimatorStabilityStatus =
+  | 'insufficient'
+  | 'stable'
+  | 'octave-flip'
+  | 'multimodal'
+  | 'wide-spread';
+
+export interface BansaxEstimatorStability {
+  status: BansaxEstimatorStabilityStatus;
+  /** Geometric median; null unless the accepted frames form one stable mode. */
+  frequencyHz: number | null;
+  frameCount: number;
+  /** Median absolute deviation in cents, invariant under octave transposition. */
+  madCents: number | null;
+  /** P95 − P05 in cents; robust to a small number of extreme frames. */
+  percentileSpreadCents: number | null;
+  /** Isolated frames beyond a large gap from the dominant cluster. */
+  outlierFrameCount: number;
+  /** Largest gap between adjacent observations in cents. */
+  largestGapCents: number | null;
+}
+
 export interface BansaxCaptureSummary {
   yinHz: number | null;
   mpmHz: number | null;
   autocorrelationHz: number | null;
+  yinStability: BansaxEstimatorStability;
+  mpmStability: BansaxEstimatorStability;
+  autocorrelationStability: BansaxEstimatorStability;
   yinFrameCount: number;
   mpmFrameCount: number;
   autocorrelationFrameCount: number;
@@ -43,10 +68,118 @@ function median(values: readonly number[]): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+function percentile(sortedValues: readonly number[], fraction: number): number | null {
+  if (sortedValues.length === 0) return null;
+  const position = (sortedValues.length - 1) * fraction;
+  const lower = Math.floor(position);
+  const upper = Math.ceil(position);
+  const ratio = position - lower;
+  return sortedValues[lower]! + (sortedValues[upper]! - sortedValues[lower]!) * ratio;
+}
+
+const MODE_GAP_CENTS = 80;
+const OCTAVE_GAP_MIN_CENTS = 1_110;
+const OCTAVE_GAP_MAX_CENTS = 1_290;
+const MAX_STABLE_MAD_CENTS = 35;
+
+/**
+ * Estimate one pitch only when accepted frames form one stable mode.
+ *
+ * Work in log-frequency space: an octave transpose adds 1,200 cents to every
+ * observation without changing MAD, percentile spread or mode separation.
+ * A nearly balanced pair of modes is never collapsed into a fictitious
+ * midpoint (for example, 177.5 and 355 Hz must not become ~266 Hz).
+ */
+function summarizeEstimator(
+  frequencies: readonly number[],
+  minimumFrames: number,
+): BansaxEstimatorStability {
+  const frameCount = frequencies.length;
+  const insufficient: BansaxEstimatorStability = {
+    status: 'insufficient',
+    frequencyHz: null,
+    frameCount,
+    madCents: null,
+    percentileSpreadCents: null,
+    outlierFrameCount: 0,
+    largestGapCents: null,
+  };
+  if (frameCount < minimumFrames) return insufficient;
+
+  const referenceHz = frequencies[0]!;
+  const sortedCents = frequencies
+    .map((frequency) => 1_200 * Math.log2(frequency / referenceHz))
+    .sort((a, b) => a - b);
+  const centreCents = median(sortedCents);
+  if (centreCents === null) return insufficient;
+
+  const deviations = sortedCents
+    .map((value) => Math.abs(value - centreCents))
+    .sort((a, b) => a - b);
+  const madCents = median(deviations);
+  const p05 = percentile(sortedCents, 0.05);
+  const p95 = percentile(sortedCents, 0.95);
+  if (madCents === null || p05 === null || p95 === null) return insufficient;
+
+  let largestGapCents = 0;
+  let splitIndex = -1;
+  for (let index = 1; index < sortedCents.length; index += 1) {
+    const gap = sortedCents[index]! - sortedCents[index - 1]!;
+    if (gap > largestGapCents) {
+      largestGapCents = gap;
+      splitIndex = index;
+    }
+  }
+
+  // Two observations on each side are enough to call this a second mode.
+  // A lone isolated frame is instead reported as an outlier and does not drag
+  // the robust centre away from the dominant pitch.
+  if (
+    splitIndex > 0 &&
+    largestGapCents >= MODE_GAP_CENTS &&
+    splitIndex >= 2 &&
+    frameCount - splitIndex >= 2
+  ) {
+    const status = largestGapCents >= OCTAVE_GAP_MIN_CENTS &&
+      largestGapCents <= OCTAVE_GAP_MAX_CENTS
+      ? 'octave-flip'
+      : 'multimodal';
+    return {
+      status,
+      frequencyHz: null,
+      frameCount,
+      madCents,
+      percentileSpreadCents: p95 - p05,
+      outlierFrameCount: 0,
+      largestGapCents,
+    };
+  }
+
+  const outlierFrameCount = splitIndex > 0 && largestGapCents >= MODE_GAP_CENTS
+    ? Math.min(splitIndex, frameCount - splitIndex)
+    : 0;
+  const status: BansaxEstimatorStabilityStatus = madCents > MAX_STABLE_MAD_CENTS
+    ? 'wide-spread'
+    : 'stable';
+
+  return {
+    status,
+    frequencyHz: status === 'stable'
+      ? referenceHz * 2 ** (centreCents / 1_200)
+      : null,
+    frameCount,
+    madCents,
+    percentileSpreadCents: p95 - p05,
+    outlierFrameCount,
+    largestGapCents: splitIndex > 0 ? largestGapCents : null,
+  };
+}
+
 /**
  * Robustly summarizes independent pitch estimators across a short microphone
- * capture. Each estimator has its own confidence gate and minimum frame count;
- * one clean YIN frame is not silently promoted into a stable measurement.
+ * capture. Each estimator has its own confidence gate and stability decision.
+ * Confidence alone is not enough: accepted frames alternating between f and
+ * 2f are marked as an octave flip, not averaged into a non-existent pitch.
  */
 export function summarizeBansaxCaptureFrames(
   frames: readonly BansaxCaptureFrame[],
@@ -88,10 +221,17 @@ export function summarizeBansaxCaptureFrames(
     if (yinValid || mpmValid || autocorrelationValid) validFrameCount += 1;
   }
 
+  const yinStability = summarizeEstimator(yin, minimumFrames);
+  const mpmStability = summarizeEstimator(mpm, minimumFrames);
+  const autocorrelationStability = summarizeEstimator(autocorrelation, minimumFrames);
+
   return {
-    yinHz: yin.length >= minimumFrames ? median(yin) : null,
-    mpmHz: mpm.length >= minimumFrames ? median(mpm) : null,
-    autocorrelationHz: autocorrelation.length >= minimumFrames ? median(autocorrelation) : null,
+    yinHz: yinStability.frequencyHz,
+    mpmHz: mpmStability.frequencyHz,
+    autocorrelationHz: autocorrelationStability.frequencyHz,
+    yinStability,
+    mpmStability,
+    autocorrelationStability,
     yinFrameCount: yin.length,
     mpmFrameCount: mpm.length,
     autocorrelationFrameCount: autocorrelation.length,
