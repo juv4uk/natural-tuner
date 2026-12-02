@@ -593,11 +593,29 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 }
 
 .topbar-meta { display: inline-flex; align-items: center; gap: 12px; }
+.practice-entry-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid rgba(125,211,199,.26);
+  border-radius: 999px;
+  color: var(--accent);
+  background: rgba(125,211,199,.07);
+  font-size: .72rem;
+  font-weight: 750;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.practice-entry-link:hover { border-color: var(--accent-strong); background: rgba(125,211,199,.13); }
+.practice-entry-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .connection-status { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-size: .72rem; font-weight: 700; white-space: nowrap; }
 .connection-status::before { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); content: ""; }
 .connection-status.is-offline { color: var(--warn); }
 .connection-status.is-offline::before { background: var(--warn); }
-@media (max-width: 520px) { .topbar-meta { gap: 7px; } .connection-status { font-size: .66rem; } }
+@media (max-width: 520px) { .topbar-meta { gap: 7px; } .connection-status { font-size: .66rem; } .practice-entry-link { min-height: 30px; padding: 0 8px; font-size: .68rem; } }
+@media (max-width: 390px) { .version { display: none; } }
 
 
 /* Experimental Saxophone-Bansuri instrument dossier */
