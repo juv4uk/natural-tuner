@@ -31,6 +31,8 @@ describe('Bore geometry', () => {
     expect(() => effectiveLengthFromFundamental(Number.NaN, speed)).toThrow(RangeError);
     expect(() => fundamentalFromEffectiveLength(-1, speed)).toThrow(RangeError);
     expect(() => speedOfSound(-273.15)).toThrow(RangeError);
+    expect(speedOfSound(0)).toBeGreaterThan(0);
+    expect(speedOfSound(-10)).toBeGreaterThan(0);
     expect(() => openEndCorrection(0)).toThrow(RangeError);
   });
 
