@@ -19,6 +19,15 @@ export class TonePlayer {
   private master: GainNode | null = null;
   private voices: Voice[] = [];
   private current: number[] = [];
+  /**
+   * Лічильник запитів. `play()` збільшує його на старті, `stop()` — теж, і саме
+   * тому `play()`, який чекав на `resume()`, після повернення бачить, що його
+   * скасували, і не створює жодного вузла.
+   *
+   * Без цього Stop під час очікування не спиняв нічого: тон стартував після
+   * resume, і зупинити його вже не було чим.
+   */
+  private generation = 0;
 
   get isPlaying(): boolean {
     return this.current.length > 0;
@@ -33,7 +42,10 @@ export class TonePlayer {
       (frequencyHz) => Number.isFinite(frequencyHz) && frequencyHz > 0 && frequencyHz < 12_000,
     );
     const gain = options.gain ?? 0.12;
+    const requestGeneration = ++this.generation;
     const context = await this.ensureContext();
+    // Поки чекали на resume(), могло прийти stop() або новіший play().
+    if (requestGeneration !== this.generation) return;
     this.releaseVoices();
     this.current = valid;
     if (valid.length === 0) return;
@@ -56,6 +68,7 @@ export class TonePlayer {
   }
 
   stop(): void {
+    this.generation += 1;
     this.current = [];
     this.releaseVoices();
   }
