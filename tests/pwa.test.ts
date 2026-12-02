@@ -166,7 +166,7 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(bansaxAnalysis).toContain('compareBansaxFactorGroups');
     expect(bansaxComparison).toContain('1200 * Math.log2');
     expect(bansaxComparison).toContain("'ambiguous-baseline'");
-    expect(bansaxAnalysisHtml).toContain('Геометрія, тростина й умови');
+    expect(bansaxAnalysisHtml).toContain('Знімок умов рахується як наявність об\'єкта знімка');
   });
 
   it('captures Bansax repeats through the shared microphone estimators', () => {
