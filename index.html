@@ -370,7 +370,15 @@
                 <input id="tone-level" type="range" min="0" max="1" step="0.01" value="0.57"
                        title="Гучність опорних тонів і дрону" />
               </label>
-              <button id="play-drone" class="chip" type="button" title="Са + Па, чистими відношеннями 3/2">Дрон · Са + Па</button>
+              <label class="field field-inline">
+                <span>Дрон</span>
+                <select id="drone-companion" title="Яка нота звучить над Са">
+                  <option value="pa" selected>Са + Па · 3/2</option>
+                  <option value="ma">Са + Ма · 4/3</option>
+                  <option value="none">лише Са</option>
+                </select>
+              </label>
+              <button id="play-drone" class="chip" type="button" title="Тримає дрон, поки не натиснути Стоп">Дрон</button>
               <button id="capture-sa" class="chip" type="button" title="Перевірити стабільні кадри мікрофона перед прийняттям Са">Оцінити Sa</button>
               <button id="accept-sa-candidate" class="chip" type="button" hidden disabled>Прийняти Sa</button>
               <button id="reset-sa" class="chip chip-muted" type="button" hidden title="Скинути збережену Sa до опори A4">Скинути Sa</button>
