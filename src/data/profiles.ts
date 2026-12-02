@@ -1,6 +1,7 @@
 import type { ProfileDefinition, ProfileNoteDefinition, TuningProfile } from '../core/scale';
 import { buildProfile } from '../core/scale';
 import { ragaProfiles } from './ragas';
+import { indianProfileDefinitions } from './indian';
 
 export const DEFAULT_REFERENCE_A4_HZ = 432;
 export const REFERENCE_PITCH_PRESETS = [415, 432, 440, 442] as const;
@@ -176,9 +177,13 @@ export const profileDefinitions: ProfileDefinition[] = [
   cMajorPythagorean,
   aMinorFiveLimit,
   cMajorSevenLimit,
-  // Indian ragas last: they are the only profiles whose base note is a movable Sa
+  // Indian profiles last: theirs is the only base note that is a movable Sa
   // rather than a fixed note name, and keeping them together makes that visible.
+  // Two different questions, two different sets:
+  //   ragaProfiles         — які ноти бере конкретна раґа;
+  //   indianProfileDefinitions — уся шруті-решітка, з якої ті ноти вибирають.
   ...ragaProfiles,
+  ...indianProfileDefinitions,
 ];
 
 /** Build every profile for one reference pitch. */
