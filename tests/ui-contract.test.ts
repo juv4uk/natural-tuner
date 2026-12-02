@@ -81,7 +81,8 @@ describe('UI contract', () => {
     expect(main).toContain('function saOptions()');
     expect(main).toContain("applyManualSa(saCustom.value, 'measured')");
     expect(main).toContain('buildProfiles(referenceHz, options)');
-    expect(main).toContain("profile.raga === undefined");
+    expect(main).toContain('isMovableSaProfile(profile)');
+    expect(main).toContain('isMovableSaProfile(activeProfile())');
 
   });
 
