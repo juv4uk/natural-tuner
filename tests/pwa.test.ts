@@ -217,6 +217,14 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(bansaxLabHtml).toMatch(/<input id="trial-fundamental"[^>]*step="0\.01"/);
   });
 
+  it('shows immutable per-trial conditions separately from microphone provenance', () => {
+    expect(bansaxLab).toContain('function formatConditionsSnapshot');
+    expect(bansaxLab).toContain('trial.conditionsSnapshot');
+    expect(bansaxLab).toContain('Умови на момент повтору');
+    expect(bansaxLab).toContain('Умови на момент повтору не зафіксовані (старий архів)');
+    expect(bansaxLab).toContain('lab-conditions-snapshot');
+  });
+
   it('shows saved microphone provenance in the repeat journal without guessing legacy origin', () => {
     expect(bansaxLab).toContain('function formatCaptureProvenance');
     expect(bansaxLab).toContain('lab-capture-provenance');
