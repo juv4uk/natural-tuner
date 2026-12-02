@@ -43,6 +43,7 @@
 | Доступність: озвучення висоти замість щокадрового aria-live, стан мікрофона, контрактні тести | `src/core/announce.ts`, `tests/announce.test.ts`, `index.html`, `src/styles.css`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
 | Цілі строю саксафона-бансурі в активному профілі: перевірка 180/194,4 Гц і відношення 27/25 | `tests/bansuri-targets.test.ts`, `docs/SAXOPHONE_BANSURI.md` | агент-помічник (сесія 2026-12-02) | у роботі |
 | Скриншоти desktop/mobile, перевірка циферблата в CI | `scripts/screenshots.mjs`, `tests/screenshots-contract.test.ts`, `docs/SCREENSHOTS.md`, `docs/screenshots/*`, `package.json`, `.github/workflows/ci.yml` | агент (поточна сесія) | готово · 182 тести · job `dial-acceptance` · 2026-12-02 |
+| Метадані раґ (ароха/авароха, ваді/самваді, пакад, час) + панель; дослідження саксафона-бансурі | `src/core/scale.ts`, `src/data/ragas.ts`, `src/main.ts`, `index.html`, `tests/raga-metadata.test.ts`, `docs/SAXOPHONE_BANSURI_RESEARCH.md`, `docs/SAXOPHONE_BANSURI.md` | агент (поточна сесія) | готово · 229 тестів · 2026-12-02 |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
