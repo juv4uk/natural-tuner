@@ -178,8 +178,8 @@ describe('comparison of Bansax factor groups', () => {
       microphoneCaptureUneditedCount: 1,
       microphoneCaptureEditedCount: 1,
       captureWithoutProvenanceCount: 1,
-      conditionsSnapshotCount: 1,
-      conditionsSnapshotMissingCount: 2,
+      conditionsSnapshotCount: 3,
+      conditionsSnapshotMissingCount: 0,
       estimatorStatus: {
         yin: { stable: 1, unstable: 1, insufficient: 0 },
         mpm: { stable: 1, unstable: 0, insufficient: 1 },
