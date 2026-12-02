@@ -125,6 +125,11 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(bansaxLabHtml).toContain('id="trial-form"');
     expect(bansaxLabHtml).toContain('id="summary-cards"');
     expect(bansaxLabHtml).toContain('id="export-json"');
+    expect(bansaxLabHtml).toContain('id="delete-session"');
+    expect(bansaxLab).toContain('removeBansaxSession');
+    expect(bansaxLab).toContain("deleteSessionButton.addEventListener('click'");
+    expect(bansaxLab).toContain('window.confirm');
+    expect(bansaxExperiment).toContain('export function removeBansaxSession');
     expect(bansaxLab).toContain('BANSAX_LAB_STORAGE_KEY');
     expect(bansaxLab).toContain('localStorage.setItem(BANSAX_LAB_STORAGE_KEY');
     expect(bansaxLab).toContain("navigator.serviceWorker.register(workerUrl, { scope: baseUrl.pathname })");
