@@ -68,6 +68,61 @@ export function fundamentalFromEffectiveLength(
   return speedOfSoundMps / (4 * effectiveLengthM);
 }
 
+/**
+ * Поправка на відкритий торець.
+ *
+ * `δ = 0.6133·a` для труби без фланця, де `a` — радіус каналу. Отвір «акустично
+ * довший» за фізичну трубу, і саме на цю величину.
+ */
+export function openEndCorrection(boreRadiusM: number, flanged = false): number {
+  if (!Number.isFinite(boreRadiusM) || boreRadiusM <= 0) {
+    throw new RangeError('Радіус каналу мусить бути додатним.');
+  }
+  return (flanged ? 0.8216 : 0.6133) * boreRadiusM;
+}
+
+/**
+ * Поправка на сам отвір — та, яку найлегше пропустити.
+ *
+ * Відкритий отвір не робить трубу коротшою рівно до свого центру: повітря в
+ * ньому має масу, і ефективний кінець лежить **вище** отвору. За
+ * Benade/UNSW:
+ *
+ *     h′ = t + 1.5·b           (ефективна глибина «димаря»)
+ *     ℓ_h = h′·(a/b)²          (інерція отвору, приведена до каналу)
+ *     ℓ_d = (L_фіз − x) + δ    (довжина каналу нижче отвору)
+ *     Δℓ = ℓ_d·ℓ_h/(ℓ_d + ℓ_h)
+ *
+ * Спрощена форма `Δℓ ≈ ℓ_h` дає для нашого корпуса 69 мм замість 35 мм — це
+ * майже два півтони. Тому тут повна форма, а не зручна.
+ */
+export function holeEndCorrection(options: {
+  boreRadiusM: number;
+  holeRadiusM: number;
+  wallThicknessM: number;
+  effectiveLengthM: number;
+  positionFromOpenEndM: number;
+}): number {
+  const { boreRadiusM, holeRadiusM, wallThicknessM, effectiveLengthM, positionFromOpenEndM } = options;
+  if (boreRadiusM <= 0 || holeRadiusM <= 0) {
+    throw new RangeError('Радіуси мусять бути додатними.');
+  }
+  const hPrime = wallThicknessM + 1.5 * holeRadiusM;
+  const holeInertance = hPrime * (boreRadiusM / holeRadiusM) ** 2;
+  const belowHole = Math.max(effectiveLengthM - positionFromOpenEndM, 1e-9)
+    + openEndCorrection(boreRadiusM);
+  return (belowHole * holeInertance) / (belowHole + holeInertance);
+}
+
+export interface BoreGeometry {
+  /** Радіус каналу, м. */
+  boreRadiusM: number;
+  /** Діаметр отвору, м. */
+  holeDiameterM: number;
+  /** Товщина стінки, м. */
+  wallThicknessM: number;
+}
+
 export interface HolePosition {
   /** Підпис ступеня, як він має стояти на корпусі. */
   label: string;
@@ -105,6 +160,7 @@ export function holePositions(
   effectiveLengthM: number,
   ratios: ReadonlyArray<{ label: string; numerator: number; denominator: number }>,
   speedOfSoundMps = speedOfSound(),
+  geometry?: BoreGeometry,
 ): HolePosition[] {
   if (!Number.isFinite(effectiveLengthM) || effectiveLengthM <= 0) {
     throw new RangeError('Ефективна довжина мусить бути додатною.');
@@ -121,7 +177,21 @@ export function holePositions(
         throw new RangeError(`Відношення ${entry.label} мусить бути додатним.`);
       }
       const ratio = entry.numerator / entry.denominator;
-      const fromOpenEndM = effectiveLengthM / ratio;
+      let fromOpenEndM = effectiveLengthM / ratio;
+      if (geometry) {
+        // Δℓ залежить від положення, а положення — від Δℓ. Кілька наближень
+        // сходяться швидко; без цього отвір стоїть на 30 мм не там, де треба.
+        for (let pass = 0; pass < 8; pass += 1) {
+          const correction = holeEndCorrection({
+            boreRadiusM: geometry.boreRadiusM,
+            holeRadiusM: geometry.holeDiameterM / 2,
+            wallThicknessM: geometry.wallThicknessM,
+            effectiveLengthM,
+            positionFromOpenEndM: fromOpenEndM,
+          });
+          fromOpenEndM = effectiveLengthM / ratio - correction;
+        }
+      }
       return {
         label: entry.label,
         ratio: { numerator: entry.numerator, denominator: entry.denominator },
