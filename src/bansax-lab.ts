@@ -334,6 +334,52 @@ function formatCaptureProvenance(provenance: NonNullable<BansaxTrial['capturePro
   ].join(' · ');
 }
 
+function formatSnapshotNumber(value: number | null, fractionDigits = 1): string {
+  return value === null
+    ? 'не зафіксовано'
+    : value.toLocaleString('uk-UA', { maximumFractionDigits: fractionDigits });
+}
+
+function formatConditionsSnapshot(
+  snapshot: NonNullable<BansaxTrial['conditionsSnapshot']>,
+): string {
+  const { geometry, reed, environment } = snapshot;
+  const joint = {
+    unknown: 'не перевірено',
+    sealed: 'герметичний',
+    leak: 'є витік',
+  }[geometry.jointStatus];
+  const holes = {
+    none: 'без отворів',
+    pilot: 'пілотний отвір',
+    multiple: 'кілька отворів',
+  }[geometry.holeState];
+  const moisture = {
+    unknown: 'стан не вказано',
+    dry: 'суха',
+    soaked: 'зволожена',
+  }[reed.moisture];
+  const reedName = reed.makeModel.trim() || 'модель не вказана';
+  const reedStrength = reed.strength.trim() || 'міцність не вказана';
+  const soak = reed.soakMinutes === null
+    ? ''
+    : ', ' + formatSnapshotNumber(reed.soakMinutes) + ' хв замочування';
+
+  return [
+    'корпус ' + formatSnapshotNumber(geometry.straightBodyLengthMm) + ' мм',
+    'канал ⌀' + formatSnapshotNumber(geometry.boreDiameterMm) + ' мм',
+    'стінка ' + formatSnapshotNumber(geometry.wallThicknessMm) + ' мм',
+    'перехідник ' + formatSnapshotNumber(geometry.adapterBendDegrees) + '° / ' + formatSnapshotNumber(geometry.adapterCenterlineLengthMm) + ' мм',
+    'посадка мундштука ' + formatSnapshotNumber(geometry.mouthpieceInsertionDepthMm) + ' мм',
+    'стик: ' + joint,
+    'отвори: ' + holes,
+    'тростина: ' + reedName + ', ' + reedStrength + ', ' + moisture + soak,
+    'T ' + formatSnapshotNumber(environment.temperatureC) + ' °C',
+    'RH ' + formatSnapshotNumber(environment.humidityPercent) + ' %',
+    geometry.notes ? 'примітки геометрії: ' + geometry.notes : '',
+    reed.mouthpiecePositionNotes ? 'посадка/позиція: ' + reed.mouthpiecePositionNotes : '',
+  ].filter(Boolean).join(' · ');
+}
 function renderTrials(): void {
   const trials = activeSession().trials
     .slice()
@@ -380,6 +426,13 @@ function renderTrials(): void {
       ? formatCaptureProvenance(trial.captureProvenance)
       : 'Походження не зафіксовано (ручний ввід або старий архів).';
     fftCell.append(provenance);
+
+    const conditions = document.createElement('span');
+    conditions.className = 'lab-conditions-snapshot';
+    conditions.textContent = trial.conditionsSnapshot
+      ? 'Умови на момент повтору: ' + formatConditionsSnapshot(trial.conditionsSnapshot)
+      : 'Умови на момент повтору не зафіксовані (старий архів).';
+    fftCell.append(conditions);
     row.append(fftCell);
 
     const actionCell = document.createElement('td');

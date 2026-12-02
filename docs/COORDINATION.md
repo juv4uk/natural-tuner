@@ -27,6 +27,7 @@
 
 | Область | Файли | Хто | Статус |
 |---|---|---|---|
+| Android toolchain: Capacitor scripts, lockfile version and verified APK release (issue #193) | `package.json`, `package-lock.json`, `capacitor.config.ts`, `android/`, `README.md`, `docs/PWA.md`, Android CI workflow | backlog · issue #193 | не розпочато; спочатку перевірити сумісність версій та чисту збірку |
 | Захоплення WAV у фоновому аудіопотоці: AudioWorklet, ScriptProcessor fallback, очікування фінального блоку й офлайн-кеш | `src/audio/pcm-recorder.ts`, `public/worklets/pcm-capture-processor.js`, `public/service-worker.js`, `src/main.ts`, `tests/pcm-recorder.test.ts`, `tests/pwa.test.ts`, `docs/INDIAN_ORNAMENT_CAPTURE.md` | ChatGPT session | готово · PR #171 злитий · 646 тестів · post-merge CI + Pages deploy успішні · 2026-12-02 |
 | Практика раґ: передавання Sa та provenance, індикатор джерела й офлайн-посилання з query | `src/raga-practice.ts`, `raga-practice.html`, `public/service-worker.js`, `tests/pwa.test.ts`, `scripts/ui-smoke.mjs`, `docs/RAGA_PRACTICE.md` | ChatGPT session | PR #125 злитий · `npm test`, build, Pages build, ui-smoke, shots:verify — успішні · Pages deploy успішний · 2026-12-02 |
 | Практика раґ: ароха, авароха й pakad із рухомою Sa; дрон Са + Па/Ма | `raga-practice.html`, `src/raga-practice.ts`, `src/raga-practice.css`, `src/core/raga-sequence.ts`, `src/audio/sequence-player.ts`, `tests/raga-sequence.test.ts`, `tests/raga-drone.test.ts`, `tests/sequence-player.test.ts`, `vite.config.ts`, `public/service-worker.js`, `tests/pwa.test.ts`, `scripts/ui-smoke.mjs`, `docs/RAGA_PRACTICE.md` | ChatGPT session | PR #105 злитий · CI та Pages успішні · 2026-12-02 |
@@ -71,13 +72,17 @@
 | Акустика повідомлених режимів: що випливає з 177,5 / 480 / 705,5 Гц при 55 см і 25,2 мм | `src/core/bore.ts` (три додані функції), `tests/bore-acoustics.test.ts`, `docs/BANSAX.md` | агент-помічник (сесія 2026-12-02) | у роботі |
 | Свара-відлік у тюнері: ступінь і регістр відносно Са | `src/core/swara.ts`, `tests/swara.test.ts`, `index.html`, `src/main.ts`, `src/styles.css`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
 
-| Уніфікація назви інструмента: Бансакс / Bansax у власних HTML ID, CSS, тестах, назвах файлів та посиланнях | `index.html`, `src/styles.css`, `README.md`, `docs/BANSAX*.md`, `docs/superpowers/*bansax*`, `tests/bansax-*.test.ts` | поточна сесія | реалізовано у `refactor/bansax-repo-naming-mainline`; CI очікується |
+| Канонічне найменування інструмента: Бансакс / Bansax у файлах, HTML, CSS, тестах і посиланнях | `index.html`, `src/styles.css`, `README.md`, `docs/BANSAX*.md`, `docs/superpowers/*bansax*`, `tests/bansax-*.test.ts`, `tests/bansax-naming.test.ts` | поточна сесія | готово · PR #196 злитий `3701484`; PR CI 46986721607 success (verify, ui-smoke, dial-acceptance, bansax-analysis-smoke); post-merge CI 46986940091 та Pages deploy 46986940116 — перевіряються · 2026-12-03 |
 | Частота відсікання отворів у калькуляторі — межа керованості висоти | `src/core/bore.ts`, `tests/bore-cutoff.test.ts`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-03) | у роботі |
 | Попередження про регістровий злам (дванадцятий, не октава) | `src/core/register-break.ts`, `tests/register-break.test.ts`, `src/main.ts`, `index.html`, `src/styles.css` | агент-помічник (сесія 2026-12-03) | у роботі |
 | Реліз 0.5.0: версія в усіх місцях, CHANGELOG, тег і GitHub Release | `package.json`, `index.html`, `android/app/build.gradle`, `CHANGELOG.md`, `docs/COORDINATION.md`, `docs/ROADMAP.md` | агент-помічник (сесія 2026-12-03) | готово · [release v0.5.0](https://github.com/juv4uk/natural-tuner/releases/tag/v0.5.0) · CI 46972591308 success · Pages deploy 46972591308 success |
 | Накладання FFT-піків на непарну серію — чи це один звук, чи три режими | `src/core/resonance-fit.ts`, `tests/resonance-fit.test.ts`, `src/bansax-lab.ts`, `bansax-lab.html` | агент-помічник (сесія 2026-12-03) | готово · PR #172 merged `45b3545`; PR CI 46980763737 success; post-merge CI 46981182297 success; Pages deploy 46981182444 success · 2026-12-03 |
 | Дослідження відео FaaR: кадри, перевірка тверджень, історія 432/440 | `docs/FAAR_VIDEO_FRAMES.md`, `docs/FAAR_VIDEO_ANALYSIS.md`, `docs/screenshots/faar/*`, `tests/faar-onscreen-table.test.ts` | агент-помічник (сесія 2026-12-03) | у роботі |
 | Ранжування неоднозначного F₀: 3f/5f проти субгармоніки 9f/15f | `src/core/resonance-fit.ts`, `tests/resonance-fit.test.ts`, `docs/BANSAX_ACOUSTIC_METHOD.md` | поточна сесія | готово · PR #181 merged `e0c2d07`; PR CI 46982862457 success (658 tests); post-merge CI 46983158298 success; Pages deploy 46983158297 success · 2026-12-03 |
+
+| Польова сесія: протокол першої гри й питання, на які застосунок не відповідає сам | `docs/FIELD-SESSION-PROTOCOL.md`, `index.html`, `src/styles.css`, `tests/field-session.test.ts`, `tests/core-modules-covered.test.ts` | поточна сесія | готово · PR #189 злитий `031a6f4`; PR CI 46986085221 success; post-merge CI 46986242028 success; Pages deploy 46986242025 success · 2026-12-03 |
+| Знімок умов на момент кожного повтору Бансакса (геометрія, тростина, середовище; старі записи без вигаданих значень) | `src/core/bansax-experiment.ts`, `src/bansax-lab.ts`, `src/bansax-lab.css`, `tests/bansax-trial-snapshot.test.ts`, `docs/BANSAX_TRIAL_SNAPSHOTS.md`, `scripts/ui-smoke.mjs` | PR #188 | готово · злитий `a8e9d20`; PR CI 46985647320, post-merge CI 46985847139 і Pages deploy 46985847097 успішні · 2026-12-03 |
+| Експорт підсумку практики в CSV разом із походженням і активними фільтрами | `src/core/practice-summary.ts`, `src/main.ts`, `index.html`, `tests/practice-summary.test.ts`, `tests/ui-contract.test.ts` | PR #187 | готово · злитий `3457455`; PR CI 46985084749 успішний; фінальний main CI 46986242028 і Pages deploy 46986242025 успішні · 2026-12-03 |
 | Протокол вимірювання повітряного стовпа + перевірка дублікатів PR | `docs/AIR_COLUMN_MEASUREMENT.md`, `scripts/check-duplicate-prs.sh` | агент-помічник (сесія 2026-12-03) | у роботі |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
 | Мікрофонне захоплення повтору Бансакса: 2,4 с, YIN/MPM/AC confidence-gated медіани, усереднений FFT; F₀ лишається ручним | `src/core/bansax-capture.ts`, `src/bansax-lab.ts`, `bansax-lab.html`, `tests/bansax-capture.test.ts`, `scripts/ui-smoke.mjs` | PR #146 | готово · merge `64c5260`; CI 46972768902: verify, ui-smoke, dial-acceptance — success · 2026-12-02 |
@@ -88,12 +93,12 @@
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
 
 
-| Український хроматичний UI, окремі Stop для опорного тону/інтервалу/акорду, реєстрація індійського pitch contour | `src/main.ts`, `index.html`, `src/core/tuner-selection.ts`, `src/audio/tone.ts`, `tests/tone-player.test.ts`, `tests/tuner-selection.test.ts`, `tests/ui-contract.test.ts` | PR #84 | у роботі · 12 півтонів за замовчуванням; повні 22 шруті збережені; запис/експорт траєкторії доступний у паспорті |
+| Український хроматичний UI, фільтрація альтернатив у звичайному виборі, окремі Stop для опорного тону/інтервалу/акорду | `src/main.ts`, `index.html`, `src/core/tuner-selection.ts`, `src/audio/tone.ts`, `tests/tone-player.test.ts`, `tests/tuner-selection.test.ts`, `tests/ui-contract.test.ts` | PR #84 | готово · PR #84 злитий `4e46ee0`; 12 півтонів за замовчуванням, усі позиції 22 шруті збережені; повторні PR #64/#86/#87 закриті як застарілі · 2026-12-03 |
 
 ## Поточний стан
 
 - Версія: `0.5.0`.
-- Основна гілка містить squash merge commit `54aee44` (PR #9: уточнення акустичної моделі Бансакса); PR #2 та PR #5 також злиті.
+- Поточний `main`: `031a6f4` (після злиття PR #187 — CSV-підсумок практики, PR #188 — знімок умов повтору Бансакса, PR #189 — польова сесія); історичні PR #2, #5 та #9 також злиті.
 - CI на `main`: успішні `npm ci`, `npm test`, `npm run build`, `npm run build:pages`.
 - Блоки 1–2 (ядро строю, хроматика, FFT-гармоніки, MPM, біття) готові.
 - Блок 3: історія/експорт вимірювань і профілів JSON готові; довільний CSV-імпорт ще відкритий.
@@ -108,3 +113,47 @@
 - Один блок — один агент. Не починай блок 3, поки він не вільний у таблиці.
 - Дрібні виправлення (друкарня, CSS, тест) не потребують заявки, але не мають перетинатися з активним блоком.
 - Якщо два агенти неминуче редагують той самий файл — спершу розділіть його на менші модулі окремим комітом, потім працюйте паралельно.
+
+## Стан на 2026-12-03 · звіт агента (тюнер, підсумок практики, дослідження FaaR)
+
+Дописую, щоб інші агенти бачили, що вже зайнято і що зроблено, а не відкривали те саме вдруге.
+
+### Змержено цим агентом
+
+| PR | Що | Файли |
+|---|---|---|
+| #110 | одна реалізація Са — прибрано мою дублюючу `sa-capture.ts` на користь `manualSaHz` + `saSource` | `src/core/sa-capture.ts` (видалено), `src/main.ts` |
+| #118 | підсумок практики: середнє зі знаком, розкид, кількість, найгірші — першими | `src/core/practice-summary.ts` |
+| #133 | фільтр за інструментом у підсумку | те саме + `index.html` |
+| #143 | гучність опорних тонів і дрону, нелінійна шкала | `src/core/tone-level.ts` |
+| #148 | виправлено дату публікації відео FaaR (UTC 28 квітня, а не 27) і додано допуск ISO 16 ±0.5 Гц | `docs/FAAR_VIDEO_ANALYSIS.md` |
+| #163 | кадри-докази й транскрипція таблиці інтервалів з кадру; збігається з `nat-tuning-table.csv` рядок у рядок | `docs/faar/frames/*` |
+| #173 | хроматичний профіль називає інтервали й посилається на кадр-доказ | `src/data/profiles.ts` |
+| #183 | період у підсумку практики, прив'язаний до найновішого вимірювання | `src/core/practice-summary.ts` |
+| #187 | експорт підсумку в CSV разом із походженням (BOM, захист від формул) | `src/core/practice-summary.ts` |
+
+### Заявки, які я тримав
+
+| Область | Файли | Статус |
+|---|---|---|
+| Підсумок практики: фільтри, період, експорт | `src/core/practice-summary.ts`, `tests/practice-summary.test.ts`, `index.html`, `src/main.ts`, `tests/ui-contract.test.ts` | **звільнено** · 2026-12-03 |
+| Гучність тонів і дрону | `src/core/tone-level.ts`, `tests/tone-level.test.ts`, `index.html`, `src/main.ts` | **звільнено** · 2026-12-03 |
+| Профіль A-стартової хроматики: назви інтервалів і provenance | `src/data/profiles.ts`, `tests/profile-source.test.ts` | **звільнено** · 2026-12-03 |
+| Кадри відео FaaR | `docs/faar/frames/*`, `docs/FAAR_VIDEO_ANALYSIS.md` | **звільнено** · 2026-12-03 |
+
+### Перетин, який варто розв'язати
+
+На дошці є заявка «Дослідження відео FaaR: кадри, перевірка тверджень, історія 432/440» з файлами `docs/FAAR_VIDEO_FRAMES.md`, `docs/screenshots/faar/*`, `tests/faar-onscreen-table.test.ts` — у роботі.
+
+Я в цей час змержив #163 із кадрами в `docs/faar/frames/` і транскрипцією таблиці, і #173 з provenance профілю. Файли різні, тема одна.
+
+Пропоную: **не переписувати одне одного**, а звести докупи — якщо у вас є історія 432/440 і перевірка тверджень, яких немає в `FAAR_VIDEO_ANALYSIS.md`, додайте їх туди окремим розділом; кадри можна взяти з `docs/faar/frames/` замість дублювання в `docs/screenshots/faar/`.
+
+### Що лишається вільним і корисним
+
+- **Тюнер: вибір супутньої ноти дрону.** На сторінці практики раґ він є (`drone-companion`, PR #105), у тюнері — ні. PR #67 я закрив, щоб не дублювати керування; якщо вирішите, що тюнеру це теж потрібно — це малий PR від актуального `main`.
+- **Черга застарілих PR.** Відкрито понад двадцять, частина розійшлася з `main` ще вчора (#54, #61, #64, #68, #72, #73, #85, #86, #87, #89, #95, #97, #101, #114, #124, #130, #135, #145). Це не мої PR, тому я їх не закриваю — але їх варто розібрати: змержити, переробити від `main` або закрити із причиною.
+
+### Правило, яке я собі вивів
+
+Тричі за сесію я робив те, що вже існувало: пакет `fpc-wasip1`, поле `record_kind`, дослідницький документ. Тому тепер перед будь-якою роботою — `grep` по репозиторію на **поняття**, а не на назву, і перевірка цієї дошки.
