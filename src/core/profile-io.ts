@@ -125,7 +125,13 @@ function validateDefinition(value: unknown): ProfileDefinition {
 
 /** Serialize a declarative profile; resolved Hz values are intentionally excluded. */
 export function serializeProfileDefinition(definition: ProfileDefinition, space = 2): string {
-  const validated = validateDefinition(definition);
+  // `raga` is deliberately not exported. Aroha, vaadi and samvadi are claims
+  // about a tradition, sourced and disputed in equal measure; putting them in a
+  // portable file would invite a user to edit a scholarly statement as if it
+  // were a tuning parameter. The pitch table travels; the raga description stays
+  // with the app that can cite it.
+  const { raga: _raga, ...portable } = definition;
+  const validated = validateDefinition(portable as ProfileDefinition);
   return JSON.stringify(
     {
       format: FORMAT_ID,
