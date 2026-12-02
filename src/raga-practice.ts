@@ -196,6 +196,7 @@ function updateProfile(): void {
     setDroneButtons(false);
     currentSequence = [];
     saReadout.textContent = 'Sa не задана';
+    saSourceBadge.textContent = 'не задано';
     playbackStatus.className = 'playback-status';
     playbackStatus.textContent = 'Уведіть фактично обрану Sa (50–1000 Гц). A4 не підставляється замість Sa.';
     makeEmptySequence('Уведіть Sa, щоб побачити точні частоти ступенів.');
