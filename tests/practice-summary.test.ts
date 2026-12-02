@@ -152,3 +152,55 @@ describe('practice summary by instrument', () => {
   });
 });
 
+describe('practice summary by time window', () => {
+  const now = Date.parse('2026-12-03T12:00:00.000Z');
+  const daysAgo = (days: number) =>
+    new Date(now - days * 86_400_000).toISOString();
+
+  const history = [
+    ...[2, 2, 2].map((cents) => record({ centsDeviation: cents, capturedAt: daysAgo(60) })),
+    ...[9, 9, 9].map((cents) => record({ centsDeviation: cents, capturedAt: daysAgo(2) })),
+  ];
+
+  it('ignores an old habit when asked for the recent window', () => {
+    const recent = summarisePractice(history, { sinceIso: daysAgo(7) });
+    expect(recent).toHaveLength(1);
+    expect(recent[0]!.count).toBe(3);
+    expect(recent[0]!.meanCents).toBeCloseTo(9, 9);
+  });
+
+  it('mixes old and new when no window is given, and says so by the count', () => {
+    const all = summarisePractice(history);
+    expect(all).toHaveLength(1);
+    expect(all[0]!.count).toBe(6);
+  });
+
+  it('returns nothing when the window contains too few measurements', () => {
+    expect(summarisePractice(history, { sinceIso: daysAgo(1) })).toEqual([]);
+  });
+
+  it('includes a measurement captured exactly at the boundary', () => {
+    const boundary = [1, 2, 3].map((cents) =>
+      record({ centsDeviation: cents, capturedAt: '2026-12-01T00:00:00.000Z' }));
+    expect(summarisePractice(boundary, { sinceIso: '2026-12-01T00:00:00.000Z' })).toHaveLength(1);
+  });
+
+  it('refuses a window that is not a date', () => {
+    expect(() => summarisePractice(history, { sinceIso: 'не дата' })).toThrow(RangeError);
+  });
+
+  it('combines the window with the instrument filter', () => {
+    const mixed = [
+      ...[5, 5, 5].map((cents) => record({
+        centsDeviation: cents, instrument: 'флейта', capturedAt: daysAgo(1) })),
+      ...[7, 7, 7].map((cents) => record({
+        centsDeviation: cents, instrument: 'флейта', capturedAt: daysAgo(90) })),
+      ...[3, 3, 3].map((cents) => record({
+        centsDeviation: cents, instrument: 'саксафон', capturedAt: daysAgo(1) })),
+    ];
+    const result = summarisePractice(mixed, { instrument: 'флейта', sinceIso: daysAgo(7) });
+    expect(result).toHaveLength(1);
+    expect(result[0]!.meanCents).toBeCloseTo(5, 9);
+  });
+});
+
