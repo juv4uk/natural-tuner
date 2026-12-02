@@ -104,7 +104,7 @@ describe('microphone PCM capture', () => {
     expect(recorder.isRecording).toBe(false);
   });
 
-  it('returns null for an empty capture and does not fabricate silence', () => {
+  it('returns null for an empty capture and does not fabricate silence', async () => {
     const graph = fakeAudioGraph();
     const recorder = new PcmAudioRecorder(
       graph.context as unknown as AudioContext,
