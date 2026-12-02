@@ -125,7 +125,7 @@ describe('Bore geometry', () => {
       speedOfSoundMps: speed,
       geometry: { ...geometry, physicalBoreLengthM: 0.55 },
       ratios: [{ label: '3/2', numerator: 3, denominator: 2 }],
-    })).toThrow(/несумісні|довшою за ефективну/);
+    })).toThrow(/несумісн|довшою за ефективну/);
   });
 
   it('rejects an impossible hole or malformed interval', () => {
