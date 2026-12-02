@@ -412,13 +412,16 @@ referenceCustom.value = String(DEFAULT_REFERENCE_A4_HZ);
  * box there would suggest a freedom the profile does not have.
  */
 function renderSaField(profile: TuningProfile) {
-  const isRaga = profile.raga !== undefined;
-  saField.hidden = !isRaga;
-  captureSaButton.hidden = !isRaga;
-  acceptSaCandidateButton.hidden = !isRaga || pendingMeasuredSa === null;
-  resetSaButton.hidden = !isRaga || manualSaHz === null;
-  saCaptureStatus.hidden = !isRaga;
-  if (!isRaga) return;
+  // Gated on the flag, not on raga metadata: the shruti lattice is every bit as
+  // Sa-dependent as a raga, and hiding the field there left a player unable to
+  // set the tonic of the profile that needs it most.
+  const movable = profile.movableSa;
+  saField.hidden = !movable;
+  captureSaButton.hidden = !movable;
+  acceptSaCandidateButton.hidden = !movable || pendingMeasuredSa === null;
+  resetSaButton.hidden = !movable || manualSaHz === null;
+  saCaptureStatus.hidden = !movable;
+  if (!movable) return;
   saSourceBadge.textContent =
     profile.saSource === 'manual' ? 'вручну'
     : profile.saSource === 'measured' ? 'виміряно'
