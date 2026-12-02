@@ -16,7 +16,7 @@ const command = process.platform === 'win32'
   : 'bash';
 const args = process.platform === 'win32'
   ? ['/d', '/s', '/c', 'gradlew.bat assembleDebug']
-  : ['gradlew', 'assembleDebug'];
+  : ['./gradlew', 'assembleDebug'];
 
 const build = spawnSync(command, args, {
   cwd: androidDirectory,
