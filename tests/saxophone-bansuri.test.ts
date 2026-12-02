@@ -30,7 +30,7 @@ describe('Saxophone-Bansuri instrument dossier', () => {
       '55 см',
       'не є акустичною довжиною',
       'Теноровий саксофонний мундштук',
-      'вигнутий перехідник',
+      'Вигнутий перехідник',
     ]) {
       expect(html).toContain(fact);
     }
