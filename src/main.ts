@@ -9,7 +9,7 @@ import { findTableDrift, importTuningTable, parseTuningTableCsv } from './core/t
 import { formatRatio } from './core/ratios';
 import { compareNotes } from './core/interval';
 import { analyzeChordHarmonicConvergence } from './core/chord';
-import { buildDialPositions, findC4ReferenceFrequency, frequencyToDialAngle } from './core/dial';
+import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
 import {
   DEFAULT_PROFILE_ID,
   DEFAULT_REFERENCE_A4_HZ,
@@ -128,7 +128,7 @@ let intervalFirstId = 'c4';
 let intervalSecondId = 'g4';
 let chordNoteIds = ['c4', 'e4', 'g4'];
 let measurementHistory: MeasurementRecord[] = loadMeasurementHistory();
-let dialReferenceC4Hz: number | null = findC4ReferenceFrequency(activeProfile());
+let dialReferenceC4Hz: number | null = findDialOriginFrequency(activeProfile());
 let lastPlayedTargetHz: number | null = null;
 
 let audioContext: AudioContext | null = null;
@@ -421,7 +421,7 @@ function svgElement<K extends keyof SVGElementTagNameMap>(name: K): SVGElementTa
 
 function renderDialProfile() {
   const profile = activeProfile();
-  dialReferenceC4Hz = findC4ReferenceFrequency(profile);
+  dialReferenceC4Hz = findDialOriginFrequency(profile);
   dialTicks.replaceChildren();
   dialMarkers.replaceChildren();
 

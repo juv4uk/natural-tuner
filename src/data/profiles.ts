@@ -1,5 +1,6 @@
 import type { ProfileDefinition, ProfileNoteDefinition, TuningProfile } from '../core/scale';
 import { buildProfile } from '../core/scale';
+import { ragaProfiles } from './ragas';
 
 export const DEFAULT_REFERENCE_A4_HZ = 432;
 export const REFERENCE_PITCH_PRESETS = [415, 432, 440, 442] as const;
@@ -175,6 +176,9 @@ export const profileDefinitions: ProfileDefinition[] = [
   cMajorPythagorean,
   aMinorFiveLimit,
   cMajorSevenLimit,
+  // Indian ragas last: they are the only profiles whose base note is a movable Sa
+  // rather than a fixed note name, and keeping them together makes that visible.
+  ...ragaProfiles,
 ];
 
 /** Build every profile for one reference pitch. */
