@@ -26,6 +26,13 @@ describe('версія в усіх місцях', () => {
     expect(html).toContain(`Natural Tuner · ${packageJson.version}`);
   });
 
+  it('збігається у README і не видає старий APK за поточну версію', () => {
+    const readme = read('README.md');
+    expect(readme).toContain('**Версія застосунку:** `' + packageJson.version + '`.');
+    expect(readme).toContain('Natural Tuner 0.4.0 — debug APK');
+    expect(readme).toContain('APK 0.5.0 ще не зібраний');
+  });
+
   it('збігається в Android-проєкті', () => {
     const gradle = read('android/app/build.gradle');
     expect(gradle).toContain(`versionName "${packageJson.version}"`);
