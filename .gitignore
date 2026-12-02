@@ -7,3 +7,6 @@ coverage/
 .env.*
 !.env.example
 *.tsbuildinfo
+
+# Temporary file written by scripts/screenshots.mjs
+.screenshots-snapshot.html
