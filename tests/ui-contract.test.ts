@@ -438,3 +438,23 @@ describe('Reference pitch explainer', () => {
     expect(read('src/core/reference-pitch.ts')).toContain('Інтервали від цього не змінюються');
   });
 });
+
+describe('Practice trend line', () => {
+  const html = read('index.html');
+  const main = read('src/main.ts');
+
+  it('declares the trend line inside the practice summary', () => {
+    expect(html).toContain('id="practice-trend"');
+    expect(main).toContain("'practice-trend'");
+  });
+
+  it('renders it from the history, filtered by the chosen instrument', () => {
+    expect(main).toContain('summariseTrend');
+    expect(main).toMatch(/instrument: chosen \|\| undefined/);
+  });
+
+  it('carries the verdict as data so the style can differ per case', () => {
+    expect(main).toContain('dataset.verdict = trend.verdict');
+    expect(read('src/styles.css')).toContain("data-verdict='drifting-sharp'");
+  });
+});
