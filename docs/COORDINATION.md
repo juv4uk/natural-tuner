@@ -33,8 +33,7 @@
 | Перше ввімкнення Pages і публікація PWA 0.4.0 | GitHub Settings → Pages; `.github/workflows/deploy-pages.yml` | локальний агент / власник репо | готово · [issue #3 закрито](https://github.com/juv4uk/natural-tuner/issues/3) · deploy run 46905140476 success |
 | Паспорт саксафона-бансурі в UI та Markdown | `index.html`, `src/styles.css`, `docs/SAXOPHONE_BANSURI.md`, `tests/saxophone-bansuri.test.ts` | ChatGPT session | готово · PR #5 злитий · 111 тестів · CI + Pages deploy успішні · 2026-12-02 |
 | Акустична модель, контрольні розрахунки та протокол вимірювань саксафона-бансурі | `index.html`, `docs/SAXOPHONE_BANSURI.md`, `docs/SAXOPHONE_BANSURI_ACOUSTIC_METHOD.md`, `tests/saxophone-bansuri.test.ts` | ChatGPT session | готово · PR #9 злитий · PR CI run 46909937619 success · 2026-12-02 |
-| Аналіз траєкторій висоти Indian Ornament Lab (meend glide, periodic modulation metrics) | `src/core/ornament.ts`, `tests/ornament.test.ts`, `docs/INDIAN_ORNAMENT_LAB.md` | ChatGPT session | готово · PR #18 злитий · CI run 46913254518 success · UI integration окремим етапом · 2026-12-02 |
-| Індійська традиція, стиль Pannalal Ghosh, виконавські техніки та адаптація до тростинного гібрида | `docs/INDIAN_BANSURI_HYBRID_RESEARCH.md`, `docs/SAXOPHONE_BANSURI.md`, `index.html`, `tests/saxophone-bansuri.test.ts` | ChatGPT session | дослідження та виправлення джерельної точності в PR · 2026-12-02 |
+| Клавіатурна навігація циферблатом: один tab-stop, стрілки, Home/End | `src/main.ts`, `tests/dial-keyboard.test.ts`, `tests/ui-contract.test.ts` | агент WASI-лінії | у роботі · 2026-12-02 |
 | Android APK packaging / wrapper integration | Android-specific files to be declared by implementer | локальний агент | очікується handoff у [issue #6](https://github.com/juv4uk/natural-tuner/issues/6); не перетинатися з акустичним дослідженням |
 | Доступність: озвучення висоти замість щокадрового aria-live, стан мікрофона, контрактні тести | `src/core/announce.ts`, `tests/announce.test.ts`, `index.html`, `src/styles.css`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
 | Скриншоти desktop/mobile і відтворювана перевірка циферблата | `scripts/screenshots.mjs`, `docs/SCREENSHOTS.md`, `docs/screenshots/*`, `package.json` | агент (поточна сесія) | готово · 131 тест · build зелений · 2026-12-02 |
@@ -54,8 +53,6 @@
 - Паспорт саксафона-бансурі доданий у PR #5 і злитий у `main` комітом `2f73f7e`; post-merge CI `46907932933` та Pages deploy `46907932905` успішні. Issue #4 закрито автоматично.
 - Акустична методика доповнила паспорт: PR #9 злитий у `main` комітом `54aee44`; pull-request CI run `46909937619` успішно виконав `npm test`, `npm run build` та `npm run build:pages`. Результат окремого post-merge Pages deploy для цього коміту ще не перевірений.
 - Для локального агента, який готує APK, створено handoff issue #6; пряма координація через Desktop Commander зараз недоступна, бо зареєстровані пристрої offline.
-- Перший етап Indian Ornament Lab злитий через PR #18: чистий аналізатор pitch-trace і дев'ять тестових сценаріїв; UI/мікрофонна інтеграція ще не зроблені.
-- Дослідження Pannalal Ghosh і індійських прикрас переноситься на актуальний main окремим PR; сьомий отвір описується за Clements (2011) як засіб уникати регістрового break у деяких фразах, а не як універсальний нижній нотний отвір.
 
 ## Як ділити великі задачі
 
