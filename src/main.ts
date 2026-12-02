@@ -1571,9 +1571,9 @@ function renderBoreCalculator(): void {
   const wallMm = Number(boreWallInput.value);
   const temperatureC = Number(boreTemperatureInput.value);
 
-  const otherInputsValid = [fundamentalHz, boreMm, holeMm, wallMm, temperatureC].every(
+  const otherInputsValid = [fundamentalHz, boreMm, holeMm, wallMm].every(
     (value) => Number.isFinite(value) && value > 0,
-  );
+  ) && Number.isFinite(temperatureC) && temperatureC > -273.15;
   const physicalLengthValid = Number.isFinite(physicalBoreLengthMm) && physicalBoreLengthMm > 0;
 
   if (!otherInputsValid || !physicalLengthValid || boreMm <= holeMm) {
