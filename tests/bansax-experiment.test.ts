@@ -231,6 +231,33 @@ describe('Bansax experiment protocol', () => {
     expect(csv.split('\r\n')[1]).toContain(';21;45;Tenor reed;');
   });
 
+  it('exports user text as literal spreadsheet cells, without changing numeric negatives', () => {
+    let session = createBansaxSession({
+      now: '2026-12-02T18:00:00.000Z',
+      id: 'csv-safety',
+      title: '=1+1',
+    });
+    session = updateBansaxSession(session, {
+      reed: { ...session.reed, makeModel: '@SUM(1,1)' },
+      geometry: { ...session.geometry, notes: '\t=1+1; перевірка' },
+      environment: { temperatureC: -5, humidityPercent: 45 },
+      generalNotes: '+cmd| /C calc',
+    });
+    session = addBansaxTrial(session, trial('low', 1, 177.5, {
+      factorValue: '-10 cents',
+      embouchureNotes: '=HYPERLINK("https://example.invalid","відкрити")',
+    }));
+
+    const csv = bansaxSessionToCsv(session);
+    expect(csv).toContain(";'=1+1;");
+    expect(csv).toContain(";'@SUM(1,1);");
+    expect(csv).toContain(";\"'=1+1; перевірка\";");
+    expect(csv).toContain(";'+cmd| /C calc;");
+    expect(csv).toContain(";'-10 cents;");
+    expect(csv).toContain(";\"'=HYPERLINK(\"\"https://example.invalid\"\",\"\"відкрити\"\")\"");
+    expect(csv).toContain(';-5;45;');
+  });
+
   it('removes an experiment row without changing the session geometry', () => {
     const session = createBansaxSession({ now: '2026-12-02T18:00:00.000Z', id: 's1' });
     const withTrial = addBansaxTrial(session, trial('low', 1, 177.5));
