@@ -36,6 +36,7 @@ import { detectPitchMpm } from './audio/mpm';
 import { detectPitchAutocorrelation } from './audio/autocorrelation';
 import { computeSpectrum, findHarmonics } from './audio/spectrum';
 import { TonePlayer } from './audio/tone';
+import { PcmAudioRecorder } from './audio/pcm-recorder';
 import {
   MAX_MEASUREMENT_RECORDS,
   MEASUREMENT_STORAGE_KEY,
@@ -66,6 +67,8 @@ const ornamentCompareDuration = byId<HTMLElement>('ornament-compare-duration');
 const ornamentCompareOffset = byId<HTMLElement>('ornament-compare-offset');
 const ornamentCompareNote = byId<HTMLElement>('ornament-compare-note');
 const ornamentExportButton = byId<HTMLButtonElement>('ornament-export');
+const ornamentAudioExportButton = byId<HTMLButtonElement>('ornament-audio-export');
+const ornamentAudioStatus = byId<HTMLElement>('ornament-audio-status');
 const ornamentStatus = byId<HTMLElement>('ornament-status');
 const ornamentResults = byId<HTMLElement>('ornament-results');
 const ornamentDuration = byId<HTMLElement>('ornament-duration');
@@ -250,12 +253,15 @@ let lastPlayedTargetHz: number | null = null;
 // docs/INDIAN_ORNAMENT_CAPTURE.md; тут воно вперше підключене до інтерфейсу.
 const traceRecorder = new PitchTraceRecorder();
 let traceStartedAt = 0;
+let ornamentAudioRecorder: PcmAudioRecorder | null = null;
+let ornamentAudioBlob: Blob | null = null;
 // Еталон для порівняння форми контуру. Тримається в пам'яті сесії: траєкторія —
 // це не той артефакт, який варто мовчки зберігати на диск.
 let referenceTrace: ReturnType<PitchTraceRecorder['getPoints']> | null = null;
 
 let audioContext: AudioContext | null = null;
 let stream: MediaStream | null = null;
+let microphoneSource: MediaStreamAudioSourceNode | null = null;
 let analyser: AnalyserNode | null = null;
 let animationFrame = 0;
 let sampleBuffer: Float32Array | null = null;
@@ -1417,6 +1423,7 @@ function tick() {
       liveFrequency = smoothed;
       if (traceRecorder.state === 'recording') {
         traceRecorder.add(performance.now() - traceStartedAt, smoothed);
+        if (traceRecorder.state === 'complete') stopOrnamentRecording();
       }
       renderPitch(smoothed);
       const match = autoTarget ? nearestDegree(selectableNotes(activeProfile()), smoothed) : null;
@@ -1486,6 +1493,7 @@ async function startMicrophone() {
     audioContext = new AudioContext();
     await audioContext.resume();
     const source = audioContext.createMediaStreamSource(stream);
+    microphoneSource = source;
     analyser = audioContext.createAnalyser();
     analyser.fftSize = 8192;
     analyser.smoothingTimeConstant = 0;
@@ -1507,6 +1515,9 @@ async function startMicrophone() {
 }
 
 function stopMicrophone() {
+  if (traceRecorder.state === 'recording') stopOrnamentRecording();
+  microphoneSource?.disconnect();
+  microphoneSource = null;
   cancelAnimationFrame(animationFrame);
   stream?.getTracks().forEach((track) => track.stop());
   stream = null;
@@ -1873,12 +1884,30 @@ function renderOrnamentComparison(points: ReturnType<PitchTraceRecorder['getPoin
 }
 
 function startOrnamentRecording(): void {
+  if (!audioContext || !microphoneSource || audioContext.state !== 'running') {
+    ornamentStatus.textContent = 'Спершу увімкніть мікрофон, а тоді починайте запис.';
+    return;
+  }
+
+  const audioRecorder = new PcmAudioRecorder(audioContext, microphoneSource);
+  try {
+    audioRecorder.start();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'невідома помилка';
+    ornamentStatus.textContent = `Не вдалося почати запис WAV: ${message}`;
+    return;
+  }
+
+  ornamentAudioRecorder = audioRecorder;
+  ornamentAudioBlob = null;
+  ornamentAudioExportButton.disabled = true;
+  ornamentAudioStatus.textContent = `Запис моно PCM · ${audioRecorder.sampleRate} Гц · максимум 15 с`;
   traceRecorder.start();
   traceStartedAt = performance.now();
   ornamentRecordButton.textContent = 'Зупинити запис';
   ornamentExportButton.disabled = true;
   ornamentResults.hidden = true;
-  ornamentStatus.textContent = 'Запис… грайте жест';
+  ornamentStatus.textContent = 'Запис траєкторії та аудіо… грайте жест';
 }
 
 function saveOrnamentReference(): void {
@@ -1892,10 +1921,23 @@ function saveOrnamentReference(): void {
 
 function stopOrnamentRecording(): void {
   const points = traceRecorder.stop();
+  const audioRecorder = ornamentAudioRecorder;
+  ornamentAudioRecorder = null;
+  ornamentAudioBlob = audioRecorder?.stop() ?? null;
   traceStartedAt = 0;
   ornamentRecordButton.textContent = 'Почати запис';
   ornamentExportButton.disabled = points.length === 0;
+  ornamentAudioExportButton.disabled = ornamentAudioBlob === null;
   ornamentSaveReferenceButton.disabled = points.length < 3;
+
+  if (ornamentAudioBlob && audioRecorder) {
+    const seconds = (audioRecorder.durationMs / 1000).toFixed(2);
+    const kilobytes = Math.round(ornamentAudioBlob.size / 1024);
+    ornamentAudioStatus.textContent = `WAV · моно PCM 16-bit · ${audioRecorder.sampleRate} Гц · ${seconds} с · ${kilobytes} КБ`;
+  } else {
+    ornamentAudioStatus.textContent = 'Аудіо не записано: мікрофон не передав кадрів.';
+  }
+
   ornamentStatus.textContent = points.length === 0
     ? 'Запис порожній: не було жодної стабільної оцінки висоти.'
     : `Записано ${points.length} точок.`;
@@ -1912,7 +1954,17 @@ function exportOrnamentTrace(): void {
   link.href = url;
   link.download = `natural-tuner-trace-${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}.csv`;
   link.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+function exportOrnamentAudio(): void {
+  if (!ornamentAudioBlob) return;
+  const url = URL.createObjectURL(ornamentAudioBlob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `natural-tuner-ornament-${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}.wav`;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 function registerPwa(): void {
@@ -1940,6 +1992,7 @@ ornamentRecordButton.addEventListener('click', () => {
   }
 });
 ornamentExportButton.addEventListener('click', exportOrnamentTrace);
+ornamentAudioExportButton.addEventListener('click', exportOrnamentAudio);
 ornamentSaveReferenceButton.addEventListener('click', saveOrnamentReference);
 for (const input of [
   boreFundamentalInput,
