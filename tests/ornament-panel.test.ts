@@ -63,3 +63,48 @@ describe('Ornament panel', () => {
     expect(main).toContain('замало для аналізу');
   });
 });
+
+describe('Ornament reference comparison', () => {
+  it('declares the comparison elements', () => {
+    for (const id of [
+      'ornament-save-reference',
+      'ornament-compare',
+      'ornament-compare-mean',
+      'ornament-compare-rms',
+      'ornament-compare-max',
+      'ornament-compare-duration',
+      'ornament-compare-offset',
+      'ornament-compare-note',
+    ]) {
+      expect(html, id).toContain(`id="${id}"`);
+      expect(main, id).toContain(`'${id}'`);
+    }
+  });
+
+  it('wires the DTW module that existed but was never connected', () => {
+    expect(main).toContain('comparePitchContoursDtw');
+    expect(main).toContain('referenceTrace');
+  });
+
+  it('keeps the reference in the session, not on disk', () => {
+    expect(main).toContain('referenceTrace = points.map');
+    expect(main).not.toMatch(/localStorage\.setItem\([^)]*reference/i);
+  });
+
+  it('reports deviation in cents, where the same number means the same interval', () => {
+    expect(main).toContain('meanAbsoluteDeviationCents');
+    expect(main).toContain('durationRatio');
+    expect(main).toContain('startOffsetCents');
+  });
+
+  it('separates a tempo difference from a shape difference', () => {
+    expect(main).toContain('sameTimeMeanAbsoluteDeviationCents');
+    expect(main).toContain('переважно темпом');
+    expect(main).toContain('різниця у формі контуру');
+  });
+
+  it('says why a comparison is impossible instead of throwing', () => {
+    expect(main).toContain('Порівняння неможливе');
+  });
+});
+

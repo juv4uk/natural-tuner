@@ -12,6 +12,7 @@ import { compareNotes } from './core/interval';
 import { analyzeChordHarmonicConvergence } from './core/chord';
 import { TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, holePositions, speedOfSound } from './core/bore';
 import { analyzeOrnamentTrace } from './core/ornament';
+import { comparePitchContoursDtw } from './core/contour-dtw';
 import { PitchTraceRecorder, serializePitchTraceCsv } from './core/trace-recorder';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
 import { buildDrone } from './core/drone';
@@ -46,6 +47,14 @@ const byId = <T extends Element>(id: string): T => {
 
 const profileSelect = byId<HTMLSelectElement>('profile-select');
 const ornamentRecordButton = byId<HTMLButtonElement>('ornament-record');
+const ornamentSaveReferenceButton = byId<HTMLButtonElement>('ornament-save-reference');
+const ornamentCompare = byId<HTMLElement>('ornament-compare');
+const ornamentCompareMean = byId<HTMLElement>('ornament-compare-mean');
+const ornamentCompareRms = byId<HTMLElement>('ornament-compare-rms');
+const ornamentCompareMax = byId<HTMLElement>('ornament-compare-max');
+const ornamentCompareDuration = byId<HTMLElement>('ornament-compare-duration');
+const ornamentCompareOffset = byId<HTMLElement>('ornament-compare-offset');
+const ornamentCompareNote = byId<HTMLElement>('ornament-compare-note');
 const ornamentExportButton = byId<HTMLButtonElement>('ornament-export');
 const ornamentStatus = byId<HTMLElement>('ornament-status');
 const ornamentResults = byId<HTMLElement>('ornament-results');
@@ -198,6 +207,9 @@ let lastPlayedTargetHz: number | null = null;
 // docs/INDIAN_ORNAMENT_CAPTURE.md; тут воно вперше підключене до інтерфейсу.
 const traceRecorder = new PitchTraceRecorder();
 let traceStartedAt = 0;
+// Еталон для порівняння форми контуру. Тримається в пам'яті сесії: траєкторія —
+// це не той артефакт, який варто мовчки зберігати на диск.
+let referenceTrace: ReturnType<PitchTraceRecorder['getPoints']> | null = null;
 
 let audioContext: AudioContext | null = null;
 let stream: MediaStream | null = null;
@@ -1700,6 +1712,44 @@ function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints
       : `Модуляція ${rate.toFixed(1)} Гц поза смугою жестів (3–8 Гц). Частіше це тремтіння або нестабільна тростина, ніж навмисний орнамент.`;
 }
 
+
+/**
+ * Порівняння спроби з еталоном: DTW вирівнює дві траєкторії в часі, тож
+ * повільніша спроба не карається за темп — порівнюється форма контуру.
+ */
+function renderOrnamentComparison(points: ReturnType<PitchTraceRecorder['getPoints']>): void {
+  if (referenceTrace === null || points.length < 3) {
+    ornamentCompare.hidden = true;
+    return;
+  }
+  let comparison;
+  try {
+    comparison = comparePitchContoursDtw(referenceTrace, points);
+  } catch (error) {
+    // DTW відмовляє на траєкторії з великими пропусками. Це не привід падати —
+    // це привід сказати, чому порівняння немає.
+    ornamentCompare.hidden = false;
+    ornamentCompareNote.textContent = `Порівняння неможливе: ${
+      error instanceof Error ? error.message : 'невідома причина'
+    }`;
+    return;
+  }
+
+  ornamentCompare.hidden = false;
+  ornamentCompareMean.textContent = `${comparison.meanAbsoluteDeviationCents.toFixed(1)} ¢`;
+  ornamentCompareRms.textContent = `${comparison.rootMeanSquareDeviationCents.toFixed(1)} ¢`;
+  ornamentCompareMax.textContent = `${comparison.maximumDeviationCents.toFixed(1)} ¢`;
+  ornamentCompareDuration.textContent = `×${comparison.durationRatio.toFixed(2)}`;
+  ornamentCompareOffset.textContent = `${comparison.startOffsetCents >= 0 ? '+' : ''}${comparison.startOffsetCents.toFixed(1)} ¢`;
+
+  // Різниця між DTW і порівнянням «у той самий момент» показує, чим спроба
+  // відрізняється: темпом чи формою. Це різні речі, і плутати їх легко.
+  const warpGain = comparison.sameTimeMeanAbsoluteDeviationCents - comparison.meanAbsoluteDeviationCents;
+  ornamentCompareNote.textContent = warpGain > 5
+    ? `Вирівнювання в часі зменшило відхилення на ${warpGain.toFixed(1)} ¢: спроба відрізняється переважно темпом, а не формою.`
+    : `Вирівнювання в часі майже не допомогло (${warpGain.toFixed(1)} ¢): різниця у формі контуру, а не в темпі.`;
+}
+
 function startOrnamentRecording(): void {
   traceRecorder.start();
   traceStartedAt = performance.now();
@@ -1709,15 +1759,26 @@ function startOrnamentRecording(): void {
   ornamentStatus.textContent = 'Запис… грайте жест';
 }
 
+function saveOrnamentReference(): void {
+  const points = traceRecorder.getPoints();
+  if (points.length < 3) return;
+  referenceTrace = points.map((point) => ({ ...point }));
+  ornamentSaveReferenceButton.textContent = `Еталон: ${points.length} точок`;
+  ornamentStatus.textContent = 'Еталон збережено. Наступний запис порівняється з ним.';
+  renderOrnamentComparison(points);
+}
+
 function stopOrnamentRecording(): void {
   const points = traceRecorder.stop();
   traceStartedAt = 0;
   ornamentRecordButton.textContent = 'Почати запис';
   ornamentExportButton.disabled = points.length === 0;
+  ornamentSaveReferenceButton.disabled = points.length < 3;
   ornamentStatus.textContent = points.length === 0
     ? 'Запис порожній: не було жодної стабільної оцінки висоти.'
     : `Записано ${points.length} точок.`;
   renderOrnamentAnalysis(points);
+  renderOrnamentComparison(points);
 }
 
 function exportOrnamentTrace(): void {
@@ -1757,6 +1818,7 @@ ornamentRecordButton.addEventListener('click', () => {
   }
 });
 ornamentExportButton.addEventListener('click', exportOrnamentTrace);
+ornamentSaveReferenceButton.addEventListener('click', saveOrnamentReference);
 for (const input of [
   boreFundamentalInput,
   boreDiameterInput,
