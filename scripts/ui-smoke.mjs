@@ -293,6 +293,17 @@ try {
     check(labSaved.storedRepeats === 3, `Bansax local archive has ${labSaved.storedRepeats} repeats`);
     await page.reload({ waitUntil: 'networkidle0', timeout: 60_000 });
     check((await page.$eval('#trial-count', (node) => node.textContent)).includes('3'), 'Bansax repeats did not survive reload');
+    check(await page.$eval('#delete-session', (node) => node.disabled), 'delete-session must be disabled while only one session exists');
+
+    // Creating and deleting a separate session must not erase the measured one.
+    await page.click('#new-session');
+    await page.waitForFunction(() => document.querySelector('#session-select').options.length === 2);
+    check(!(await page.$eval('#delete-session', (node) => node.disabled)), 'delete-session stayed disabled with two sessions');
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.click('#delete-session');
+    await page.waitForFunction(() => document.querySelector('#session-select').options.length === 1);
+    check((await page.$eval('#trial-count', (node) => node.textContent)).includes('3'), 'deleting another session removed the measured repeats');
+
     const labOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     check(!labOverflow, 'Bansax lab overflows horizontally at 390px');
     await page.screenshot({ path: join(OUT, 'bansax-lab-mobile.png'), fullPage: true });
