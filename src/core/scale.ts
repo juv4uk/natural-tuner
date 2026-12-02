@@ -28,6 +28,14 @@ export interface ProfileDefinition {
   source: string;
   notes: ProfileNoteDefinition[];
   /**
+   * The base note is set by the performer, not by a reference pitch.
+   *
+   * True for ragas and for the shruti lattice: in both, Sa belongs to the
+   * instrument in the player's hands. Without this flag the tuner offered a Sa
+   * field for ragas and hid it for the shruti profiles, which need it more.
+   */
+  movableSa?: boolean;
+  /**
    * Hindustani metadata, present only on raga profiles.
    *
    * A raga is not a set of pitches: the order a phrase visits the degrees and the
@@ -86,6 +94,8 @@ export interface TuningProfile {
   notes: TuningNote[];
   /** Hindustani metadata, present only on raga profiles. */
   raga?: RagaMetadata;
+  /** True when the base note follows the performer's Sa rather than A4. */
+  movableSa: boolean;
   /** Where `tonicFrequencyHz` came from. Always present, never implied. */
   saSource: SaSource;
 }
@@ -160,6 +170,7 @@ export function buildProfile(
     description: definition.description,
     source: definition.source,
     ...(definition.raga ? { raga: definition.raga } : {}),
+    movableSa: definition.movableSa ?? definition.raga !== undefined,
     tonicLabel: definition.tonicLabel,
     tonicFrequencyHz: baseFrequencyHz,
     saSource: usesSa ? saSource! : 'a4-anchor',
