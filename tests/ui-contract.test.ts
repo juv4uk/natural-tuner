@@ -37,7 +37,7 @@ describe('UI contract', () => {
     expect(html).toContain('id="dial-note-markers"');
     expect(html).toContain('id="dial-needle"');
     expect(html).not.toContain('class="meter-track"');
-    expect(main).toContain('buildDialPositions(profile)');
+    expect(main).toContain('buildDialPositions(displayProfile)');
     expect(main).toContain('frequencyToDialAngle(frequencyHz, dialReferenceC4Hz)');
   });
 
@@ -51,12 +51,39 @@ describe('UI contract', () => {
     expect(main).toContain('profiles = resolveProfiles(referenceA4Hz)');
   });
 
-  it('lets the player capture a measured Sa', () => {
+  it('offers measured Sa only for Indian movable-base profiles and validates stability', () => {
     expect(html).toContain('id="capture-sa"');
     expect(html).toContain('id="reset-sa"');
-    expect(main).toContain('capturedSaHz = lastStableFrequency');
-    expect(main).toContain('retuneProfileToBase');
-    expect(main).toContain('capturedSaHz = null');
+    expect(html).toContain('id="sa-custom"');
+    expect(main).toContain('isMovableSaProfile(profile)');
+    expect(main).toContain('isMovableSaProfile(activeProfile())');
+    expect(main).toContain('measureSa(saCaptureFrames)');
+    expect(main).toContain('saCaptureFrames.push({ frequencyHz: smoothed, periodicity: estimate.periodicity })');
+    expect(main).toContain("applyManualSa(saCustom.value, 'measured')");
+    expect(main).toContain("manualSaSource: 'manual' | 'measured'");
+  });
+
+  it('starts in the chromatic 12-semitone profile and hides alternate readings from player controls', () => {
+    expect(main).toContain("const CHROMATIC_PROFILE_ID = 'c-major-5-limit-chromatic'");
+    expect(main).toContain('profileDefinitions.some((item) => item.id === CHROMATIC_PROFILE_ID)');
+    expect(main).toContain('function selectableNotes(');
+    expect(main).toContain('profile.notes.filter((note) => !note.isAlternative)');
+    expect(main).toContain('nearestDegree(selectableNotes(profile), frequencyHz)');
+    expect(main).toContain('buildDialPositions(displayProfile)');
+    expect(main).not.toContain("note.isAlternative ? ' · альтернатива' : ''");
+  });
+
+  it('provides independent stop controls for intervals and chords', () => {
+    for (const id of ['stop-tone', 'stop-interval', 'stop-chord']) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    for (const id of ['interval-playback-status', 'chord-playback-status']) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    expect(main).toContain("stopIntervalButton.addEventListener('click', stopTones)");
+    expect(main).toContain("stopChordButton.addEventListener('click', stopTones)");
+    expect(main).toContain("'interval')");
+    expect(main).toContain("'chord')");
   });
 
   it('provides an Indian drone control', () => {
@@ -109,6 +136,8 @@ describe('UI contract', () => {
       'interval-direction',
       'interval-description',
       'play-interval',
+      'stop-interval',
+      'interval-playback-status',
     ]) {
       expect(html).toContain(`id="${id}"`);
     }
@@ -128,6 +157,8 @@ describe('UI contract', () => {
       'chord-partials',
       'chord-status',
       'play-chord',
+      'stop-chord',
+      'chord-playback-status',
     ]) {
       expect(html).toContain(`id="${id}"`);
     }
