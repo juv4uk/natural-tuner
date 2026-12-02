@@ -40,6 +40,7 @@ const droneStatus = byId<HTMLElement>('drone-status');
 const player = new SequenceTonePlayer();
 const dronePlayer = new TonePlayer();
 let droneRequest = 0;
+let droneStarting = false;
 let currentProfile: TuningProfile | null = null;
 let currentSequence: RagaSequenceStep[] = [];
 let currentKind: RagaSequenceKind = 'aroha';
@@ -116,6 +117,7 @@ function setDroneButtons(active: boolean): void {
 
 function stopDrone(message = 'Дрон зупинено.'): void {
   droneRequest += 1;
+  droneStarting = false;
   dronePlayer.stop();
   setDroneButtons(false);
   droneStatus.className = 'drone-status';
@@ -126,6 +128,7 @@ async function startDrone(): Promise<void> {
   if (!currentProfile) return;
 
   const request = ++droneRequest;
+  droneStarting = true;
   const companion = droneCompanionSelect.value as DroneCompanion;
   const tones = buildDrone(currentProfile, {
     companion,
@@ -140,6 +143,7 @@ async function startDrone(): Promise<void> {
   try {
     await dronePlayer.play(tones.map((tone) => tone.frequencyHz), { gain: 0.055 });
     if (request !== droneRequest) return;
+    droneStarting = false;
 
     const active = dronePlayer.isPlaying;
     setDroneButtons(active);
@@ -157,6 +161,7 @@ async function startDrone(): Promise<void> {
       '. Грайте на інструменті поверх опори.';
   } catch (error) {
     if (request !== droneRequest) return;
+    droneStarting = false;
     dronePlayer.stop();
     setDroneButtons(false);
     droneStatus.className = 'drone-status is-error';
@@ -347,10 +352,10 @@ stopButton.addEventListener('click', () => {
 startDroneButton.addEventListener('click', () => void startDrone());
 stopDroneButton.addEventListener('click', () => stopDrone());
 droneCompanionSelect.addEventListener('change', () => {
-  if (dronePlayer.isPlaying) stopDrone('Супутній тон змінено — запустіть дрон знову.');
+  if (droneStarting || dronePlayer.isPlaying) stopDrone('Супутній тон змінено — запустіть дрон знову.');
 });
 droneUpperSaCheckbox.addEventListener('change', () => {
-  if (dronePlayer.isPlaying) stopDrone('Налаштування верхньої Sa змінено — запустіть дрон знову.');
+  if (droneStarting || dronePlayer.isPlaying) stopDrone('Налаштування верхньої Sa змінено — запустіть дрон знову.');
 });
 window.addEventListener('pagehide', () => {
   player.stop();
