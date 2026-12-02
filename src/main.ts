@@ -174,7 +174,7 @@ let activeProfileId = profileDefinitions.some((item) => item.id === CHROMATIC_PR
   : DEFAULT_PROFILE_ID;
 let autoTarget = true;
 let manualTargetId = 'c4';
-let currentTarget: TuningNote = activeProfile().notes[0]!;
+let currentTarget: TuningNote = selectableNotes(activeProfile())[0]!;
 let intervalFirstId = 'c4';
 let intervalSecondId = 'g4';
 let chordNoteIds = ['c4', 'e4', 'g4'];
