@@ -386,14 +386,16 @@
               <p class="eyebrow">ORNAMENT TRACE</p>
               <h2 id="ornament-title">Орнаментика</h2>
             </div>
-            <span class="tag">запис траєкторії · без аудіо</span>
+            <span class="tag">траєкторія + PCM WAV</span>
           </div>
-          <p class="ornament-intro">Записує <strong>висоту</strong>, не звук. Пропуски в траєкторії зберігаються як пропуски: вони означають атаку, тишу або зрив трекера, і підставляти туди попереднє значення означало б малювати вигадану криву.</p>
+          <p class="ornament-intro">Одночасно записує <strong>траєкторію висоти</strong> та моно PCM-аудіо з мікрофона. Пропуски в траєкторії залишаються пропусками: вони можуть означати атаку, тишу або зрив трекера. WAV зберігається в пам’яті лише до перезавантаження сторінки й завантажується тільки після окремого натискання.</p>
           <div class="ornament-controls">
             <button id="ornament-record" class="button button-primary" type="button">Почати запис</button>
             <button id="ornament-save-reference" class="button" type="button" disabled>Зберегти еталон</button>
             <button id="ornament-export" class="button" type="button" disabled>Експорт CSV</button>
+            <button id="ornament-audio-export" class="button" type="button" disabled>Експорт аудіо WAV</button>
             <span id="ornament-status" class="ornament-status" role="status">Запис не почато</span>
+            <span id="ornament-audio-status" class="ornament-status" role="status">Аудіо ще не записано</span>
           </div>
           <figure class="ornament-chart" id="ornament-chart-wrap" hidden>
             <svg id="ornament-chart" viewBox="0 0 720 220" role="img" aria-labelledby="ornament-chart-title">
@@ -478,6 +480,32 @@
               </table>
             </div>
             <p class="ornament-note">У пропуску немає ні інтервалу, ні швидкості: там нічого не виміряно. Нуль означав би «висота стояла», а це твердження про дані, яких немає.</p>
+          </div>
+
+          <div class="ornament-phrase" id="ornament-phrase" hidden>
+            <h3>Фраза</h3>
+            <p class="ornament-phrase-sentence" id="ornament-phrase-sentence"></p>
+            <div class="ornament-phrase-grid">
+              <div class="ornament-table-wrap">
+                <table class="ornament-table">
+                  <caption class="muted-label">Сталі ноти</caption>
+                  <thead>
+                    <tr><th scope="col">Нота</th><th scope="col">Трималася</th><th scope="col">Розкид</th></tr>
+                  </thead>
+                  <tbody id="ornament-note-rows"></tbody>
+                </table>
+              </div>
+              <div class="ornament-table-wrap">
+                <table class="ornament-table">
+                  <caption class="muted-label">Точки повороту</caption>
+                  <thead>
+                    <tr><th scope="col">Що</th><th scope="col">Коли</th><th scope="col">Виразність</th></tr>
+                  </thead>
+                  <tbody id="ornament-turning-rows"></tbody>
+                </table>
+              </div>
+            </div>
+            <p class="ornament-note">Розкид — це 5–95 процентилів висоти всередині ноти. Він відрізняє «тримав рівно» від «тримав із тремтінням», і саме тому стоїть поруч із тривалістю.</p>
           </div>
 
           <p class="ornament-note" id="ornament-note">Жест не називається автоматично: meend, andolan, kampan і gamak розрізняють за контекстом, а не за одним числом. Панель показує виміряні характеристики, з яких це рішення ухвалює людина.</p>
@@ -648,6 +676,10 @@
             </div>
           </div>
           <p id="measurement-storage-status" class="measurement-storage-status" role="status">Журнал зберігається локально в цьому браузері.</p>
+          <div id="practice-summary" class="practice-summary" hidden>
+            <p class="muted-label">Де ви стабільно промахуєтесь · за ступенями, від найбільшого</p>
+            <div id="practice-summary-rows" class="practice-rows"></div>
+          </div>
           <div id="measurement-log" class="log-empty">Після запуску мікрофона тут з'являться вимірювання.</div>
         </section>
         <footer class="footer">
