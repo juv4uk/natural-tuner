@@ -37,8 +37,34 @@ describe('UI contract', () => {
     expect(html).toContain('id="dial-note-markers"');
     expect(html).toContain('id="dial-needle"');
     expect(html).not.toContain('class="meter-track"');
-    expect(main).toContain('buildDialPositions(profile)');
+    expect(main).toContain('buildDialPositions(displayProfile)');
     expect(main).toContain('frequencyToDialAngle(frequencyHz, dialReferenceC4Hz)');
+  });
+
+  it('starts in the chromatic 12-semitone profile and keeps alternatives out of player controls', () => {
+    expect(main).toContain("const CHROMATIC_PROFILE_ID = 'c-major-5-limit-chromatic'");
+    expect(main).toContain("return profileDefinitions.some((item) => item.id === CHROMATIC_PROFILE_ID)");
+    expect(main).toContain('function selectableNotes(');
+    expect(main).toContain('profile.notes.filter((note) => !note.isAlternative)');
+    expect(main).toContain('nearestDegree(selectableNotes(profile), frequencyHz)');
+    expect(main).toContain('buildDialPositions(displayProfile)');
+    expect(main).not.toContain("item.isAlternative ? ' · альтернатива' : ''");
+  });
+
+  it('provides a separate stop control for reference tones, intervals and chords', () => {
+    for (const id of ['stop-tone', 'stop-interval', 'stop-chord']) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    for (const id of ['interval-playback-status', 'chord-playback-status']) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    expect(html).toMatch(/id="stop-tone"[^>]*disabled/);
+    expect(html).toMatch(/id="stop-interval"[^>]*disabled/);
+    expect(html).toMatch(/id="stop-chord"[^>]*disabled/);
+    expect(main).toContain("stopIntervalButton.addEventListener('click', stopTones)");
+    expect(main).toContain("stopChordButton.addEventListener('click', stopTones)");
+    expect(main).toContain("void playTones(`${first.label} → ${second.label}`, [first.frequencyHz, second.frequencyHz], 'interval')");
+    expect(main).toContain("void playTones(chord.map((note) => note.label).join(' + '), chord.map((note) => note.frequencyHz), 'chord')");
   });
 
   it('provides profile JSON import and export controls', () => {
