@@ -3,6 +3,11 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { buildProfile } from '../src/core/scale';
 import { profileDefinitions } from '../src/data/profiles';
+import {
+  importTuningTable,
+  parseTuningTableCsv,
+  tableRowsToProfile,
+} from '../src/core/table-import';
 
 interface TableRow {
   label: string;
@@ -91,3 +96,150 @@ describe('nat.csv tuning table', () => {
     );
   });
 });
+
+describe('arbitrary CSV tuning table import', () => {
+  const csv = [
+    '# власна таблиця музиканта',
+    'C,1/1,261.63',
+    'D,9/8,294.33',
+    'E,5/4,327.03',
+    '',
+    'F,4/3,349.23',
+  ].join('\n');
+
+  it('parses a table that is not nat.csv', () => {
+    const rows = parseTuningTableCsv(csv);
+    expect(rows).toHaveLength(4);
+    expect(rows.map((row) => row.label)).toEqual(['C', 'D', 'E', 'F']);
+    expect(rows[1]!.ratio).toEqual({ numerator: 9, denominator: 8 });
+    expect(rows[1]!.frequenciesHz).toEqual([294.33]);
+  });
+
+  it('reads a bare integer ratio as n/1', () => {
+    const rows = parseTuningTableCsv('A,1\nB,2');
+    expect(rows.map((row) => row.ratio)).toEqual([
+      { numerator: 1, denominator: 1 },
+      { numerator: 2, denominator: 1 },
+    ]);
+  });
+
+  it('builds a profile whose ratios are exact and whose frequencies follow the anchor', () => {
+    const definition = importTuningTable(csv, {
+      id: 'own-table',
+      name: 'Власна таблиця',
+      source: 'Файл музиканта, 2026-12-02',
+      anchor: { numerator: 2, denominator: 1 },
+    });
+    const profile = buildProfile(definition, 432);
+    expect(profile.notes).toHaveLength(4);
+    expect(profile.notes[1]!.ratio).toEqual({ numerator: 9, denominator: 8 });
+    // A4 is one octave above the table origin, so the origin sits at 216 Hz.
+    expect(profile.tonicFrequencyHz).toBeCloseTo(216, 9);
+    expect(profile.notes[1]!.frequencyHz).toBeCloseTo(216 * (9 / 8), 9);
+    expect(profile.source).toBe('Файл музиканта, 2026-12-02');
+  });
+
+  it('says in source when the anchor was assumed rather than given', () => {
+    const definition = importTuningTable(csv, {
+      id: 'own-table',
+      name: 'Власна таблиця',
+      source: 'Файл музиканта',
+    });
+    expect(definition.anchor).toEqual({ numerator: 1, denominator: 1 });
+    expect(definition.source).toContain('припускає A4 = 1/1');
+  });
+
+  it('does not invent an anchor when one was given', () => {
+    const definition = importTuningTable(csv, {
+      id: 'own-table',
+      name: 'Власна таблиця',
+      source: 'Файл музиканта',
+      anchor: { numerator: 5, denominator: 3 },
+    });
+    expect(definition.source).not.toContain('припускає');
+  });
+
+  it('takes the first row as the origin label', () => {
+    const definition = importTuningTable(csv, {
+      id: 'own-table',
+      name: 'Власна таблиця',
+      source: 'Файл музиканта',
+    });
+    expect(definition.tonicLabel).toBe('C');
+  });
+
+  it('reduces a ratio without changing its value', () => {
+    const definition = importTuningTable('C,2/2\nD,18/16', {
+      id: 'own-table',
+      name: 'Власна таблиця',
+      source: 'Файл музиканта',
+    });
+    expect(definition.notes.map((note) => note.ratio)).toEqual([
+      { numerator: 1, denominator: 1 },
+      { numerator: 9, denominator: 8 },
+    ]);
+  });
+
+  it('keeps a label that is not a note name', () => {
+    const definition = importTuningTable('початок,1/1\nдруга,9/8', {
+      id: 'own-table',
+      name: 'Власна таблиця',
+      source: 'Файл музиканта',
+    });
+    expect(definition.notes.map((note) => note.label)).toEqual(['початок', 'друга']);
+    expect(definition.notes.every((note) => note.octave === 0)).toBe(true);
+  });
+
+  it('skips a separator row of empty cells', () => {
+    // docs/data/nat-tuning-table.csv ends with one; treating it as a degree would
+    // break the import of the project's own canonical table.
+    const rows = parseTuningTableCsv('C,1/1\nD,9/8\n,,,,,');
+    expect(rows).toHaveLength(2);
+  });
+
+  it('still rejects a row that is empty only in the first column', () => {
+    expect(() => parseTuningTableCsv('C,1/1\n,9/8')).toThrow(/перша колонка/);
+  });
+
+  it('rejects a malformed ratio instead of guessing', () => {
+    expect(() => parseTuningTableCsv('C,1/1\nD,whole-tone')).toThrow(/не є дробом/);
+  });
+
+  it('rejects a zero denominator', () => {
+    expect(() => parseTuningTableCsv('C,1/0\nD,9/8')).toThrow(/знаменник/);
+  });
+
+  it('rejects a malformed frequency instead of dropping it', () => {
+    expect(() => parseTuningTableCsv('C,1/1,261.63\nD,9/8,abc')).toThrow(/не є додатною частотою/);
+  });
+
+  it('rejects a duplicated degree', () => {
+    expect(() => parseTuningTableCsv('C,1/1\nC,1/1')).toThrow(/уже є в рядку 1/);
+  });
+
+  it('rejects a table with a single degree', () => {
+    expect(() => parseTuningTableCsv('C,1/1')).toThrow(/щонайменше два ступені/);
+  });
+
+  it('rejects a table with no rows', () => {
+    expect(() => parseTuningTableCsv('# лише коментар\n\n')).toThrow(/жодного рядка/);
+  });
+
+  it('rejects a missing source, because provenance is not optional', () => {
+    expect(() =>
+      tableRowsToProfile(parseTuningTableCsv(csv), { id: 'x', name: 'y', source: '  ' }),
+    ).toThrow(/source/);
+  });
+
+  it('parses the canonical nat.csv through the same code path', () => {
+    const text = readFileSync(
+      fileURLToPath(new URL('../docs/data/nat-tuning-table.csv', import.meta.url)),
+      'utf8',
+    );
+    const rows = parseTuningTableCsv(text);
+    expect(rows).toHaveLength(12);
+    expect(rows[0]!.label).toBe('A');
+    expect(rows[0]!.ratio).toEqual({ numerator: 1, denominator: 1 });
+  });
+});
+
