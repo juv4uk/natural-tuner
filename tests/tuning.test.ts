@@ -144,7 +144,7 @@ describe('chromatic profile', () => {
   it('does not give different primary pitches the same note name', () => {
     const primaryNames = profile.notes
       .filter((item) => !item.isAlternative)
-      .map((item) => item.label.replace(/\\s*·.*$/u, '').trim());
+      .map((item) => item.label.split(' ·')[0]!.trim());
     const duplicates = primaryNames.filter((name, index) => primaryNames.indexOf(name) !== index);
     expect(duplicates).toEqual([]);
   });
