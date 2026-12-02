@@ -48,19 +48,19 @@ describe('screenshot acceptance contract', () => {
   });
 });
 
-describe('snapshot isolation', () => {
+describe('multi-entry screenshot serving', () => {
   const script = readFileSync(resolve(process.cwd(), 'scripts/screenshots.mjs'), 'utf8');
 
   it('serves real shell assets instead of stripping them from the snapshot', () => {
     expect(script).toContain('createServer');
-    expect(script).toContain("const distRoot = resolve('dist')");
+    expect(script).toContain("const DIST_ROOT = resolve('dist')");
     expect(script).not.toContain('inlineBundle()');
     expect(script).not.toContain('file://');
   });
 
   it('serves the built app over HTTP so every emitted Vite chunk shares one origin', () => {
     expect(script).toContain("createServer");
-    expect(script).toContain("const distRoot = resolve('dist')");
+    expect(script).toContain("const DIST_ROOT = resolve('dist')");
     expect(script).toContain("page.goto(origin + '/index.html'");
     expect(script).not.toContain('inlineBundle()');
     expect(script).not.toContain('file://');
