@@ -3,6 +3,7 @@ import { centsBetween, formatCents } from './core/cents';
 import { pitchAnnouncement, type PitchAnnouncementState } from './core/announce';
 import { correctOctaveError, nearestEqualTemperedPitch } from './core/notes';
 import { beatRateHz, buildProfile, nearestDegree } from './core/scale';
+import { selectableNotes } from './core/tuner-selection';
 import type { ProfileDefinition, TuningNote, TuningProfile } from './core/scale';
 import { parseProfileDefinition, serializeProfileDefinition } from './core/profile-io';
 import { findTableDrift, importTuningTable, parseTuningTableCsv } from './core/table-import';
@@ -201,12 +202,6 @@ function allProfileDefinitions(): ProfileDefinition[] {
 
 function profileNameForUi(id: string, name: string): string {
   return id === CHROMATIC_PROFILE_ID ? 'Хроматичний стрій · 5-limit, 12 півтонів' : name;
-}
-
-/** У робочому інтерфейсі показуємо одну основну інтонацію для кожного ступеня. */
-function selectableNotes(profile: TuningProfile = activeProfile()): TuningNote[] {
-  const primary = profile.notes.filter((note) => !note.isAlternative);
-  return primary.length > 0 ? primary : profile.notes;
 }
 
 function addProfileOption(definition: ProfileDefinition): void {
