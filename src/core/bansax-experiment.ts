@@ -549,7 +549,13 @@ export function parseFftPeakList(input: string): BansaxFftPeak[] {
 
 function csvCell(value: string | number | null): string {
   if (value === null) return '';
-  const text = String(value);
+
+  // Spreadsheet applications may evaluate user-entered text as a formula.
+  // Prefix formula-like strings with an apostrophe; keep numeric values numeric.
+  const raw = String(value);
+  const text = typeof value === 'string' && /^[\\s\\uFEFF]*[=+\\-@]/u.test(raw)
+    ? `'${raw}`
+    : raw;
   return /[;"\r\n]/u.test(text) ? `"${text.replace(/"/gu, '""')}"` : text;
 }
 
