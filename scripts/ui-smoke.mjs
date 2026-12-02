@@ -315,6 +315,17 @@ try {
     // Confirm F₀ by hand, save this microphone-derived repeat with its provenance.
     await page.$eval('#trial-repeat', (input) => { input.value = '1'; });
     await page.$eval('#trial-fundamental', (input) => { input.value = '177.5'; });
+    const formValidity = await page.$eval('#trial-form', (form) => ({
+      valid: form.checkValidity(),
+      invalid: [...form.elements]
+        .filter((element) => typeof element.checkValidity === 'function' && !element.checkValidity())
+        .map((element) => ({
+          id: element.id,
+          value: element.value,
+          message: element.validationMessage,
+        })),
+    }));
+    check(formValidity.valid, 'Bansax repeat form is blocked by native validation: ' + JSON.stringify(formValidity.invalid));
     await page.click('#trial-form button[type="submit"]');
     const microphoneSaveStatus = await page.$eval('#trial-status', (node) => node.textContent);
     check(microphoneSaveStatus.startsWith('Повтор збережено.'), 'Bansax microphone repeat was not saved: ' + microphoneSaveStatus);
