@@ -283,9 +283,8 @@ describe('хроматичний режим і зупинка відтворен
     expect(main).toContain('12 півтонів');
   });
 
-  it('не показує альтернативні інтонації в тюнері, селекторах і циферблаті', () => {
-    expect(main).toContain('function selectableNotes(');
-    expect(main).toContain('profile.notes.filter((note) => !note.isAlternative)');
+  it('застосовує вибір нот із урахуванням семантики профілю', () => {
+    expect(main).toContain("import { selectableNotes } from './core/tuner-selection'");
     expect(main).toContain('nearestDegree(selectableNotes(profile), frequencyHz)');
     expect(main).toContain('buildDialPositions(displayProfile)');
     expect(main).not.toContain("isAlternative ? ' · альтернатива'");
