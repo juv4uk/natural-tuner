@@ -147,7 +147,7 @@ function renderModeSummary(session: BansaxLabArchive['sessions'][number]): void 
 }
 
 const STATUS_LABELS: Record<BansaxComparisonStatus, string> = {
-  ready: `Повні групи · від ${BANSAX_REPEAT_TARGET} повторів`,
+  ready: `Повні групи за придатною частотою · від ${BANSAX_REPEAT_TARGET} на кожен бік`,
   incomplete: 'Недостатньо повторів із придатною частотою',
   'no-baseline': 'Немає базової групи',
   'ambiguous-baseline': 'Кілька базових груп',
