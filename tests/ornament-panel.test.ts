@@ -136,3 +136,26 @@ describe('Ornament trace chart', () => {
     expect(main).toMatch(/ornamentChartWrap\.hidden = false/);
   });
 });
+
+describe('Ornament phase table', () => {
+  it('declares the table elements', () => {
+    for (const id of ['ornament-phases', 'ornament-phase-rows']) {
+      expect(html, id).toContain(`id="${id}"`);
+      expect(main, id).toContain(`'${id}'`);
+    }
+  });
+
+  it('uses the formatter instead of building strings in the renderer', () => {
+    expect(main).toContain('describePhases');
+    expect(main).toMatch(/renderOrnamentPhases\(analysis\)/);
+  });
+
+  it('says why a gap has no numbers', () => {
+    expect(html).toContain('У пропуску немає ні інтервалу, ні швидкості');
+  });
+
+  it('marks the gap row so it is not read as movement', () => {
+    expect(main).toContain('dataset.kind');
+    expect(html).toContain('ornament-phase-rows');
+  });
+});
