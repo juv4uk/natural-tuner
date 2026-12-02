@@ -310,10 +310,6 @@
               <span>Sa, Hz <em id="sa-source" class="mode-badge">з A4</em></span>
               <input id="sa-custom" type="number" min="60" max="2000" step="0.1" placeholder="напр. 261.6" />
             </label>
-            <label class="check" id="sa-clear-wrap" hidden>
-              <input id="sa-clear" type="checkbox" />
-              <span>Са за A4 (скинути)</span>
-            </label>
           </div>
           <div class="profile-file-actions">
             <div class="profile-file-buttons">
@@ -367,11 +363,13 @@
               <button id="play-target" class="chip" type="button">Ціль</button>
               <button id="play-both" class="chip" type="button">Обидва · биття</button>
               <button id="play-drone" class="chip" type="button" title="Са + Па, чистими відношеннями 3/2">Дрон · Са + Па</button>
-              <button id="capture-sa" class="chip" type="button" title="Взяти поточну виміряну висоту як Са профілю">Захопити Са</button>
-              <button id="reset-sa" class="chip chip-muted" type="button" title="Повернутися до базової ноти профілю">Скинути Са</button>
+              <button id="capture-sa" class="chip" type="button" title="Перевірити стабільні кадри мікрофона перед прийняттям Са">Оцінити Sa</button>
+              <button id="accept-sa-candidate" class="chip" type="button" hidden disabled>Прийняти Sa</button>
+              <button id="reset-sa" class="chip chip-muted" type="button" hidden title="Скинути збережену Sa до опори A4">Скинути Sa</button>
               <button id="stop-tone" class="chip chip-muted" type="button" disabled>Зупинити</button>
             </div>
             <span id="tone-status" class="tone-status">Тон вимкнено</span>
+            <p id="sa-capture-status" class="tone-status" role="status" aria-live="polite" hidden></p>
           </div>
           <div class="actions">
             <button id="start-button" class="button button-primary" type="button">Увімкнути мікрофон</button>
