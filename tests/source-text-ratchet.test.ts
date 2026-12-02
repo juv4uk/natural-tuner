@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import * as ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -49,7 +50,24 @@ function readsApplicationSource(name: string): boolean {
 
 function textAssertions(name: string): number {
   const body = readFileSync(resolve(process.cwd(), 'tests', name), 'utf8');
-  return (body.match(/\.toContain\(|\.toMatch\(/g) ?? []).length;
+  const source = ts.createSourceFile(name, body, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  let count = 0;
+
+  // Count actual matcher calls in the syntax tree. A code example inside a
+  // comment must not become a test assertion just because it contains
+  // ".toContain(" as prose.
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      (node.expression.name.text === 'toContain' || node.expression.name.text === 'toMatch')
+    ) {
+      count += 1;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return count;
 }
 
 describe('source-text assertions do not grow', () => {
