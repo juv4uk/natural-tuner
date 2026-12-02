@@ -171,6 +171,22 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(capture).toContain('export function findBansaxSpectrumPeaks');
   });
 
+  it('preserves microphone capture provenance and reports actual processing settings', () => {
+    const model = read('src/core/bansax-experiment.ts');
+    expect(bansaxLab).toContain('stream.getAudioTracks()[0]?.getSettings()');
+    expect(bansaxLab).toContain('captureProvenance: pendingCaptureProvenance');
+    expect(bansaxLab).toContain('measurementsEdited: false');
+    expect(bansaxLab).toContain('measurementsEdited: true');
+    expect(bansaxLab).toContain('echoCancellationApplied');
+    expect(bansaxLab).toContain('noiseSuppressionApplied');
+    expect(bansaxLab).toContain('autoGainControlApplied');
+    expect(bansaxLab).toContain('function formatCaptureQuality');
+    expect(bansaxLab).toContain('clearCapturedMeasurements();');
+    expect(model).toContain('captureProvenance: validateCaptureProvenance(trial.captureProvenance)');
+    expect(model).toContain('capture_provenance_json');
+    expect(model).toContain('if (value === null || value === undefined) return null;');
+  });
+
   it('keeps every Bansax lab controller lookup represented in the HTML', () => {
     const referenced = [...bansaxLab.matchAll(/byId<[^>]*>\('([^']+)'\)/g)].map((match) => match[1]!);
     const declared = new Set([...bansaxLabHtml.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]));
