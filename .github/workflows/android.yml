@@ -10,6 +10,15 @@ on:
       - 'package-lock.json'
       - 'scripts/android-debug.mjs'
       - '.github/workflows/android.yml'
+      - 'src/**'
+      - 'public/**'
+      - '*.html'
+      - 'vite.config.ts'
+      - 'tsconfig*.json'
+      - '.nvmrc'
+      - '*.js'
+      - '*.css'
+  workflow_dispatch:
   pull_request:
     branches: [main]
     paths:
@@ -19,6 +28,14 @@ on:
       - 'package-lock.json'
       - 'scripts/android-debug.mjs'
       - '.github/workflows/android.yml'
+      - 'src/**'
+      - 'public/**'
+      - '*.html'
+      - 'vite.config.ts'
+      - 'tsconfig*.json'
+      - '.nvmrc'
+      - '*.js'
+      - '*.css'
 
 permissions:
   contents: read

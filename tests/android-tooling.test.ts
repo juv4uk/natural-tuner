@@ -54,5 +54,22 @@ describe('Android Capacitor toolchain', () => {
     expect(androidWorkflow).toContain('npm ci');
     expect(androidWorkflow).toContain('npm run android:debug');
     expect(androidWorkflow).toContain('actions/upload-artifact@v4');
+    expect(androidWorkflow).toContain('workflow_dispatch:');
+
+    const bundleInputs = [
+      'src/**',
+      'public/**',
+      '*.html',
+      'vite.config.ts',
+      'tsconfig*.json',
+      '.nvmrc',
+      '*.js',
+      '*.css',
+    ];
+
+    // Every bundle input must trigger the same APK build on push and pull_request.
+    for (const input of bundleInputs) {
+      expect(androidWorkflow.split(`- '${input}'`)).toHaveLength(3);
+    }
   });
 });
