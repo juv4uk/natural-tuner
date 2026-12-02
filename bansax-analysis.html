@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#101820" />
+    <meta name="description" content="Порівняння базового стану й експериментальних факторів Бансакса за медіаною частоти, герцами, центами та повторюваністю." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Bansax Analysis" />
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+    <link rel="icon" href="%BASE_URL%icon.svg" type="image/svg+xml" />
+    <title>Бансакс · порівняння експериментів — Natural Tuner</title>
+  </head>
+  <body>
+    <div class="bansax-analysis">
+      <header class="lab-topbar">
+        <a class="lab-brand" href="%BASE_URL%">
+          <span class="lab-mark">N</span>
+          <span>Natural Tuner</span>
+        </a>
+        <nav aria-label="Навігація">
+          <a href="%BASE_URL%">Головний тюнер</a>
+          <a href="%BASE_URL%bansax-lab.html">Лабораторія Бансакса</a>
+          <a href="%BASE_URL%raga-practice.html">Практика раґ</a>
+        </nav>
+      </header>
+
+      <main class="lab-main">
+        <section class="lab-intro">
+          <p class="eyebrow">BANSAX · CONTROLLED COMPARISON</p>
+          <h1>Порівняння <em>експериментів</em></h1>
+          <p>Порівнюй кожну зміну з базовим станом у тому самому режимі гри. Нижній, середній і верхній режими аналізуються окремо.</p>
+        </section>
+
+        <section class="lab-notice" aria-labelledby="comparison-method-title">
+          <div class="lab-notice-mark" aria-hidden="true">i</div>
+          <div>
+            <h2 id="comparison-method-title">Це описова різниця, не доказ причинності</h2>
+            <p>Показуємо різницю медіан у Гц і центах, кількість повторів, розкид повторів і незгоду оцінювачів. Три повтори — робочий мінімум для серії, але не тест статистичної значущості. Змінюй лише один фактор за раз і записуй точне значення зміни.</p>
+          </div>
+        </section>
+
+        <section class="lab-panel" aria-labelledby="session-heading">
+          <div class="lab-panel-heading">
+            <div>
+              <p class="eyebrow">01 · ДАНІ</p>
+              <h2 id="session-heading">Архів локальних вимірювань</h2>
+            </div>
+            <span class="tag">Без передавання в мережу</span>
+          </div>
+          <div class="analysis-toolbar">
+            <label class="field" for="analysis-session">
+              <span>Сесія для аналізу</span>
+              <select id="analysis-session" aria-label="Сесія для аналізу"></select>
+            </label>
+            <button id="analysis-refresh" class="button button-secondary" type="button">Оновити з архіву</button>
+            <span id="analysis-status" class="lab-status" role="status" aria-live="polite">Читаю локальний архів…</span>
+          </div>
+          <p id="analysis-session-context" class="analysis-session-context">Паспорт сесії з’явиться після завантаження архіву.</p>
+        </section>
+
+        <section class="lab-panel" aria-labelledby="summary-heading">
+          <div class="lab-panel-heading">
+            <div>
+              <p class="eyebrow">02 · БАЗОВІ РЕЖИМИ</p>
+              <h2 id="summary-heading">Контрольні медіани</h2>
+            </div>
+          </div>
+          <div id="mode-summary" class="analysis-mode-grid">
+            <p class="lab-empty">Ще немає локальних даних.</p>
+          </div>
+        </section>
+
+        <section class="lab-panel" aria-labelledby="results-heading">
+          <div class="lab-panel-heading">
+            <div>
+              <p class="eyebrow">03 · ЗМІНЕНІ ФАКТОРИ</p>
+              <h2 id="results-heading">Різниця відносно бази</h2>
+            </div>
+            <span id="comparison-count" class="tag">0 порівнянь</span>
+          </div>
+          <p class="lab-section-intro">Знак «+» означає вищу медіанну частоту відносно базової групи цього самого режиму; «−» — нижчу. Розкид і розбіжність оцінювачів подано для кожної групи окремо.</p>
+          <div id="comparison-results" class="analysis-results">
+            <p class="lab-empty">Додай базові та змінені повтори в лабораторії Бансакса.</p>
+          </div>
+        </section>
+
+        <section class="lab-panel analysis-caveats" aria-labelledby="caveats-heading">
+          <h2 id="caveats-heading">Як читати результат</h2>
+          <ul>
+            <li><strong>Δ Гц</strong> — медіана зміненої групи мінус медіана базової групи.</li>
+            <li><strong>Δ ¢</strong> — логарифмічна різниця: 1200 × log₂(частота зміни / частота бази).</li>
+            <li><strong>Розкид повторів</strong> — відстань у центах між мінімальною та максимальною оціненою частотою всередині групи.</li>
+            <li><strong>Незгода оцінювачів</strong> — медіана розбіжності YIN, MPM та автокореляції всередині кожної групи.</li>
+            <li><strong>Повний набір</strong> означає щонайменше три записи в обох групах. Це не підтверджує статистичну значущість.</li>
+          </ul>
+          <p class="analysis-warning">Геометрія, тростина й умови зберігаються на рівні сесії, а не кожного окремого повтору. Для змін цих параметрів занось точне значення в «Опис зміни фактора»; не трактуй поточний паспорт сесії як історичний знімок кожного повтору.</p>
+          <p class="analysis-links"><a href="https://github.com/juv4uk/natural-tuner/blob/main/docs/BANSAX_COMPARISON.md">Методика й обмеження</a> · <a href="https://github.com/juv4uk/natural-tuner/blob/main/docs/BANSAX.md">Паспорт Бансакса</a></p>
+        </section>
+
+        <footer class="lab-footer">
+          <p>Аналіз виконується у браузері на даних локального архіву. Перед очищенням даних експортуй резервну копію JSON.</p>
+          <a href="https://github.com/juv4uk/natural-tuner/blob/main/docs/BANSAX.md">Паспорт Бансакса</a>
+        </footer>
+      </main>
+    </div>
+    <script type="module" src="./src/bansax-analysis.ts"></script>
+  </body>
+</html>
