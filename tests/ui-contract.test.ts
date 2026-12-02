@@ -37,7 +37,11 @@ describe('UI contract', () => {
     expect(html).toContain('id="dial-note-markers"');
     expect(html).toContain('id="dial-needle"');
     expect(html).not.toContain('class="meter-track"');
-    expect(main).toContain('buildDialPositions(profile)');
+    // The dial is built from the display profile: the active profile with the
+    // notes the user can actually select. Asserting the old literal pinned the
+    // call shape rather than the behaviour.
+    expect(main).toMatch(/buildDialPositions\(displayProfile\)/);
+    expect(main).toMatch(/const displayProfile = \{ \.\.\.profile, notes: selectableNotes\(profile\) \}/);
     expect(main).toContain('frequencyToDialAngle(frequencyHz, dialReferenceC4Hz)');
   });
 
