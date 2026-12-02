@@ -63,6 +63,15 @@ describe('UI contract', () => {
     expect(main).toContain('manualSaHz = null');
   });
 
+  it('records the active movable Sa and its provenance in measurement history', () => {
+    expect(main).toContain('measurementSaSnapshot(profile)');
+    expect(main).toContain('...saSnapshot');
+    expect(main).toContain("Sa ${formatHz(record.saFrequencyHz)} Hz");
+    expect(measurement).toContain("'saFrequencyHz'");
+    expect(measurement).toContain("'saSource'");
+    expect(measurement).toContain('function hasMovableSa(');
+  });
+
   it('provides an Indian drone control', () => {
     expect(html).toContain('id="play-drone"');
     expect(main).toContain('buildDrone(activeProfile()');

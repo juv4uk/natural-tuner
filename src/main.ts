@@ -39,6 +39,7 @@ import { TonePlayer } from './audio/tone';
 import {
   MAX_MEASUREMENT_RECORDS,
   MEASUREMENT_STORAGE_KEY,
+  measurementSaSnapshot,
   parseMeasurementRecords,
   serializeMeasurementCsv,
   serializeMeasurementRecords,
@@ -897,8 +898,18 @@ function renderMeasurementHistory(): void {
     const pitch = document.createElement('strong');
     pitch.textContent = `${formatHz(record.measuredFrequencyHz, 2)} Hz`;
     const context = [record.instrument, record.fingering].filter(Boolean).join(' · ');
+    const saSourceLabel = record.saSource === 'manual' ? 'вручну'
+      : record.saSource === 'measured' ? 'виміряно'
+      : record.saSource === 'imported' ? 'імпортовано'
+      : record.saSource === 'a4-anchor' ? 'від A4'
+      : '';
+    const saDetail = record.saFrequencyHz === null
+      ? ''
+      : `Sa ${formatHz(record.saFrequencyHz)} Hz · ${saSourceLabel}`;
     const detail = document.createElement('span');
-    detail.textContent = `${record.profileName} · ${record.targetLabel} · ${formatCents(record.centsDeviation)}¢${context ? ` · ${context}` : ''}`;
+    detail.textContent =
+      `${record.profileName} · ${record.targetLabel} · ${formatCents(record.centsDeviation)}¢` +
+      `${context ? ` · ${context}` : ''}${saDetail ? ` · ${saDetail}` : ''}`;
     row.title = [
       record.profileSource,
       record.mouthpiece,
@@ -950,6 +961,7 @@ function makeMeasurementRecord(
   const capturedAt = new Date().toISOString();
   const tempered = nearestEqualTemperedPitch(frequencyHz, profile.referenceFrequencyHz);
   const context = readMeasurementContext();
+  const saSnapshot = measurementSaSnapshot(profile);
   return {
     id: capturedAt,
     capturedAt,
@@ -957,6 +969,7 @@ function makeMeasurementRecord(
     profileName: profile.name,
     profileSource: profile.source,
     referenceA4Hz: referenceA4Hz,
+    ...saSnapshot,
     tonicLabel: profile.tonicLabel,
     targetId: target.id,
     targetLabel: target.label,
