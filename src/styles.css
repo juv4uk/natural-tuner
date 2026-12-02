@@ -948,3 +948,31 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 .practice-bar > span.is-sharp { background: #f0a35e; }
 .practice-bar > span.is-flat { background: #6ea8f0; }
 .practice-note { color: var(--muted); font-size: .72rem; }
+
+/* CPN/STA: annotations share the pitch chart's cents/time coordinates. */
+.ornament-chart-cpn-band {
+  fill: rgba(125,211,199,.16);
+  stroke: rgba(125,211,199,.72);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+.ornament-chart-sta-marker {
+  fill: var(--panel);
+  stroke-width: 2.4;
+  vector-effect: non-scaling-stroke;
+}
+.ornament-chart-sta-marker.is-maximum { stroke: var(--warn); }
+.ornament-chart-sta-marker.is-minimum { stroke: var(--accent); }
+.ornament-legend-cpn::before {
+  height: 8px;
+  border: 1px dashed rgba(125,211,199,.9);
+  border-radius: 3px;
+  background: rgba(125,211,199,.2);
+}
+.ornament-legend-sta::before {
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--warn);
+  border-radius: 50%;
+}
