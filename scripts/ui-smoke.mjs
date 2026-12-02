@@ -329,12 +329,23 @@ try {
         rows: document.querySelectorAll('#trial-rows tr').length,
         bodyLength: archive?.sessions?.[0]?.geometry?.straightBodyLengthMm,
         storedRepeats: archive?.sessions?.[0]?.trials?.length,
+        firstTrialSnapshot: archive?.sessions?.[0]?.trials?.[0]?.conditionsSnapshot,
+        conditionsText: document.querySelector('#trial-rows').textContent,
       };
     });
     check(labSaved.rows === 3, `Bansax lab should list three repeats, found ${labSaved.rows}`);
     check(labSaved.summary.includes('3/3'), 'Bansax lab did not mark three repeats complete');
     check(labSaved.bodyLength === 440, `Bansax geometry was not persisted: ${labSaved.bodyLength}`);
     check(labSaved.storedRepeats === 3, `Bansax local archive has ${labSaved.storedRepeats} repeats`);
+    check(labSaved.firstTrialSnapshot?.geometry?.straightBodyLengthMm === 440,
+      'Bansax trial did not preserve the body-length snapshot');
+    check(labSaved.conditionsText.includes('Показати знімок') && labSaved.conditionsText.includes('440 мм'),
+      'Bansax trial list did not expose the saved condition snapshot');
+    await page.click('#trial-rows details summary');
+    check(await page.$eval('#trial-rows details', (node) => node.open),
+      'Bansax condition snapshot details did not open');
+    check((await page.$eval('#trial-rows details', (node) => node.textContent)).includes('Тростина'),
+      'Bansax condition snapshot details did not show reed metadata');
     await page.reload({ waitUntil: 'networkidle0', timeout: 60_000 });
     check((await page.$eval('#trial-count', (node) => node.textContent)).includes('3'), 'Bansax repeats did not survive reload');
     check(await page.$eval('#delete-session', (node) => node.disabled), 'delete-session must be disabled while only one session exists');

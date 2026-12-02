@@ -210,6 +210,13 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(model).toContain('if (value === null || value === undefined) return null;');
   });
 
+  it('shows the immutable per-trial conditions snapshot in the Bansax journal', () => {
+    expect(bansaxLabHtml).toContain('<th>Умови під час запису</th>');
+    expect(bansaxLab).toContain('trial.conditionsSnapshot');
+    expect(bansaxLab).toContain('Немає знімка умов (старий архів)');
+    expect(bansaxLab).toContain('Показати знімок');
+  });
+
   it('keeps every Bansax lab controller lookup represented in the HTML', () => {
     const referenced = [...bansaxLab.matchAll(/byId<[^>]*>\('([^']+)'\)/g)].map((match) => match[1]!);
     const declared = new Set([...bansaxLabHtml.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]));

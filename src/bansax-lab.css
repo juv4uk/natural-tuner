@@ -288,3 +288,46 @@ h1 em { color: var(--accent); font-style: normal; }
   opacity: .5;
   cursor: not-allowed;
 }
+
+
+.lab-conditions-cell {
+  min-width: 190px;
+  max-width: 260px;
+  white-space: normal !important;
+}
+.lab-conditions-details {
+  min-width: 170px;
+  white-space: normal;
+}
+.lab-conditions-details summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-size: .72rem;
+  font-weight: 750;
+  line-height: 1.4;
+}
+.lab-conditions-details[open] summary { margin-bottom: 9px; }
+.lab-conditions-details dl {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  white-space: normal;
+}
+.lab-conditions-details dl div { min-width: 0; }
+.lab-conditions-details dt {
+  color: var(--muted);
+  font-size: .63rem;
+  line-height: 1.3;
+}
+.lab-conditions-details dd {
+  margin: 2px 0 0;
+  font-size: .7rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.lab-conditions-missing {
+  color: var(--muted);
+  font-size: .68rem;
+  line-height: 1.4;
+  white-space: normal;
+}
