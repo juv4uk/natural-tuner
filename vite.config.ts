@@ -8,6 +8,7 @@ export default defineConfig({
       input: {
         main: resolve(process.cwd(), 'index.html'),
         ragaPractice: resolve(process.cwd(), 'raga-practice.html'),
+        bansaxLab: resolve(process.cwd(), 'bansax-lab.html'),
       },
     },
   },

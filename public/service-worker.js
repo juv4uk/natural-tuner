@@ -1,8 +1,9 @@
-const CACHE_NAME = 'natural-tuner-shell-v2';
+const CACHE_NAME = 'natural-tuner-shell-v3';
 const APP_ROOT = new URL('./', self.registration.scope);
 const APP_DOCUMENTS = [
   APP_ROOT.href,
   new URL('raga-practice.html', APP_ROOT).href,
+  new URL('bansax-lab.html', APP_ROOT).href,
 ];
 
 function isInsideAppScope(url) {
