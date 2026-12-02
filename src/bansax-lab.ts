@@ -395,16 +395,18 @@ function clearTrialFields(): void {
 
 function formatCaptureQuality(
   label: string,
-  quality: { status: 'stable' | 'unstable' | 'insufficient'; spreadP95P05Cents: number | null; octaveFlipDetected: boolean },
+  quality: { status: 'stable' | 'unstable' | 'insufficient'; frameCount: number; spreadP95P05Cents: number | null; octaveFlipDetected: boolean },
+  totalFrameCount: number,
 ): string {
+  const support = `${quality.frameCount}/${totalFrameCount} кадрів`;
   const spread = quality.spreadP95P05Cents === null
     ? 'розкид невідомий'
     : `P05–P95 ${quality.spreadP95P05Cents.toFixed(1)} ¢`;
-  if (quality.status === 'insufficient') return `${label}: замало надійних кадрів (${spread})`;
+  if (quality.status === 'insufficient') return `${label} ${support}: замало надійних кадрів (${spread})`;
   if (quality.status === 'unstable') {
-    return `${label}: нестабільно (${spread}${quality.octaveFlipDetected ? ', октавний стрибок' : ''})`;
+    return `${label} ${support}: нестабільно (${spread}${quality.octaveFlipDetected ? ', октавний стрибок' : ''})`;
   }
-  return `${label}: стабільно (${spread})`;
+  return `${label} ${support}: стабільно (${spread})`;
 }
 
 function setCaptureControls(active: boolean): void {
@@ -598,9 +600,9 @@ async function captureBansaxTrial(): Promise<void> {
     ].filter((name): name is string => name !== null);
 
     const estimatorFrameCounts = [
-      formatCaptureQuality('YIN', summary.yinQuality),
-      formatCaptureQuality('MPM', summary.mpmQuality),
-      formatCaptureQuality('AC', summary.autocorrelationQuality),
+      formatCaptureQuality('YIN', summary.yinQuality, summary.totalFrameCount),
+      formatCaptureQuality('MPM', summary.mpmQuality, summary.totalFrameCount),
+      formatCaptureQuality('AC', summary.autocorrelationQuality, summary.totalFrameCount),
     ].join(' · ');
     const processingWarnings = [
       ['AEC', pendingCaptureProvenance.audioProcessing.echoCancellationApplied],
