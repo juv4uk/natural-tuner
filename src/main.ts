@@ -9,6 +9,7 @@ import { findTableDrift, importTuningTable, parseTuningTableCsv } from './core/t
 import { formatRatio } from './core/ratios';
 import { compareNotes } from './core/interval';
 import { analyzeChordHarmonicConvergence } from './core/chord';
+import { TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, holePositions, speedOfSound } from './core/bore';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
 import { buildDrone } from './core/drone';
 import { baseOffsetCents, retuneProfileToBase } from './core/sa-capture';
@@ -41,6 +42,13 @@ const byId = <T extends Element>(id: string): T => {
 };
 
 const profileSelect = byId<HTMLSelectElement>('profile-select');
+const boreFundamentalInput = byId<HTMLInputElement>('bore-fundamental');
+const boreDiameterInput = byId<HTMLInputElement>('bore-diameter');
+const boreHoleDiameterInput = byId<HTMLInputElement>('bore-hole-diameter');
+const boreWallInput = byId<HTMLInputElement>('bore-wall');
+const boreTemperatureInput = byId<HTMLInputElement>('bore-temperature');
+const boreRows = byId<HTMLElement>('bore-rows');
+const boreSummary = byId<HTMLElement>('bore-summary');
 const profileTitle = byId<HTMLElement>('profile-title');
 const profileTag = byId<HTMLElement>('profile-tag');
 const profileSource = byId<HTMLElement>('profile-source');
@@ -1440,6 +1448,65 @@ function updateConnectionStatus(): void {
     : 'Мережа недоступна. Відкриті ресурси доступні з локального кешу.';
 }
 
+
+/**
+ * Таблиця положень отворів для поточних чисел у полях.
+ *
+ * Рахує за виміряною нотою, а не за кресленням: фізична довжина й акустична —
+ * різні речі, і саме тому на вході нота. Відлік від відкритого торця, бо
+ * свердлять з того боку, який видно.
+ */
+function renderBoreCalculator(): void {
+  const fundamentalHz = Number(boreFundamentalInput.value);
+  const boreMm = Number(boreDiameterInput.value);
+  const holeMm = Number(boreHoleDiameterInput.value);
+  const wallMm = Number(boreWallInput.value);
+  const temperatureC = Number(boreTemperatureInput.value);
+
+  const valid = [fundamentalHz, boreMm, holeMm, wallMm, temperatureC].every(
+    (value) => Number.isFinite(value) && value > 0,
+  ) && boreMm > holeMm;
+
+  if (!valid) {
+    boreRows.replaceChildren();
+    boreSummary.textContent = boreMm <= holeMm
+      ? 'Отвір не може бути ширшим за канал: він перестає бути отвором.'
+      : 'Заповніть усі поля додатними числами.';
+    return;
+  }
+
+  const speed = speedOfSound(temperatureC);
+  const effectiveLengthM = effectiveLengthFromFundamental(fundamentalHz, speed);
+  const positions = holePositions(effectiveLengthM, TWELVE_DEGREE_5_LIMIT, speed, {
+    boreRadiusM: boreMm / 2000,
+    holeDiameterM: holeMm / 1000,
+    wallThicknessM: wallMm / 1000,
+  });
+
+  const rows = positions.map((position) => {
+    const row = document.createElement('tr');
+    const ratio = document.createElement('th');
+    ratio.scope = 'row';
+    ratio.textContent = position.label;
+    const frequency = document.createElement('td');
+    frequency.textContent = position.frequencyHz.toFixed(1);
+    const distance = document.createElement('td');
+    distance.textContent = position.fromOpenEndMm.toFixed(1);
+    row.append(ratio, frequency, distance);
+    return row;
+  });
+  boreRows.replaceChildren(...rows);
+
+  // Довжина труби — це те, що можна прикласти лінійкою; якщо отвір виходить за
+  // неї, число марне, і краще сказати це, ніж показати рівний рядок.
+  const physicalM = effectiveLengthM;
+  const beyond = positions.filter((position) => position.fromOpenEndM > physicalM);
+  boreSummary.textContent = beyond.length === 0
+    ? `Ефективна довжина ${(effectiveLengthM * 100).toFixed(2)} см за ${fundamentalHz.toFixed(1)} Гц і ${temperatureC} °C. ` +
+      `${positions.length} отворів; перший — ${positions[0]!.fromOpenEndMm.toFixed(1)} мм від торця.`
+    : `Ефективна довжина ${(effectiveLengthM * 100).toFixed(2)} см, але ${beyond.length} отворів виходять за неї — перевірте числа.`;
+}
+
 function registerPwa(): void {
   updateConnectionStatus();
   window.addEventListener('online', updateConnectionStatus);
@@ -1456,3 +1523,13 @@ registerPwa();
 renderMeasurementHistory();
 renderAll();
 renderPitch(null);
+renderBoreCalculator();
+for (const input of [
+  boreFundamentalInput,
+  boreDiameterInput,
+  boreHoleDiameterInput,
+  boreWallInput,
+  boreTemperatureInput,
+]) {
+  input.addEventListener('input', renderBoreCalculator);
+}
