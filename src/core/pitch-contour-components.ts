@@ -4,8 +4,10 @@ export type PitchContourDirection = 'ascending' | 'descending';
 export type StationaryExtremum = 'maximum' | 'minimum';
 
 export interface PitchContourComponentOptions {
-  /** Split the trace instead of interpolating across gaps this much larger than the median sample interval. */
+  /** Fallback relative threshold when maxGapMs is not supplied. */
   maxGapFactor?: number;
+  /** Absolute gap ceiling in milliseconds. When supplied, it takes precedence over maxGapFactor. */
+  maxGapMs?: number;
   /** Odd-sized median filter applied to pitch in cents before segmentation. */
   medianFilterWindowSamples?: number;
   /** Time width for the centered local-slope estimate, in milliseconds. */
@@ -75,7 +77,11 @@ interface SignificantSlope {
   direction: PitchContourDirection;
 }
 
-const DEFAULTS: Required<PitchContourComponentOptions> = {
+type ResolvedPitchContourComponentOptions =
+  Required<Omit<PitchContourComponentOptions, 'maxGapMs'>> &
+  Pick<PitchContourComponentOptions, 'maxGapMs'>;
+
+const DEFAULTS: Required<Omit<PitchContourComponentOptions, 'maxGapMs'>> = {
   maxGapFactor: 3,
   medianFilterWindowSamples: 3,
   velocityWindowMs: 90,
@@ -126,9 +132,13 @@ function validatePoints(points: readonly PitchTracePoint[]): void {
   }
 }
 
-function validateOptions(options: Required<PitchContourComponentOptions>): void {
+function validateOptions(options: ResolvedPitchContourComponentOptions): void {
   if (!Number.isFinite(options.maxGapFactor) || options.maxGapFactor <= 1) {
     throw new RangeError('Maximum gap factor must be greater than one.');
+  }
+  if (options.maxGapMs !== undefined &&
+      (!Number.isFinite(options.maxGapMs) || options.maxGapMs <= 0)) {
+    throw new RangeError('Maximum absolute gap must be greater than zero.');
   }
   if (!Number.isSafeInteger(options.medianFilterWindowSamples) ||
       options.medianFilterWindowSamples < 1 ||
@@ -152,9 +162,17 @@ function validateOptions(options: Required<PitchContourComponentOptions>): void 
 function splitAtGaps(
   points: readonly PitchTracePoint[],
   maxGapFactor: number,
+  maxGapMs?: number,
 ): { segments: PitchTracePoint[][]; gaps: PitchContourGap[] } {
   const intervals = points.slice(1).map((point, index) => point.timeMs - points[index]!.timeMs);
-  const typicalIntervalMs = median(intervals);
+  // When an absolute ceiling is supplied, estimate cadence only from intervals
+  // below that ceiling. Many isolated post-gap samples cannot inflate the median
+  // and accidentally turn other missing intervals into "continuous" audio.
+  const continuousIntervals = maxGapMs === undefined
+    ? intervals
+    : intervals.filter((interval) => interval <= maxGapMs);
+  const typicalIntervalMs = median(continuousIntervals.length > 0 ? continuousIntervals : intervals);
+  const gapThresholdMs = maxGapMs ?? typicalIntervalMs * maxGapFactor;
   const segments: PitchTracePoint[][] = [[points[0]!]];
   const gaps: PitchContourGap[] = [];
 
@@ -163,7 +181,7 @@ function splitAtGaps(
     const current = points[index]!;
     const durationMs = current.timeMs - previous.timeMs;
 
-    if (durationMs > typicalIntervalMs * maxGapFactor) {
+    if (durationMs > gapThresholdMs) {
       gaps.push({
         startTimeMs: previous.timeMs,
         endTimeMs: current.timeMs,
@@ -381,10 +399,10 @@ export function analyzePitchContourComponents(
 ): PitchContourComponents {
   validatePoints(points);
 
-  const options = { ...DEFAULTS, ...suppliedOptions };
+  const options: ResolvedPitchContourComponentOptions = { ...DEFAULTS, ...suppliedOptions };
   validateOptions(options);
 
-  const { segments, gaps } = splitAtGaps(points, options.maxGapFactor);
+  const { segments, gaps } = splitAtGaps(points, options.maxGapFactor, options.maxGapMs);
   const constantPitchNotes: ConstantPitchNoteComponent[] = [];
   const stationaryPoints: StationaryPitchPoint[] = [];
   let segmentCount = 0;
