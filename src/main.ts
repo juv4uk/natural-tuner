@@ -3,7 +3,7 @@ import { centsBetween, formatCents } from './core/cents';
 import { pitchAnnouncement, type PitchAnnouncementState } from './core/announce';
 import { correctOctaveError, nearestEqualTemperedPitch } from './core/notes';
 import { selectableNotes } from './core/tuner-selection';
-import { beatRateHz, buildProfile, nearestDegree } from './core/scale';
+import { beatRateHz, buildProfile, isMovableSaProfile, nearestDegree } from './core/scale';
 import type { ProfileDefinition, TuningNote, TuningProfile } from './core/scale';
 import { parseProfileDefinition, serializeProfileDefinition } from './core/profile-io';
 import { findTableDrift, importTuningTable, parseTuningTableCsv } from './core/table-import';
@@ -320,10 +320,10 @@ referenceCustom.value = String(DEFAULT_REFERENCE_A4_HZ);
  * box there would suggest a freedom the profile does not have.
  */
 function renderSaField(profile: TuningProfile) {
-  const isRaga = profile.raga !== undefined;
-  saField.hidden = !isRaga;
-  saClearWrap.hidden = !isRaga || manualSaHz === null;
-  if (!isRaga) return;
+  const movableSa = isMovableSaProfile(profile);
+  saField.hidden = !movableSa;
+  saClearWrap.hidden = !movableSa || manualSaHz === null;
+  if (!movableSa) return;
   saSourceBadge.textContent =
     profile.saSource === 'manual' ? 'вручну'
     : profile.saSource === 'measured' ? 'виміряно'

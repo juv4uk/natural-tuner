@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { buildProfile } from '../src/core/scale';
+import { buildProfile, isMovableSaProfile } from '../src/core/scale';
 import { measureSa } from '../src/core/sa';
 import { ragaProfiles } from '../src/data/ragas';
 import { profileDefinitions } from '../src/data/profiles';
+import { indianProfileDefinitions } from '../src/data/indian';
 
 const yaman = ragaProfiles[0]!;
 const cMajor = profileDefinitions.find((item) => item.id === 'c-major-5-limit')!;
@@ -48,6 +49,36 @@ describe('independent Sa (issue #35)', () => {
     const plain = buildProfile(cMajor, 432);
     expect(profile.tonicFrequencyHz).toBe(plain.tonicFrequencyHz);
     expect(profile.saSource).toBe('a4-anchor');
+  });
+
+
+  it('applies independent Sa to the 12-degree and 22-shruti Indian grids', () => {
+    for (const definition of indianProfileDefinitions) {
+      const at432 = buildProfile(definition, 432, {
+        saFrequencyHz: 264.3,
+        saSource: 'measured',
+      });
+      const at442 = buildProfile(definition, 442, {
+        saFrequencyHz: 264.3,
+        saSource: 'measured',
+      });
+
+      expect(at432.tonicFrequencyHz, definition.id).toBeCloseTo(264.3, 9);
+      expect(at442.tonicFrequencyHz, definition.id).toBeCloseTo(264.3, 9);
+      expect(at432.saSource, definition.id).toBe('measured');
+      expect(at442.notes.map((note) => note.frequencyHz), definition.id)
+        .toEqual(at432.notes.map((note) => note.frequencyHz));
+      expect(at442.notes.map((note) => note.ratio), definition.id)
+        .toEqual(definition.notes.map((note) => note.ratio));
+    }
+  });
+
+  it('recognizes raga and Indian Sa grids as movable but not Western profiles', () => {
+    expect(isMovableSaProfile(yaman)).toBe(true);
+    for (const definition of indianProfileDefinitions) {
+      expect(isMovableSaProfile(definition)).toBe(true);
+    }
+    expect(isMovableSaProfile(cMajor)).toBe(false);
   });
 
   it('rejects a non-positive Sa', () => {
@@ -106,6 +137,7 @@ describe('the UI contract for the Sa field', () => {
   it('shows the provenance of the current Sa', () => {
     expect(html).toContain('id="sa-source"');
     expect(main).toContain('renderSaField');
+    expect(main).toContain('const movableSa = isMovableSaProfile(profile)');
   });
 
   it('keeps A4 and Sa on separate code paths', () => {

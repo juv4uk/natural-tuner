@@ -106,13 +106,26 @@ export interface TuningProfile {
  */
 export type SaSource = 'a4-anchor' | 'manual' | 'measured' | 'imported';
 
+/**
+ * Whether the profile base note can be chosen as a movable Sa.
+ *
+ * Hindustani raga profiles carry explicit raga metadata. The broader Indian
+ * research grids use the stable `indian-` profile ID namespace and share
+ * the movable-tonic semantics without being a single named raga.
+ */
+export function isMovableSaProfile(
+  profile: Pick<ProfileDefinition, 'id' | 'raga'> | Pick<TuningProfile, 'id' | 'raga'>,
+): boolean {
+  return profile.raga !== undefined || profile.id.startsWith('indian-');
+}
+
 export interface BuildProfileOptions {
   /**
    * Absolute frequency of the profile's base note.
    *
-   * Honoured only for raga profiles: a Western profile's base note is defined by
-   * its A4 anchor, and letting a Sa value move it would silently change what a
-   * C-major profile means.
+   * Honoured for raga profiles and the `indian-*` research grids. Western
+   * profiles stay on their A4 anchor: letting Sa move a C-major base would
+   * silently change what that profile means.
    */
   saFrequencyHz?: number;
   /** Provenance for `saFrequencyHz`. Required whenever that value is given. */
@@ -129,7 +142,7 @@ export function buildProfile(
   }
 
   const { saFrequencyHz, saSource } = options;
-  const usesSa = definition.raga !== undefined && saFrequencyHz !== undefined;
+  const usesSa = isMovableSaProfile(definition) && saFrequencyHz !== undefined;
 
   if (usesSa) {
     if (!Number.isFinite(saFrequencyHz) || saFrequencyHz <= 0) {
