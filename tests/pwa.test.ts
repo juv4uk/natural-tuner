@@ -146,6 +146,35 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(bansaxLabHtml).toContain('Розбіжність, ¢');
   });
 
+  it('captures Bansax repeats through the shared microphone estimators', () => {
+    const capture = read('src/core/bansax-capture.ts');
+    expect(bansaxLabHtml).toContain('id="capture-microphone"');
+    expect(bansaxLabHtml).toContain('id="cancel-capture"');
+    expect(bansaxLabHtml).toContain('id="capture-status"');
+    expect(bansaxLab).toContain("navigator.mediaDevices.getUserMedia");
+    expect(bansaxLab).toContain('echoCancellation: false');
+    expect(bansaxLab).toContain('noiseSuppression: false');
+    expect(bansaxLab).toContain('autoGainControl: false');
+    expect(bansaxLab).toContain('analyser.fftSize = 8192');
+    expect(bansaxLab).toContain('detectPitchYin');
+    expect(bansaxLab).toContain('detectPitchMpm');
+    expect(bansaxLab).toContain('detectPitchAutocorrelation');
+    expect(bansaxLab).toContain('averageBansaxSpectra');
+    expect(bansaxLab).toContain('findBansaxSpectrumPeaks');
+    expect(bansaxLab).toContain('F₀ не змінено');
+    expect(capture).toContain('YIN_PERIODICITY_MIN = 0.55');
+    expect(capture).toContain('MPM_CLARITY_MIN = 0.55');
+    expect(capture).toContain('AUTOCORRELATION_PERIODICITY_MIN = 0.65');
+    expect(capture).toContain('export function findBansaxSpectrumPeaks');
+  });
+
+  it('keeps every Bansax lab controller lookup represented in the HTML', () => {
+    const referenced = [...bansaxLab.matchAll(/byId<[^>]*>\('([^']+)'\)/g)].map((match) => match[1]!);
+    const declared = new Set([...bansaxLabHtml.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]));
+    expect(referenced.length).toBeGreaterThan(35);
+    expect(referenced.filter((id) => !declared.has(id))).toEqual([]);
+  });
+
   it('keeps the Bansax repeatability model versioned and bounded', () => {
     expect(bansaxExperiment).toContain('BANSAX_LAB_SCHEMA_VERSION = 1');
     expect(bansaxExperiment).toContain('BANSAX_REPEAT_TARGET = 3');
