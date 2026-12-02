@@ -159,3 +159,56 @@ describe('Ornament phase table', () => {
     expect(html).toContain('ornament-phase-rows');
   });
 });
+
+
+describe('CPN/STA and synchronized audio capture', () => {
+  it('declares the CPN/STA groups, details list, and WAV export controls', () => {
+    for (const id of [
+      'ornament-chart-cpn',
+      'ornament-chart-sta',
+      'pitch-contour-results',
+      'pitch-contour-status',
+      'pitch-contour-components',
+      'ornament-audio-export',
+      'ornament-audio-status',
+    ]) {
+      expect(html).toContain('id="' + id + '"');
+      expect(main).toContain("'" + id + "'");
+    }
+  });
+
+  it('overlays CPN and STA on the same trace chart while preserving the phase table', () => {
+    expect(main).toContain('analyzePitchContourComponents(points');
+    expect(main).toContain('buildTraceChart(points, analysis.phases, 720, 220');
+    expect(main).toContain('ornamentChartCpn.replaceChildren');
+    expect(main).toContain('ornamentChartSta.replaceChildren');
+    expect(main).toContain('describePhases(analysis.phases)');
+    expect(html).toContain('id="ornament-phase-rows"');
+  });
+
+  it('keeps one explicit 100 ms ceiling for missing observations', () => {
+    expect(main).toContain('DEFAULT_MAX_INTERPOLATION_GAP_MS');
+    expect(main).toContain('maxGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS');
+    expect(main).toContain('maxInterpolationGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS');
+  });
+
+  it('records audio from the same microphone source as the pitch trace', () => {
+    expect(main).toContain('new PcmAudioRecorder(audioContext, microphoneSource');
+    expect(main).toContain('microphoneSource = source');
+    expect(main).toContain('ornamentAudioRecorder = audioRecorder');
+    expect(main).toContain('ornamentAudioBlob = audioRecorder?.stop() ?? null');
+  });
+
+  it('keeps the pitch lead-in when exporting CSV beside the WAV', () => {
+    expect(main).toContain('ornamentTraceOffsetMs = traceRecorder.firstSampleOffsetMs ?? 0');
+    expect(main).toContain('serializePitchTraceCsv(points, ornamentTraceOffsetMs)');
+    expect(main).toContain('ornamentRecordingStamp');
+    expect(main).toContain('natural-tuner-ornament-');
+  });
+
+  it('stops the paired capture when the microphone stops or the 15-second limit is reached', () => {
+    expect(main).toContain("if (traceRecorder.state === 'recording') stopOrnamentRecording()");
+    expect(main).toContain('performance.now() - traceStartedAt >= ORNAMENT_RECORDING_LIMIT_MS');
+    expect(main).toContain('audioRecorder?.stop()');
+  });
+});
