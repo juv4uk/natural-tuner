@@ -1010,3 +1010,35 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 .practice-trend[data-verdict='drifting-flat'] {
   color: var(--accent-strong);
 }
+
+/* Польова сесія: згорнутий блок, бо це інструкція, а не щоденний інструмент.
+   Розгортається тоді, коли людина справді збирається грати й записувати. */
+.field-session {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: .85rem;
+}
+
+.field-session summary {
+  cursor: pointer;
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+.field-session-intro,
+.field-session-note {
+  margin: 10px 0 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.field-session-questions {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.field-session-questions strong { color: var(--text); }
