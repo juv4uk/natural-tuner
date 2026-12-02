@@ -23,7 +23,7 @@ describe('analyzePitchContourComponents', () => {
     expect(result.segmentCount).toBe(1);
     expect(result.constantPitchNotes).toHaveLength(1);
     expect(result.constantPitchNotes[0]!.durationMs).toBeGreaterThanOrEqual(120);
-    expect(result.constantPitchNotes[0]!.meanFrequencyHz).toBeCloseTo(440, 6);
+    expect(result.constantPitchNotes[0]!.medianFrequencyHz).toBeCloseTo(440, 6);
     expect(result.constantPitchNotes[0]!.pitchSpreadCents).toBeCloseTo(0, 6);
     expect(result.stationaryPoints).toHaveLength(0);
   });
