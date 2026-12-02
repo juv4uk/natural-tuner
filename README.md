@@ -149,6 +149,12 @@ The shipped table defines 12 chromatic positions over 10 octaves from `A0 = 27 H
 
 This is a different enharmonic spelling from the C-starting chromatic profile, not a correction of it: here a sharp is usually `25/24` above its natural (`C♯4 = 270 Hz`), while the C-starting profile uses `16/15` (`C♯4 = 276.48 Hz`). The natural notes agree in both (`C4`, `D4`, `E4`, `F4`, `G4`, `A4`), so the difference is the chosen accidental. A is the table's coordinate origin, not a tonal-centre claim. The separate `A-minor · 5-limit` profile is the one that explicitly represents A minor. A test reads the CSV and checks every cell against the built profile.
 
+## Індійська практика та саксафон-бансурі
+
+- [Дослідження Hindustani bansuri та тростинного гібрида](docs/INDIAN_BANSURI_HYBRID_RESEARCH.md).
+- [Indian Ornament Lab](docs/INDIAN_ORNAMENT_LAB.md): аналіз виміряної траєкторії висоти.
+- [Захоплення траєкторій і CSV](docs/INDIAN_ORNAMENT_CAPTURE.md): межі буфера, пропуски даних, експорт і протокол запису.
+- [Паспорт інструмента](docs/SAXOPHONE_BANSURI.md) та [акустична методика](docs/SAXOPHONE_BANSURI_ACOUSTIC_METHOD.md).
 See [the tuning model](docs/TUNING_MODEL.md), [architecture](docs/ARCHITECTURE.md), [the FaaR video analysis](docs/FAAR_VIDEO_ANALYSIS.md), [the roadmap](docs/ROADMAP.md), and [coordination notes](docs/COORDINATION.md).
 
 ## Planned
@@ -156,8 +162,8 @@ See [the tuning model](docs/TUNING_MODEL.md), [architecture](docs/ARCHITECTURE.m
 - Instrument-specific profiles with documented historical practice (for example, quarter-comma meantone for keyboard).
 - A visible frame-quality threshold with an explicit “play more confidently” state instead of cents from an unstable frame.
 - A recommended beat-rate workflow using headphones for the reference tone, to avoid speaker feedback and microphone mixing.
-- Harmonic spectrum panel: measured partials against `n × f0`.
 - Fingering metadata beyond the current reed/mouthpiece/temperature/humidity log.
+- End-to-end Indian Ornament Lab capture and review: live pitch trace, source audio, raga context, and export.
 
 ## License
 
