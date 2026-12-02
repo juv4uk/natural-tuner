@@ -63,6 +63,17 @@ export interface RagaMetadata {
   confidence: string;
 }
 
+/**
+ * These profiles are based on a movable Sa rather than a fixed Western note name.
+ * Raga metadata marks the Hindustani ragas; the two indian-prefixed profiles are the
+ * independent 12-degree and 22-shruti Sa grids.
+ */
+export function isMovableSaProfile(
+  profile: Pick<ProfileDefinition, 'id' | 'raga'> | Pick<TuningProfile, 'id' | 'raga'>,
+): boolean {
+  return profile.raga !== undefined || profile.id.startsWith('indian-');
+}
+
 export interface TuningNote extends ProfileNoteDefinition {
   frequencyHz: number;
   /** Interval size above the profile base note, in cents (legacy property name). */
@@ -129,7 +140,7 @@ export function buildProfile(
   }
 
   const { saFrequencyHz, saSource } = options;
-  const usesSa = definition.raga !== undefined && saFrequencyHz !== undefined;
+  const usesSa = isMovableSaProfile(definition) && saFrequencyHz !== undefined;
 
   if (usesSa) {
     if (!Number.isFinite(saFrequencyHz) || saFrequencyHz <= 0) {
