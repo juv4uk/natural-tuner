@@ -88,10 +88,12 @@ describe('Ornament phase review UI', () => {
     const contour = readFileSync(`${root}/docs/INDIAN_CONTOUR_COMPONENTS.md`, 'utf8');
     const readme = readFileSync(`${root}/README.md`, 'utf8');
     expect(lab).toContain('не зберігає сирий звук');
-    expect(lab).toContain('maxGapFactor = 3');
+    expect(lab).toContain('DEFAULT_MAX_INTERPOLATION_GAP_MS');
+    expect(lab).toContain('абсолютний поріг пропуску в UI — 100 мс');
     expect(lab).toContain('DTW');
     expect(lab).not.toContain('поки не має окремої UI-панелі');
     expect(contour).toContain('analysis.gaps');
+    expect(contour).toContain('maxGapMs = 100');
     expect(readme).toContain('графік CPN/STA');
   });
 });
