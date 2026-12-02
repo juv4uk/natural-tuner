@@ -212,17 +212,11 @@ function saOptions(): { saFrequencyHz?: number; saSource?: 'manual' | 'measured'
 }
 
 function resolveProfiles(referenceHz: number): TuningProfile[] {
-<<<<<<< HEAD
   const built = [
-    ...buildProfiles(referenceHz),
-    ...importedProfileDefinitions.map((definition) => buildProfile(definition, referenceHz)),
-=======
-  return [
     ...buildProfiles(referenceHz, saOptions()),
     ...importedProfileDefinitions.map((definition) =>
       buildProfile(definition, referenceHz, saOptions()),
     ),
->>>>>>> 7e99a24 (feat(indian): незалежна Sa в герцах (issue #35))
   ];
   return capturedSaHz === null
     ? built
