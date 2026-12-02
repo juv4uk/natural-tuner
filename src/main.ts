@@ -11,6 +11,7 @@ import { compareNotes } from './core/interval';
 import { analyzeChordHarmonicConvergence } from './core/chord';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
 import { buildDrone } from './core/drone';
+import { baseOffsetCents, retuneProfileToBase } from './core/sa-capture';
 import {
   DEFAULT_PROFILE_ID,
   DEFAULT_REFERENCE_A4_HZ,
@@ -158,11 +159,23 @@ let lastAutocorrelationPeriodicity = 0;
 let lastAnalysisAt = 0;
 let frameCounter = 0;
 
+/**
+ * Sa measured on the actual instrument, if the player captured one.
+ *
+ * A real flute's Sa does not sit on a rational grid, and the profile format stores its
+ * anchor as an exact fraction. Rather than round the instrument to a tidy number, the
+ * captured frequency is kept here and applied after the profile is built.
+ */
+let capturedSaHz: number | null = null;
+
 function resolveProfiles(referenceHz: number): TuningProfile[] {
-  return [
+  const built = [
     ...buildProfiles(referenceHz),
     ...importedProfileDefinitions.map((definition) => buildProfile(definition, referenceHz)),
   ];
+  return capturedSaHz === null
+    ? built
+    : built.map((profile) => retuneProfileToBase(profile, capturedSaHz!));
 }
 
 function allProfileDefinitions(): ProfileDefinition[] {
@@ -945,6 +958,43 @@ playTargetButton.addEventListener('click', () => {
 });
 
 const playDroneButton = byId<HTMLButtonElement>('play-drone');
+
+const captureSaButton = byId<HTMLButtonElement>('capture-sa');
+const resetSaButton = byId<HTMLButtonElement>('reset-sa');
+
+captureSaButton.addEventListener('click', () => {
+  // The point of a movable Sa: the instrument decides, not the profile. Whatever is
+  // being measured right now becomes Sa, and every ratio in the profile stays exactly
+  // as written.
+  if (lastStableFrequency === null) {
+    toneStatus.textContent = 'Спершу виміряйте висоту — нема чого брати за Са';
+    return;
+  }
+  const previous = activeProfile();
+  const cents = baseOffsetCents(previous, lastStableFrequency);
+  capturedSaHz = lastStableFrequency;
+  profiles = resolveProfiles(referenceA4Hz);
+  currentTarget = activeProfile().notes[0]!;
+  manualTargetId = currentTarget.id;
+  stopTones();
+  renderAll();
+  renderPitch(lastStableFrequency);
+  toneStatus.textContent = `Са = ${capturedSaHz.toFixed(2)} Hz (${cents >= 0 ? '+' : ''}${cents.toFixed(1)}¢ від профілю)`;
+  toneStatus.classList.add('is-playing');
+});
+
+resetSaButton.addEventListener('click', () => {
+  if (capturedSaHz === null) return;
+  capturedSaHz = null;
+  profiles = resolveProfiles(referenceA4Hz);
+  currentTarget = activeProfile().notes[0]!;
+  manualTargetId = currentTarget.id;
+  stopTones();
+  renderAll();
+  renderPitch(lastStableFrequency);
+  toneStatus.textContent = 'Са повернуто до базової ноти профілю';
+  toneStatus.classList.remove('is-playing');
+});
 
 playDroneButton.addEventListener('click', () => {
   // A tanpura drone is what an Indian player tunes against: Sa with its pure fifth.
