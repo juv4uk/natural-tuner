@@ -51,7 +51,7 @@ describe('Ornament panel', () => {
 
   it('does not name a gesture, because a single number cannot', () => {
     expect(html).toContain('Жест не називається автоматично');
-    expect(main).toContain('Назву жесту визначає контекст');
+    expect(main).toContain('не визначає назву прикраси');
   });
 
   it('shows intermediate holds and peak local glide speed from the research core', () => {
