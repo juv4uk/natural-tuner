@@ -26,7 +26,7 @@ export interface ConstantPitchNoteComponent {
   startTimeMs: number;
   endTimeMs: number;
   durationMs: number;
-  meanFrequencyHz: number;
+  medianFrequencyHz: number;
   /** Robust 5th-to-95th percentile range around the component median, in cents. */
   pitchSpreadCents: number;
   sampleCount: number;
@@ -283,7 +283,7 @@ function materializeConstantPitchNotes(
       startTimeMs,
       endTimeMs,
       durationMs,
-      meanFrequencyHz: middle,
+      medianFrequencyHz: middle,
       pitchSpreadCents: percentile(spreadValues, 0.95) - percentile(spreadValues, 0.05),
       sampleCount: range.endIndex - range.startIndex + 1,
     };
