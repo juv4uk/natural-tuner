@@ -19,6 +19,7 @@ export class TonePlayer {
   private master: GainNode | null = null;
   private voices: Voice[] = [];
   private current: number[] = [];
+  private playRequest = 0;
 
   get isPlaying(): boolean {
     return this.current.length > 0;
@@ -29,14 +30,19 @@ export class TonePlayer {
   }
 
   async play(frequencies: number[], options: ToneOptions = {}): Promise<void> {
+    const request = ++this.playRequest;
     const valid = frequencies.filter(
       (frequencyHz) => Number.isFinite(frequencyHz) && frequencyHz > 0 && frequencyHz < 12_000,
     );
+    this.current = [];
+    this.releaseVoices();
+    if (valid.length === 0) return;
+
     const gain = options.gain ?? 0.12;
     const context = await this.ensureContext();
-    this.releaseVoices();
+    // A stop during AudioContext.resume() invalidates this pending request.
+    if (request !== this.playRequest) return;
     this.current = valid;
-    if (valid.length === 0) return;
 
     const master = context.createGain();
     const now = context.currentTime;
@@ -56,6 +62,7 @@ export class TonePlayer {
   }
 
   stop(): void {
+    this.playRequest += 1;
     this.current = [];
     this.releaseVoices();
   }
