@@ -6,6 +6,34 @@ import { profileDefinitions } from '../src/data/profiles';
 
 const yaman = () => buildProfile(ragaProfiles.find((item) => item.id === 'raga-yaman-5lim')!, 432);
 
+describe('absolute Sa options', () => {
+  it('uses the measured Sa for a raga independently of the A4 reference', () => {
+    const definition = ragaProfiles.find((item) => item.id === 'raga-yaman-5lim')!;
+    const at432 = buildProfile(definition, 432, { saFrequencyHz: 261.7, saSource: 'measured' });
+    const at440 = buildProfile(definition, 440, { saFrequencyHz: 261.7, saSource: 'measured' });
+
+    expect(at432.tonicFrequencyHz).toBeCloseTo(261.7, 9);
+    expect(at440.tonicFrequencyHz).toBeCloseTo(261.7, 9);
+    expect(at432.saSource).toBe('measured');
+    expect(at440.notes.map((note) => note.frequencyHz)).toEqual(
+      at432.notes.map((note) => note.frequencyHz),
+    );
+  });
+
+  it('does not transpose Western profiles when a Sa option is present', () => {
+    const cMajor = profileDefinitions.find((item) => item.id === 'c-major-5-limit')!;
+    const built = buildProfile(cMajor, 432, {
+      saFrequencyHz: 261.7,
+      saSource: 'measured',
+    });
+    const c4 = built.notes.find((note) => note.id === 'c4')!;
+
+    expect(c4.frequencyHz).toBeCloseTo(259.2, 9);
+    expect(built.tonicFrequencyHz).toBeCloseTo(259.2, 9);
+    expect(built.saSource).toBe('a4-anchor');
+  });
+});
+
 describe('tuning a profile to a measured Sa', () => {
   it('moves the base note to the measured frequency', () => {
     const tuned = retuneProfileToBase(yaman(), 261.7);
