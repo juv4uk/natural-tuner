@@ -200,7 +200,6 @@ export function firstOpenHolePositions(options: HolePositionOptions): HolePositi
   }
   const holeRadiusM = holeDiameterM / 2;
   const effectiveHoleLength = wallThicknessM + 1.5 * holeRadiusM;
-  const endCorrection = openEndCorrection(boreRadiusM);
   const boreArea = Math.PI * boreRadiusM ** 2;
   const holeArea = Math.PI * holeRadiusM ** 2;
   const areaFactor = boreArea / holeArea;
