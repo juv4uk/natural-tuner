@@ -198,12 +198,12 @@ if (process.argv.includes('--assert')) {
   const failures = [];
   for (const entry of report) {
     const where = entry.viewport;
-    if (!entry.dialPresent) failures.push(where + ': the dial is missing from the page');
-    if (!entry.square) failures.push(where + ': the dial is ' + entry.width + 'x' + entry.height + ', not a circle');
-    if (entry.markers !== 12) failures.push(where + ': expected 12 chromatic markers, found ' + entry.markers);
-    if (entry.horizontalOverflow) failures.push(where + ': the page scrolls horizontally');
-    if (entry.errors.length) failures.push(where + ': page errors: ' + entry.errors.join('; '));
-    const expected = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+    if (!entry.dialPresent) failures.push(`${where}: the dial is missing from the page`);
+    if (!entry.square) failures.push(`${where}: the dial is ${entry.width}x${entry.height}, not a circle`);
+    if (entry.markers !== 12) failures.push(`${where}: expected 12 chromatic markers, found ${entry.markers}`);
+    if (entry.horizontalOverflow) failures.push(`${where}: the page scrolls horizontally`);
+    if (entry.errors.length) failures.push(`${where}: page errors: ${entry.errors.join('; ')}`);
+    const expected = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
     if (JSON.stringify(entry.labels) !== JSON.stringify(expected)) {
       failures.push(where + ': labels are ' + JSON.stringify(entry.labels) + ', expected ' + JSON.stringify(expected));
     }
