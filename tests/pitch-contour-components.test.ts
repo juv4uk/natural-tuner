@@ -28,6 +28,25 @@ describe('analyzePitchContourComponents', () => {
     expect(result.stationaryPoints).toHaveLength(0);
   });
 
+  it('preserves asymmetric P05 and P95 offsets instead of centring their width', () => {
+    const points = traceFromCents([-10, -3, -2, -1, 0, 1, 2, 3, 40]);
+    const result = analyzePitchContourComponents(points, {
+      medianFilterWindowSamples: 1,
+      stationaryThresholdCentsPerSecond: 10_000,
+      minConstantPitchDurationMs: 1,
+    });
+    const [note] = result.constantPitchNotes;
+
+    expect(result.constantPitchNotes).toHaveLength(1);
+    expect(note!.p05Cents - note!.medianCents).toBeCloseTo(-7.2, 1);
+    expect(note!.p95Cents - note!.medianCents).toBeCloseTo(25.2, 1);
+    expect(note!.pitchSpreadCents).toBeCloseTo(note!.p95Cents - note!.p05Cents, 9);
+    expect(Math.abs(note!.p05Cents - note!.medianCents)).not.toBeCloseTo(
+      note!.p95Cents - note!.medianCents,
+      1,
+    );
+  });
+
   it('extracts stable swaras before and after a monotonic meend without inventing a turning point', () => {
     const values = [
       ...Array.from({ length: 16 }, () => 0),
