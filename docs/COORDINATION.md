@@ -19,6 +19,7 @@
 
 | Область | Файли | Хто | Статус |
 |---|---|---|---|
+| Практика раґ: ароха, авароха й pakad із рухомою Sa; дрон Са + Па/Ма, прямий перехід із тюнера з передаванням Sa та provenance | `raga-practice.html`, `src/raga-practice.ts`, `src/raga-practice.css`, `src/core/raga-sequence.ts`, `src/core/raga-practice-link.ts`, `src/audio/sequence-player.ts`, `tests/raga-sequence.test.ts`, `tests/raga-drone.test.ts`, `tests/sequence-player.test.ts`, `tests/raga-practice-link.test.ts`, `vite.config.ts`, `public/service-worker.js`, `tests/pwa.test.ts`, `scripts/ui-smoke.mjs`, `docs/RAGA_PRACTICE.md` | ChatGPT session | гілка `feat/raga-practice-handoff-mainline` · CI очікується · A4-anchor не маскується під Sa · 2026-12-02 |
 | Круговий 360° циферблат CarlTune-style, дані з активного профілю | `src/core/dial.ts`, `tests/dial.test.ts`, `index.html`, `src/main.ts`, `src/styles.css` | ChatGPT session | готово · CI зелений · 2026-12-01 |
 | Взаємодія з маркерами кола: вибір конкретної інтонації | `src/main.ts`, `tests/ui-contract.test.ts`, `src/styles.css` | ChatGPT session | готово · CI зелений · 2026-12-01 |
 | Формат профілів JSON v1 з точними дробами та provenance | `docs/profile-format-v1.schema.json`, `src/core/profile-io.ts`, `tests/profile-io.test.ts`, `docs/PROFILE_FORMAT.md` | ChatGPT session | готово · CI зелений · 2026-12-01 |
