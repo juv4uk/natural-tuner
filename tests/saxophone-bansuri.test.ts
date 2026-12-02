@@ -103,6 +103,23 @@ describe('Saxophone-Bansuri instrument dossier', () => {
     }
   });
 
+  it('explains reed-pipe resonances, the 1:4 observation, and quarter-wave length limits', () => {
+    for (const fact of [
+      '1:3:5:7',
+      '177,5 Гц',
+      '705,5 Гц',
+      '3 × 177,5 = 532,5 Гц',
+      '47,70 см',
+      '48,37 см',
+      'не фізичний розмір для обрізання',
+      'Бічний отвір має власну інерцію',
+      'по одному',
+      'SAXOPHONE_BANSURI_ACOUSTIC_METHOD.md',
+    ]) {
+      expect(html).toContain(fact);
+    }
+  });
+
   it('shows a clear expand/collapse affordance on mobile and desktop', () => {
     expect(css).toContain('.instrument-summary::after');
     expect(css).toContain('.instrument-panel[open] .instrument-summary::after');
