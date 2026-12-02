@@ -51,6 +51,7 @@
 | Інваріанти таблиць раґ: порядок ступенів, відстань альтернатив, схема тхату | `tests/raga-structure.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
 | Метадані раґ (ароха/авароха, ваді/самваді, пакад, час) + панель; дослідження саксафона-бансурі | `src/core/scale.ts`, `src/data/ragas.ts`, `src/main.ts`, `index.html`, `tests/raga-metadata.test.ts`, `docs/SAXOPHONE_BANSURI_RESEARCH.md`, `docs/SAXOPHONE_BANSURI.md` | агент (поточна сесія) | готово · 229 тестів · 2026-12-02 |
 | Незалежна Sa, Гц (issue #35): поле в UI, походження, виміряна Sa зі стабільних кадрів | `src/core/scale.ts`, `src/core/sa.ts`, `src/data/profiles.ts`, `src/main.ts`, `index.html`, `tests/sa.test.ts`, `docs/SA.md` | агент (поточна сесія) | готово · 287 тестів · 2026-12-02 |
+| Український README, хроматичний старт із 12 півтонами, приховування альтернатив і окремі Stop для тонів/інтервалів/акордів | `README.md`, `index.html`, `src/main.ts`, `src/audio/tone.ts`, `src/styles.css`, `tests/ui-contract.test.ts` | ChatGPT session | у роботі · PR #58 (залежить від злиття #53) · 2026-12-02 |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
