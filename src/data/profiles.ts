@@ -1,4 +1,9 @@
-import type { ProfileDefinition, ProfileNoteDefinition, TuningProfile } from '../core/scale';
+import type {
+  BuildProfileOptions,
+  ProfileDefinition,
+  ProfileNoteDefinition,
+  TuningProfile,
+} from '../core/scale';
 import { buildProfile } from '../core/scale';
 import { ragaProfiles } from './ragas';
 import { indianProfileDefinitions } from './indian';
@@ -187,8 +192,11 @@ export const profileDefinitions: ProfileDefinition[] = [
 ];
 
 /** Build every profile for one reference pitch. */
-export function buildProfiles(referenceA4Hz: number): TuningProfile[] {
-  return profileDefinitions.map((definition) => buildProfile(definition, referenceA4Hz));
+export function buildProfiles(
+  referenceA4Hz: number,
+  options: BuildProfileOptions = {},
+): TuningProfile[] {
+  return profileDefinitions.map((definition) => buildProfile(definition, referenceA4Hz, options));
 }
 
 export function buildProfilesById(referenceA4Hz: number): Map<string, TuningProfile> {
