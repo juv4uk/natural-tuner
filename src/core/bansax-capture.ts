@@ -9,27 +9,38 @@ export interface BansaxCaptureFrame {
   autocorrelationPeriodicity: number | null;
 }
 
-export type BansaxEstimatorStatus = 'stable' | 'unstable' | 'insufficient';
+export type BansaxEstimatorStabilityStatus =
+  | 'insufficient'
+  | 'stable'
+  | 'octave-flip'
+  | 'multimodal'
+  | 'wide-spread';
 
-export interface BansaxEstimatorQuality {
-  status: BansaxEstimatorStatus;
+export interface BansaxEstimatorStability {
+  status: BansaxEstimatorStabilityStatus;
+  /** Geometric median; null unless the accepted frames form one stable mode. */
+  frequencyHz: number | null;
   frameCount: number;
-  /** Central 90% range of accepted frame estimates, in cents. */
-  spreadP95P05Cents: number | null;
-  /** True when accepted frames contain values separated by approximately an octave. */
-  octaveFlipDetected: boolean;
+  /** Median absolute deviation in cents, invariant under octave transposition. */
+  madCents: number | null;
+  /** P95 − P05 in cents; robust to a small number of extreme frames. */
+  percentileSpreadCents: number | null;
+  /** Isolated frames beyond a large gap from the dominant cluster. */
+  outlierFrameCount: number;
+  /** Largest gap between adjacent observations in cents. */
+  largestGapCents: number | null;
 }
 
 export interface BansaxCaptureSummary {
   yinHz: number | null;
   mpmHz: number | null;
   autocorrelationHz: number | null;
+  yinStability: BansaxEstimatorStability;
+  mpmStability: BansaxEstimatorStability;
+  autocorrelationStability: BansaxEstimatorStability;
   yinFrameCount: number;
   mpmFrameCount: number;
   autocorrelationFrameCount: number;
-  yinQuality: BansaxEstimatorQuality;
-  mpmQuality: BansaxEstimatorQuality;
-  autocorrelationQuality: BansaxEstimatorQuality;
   validFrameCount: number;
   totalFrameCount: number;
 }
@@ -57,75 +68,118 @@ function median(values: readonly number[]): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-function percentile(values: readonly number[], quantile: number): number | null {
-  if (values.length === 0) return null;
-  const sorted = values.slice().sort((a, b) => a - b);
-  const position = (sorted.length - 1) * quantile;
+function percentile(sortedValues: readonly number[], fraction: number): number | null {
+  if (sortedValues.length === 0) return null;
+  const position = (sortedValues.length - 1) * fraction;
   const lower = Math.floor(position);
   const upper = Math.ceil(position);
-  if (lower === upper) return sorted[lower]!;
-  const fraction = position - lower;
-  return sorted[lower]! + (sorted[upper]! - sorted[lower]!) * fraction;
+  const ratio = position - lower;
+  return sortedValues[lower]! + (sortedValues[upper]! - sortedValues[lower]!) * ratio;
 }
 
-const MAX_STABLE_CAPTURE_SPREAD_CENTS = 50;
-const OCTAVE_FLIP_TOLERANCE_CENTS = 60;
+const MODE_GAP_CENTS = 80;
+const OCTAVE_GAP_MIN_CENTS = 1_110;
+const OCTAVE_GAP_MAX_CENTS = 1_290;
+const MAX_STABLE_MAD_CENTS = 35;
 
-function detectOctaveFlip(log2Frequencies: readonly number[]): boolean {
-  for (let left = 0; left < log2Frequencies.length; left += 1) {
-    for (let right = left + 1; right < log2Frequencies.length; right += 1) {
-      const separationCents = 1200 * Math.abs(log2Frequencies[right]! - log2Frequencies[left]!);
-      const octaveCount = Math.round(separationCents / 1200);
-      if (
-        octaveCount >= 1 &&
-        octaveCount <= 3 &&
-        Math.abs(separationCents - octaveCount * 1200) <= OCTAVE_FLIP_TOLERANCE_CENTS
-      ) return true;
-    }
-  }
-  return false;
-}
-
+/**
+ * Estimate one pitch only when accepted frames form one stable mode.
+ *
+ * Work in log-frequency space: an octave transpose adds 1,200 cents to every
+ * observation without changing MAD, percentile spread or mode separation.
+ * A nearly balanced pair of modes is never collapsed into a fictitious
+ * midpoint (for example, 177.5 and 355 Hz must not become ~266 Hz).
+ */
 function summarizeEstimator(
   frequencies: readonly number[],
   minimumFrames: number,
-): { frequencyHz: number | null; quality: BansaxEstimatorQuality } {
-  const log2Frequencies = frequencies.map((frequency) => Math.log2(frequency));
-  const low = percentile(log2Frequencies, 0.05);
-  const high = percentile(log2Frequencies, 0.95);
-  const spreadP95P05Cents = low === null || high === null
-    ? null
-    : 1200 * (high - low);
-  const octaveFlipDetected = detectOctaveFlip(log2Frequencies);
+): BansaxEstimatorStability {
+  const frameCount = frequencies.length;
+  const insufficient: BansaxEstimatorStability = {
+    status: 'insufficient',
+    frequencyHz: null,
+    frameCount,
+    madCents: null,
+    percentileSpreadCents: null,
+    outlierFrameCount: 0,
+    largestGapCents: null,
+  };
+  if (frameCount < minimumFrames) return insufficient;
 
-  const status: BansaxEstimatorStatus = frequencies.length < minimumFrames
-    ? 'insufficient'
-    : octaveFlipDetected || (spreadP95P05Cents !== null &&
-        spreadP95P05Cents > MAX_STABLE_CAPTURE_SPREAD_CENTS)
-      ? 'unstable'
-      : 'stable';
-  const centralLog2Frequency = median(log2Frequencies);
+  const referenceHz = frequencies[0]!;
+  const sortedCents = frequencies
+    .map((frequency) => 1_200 * Math.log2(frequency / referenceHz))
+    .sort((a, b) => a - b);
+  const centreCents = median(sortedCents);
+  if (centreCents === null) return insufficient;
+
+  const deviations = sortedCents
+    .map((value) => Math.abs(value - centreCents))
+    .sort((a, b) => a - b);
+  const madCents = median(deviations);
+  const p05 = percentile(sortedCents, 0.05);
+  const p95 = percentile(sortedCents, 0.95);
+  if (madCents === null || p05 === null || p95 === null) return insufficient;
+
+  let largestGapCents = 0;
+  let splitIndex = -1;
+  for (let index = 1; index < sortedCents.length; index += 1) {
+    const gap = sortedCents[index]! - sortedCents[index - 1]!;
+    if (gap > largestGapCents) {
+      largestGapCents = gap;
+      splitIndex = index;
+    }
+  }
+
+  // Two observations on each side are enough to call this a second mode.
+  // A lone isolated frame is instead reported as an outlier and does not drag
+  // the robust centre away from the dominant pitch.
+  if (
+    splitIndex > 0 &&
+    largestGapCents >= MODE_GAP_CENTS &&
+    splitIndex >= 2 &&
+    frameCount - splitIndex >= 2
+  ) {
+    const status = largestGapCents >= OCTAVE_GAP_MIN_CENTS &&
+      largestGapCents <= OCTAVE_GAP_MAX_CENTS
+      ? 'octave-flip'
+      : 'multimodal';
+    return {
+      status,
+      frequencyHz: null,
+      frameCount,
+      madCents,
+      percentileSpreadCents: p95 - p05,
+      outlierFrameCount: 0,
+      largestGapCents,
+    };
+  }
+
+  const outlierFrameCount = splitIndex > 0 && largestGapCents >= MODE_GAP_CENTS
+    ? Math.min(splitIndex, frameCount - splitIndex)
+    : 0;
+  const status: BansaxEstimatorStabilityStatus = madCents > MAX_STABLE_MAD_CENTS
+    ? 'wide-spread'
+    : 'stable';
 
   return {
-    // A central estimate is published only when the accepted frames form one
-    // sufficiently tight cluster. The median is taken in log space (cents),
-    // not by averaging frequencies from potentially different octaves.
-    frequencyHz: status === 'stable' && centralLog2Frequency !== null
-      ? 2 ** centralLog2Frequency
+    status,
+    frequencyHz: status === 'stable'
+      ? referenceHz * 2 ** (centreCents / 1_200)
       : null,
-    quality: {
-      status,
-      frameCount: frequencies.length,
-      spreadP95P05Cents,
-      octaveFlipDetected,
-    },
+    frameCount,
+    madCents,
+    percentileSpreadCents: p95 - p05,
+    outlierFrameCount,
+    largestGapCents: splitIndex > 0 ? largestGapCents : null,
   };
 }
 
 /**
  * Robustly summarizes independent pitch estimators across a short microphone
- * capture. Each estimator has its own confidence gate and minimum frame count;
- * one clean YIN frame is not silently promoted into a stable measurement.
+ * capture. Each estimator has its own confidence gate and stability decision.
+ * Confidence alone is not enough: accepted frames alternating between f and
+ * 2f are marked as an octave flip, not averaged into a non-existent pitch.
  */
 export function summarizeBansaxCaptureFrames(
   frames: readonly BansaxCaptureFrame[],
@@ -167,20 +221,20 @@ export function summarizeBansaxCaptureFrames(
     if (yinValid || mpmValid || autocorrelationValid) validFrameCount += 1;
   }
 
-  const yinSummary = summarizeEstimator(yin, minimumFrames);
-  const mpmSummary = summarizeEstimator(mpm, minimumFrames);
-  const autocorrelationSummary = summarizeEstimator(autocorrelation, minimumFrames);
+  const yinStability = summarizeEstimator(yin, minimumFrames);
+  const mpmStability = summarizeEstimator(mpm, minimumFrames);
+  const autocorrelationStability = summarizeEstimator(autocorrelation, minimumFrames);
 
   return {
-    yinHz: yinSummary.frequencyHz,
-    mpmHz: mpmSummary.frequencyHz,
-    autocorrelationHz: autocorrelationSummary.frequencyHz,
+    yinHz: yinStability.frequencyHz,
+    mpmHz: mpmStability.frequencyHz,
+    autocorrelationHz: autocorrelationStability.frequencyHz,
+    yinStability,
+    mpmStability,
+    autocorrelationStability,
     yinFrameCount: yin.length,
     mpmFrameCount: mpm.length,
     autocorrelationFrameCount: autocorrelation.length,
-    yinQuality: yinSummary.quality,
-    mpmQuality: mpmSummary.quality,
-    autocorrelationQuality: autocorrelationSummary.quality,
     validFrameCount,
     totalFrameCount: frames.length,
   };
