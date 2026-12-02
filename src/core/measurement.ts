@@ -11,6 +11,33 @@ export interface MeasurementContext {
 
 export type MeasurementSaSource = 'a4-anchor' | 'manual' | 'measured' | 'imported';
 
+export interface MeasurementSaProfile {
+  id: string;
+  tonicFrequencyHz: number;
+  saSource: MeasurementSaSource;
+  raga?: unknown;
+}
+
+/** True only when the profile's base is a movable Hindustani Sa, not a named Western pitch. */
+export function hasMovableSa(profile: Pick<MeasurementSaProfile, 'id' | 'raga'>): boolean {
+  return profile.raga !== undefined || profile.id.startsWith('indian-');
+}
+
+/** Snapshot the effective Sa and its provenance alongside a measurement. */
+export function measurementSaSnapshot(
+  profile: MeasurementSaProfile,
+  capturedSaHz: number | null = null,
+): Pick<MeasurementRecord, 'saFrequencyHz' | 'saSource'> {
+  if (!hasMovableSa(profile)) return { saFrequencyHz: null, saSource: null };
+  if (capturedSaHz !== null && (!Number.isFinite(capturedSaHz) || capturedSaHz <= 0)) {
+    throw new RangeError('Measured Sa must be a positive finite frequency.');
+  }
+  return {
+    saFrequencyHz: capturedSaHz ?? profile.tonicFrequencyHz,
+    saSource: capturedSaHz === null ? profile.saSource : 'measured',
+  };
+}
+
 export interface MeasurementRecord extends MeasurementContext {
   id: string;
   capturedAt: string;
