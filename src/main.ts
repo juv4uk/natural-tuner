@@ -71,6 +71,8 @@ const intervalFrequencies = byId<HTMLElement>('interval-frequencies');
 const intervalDirection = byId<HTMLElement>('interval-direction');
 const intervalDescription = byId<HTMLElement>('interval-description');
 const playIntervalButton = byId<HTMLButtonElement>('play-interval');
+const stopIntervalButton = byId<HTMLButtonElement>('stop-interval');
+const intervalPlaybackStatus = byId<HTMLElement>('interval-playback-status');
 const chordFirstSelect = byId<HTMLSelectElement>('chord-first');
 const chordSecondSelect = byId<HTMLSelectElement>('chord-second');
 const chordThirdSelect = byId<HTMLSelectElement>('chord-third');
@@ -79,6 +81,8 @@ const chordCommonFrequency = byId<HTMLElement>('chord-common-frequency');
 const chordPartials = byId<HTMLDivElement>('chord-partials');
 const chordStatus = byId<HTMLElement>('chord-status');
 const playChordButton = byId<HTMLButtonElement>('play-chord');
+const stopChordButton = byId<HTMLButtonElement>('stop-chord');
+const chordPlaybackStatus = byId<HTMLElement>('chord-playback-status');
 const referenceSelect = byId<HTMLSelectElement>('reference-select');
 const referenceCustom = byId<HTMLInputElement>('reference-custom');
 const autoTargetInput = byId<HTMLInputElement>('auto-target');
@@ -127,6 +131,8 @@ const spectrumStatus = byId<HTMLParagraphElement>('spectrum-status');
 const harmonicsTable = byId<HTMLDivElement>('harmonics-table');
 
 const tonePlayer = new TonePlayer();
+let tonePlaybackGeneration = 0;
+type PlaybackSource = 'reference' | 'interval' | 'chord';
 
 let referenceA4Hz = DEFAULT_REFERENCE_A4_HZ;
 const importedProfileDefinitions: ProfileDefinition[] = [];
@@ -140,7 +146,10 @@ const importedProfileDefinitions: ProfileDefinition[] = [];
 let capturedSaHz: number | null = null;
 
 let profiles: TuningProfile[] = resolveProfiles(referenceA4Hz);
-let activeProfileId = DEFAULT_PROFILE_ID;
+const CHROMATIC_PROFILE_ID = 'c-major-5-limit-chromatic';
+let activeProfileId = profileDefinitions.some((item) => item.id === CHROMATIC_PROFILE_ID)
+  ? CHROMATIC_PROFILE_ID
+  : DEFAULT_PROFILE_ID;
 let autoTarget = true;
 let manualTargetId = 'c4';
 let currentTarget: TuningNote = activeProfile().notes[0]!;
@@ -182,10 +191,14 @@ function allProfileDefinitions(): ProfileDefinition[] {
   return [...profileDefinitions, ...importedProfileDefinitions];
 }
 
+function profileNameForUi(id: string, name: string): string {
+  return id === CHROMATIC_PROFILE_ID ? 'Хроматичний стрій · 5-limit, 12 півтонів' : name;
+}
+
 function addProfileOption(definition: ProfileDefinition): void {
   const option = document.createElement('option');
   option.value = definition.id;
-  option.textContent = definition.name;
+  option.textContent = profileNameForUi(definition.id, definition.name);
   profileSelect.append(option);
 }
 
@@ -193,9 +206,15 @@ function activeProfile(): TuningProfile {
   return profiles.find((item) => item.id === activeProfileId) ?? profiles[0]!;
 }
 
+/** Робочий інтерфейс показує основну інтонацію; альтернативи лишаються в даних профілю. */
+function selectableNotes(profile: TuningProfile = activeProfile()): TuningNote[] {
+  const primary = profile.notes.filter((note) => !note.isAlternative);
+  return primary.length > 0 ? primary : profile.notes;
+}
+
 function selectedNote(): TuningNote {
-  const profile = activeProfile();
-  return profile.notes.find((item) => item.id === manualTargetId) ?? profile.notes[0]!;
+  const notes = selectableNotes();
+  return notes.find((item) => item.id === manualTargetId) ?? notes[0]!;
 }
 
 function formatHz(frequencyHz: number, digits = 2): string {
@@ -203,7 +222,7 @@ function formatHz(frequencyHz: number, digits = 2): string {
 }
 
 function tagFor(profile: TuningProfile): string {
-  if (profile.id.includes('chromatic')) return '12 ступенів';
+  if (profile.id.includes('chromatic')) return '12 півтонів';
   if (profile.id.includes('pythagorean')) return '3-limit';
   if (profile.id.includes('7-limit')) return '7-limit';
   return '5-limit';
@@ -254,7 +273,7 @@ function renderRagaPanel(profile: TuningProfile) {
 
 function renderProfileMeta() {
   const profile = activeProfile();
-  profileTitle.textContent = profile.name;
+  profileTitle.textContent = profileNameForUi(profile.id, profile.name);
   profileTag.textContent = tagFor(profile);
   profileSource.textContent = profile.source;
   renderRagaPanel(profile);
@@ -268,27 +287,28 @@ function renderProfileMeta() {
 
 function renderTargetOptions() {
   const profile = activeProfile();
-  if (!profile.notes.some((item) => item.id === currentTarget.id)) {
-    currentTarget = profile.notes[0]!;
+  const notes = selectableNotes(profile);
+  if (!notes.some((item) => item.id === currentTarget.id)) {
+    currentTarget = notes[0]!;
     manualTargetId = currentTarget.id;
   }
   targetSelect.replaceChildren();
-  for (const item of profile.notes) {
+  for (const item of notes) {
     const option = document.createElement('option');
     option.value = item.id;
-    option.textContent = `${item.label} · ${formatHz(item.frequencyHz)} Hz${item.isAlternative ? ' · альтернатива' : ''}`;
+    option.textContent = `${item.label} · ${formatHz(item.frequencyHz)} Hz`;
     targetSelect.append(option);
   }
   targetSelect.value = currentTarget.id;
 }
 
 function selectedChordNotes(): TuningNote[] {
-  const profile = activeProfile();
-  return chordNoteIds.map((id) => profile.notes.find((note) => note.id === id) ?? profile.notes[0]!);
+  const notes = selectableNotes();
+  return chordNoteIds.map((id) => notes.find((note) => note.id === id) ?? notes[0]!);
 }
 
 function renderChordOptions(): void {
-  const notes = activeProfile().notes;
+  const notes = selectableNotes();
   const used = new Set<string>();
   chordNoteIds = chordNoteIds.map((id, index) => {
     if (notes.some((note) => note.id === id) && !used.has(id)) {
@@ -306,7 +326,7 @@ function renderChordOptions(): void {
     for (const note of notes) {
       const option = document.createElement('option');
       option.value = note.id;
-      option.textContent = `${note.label} · ${formatRatio(note.ratio)} · ${formatHz(note.frequencyHz, 2)} Hz${note.isAlternative ? ' · альтернатива' : ''}`;
+      option.textContent = `${note.label} · ${formatRatio(note.ratio)} · ${formatHz(note.frequencyHz, 2)} Hz`;
       select.append(option);
     }
     select.value = chordNoteIds[index]!;
@@ -352,7 +372,7 @@ function syncTargetControls() {
 function renderScale() {
   const profile = activeProfile();
   scaleTable.replaceChildren();
-  for (const item of profile.notes) {
+  for (const item of selectableNotes(profile)) {
     const row = document.createElement('button');
     row.type = 'button';
     row.className = `scale-row${item.id === currentTarget.id ? ' is-selected' : ''}`;
@@ -390,7 +410,7 @@ function renderScale() {
 }
 
 function selectedIntervalNotes(): [TuningNote, TuningNote] {
-  const notes = activeProfile().notes;
+  const notes = selectableNotes();
   const first = notes.find((note) => note.id === intervalFirstId) ?? notes[0]!;
   const second = notes.find((note) => note.id === intervalSecondId) ??
     notes[Math.min(4, notes.length - 1)]!;
@@ -419,7 +439,7 @@ function updateIntervalComparison(): void {
 }
 
 function renderIntervalOptions(): void {
-  const notes = activeProfile().notes;
+  const notes = selectableNotes();
   if (!notes.some((note) => note.id === intervalFirstId)) intervalFirstId = notes[0]!.id;
   if (!notes.some((note) => note.id === intervalSecondId)) {
     intervalSecondId = notes[Math.min(4, notes.length - 1)]!.id;
@@ -433,7 +453,7 @@ function renderIntervalOptions(): void {
     for (const note of notes) {
       const option = document.createElement('option');
       option.value = note.id;
-      option.textContent = `${note.label} · ${formatRatio(note.ratio)} · ${formatHz(note.frequencyHz, 2)} Hz${note.isAlternative ? ' · альтернатива' : ''}`;
+      option.textContent = `${note.label} · ${formatRatio(note.ratio)} · ${formatHz(note.frequencyHz, 2)} Hz`;
       select.append(option);
     }
     select.value = selectedId;
@@ -466,7 +486,8 @@ function svgElement<K extends keyof SVGElementTagNameMap>(name: K): SVGElementTa
 
 function renderDialProfile() {
   const profile = activeProfile();
-  dialReferenceC4Hz = findDialOriginFrequency(profile);
+  const displayProfile = { ...profile, notes: selectableNotes(profile) };
+  dialReferenceC4Hz = findDialOriginFrequency(displayProfile);
   dialTicks.replaceChildren();
   dialMarkers.replaceChildren();
 
@@ -489,7 +510,7 @@ function renderDialProfile() {
     return;
   }
 
-  for (const position of buildDialPositions(profile)) {
+  for (const position of buildDialPositions(displayProfile)) {
     const marker = svgElement('g');
     marker.classList.add('dial-note-marker');
     marker.dataset.noteIds = position.notes.map((note) => note.id).join(',');
@@ -669,7 +690,7 @@ function renderPitch(frequencyHz: number | null) {
   }
 
   const profile = activeProfile();
-  const match = autoTarget ? nearestDegree(profile.notes, frequencyHz) : null;
+  const match = autoTarget ? nearestDegree(selectableNotes(profile), frequencyHz) : null;
   const cents = match ? match.cents : centsBetween(frequencyHz, selectedNote().frequencyHz);
   const targetHz = match ? match.targetFrequencyHz : selectedNote().frequencyHz;
   if (match && match.note.id !== currentTarget.id) {
@@ -874,7 +895,8 @@ function applyReference(referenceHz: number) {
   referenceA4Hz = referenceHz;
   profiles = resolveProfiles(referenceA4Hz);
   const profile = activeProfile();
-  currentTarget = profile.notes.find((item) => item.id === previousId) ?? profile.notes[0]!;
+  const notes = selectableNotes(profile);
+  currentTarget = notes.find((item) => item.id === previousId) ?? notes[0]!;
   manualTargetId = currentTarget.id;
   stopTones();
   renderAll();
@@ -906,7 +928,7 @@ referenceCustom.addEventListener('change', () => {
 
 profileSelect.addEventListener('change', () => {
   activeProfileId = profileSelect.value;
-  currentTarget = activeProfile().notes[0]!;
+  currentTarget = selectableNotes(activeProfile())[0]!;
   manualTargetId = currentTarget.id;
   stopTones();
   renderAll();
@@ -932,29 +954,64 @@ autoTargetInput.addEventListener('change', () => {
 
 /* ----- reference tones ---------------------------------------------------- */
 
-function describeTone(label: string, frequencies: number[]) {
-  const beats =
-    frequencies.length > 1 ? ` · биття ${beatRateHz(frequencies[0]!, frequencies[1]!).toFixed(2)} Hz` : '';
-  toneStatus.textContent = `Грає: ${label}${beats}`;
-  toneStatus.classList.add('is-playing');
-}
-
 function stopTones() {
+  tonePlaybackGeneration += 1;
   tonePlayer.stop();
-  toneStatus.textContent = 'Тон вимкнено';
+  toneStatus.textContent = 'Звук зупинено';
   toneStatus.classList.remove('is-playing');
+  intervalPlaybackStatus.textContent = 'Прослуховування зупинено';
+  intervalPlaybackStatus.classList.remove('is-playing');
+  chordPlaybackStatus.textContent = 'Прослуховування зупинено';
+  chordPlaybackStatus.classList.remove('is-playing');
+  stopToneButton.disabled = true;
+  stopIntervalButton.disabled = true;
+  stopChordButton.disabled = true;
 }
 
-function playTones(label: string, frequencies: number[]) {
-  void tonePlayer.play(frequencies).then(() => describeTone(label, frequencies));
+async function playTones(label: string, frequencies: number[], source: PlaybackSource = 'reference'): Promise<void> {
+  stopTones();
+  const generation = ++tonePlaybackGeneration;
+  const stopButton = source === 'interval'
+    ? stopIntervalButton
+    : source === 'chord'
+      ? stopChordButton
+      : stopToneButton;
+  const status = source === 'interval'
+    ? intervalPlaybackStatus
+    : source === 'chord'
+      ? chordPlaybackStatus
+      : toneStatus;
+  stopButton.disabled = false;
+
+  try {
+    await tonePlayer.play(frequencies);
+    if (generation !== tonePlaybackGeneration) return;
+    if (!tonePlayer.isPlaying) {
+      stopTones();
+      return;
+    }
+    const beats = frequencies.length > 1
+      ? ` · биття ${beatRateHz(frequencies[0]!, frequencies[1]!).toFixed(2)} Hz`
+      : '';
+    toneStatus.textContent = `Грає: ${label}${beats}`;
+    toneStatus.classList.add('is-playing');
+    if (source !== 'reference') {
+      status.textContent = `Грає: ${label}`;
+      status.classList.add('is-playing');
+    }
+  } catch {
+    if (generation !== tonePlaybackGeneration) return;
+    stopTones();
+    status.textContent = 'Не вдалося відтворити звук';
+  }
 }
 
 playTonicButton.addEventListener('click', () => {
-  playTones('базову ноту', [activeProfile().tonicFrequencyHz]);
+  void playTones('базову ноту', [activeProfile().tonicFrequencyHz]);
 });
 
 playTargetButton.addEventListener('click', () => {
-  playTones('ціль', [lastPlayedTargetHz ?? currentTarget.frequencyHz]);
+  void playTones('ціль', [lastPlayedTargetHz ?? currentTarget.frequencyHz]);
 });
 
 const playDroneButton = byId<HTMLButtonElement>('play-drone');
@@ -1002,16 +1059,18 @@ playDroneButton.addEventListener('click', () => {
   // what it is for.
   const drone = buildDrone(activeProfile(), { upperSa: true });
   const names = drone.map((tone) => (tone.role === 'sa-upper' ? "Sa'" : tone.role === 'sa' ? 'Sa' : tone.role === 'pa' ? 'Pa' : 'Ma'));
-  playTones(`дрон ${names.join(' + ')}`, drone.map((tone) => tone.frequencyHz));
+  void playTones(`дрон ${names.join(' + ')}`, drone.map((tone) => tone.frequencyHz));
 });
 
 playBothButton.addEventListener('click', () => {
   const tonic = activeProfile().tonicFrequencyHz;
   const target = lastPlayedTargetHz ?? currentTarget.frequencyHz;
-  playTones('базова нота + ціль', [tonic, target]);
+  void playTones('базова нота + ціль', [tonic, target]);
 });
 
 stopToneButton.addEventListener('click', stopTones);
+stopIntervalButton.addEventListener('click', stopTones);
+stopChordButton.addEventListener('click', stopTones);
 
 intervalFirstSelect.addEventListener('change', () => {
   intervalFirstId = intervalFirstSelect.value;
@@ -1025,7 +1084,7 @@ intervalSecondSelect.addEventListener('change', () => {
 
 playIntervalButton.addEventListener('click', () => {
   const [first, second] = selectedIntervalNotes();
-  playTones(`${first.label} → ${second.label}`, [first.frequencyHz, second.frequencyHz]);
+  void playTones(`${first.label} → ${second.label}`, [first.frequencyHz, second.frequencyHz], 'interval');
 });
 
 chordFirstSelect.addEventListener('change', () => {
@@ -1045,7 +1104,7 @@ chordThirdSelect.addEventListener('change', () => {
 
 playChordButton.addEventListener('click', () => {
   const chord = selectedChordNotes();
-  playTones(chord.map((note) => note.label).join(' + '), chord.map((note) => note.frequencyHz));
+  void playTones(chord.map((note) => note.label).join(' + '), chord.map((note) => note.frequencyHz), 'chord');
 });
 
 /* ----- microphone --------------------------------------------------------- */
