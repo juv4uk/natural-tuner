@@ -7,7 +7,11 @@ describe('portable tuning profile JSON v1', () => {
   it('round-trips every built-in profile without changing rational identities', () => {
     for (const definition of profileDefinitions) {
       const parsed = parseProfileDefinition(serializeProfileDefinition(definition));
-      expect(parsed).toEqual(definition);
+      // `raga` is intentionally not portable: aroha, vaadi and samvadi are
+      // sourced claims about a tradition, not tuning parameters a user should be
+      // able to edit. Everything else must survive the round trip untouched.
+      const { raga: _raga, ...portable } = definition;
+      expect(parsed).toEqual(portable);
       const original = buildProfile(definition, 432);
       const roundTripped = buildProfile(parsed, 432);
       expect(roundTripped.notes.map((note) => note.frequencyHz)).toEqual(
