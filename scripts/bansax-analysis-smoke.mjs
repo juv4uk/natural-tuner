@@ -33,7 +33,41 @@ function findChromium() {
   throw new Error('No Chromium found. Set CHROMIUM_PATH to a Chromium binary.');
 }
 
-function makeTrial(id, mode, factor, factorValue, repeatIndex, frequencyHz) {
+function makeCaptureProvenance({ edited = false, yin = 'stable', mpm = 'stable', autocorrelation = 'stable' } = {}) {
+  const quality = (status) => ({
+    status,
+    frameCount: status === 'insufficient' ? 2 : 8,
+    spreadP95P05Cents: status === 'insufficient' ? null : 12,
+    octaveFlipDetected: status === 'unstable',
+  });
+  return {
+    schemaVersion: 1,
+    audioContextSampleRateHz: 48_000,
+    mediaTrackSampleRateHz: 48_000,
+    analyserFftSize: 2_048,
+    estimatorWindowSamples: 1_024,
+    spectrumWindowSamples: 2_048,
+    captureDurationMs: 2_400,
+    frameIntervalMs: 120,
+    totalFrameCount: 20,
+    estimators: {
+      yin: quality(yin),
+      mpm: quality(mpm),
+      autocorrelation: quality(autocorrelation),
+    },
+    audioProcessing: {
+      echoCancellationRequested: false,
+      noiseSuppressionRequested: false,
+      autoGainControlRequested: false,
+      echoCancellationApplied: false,
+      noiseSuppressionApplied: false,
+      autoGainControlApplied: false,
+    },
+    measurementsEdited: edited,
+  };
+}
+
+function makeTrial(id, mode, factor, factorValue, repeatIndex, frequencyHz, evidence = {}) {
   return {
     id,
     mode,
@@ -46,7 +80,37 @@ function makeTrial(id, mode, factor, factorValue, repeatIndex, frequencyHz) {
     mpmHz: frequencyHz,
     autocorrelationHz: frequencyHz,
     fftPeaks: [],
+    captureProvenance: evidence.captureProvenance ?? null,
+    conditionsSnapshot: evidence.conditionsSnapshot ?? null,
     embouchureNotes: '',
+  };
+}
+
+const geometry = {
+  straightBodyLengthMm: 440,
+  adapterCenterlineLengthMm: null,
+  adapterBendDegrees: null,
+  mouthpieceInsertionDepthMm: null,
+  boreDiameterMm: 12.6,
+  wallThicknessMm: 3.4,
+  jointStatus: 'sealed',
+  holeState: 'none',
+  notes: '',
+};
+const reed = {
+  makeModel: 'synthetic',
+  strength: '2.5',
+  moisture: 'soaked',
+  soakMinutes: 5,
+  mouthpiecePositionNotes: '',
+};
+const environment = { temperatureC: 22, humidityPercent: 45 };
+function makeConditionsSnapshot() {
+  return {
+    schemaVersion: 1,
+    geometry: { ...geometry },
+    reed: { ...reed },
+    environment: { ...environment },
   };
 }
 
@@ -56,31 +120,28 @@ const session = {
   title: 'Синтетична перевірка порівняння',
   createdAt: '2026-12-02T18:00:00.000Z',
   updatedAt: '2026-12-02T18:10:00.000Z',
-  geometry: {
-    straightBodyLengthMm: null,
-    adapterCenterlineLengthMm: null,
-    adapterBendDegrees: null,
-    mouthpieceInsertionDepthMm: null,
-    boreDiameterMm: null,
-    wallThicknessMm: null,
-    jointStatus: 'unknown',
-    holeState: 'none',
-    notes: '',
-  },
-  reed: {
-    makeModel: '',
-    strength: '',
-    moisture: 'unknown',
-    soakMinutes: null,
-    mouthpiecePositionNotes: '',
-  },
-  environment: { temperatureC: null, humidityPercent: null },
+  geometry,
+  reed,
+  environment,
   generalNotes: '',
   trials: [
-    ...[177.4, 177.5, 177.8].map((hz, index) =>
-      makeTrial('baseline-' + index, 'low', 'baseline', '', index + 1, hz)),
-    ...[180.9, 181, 181.1].map((hz, index) =>
-      makeTrial('pressure-' + index, 'low', 'air-pressure', 'трохи сильніше', index + 1, hz)),
+    makeTrial('baseline-0', 'low', 'baseline', '', 1, 177.4, {
+      captureProvenance: makeCaptureProvenance(),
+      conditionsSnapshot: makeConditionsSnapshot(),
+    }),
+    makeTrial('baseline-1', 'low', 'baseline', '', 2, 177.5, {
+      captureProvenance: makeCaptureProvenance({ edited: true, yin: 'unstable', autocorrelation: 'insufficient' }),
+      conditionsSnapshot: makeConditionsSnapshot(),
+    }),
+    makeTrial('baseline-2', 'low', 'baseline', '', 3, 177.8),
+    makeTrial('pressure-0', 'low', 'air-pressure', 'трохи сильніше', 1, 180.9, {
+      captureProvenance: makeCaptureProvenance({ mpm: 'unstable' }),
+      conditionsSnapshot: makeConditionsSnapshot(),
+    }),
+    makeTrial('pressure-1', 'low', 'air-pressure', 'трохи сильніше', 2, 181, {
+      captureProvenance: makeCaptureProvenance({ autocorrelation: 'insufficient' }),
+    }),
+    makeTrial('pressure-2', 'low', 'air-pressure', 'трохи сильніше', 3, 181.1),
     makeTrial('middle-jaw', 'middle', 'jaw', 'розслаблена щелепа', 1, 482),
   ],
 };
@@ -169,6 +230,16 @@ try {
   check(comparison.includes('+33,8 ¢'), 'cents delta is incorrect');
   check(comparison.includes('Повні групи'), 'three-repeat groups were not marked complete');
   check(comparison.includes('Немає базової групи'), 'mode without a baseline was not flagged');
+  check(comparison.includes('придатна частота 3/3'), 'usable frequency coverage was not shown');
+  check(comparison.includes('мікрофон 2/3 (без змін 1, редаг. 1)'),
+    'baseline microphone provenance/edit counts were not shown');
+  check(comparison.includes('без паспорта 1'), 'unknown/manual-or-legacy provenance was not counted');
+  check(comparison.includes('знімок умов 2/3'), 'baseline condition snapshot coverage was not shown');
+  check(comparison.includes('кадри YIN/MPM/AC ст./нест./мало 1/1/0'),
+    'baseline YIN frame-quality status counts were not shown');
+  check(comparison.includes('мікрофон 2/3 (без змін 2, редаг. 0)'),
+    'changed group microphone provenance/edit counts were not shown');
+  check(comparison.includes('знімок умов 1/3'), 'changed group condition snapshot coverage was not shown');
 
   await page.click('#analysis-refresh');
   check((await page.$eval('#comparison-count', (node) => node.textContent)).includes('2'),
