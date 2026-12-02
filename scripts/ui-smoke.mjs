@@ -259,6 +259,44 @@ try {
     check(!mobileOverflow, 'raga practice page overflows horizontally at 390px');
     await page.screenshot({ path: join(OUT, 'raga-practice-mobile.png'), fullPage: true });
     check(errors.length === 0, `raga practice reported page errors: ${errors.join(' | ')}`);
+
+    // The Bansax lab stores measured repeats and their conditions locally.
+    await page.goto(origin + '/bansax-lab.html', { waitUntil: 'networkidle0', timeout: 60_000 });
+    check((await page.$eval('h1', (node) => node.textContent)).includes('Бансакса'), 'Bansax experiment lab did not load');
+
+    await page.$eval('#geometry-body', (input) => {
+      input.value = '440';
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    for (const value of ['177.4', '177.5', '177.8']) {
+      await page.$eval('#trial-fundamental', (input, hz) => {
+        input.value = hz;
+      }, value);
+      await page.$eval('#trial-yin', (input, hz) => { input.value = hz; }, value);
+      await page.$eval('#trial-mpm', (input, hz) => { input.value = hz; }, value);
+      await page.$eval('#trial-autocorrelation', (input, hz) => { input.value = hz; }, value);
+      await page.click('#trial-form button[type="submit"]');
+    }
+    const labSaved = await page.evaluate(() => {
+      const raw = localStorage.getItem('natural-tuner.bansax-lab.v1');
+      const archive = raw ? JSON.parse(raw) : null;
+      return {
+        summary: document.querySelector('#summary-cards').textContent,
+        rows: document.querySelectorAll('#trial-rows tr').length,
+        bodyLength: archive?.sessions?.[0]?.geometry?.straightBodyLengthMm,
+        storedRepeats: archive?.sessions?.[0]?.trials?.length,
+      };
+    });
+    check(labSaved.rows === 3, `Bansax lab should list three repeats, found ${labSaved.rows}`);
+    check(labSaved.summary.includes('3/3'), 'Bansax lab did not mark three repeats complete');
+    check(labSaved.bodyLength === 440, `Bansax geometry was not persisted: ${labSaved.bodyLength}`);
+    check(labSaved.storedRepeats === 3, `Bansax local archive has ${labSaved.storedRepeats} repeats`);
+    await page.reload({ waitUntil: 'networkidle0', timeout: 60_000 });
+    check((await page.$eval('#trial-count', (node) => node.textContent)).includes('3'), 'Bansax repeats did not survive reload');
+    const labOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    check(!labOverflow, 'Bansax lab overflows horizontally at 390px');
+    await page.screenshot({ path: join(OUT, 'bansax-lab-mobile.png'), fullPage: true });
+    check(errors.length === 0, `Bansax lab reported page errors: ${errors.join(' | ')}`);
 } finally {
   await browser.close();
   if (staticServer?.listening) {
