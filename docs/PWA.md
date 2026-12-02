@@ -85,3 +85,4 @@ npm run android:debug
 - Debug APK не призначений для Play Store.
 - Release потребує keystore, signing config, перевірки `versionCode/versionName`, політики приватності та мікрофона.
 - Перед публікацією перевірити роботу мікрофона на реальному пристрої: дозвіл має запитуватися лише після дії користувача.
+- Джерела вимог: [Capacitor 9 migration guide](https://capacitorjs.com/docs/updating/9-0), [Capacitor environment setup](https://capacitorjs.com/docs/getting-started/environment-setup), [Android Gradle Plugin 9.4 release notes](https://developer.android.com/build/releases/agp-9-4-0-release-notes).
