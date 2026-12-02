@@ -115,9 +115,9 @@ const cMajorSevenLimit: ProfileDefinition = {
 
 const cMajorFiveLimitChromatic: ProfileDefinition = {
   id: 'c-major-5-limit-chromatic',
-  name: 'C-мажор · 5-limit, 12 ступенів',
+  name: 'Хроматичний стрій · 5-limit, 12 півтонів',
   description:
-    'Хроматичний 5-limit: усі дванадцять позицій, включно з півтонами. Альтернативи — 25/24, 9/8, 64/45, 16/9.',
+    'Усі 12 півтонів октави з однією основною інтонацією на кожен ступінь. Альтернативні прочитання збережені в дослідницьких даних, але не показуються у робочих списках.',
   tonicLabel: 'C4',
   anchor: { numerator: 5, denominator: 3 },
   source:
@@ -190,4 +190,4 @@ export function buildProfilesById(referenceA4Hz: number): Map<string, TuningProf
   return new Map(buildProfiles(referenceA4Hz).map((profile) => [profile.id, profile]));
 }
 
-export const DEFAULT_PROFILE_ID = cMajorFiveLimit.id;
+export const DEFAULT_PROFILE_ID = cMajorFiveLimitChromatic.id;
