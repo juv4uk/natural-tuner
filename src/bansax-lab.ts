@@ -254,6 +254,12 @@ function renderSummary(): void {
     count.textContent = `${group.repeatCount}/3`;
     heading.append(title, count);
 
+    const conditions = document.createElement('p');
+    conditions.className = 'lab-summary-conditions';
+    conditions.textContent = group.conditionsSnapshot
+      ? 'Умови: ' + formatConditionsSnapshot(group.conditionsSnapshot)
+      : 'Умови: не зафіксовані (старий архів).';
+
     const median = document.createElement('strong');
     median.className = 'lab-summary-frequency';
     median.textContent = group.medianHz === null ? '—' : formatHz(group.medianHz) + ' Гц';
@@ -277,7 +283,7 @@ function renderSummary(): void {
       details.append(wrapper);
     }
 
-    card.append(heading, median, details);
+    card.append(heading, conditions, median, details);
     return card;
   });
   summaryCards.replaceChildren(...cards);
