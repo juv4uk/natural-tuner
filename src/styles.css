@@ -919,6 +919,7 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   color: var(--muted);
   font-size: .76rem;
   line-height: 1.45;
+}
 
 /* Фраза: дві таблиці поруч, бо їх читають разом — «тримав цю ноту, повернув тут». */
 .ornament-phrase { margin-top: 18px; }
