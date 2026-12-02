@@ -39,6 +39,8 @@ import { TonePlayer } from './audio/tone';
 import {
   MAX_MEASUREMENT_RECORDS,
   MEASUREMENT_STORAGE_KEY,
+  hasMovableSa,
+  measurementSaSnapshot,
   parseMeasurementRecords,
   serializeMeasurementCsv,
   serializeMeasurementRecords,
@@ -273,10 +275,6 @@ let frameCounter = 0;
 
 function saOptions(): { saFrequencyHz?: number; saSource?: 'manual' | 'measured' } {
   return manualSaHz === null ? {} : { saFrequencyHz: manualSaHz, saSource: manualSaSource };
-}
-
-function hasMovableSa(profile: TuningProfile): boolean {
-  return profile.raga !== undefined || profile.id.startsWith('indian-');
 }
 
 function resolveProfiles(referenceHz: number): TuningProfile[] {
@@ -978,13 +976,7 @@ function makeMeasurementRecord(
   const capturedAt = new Date().toISOString();
   const tempered = nearestEqualTemperedPitch(frequencyHz, profile.referenceFrequencyHz);
   const context = readMeasurementContext();
-  const movableSa = hasMovableSa(profile);
-  const saFrequencyHz = movableSa ? profile.tonicFrequencyHz : null;
-  const saSource = !movableSa
-    ? null
-    : capturedSaHz !== null
-      ? 'measured'
-      : profile.saSource;
+  const saSnapshot = measurementSaSnapshot(profile, capturedSaHz);
   return {
     id: capturedAt,
     capturedAt,
@@ -992,8 +984,7 @@ function makeMeasurementRecord(
     profileName: profile.name,
     profileSource: profile.source,
     referenceA4Hz: referenceA4Hz,
-    saFrequencyHz,
-    saSource,
+    ...saSnapshot,
     tonicLabel: profile.tonicLabel,
     targetId: target.id,
     targetLabel: target.label,
