@@ -11,7 +11,7 @@ import { formatRatio } from './core/ratios';
 import { compareNotes } from './core/interval';
 import { analyzeChordHarmonicConvergence } from './core/chord';
 import { TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, holePositions, speedOfSound } from './core/bore';
-import { analyzeOrnamentTrace } from './core/ornament';
+import { analyzeOrnamentTrace, DEFAULT_MAX_INTERPOLATION_GAP_MS } from './core/ornament';
 import { analyzePitchContourComponents } from './core/pitch-contour-components';
 import { comparePitchContoursDtw } from './core/contour-dtw';
 import { PitchTraceRecorder, serializePitchTraceCsv } from './core/trace-recorder';
@@ -1687,20 +1687,7 @@ function renderBoreCalculator(): void {
  * й пропуски. Meend, andolan, kampan і gamak розрізняють за контекстом, а не за
  * одним числом, тож панель показує числа, а назву лишає людині.
  */
-function typicalPitchSampleIntervalMs(
-  points: ReturnType<PitchTraceRecorder['getPoints']>,
-): number {
-  const intervals = points.slice(1)
-    .map((point, index) => point.timeMs - points[index]!.timeMs)
-    .sort((first, second) => first - second);
-  const middle = Math.floor(intervals.length / 2);
-  if (intervals.length === 0) return 0;
-  return intervals.length % 2 === 0
-    ? (intervals[middle - 1]! + intervals[middle]!) / 2
-    : intervals[middle]!;
-}
 
-const CONTOUR_GAP_FACTOR = 3;
 
 const CONTOUR_CHART = {
   width: 720,
@@ -1712,7 +1699,10 @@ const CONTOUR_CHART = {
 };
 
 /** Малює стабільні ділянки та точки повороту, не називаючи музичний жест. */
-function renderPitchContourComponents(points: ReturnType<PitchTraceRecorder['getPoints']>): void {
+function renderPitchContourComponents(
+  points: ReturnType<PitchTraceRecorder['getPoints']>,
+  ornamentGaps: readonly { startTimeMs: number; endTimeMs: number }[],
+): void {
   if (points.length < 4) {
     pitchContourResults.hidden = true;
     pitchContourStatus.textContent =
@@ -1720,7 +1710,7 @@ function renderPitchContourComponents(points: ReturnType<PitchTraceRecorder['get
     return;
   }
 
-  const analysis = analyzePitchContourComponents(points, { maxGapFactor: CONTOUR_GAP_FACTOR });
+  const analysis = analyzePitchContourComponents(points, { maxGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS });
   pitchContourResults.hidden = false;
   pitchContourStatus.textContent =
     analysis.constantPitchNotes.length + " стабільних ділянок · " +
@@ -1729,7 +1719,7 @@ function renderPitchContourComponents(points: ReturnType<PitchTraceRecorder['get
     analysis.segmentCount + " неперервних сегментів.";
 
   const gapTransitions = new Set(
-    analysis.gaps.map((gap) => `${gap.startTimeMs}:${gap.endTimeMs}`),
+    ornamentGaps.map((gap) => `${gap.startTimeMs}:${gap.endTimeMs}`),
   );
   const startTimeMs = points[0]!.timeMs;
   const endTimeMs = points[points.length - 1]!.timeMs;
@@ -1973,9 +1963,12 @@ function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints
   }
 
   const analysis = analyzeOrnamentTrace(points, {
-    maxInterpolationGapMs: typicalPitchSampleIntervalMs(points) * CONTOUR_GAP_FACTOR,
+    maxInterpolationGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS,
   });
-  renderPitchContourComponents(points);
+  renderPitchContourComponents(
+    points,
+    analysis.phases.filter((phase) => phase.kind === 'gap'),
+  );
   ornamentResults.hidden = false;
   ornamentDuration.textContent = `${(analysis.durationMs / 1000).toFixed(2)} с`;
   ornamentSamples.textContent = String(analysis.sampleCount);
