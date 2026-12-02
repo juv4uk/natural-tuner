@@ -129,6 +129,10 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(bansaxLab).toContain('localStorage.setItem(BANSAX_LAB_STORAGE_KEY');
     expect(bansaxLab).toContain("navigator.serviceWorker.register(workerUrl, { scope: baseUrl.pathname })");
     expect(bansaxLab).toContain('summarizeBansaxTrials');
+    expect(bansaxLab).toContain('estimatorConsensusHz(trial)');
+    expect(bansaxLab).toContain('estimatorSpreadCents(trial)');
+    expect(bansaxLabHtml).toContain('Консенсус, Гц');
+    expect(bansaxLabHtml).toContain('Розбіжність, ¢');
   });
 
   it('keeps the Bansax repeatability model versioned and bounded', () => {
