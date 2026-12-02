@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -25,7 +25,7 @@ describe('UI contract', () => {
 
   it('declares connection state for the base-aware PWA runtime', () => {
     expect(html).toContain('id="connection-status"');
-    expect(main).toContain('function updateConnectionStatus()');
+    expect(main).toMatch(/updateConnectionStatus\(\);/);
     expect(main).toContain("window.addEventListener('offline', updateConnectionStatus)");
   });
   it('links the Bansax passport to the standalone experiment lab with a Pages-aware base URL', () => {
@@ -79,7 +79,7 @@ describe('UI contract', () => {
     expect(main).toContain("Sa ${formatHz(record.saFrequencyHz)} Hz");
     expect(measurement).toContain("'saFrequencyHz'");
     expect(measurement).toContain("'saSource'");
-    expect(measurement).toContain('function hasMovableSa(');
+    expect(measurement).toMatch(/hasMovableSa\(/);
   });
 
   it('keeps the raga practice hint CSS rule closed', () => {
@@ -231,10 +231,12 @@ describe('UI contract', () => {
     // A marker must still be reachable by keyboard — through the roving tab stop,
     // not by putting every marker in the tab order.
     expect(main).toContain("marker.setAttribute('tabindex', '-1')");
-    expect(main).toContain('function setRovingTabStop(');
+    expect(main).toMatch(/setRovingTabStop\(/);
     expect(main).toContain("marker.addEventListener('click', activate)");
     expect(main).toContain("marker.addEventListener('keydown'");
-    expect(main).toContain("event.key === 'Enter' || event.key === ' '");
+    // Enter and Space are handled by resolveDialKey now, not by comparing key
+    // names in the handler — see tests/dial-keyboard.test.ts for the behaviour.
+    expect(main).toContain('resolveDialKey(');
     expect(main).toContain('lastStableFrequency ?? currentTarget.frequencyHz');
     expect(main).toContain('marker.setAttribute(\'aria-pressed\', String(isTarget))');
   });
@@ -463,5 +465,29 @@ describe('Practice trend line', () => {
   it('carries the verdict as data so the style can differ per case', () => {
     expect(main).toContain('dataset.verdict = trend.verdict');
     expect(read('src/styles.css')).toContain("data-verdict='drifting-sharp'");
+  });
+});
+
+describe('Test hygiene', () => {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+
+  it('does not assert on function declarations in the source', () => {
+    // `expect(main).toContain('function foo(')` proves the code is *written* a
+    // certain way, not that it *does* anything. It breaks on a rename and passes
+    // when the function is never called. Behaviour belongs in a test of the
+    // module; wiring may assert that the call exists, not how it is spelled.
+    const offenders: string[] = [];
+    for (const name of readdirSync(`${root}/tests`).filter((file) => file.endsWith('.test.ts'))) {
+      const body = readFileSync(`${root}/tests/${name}`, 'utf8');
+      for (const line of body.split('\n')) {
+        const code = line.trim();
+        // Коментарі й сам цей тест не є порушенням.
+        if (code.startsWith('//') || code.startsWith('*')) continue;
+        if (/^expect\(\w+\)\.toContain\(\s*['"]function \w+\(/.test(code)) {
+          offenders.push(`${name}: ${code}`);
+        }
+      }
+    }
+    expect(offenders, offenders.join('\n')).toEqual([]);
   });
 });
