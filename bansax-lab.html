@@ -231,6 +231,17 @@
                 <input id="trial-autocorrelation" type="number" min="20" max="5000" step="0.01" placeholder="Якщо доступно" inputmode="decimal" />
               </label>
             </div>
+            <div class="lab-capture-actions">
+              <button id="capture-microphone" class="button button-secondary" type="button">Захопити 2,4 с із мікрофона</button>
+              <button id="cancel-capture" class="button button-danger" type="button" disabled>Зупинити захоплення</button>
+              <span id="capture-status" class="lab-status" role="status" aria-live="polite">
+                Захоплення заповнить YIN, MPM, автокореляцію та FFT-піки.
+              </span>
+            </div>
+            <p class="lab-capture-note">
+              Частота F₀ лишається ручним рішенням після перегляду піків: найсильніший FFT-пік не обов'язково є фундаментом.
+              Браузер попросить дозвіл на мікрофон; обробка відбувається локально й не надсилає звук у мережу.
+            </p>
             <label class="field">
               <span>FFT-піки: один на рядок у форматі Гц:дБ</span>
               <textarea id="trial-fft" rows="3" placeholder="177.5:-18&#10;355:-25&#10;532.5:-31"></textarea>

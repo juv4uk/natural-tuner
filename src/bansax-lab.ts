@@ -1,4 +1,13 @@
 import './bansax-lab.css';
+import { detectPitchAutocorrelation } from './audio/autocorrelation';
+import { detectPitchMpm } from './audio/mpm';
+import { detectPitchYin } from './audio/yin';
+import {
+  averageBansaxSpectra,
+  findBansaxSpectrumPeaks,
+  summarizeBansaxCaptureFrames,
+  type BansaxCaptureFrame,
+} from './core/bansax-capture';
 import {
   BANSAX_LAB_STORAGE_KEY,
   addBansaxTrial,
@@ -77,9 +86,19 @@ const trialAutocorrelationInput = byId<HTMLInputElement>('trial-autocorrelation'
 const trialFftInput = byId<HTMLTextAreaElement>('trial-fft');
 const trialNotesInput = byId<HTMLTextAreaElement>('trial-notes');
 const trialStatus = byId<HTMLElement>('trial-status');
+const captureButton = byId<HTMLButtonElement>('capture-microphone');
+const cancelCaptureButton = byId<HTMLButtonElement>('cancel-capture');
+const captureStatus = byId<HTMLElement>('capture-status');
 const summaryCards = byId<HTMLElement>('summary-cards');
 const trialRows = byId<HTMLTableSectionElement>('trial-rows');
 const trialCount = byId<HTMLElement>('trial-count');
+
+const BANSAX_CAPTURE_DURATION_MS = 2_400;
+const BANSAX_CAPTURE_INTERVAL_MS = 120;
+const BANSAX_CAPTURE_MIN_HZ = 65;
+const BANSAX_CAPTURE_MAX_HZ = 1_500;
+let captureGeneration = 0;
+let activeCaptureCleanup: (() => void) | null = null;
 
 function numberOrNull(input: HTMLInputElement): number | null {
   if (input.value.trim() === '') return null;
@@ -354,6 +373,177 @@ function clearTrialFields(): void {
   updateNextRepeat();
 }
 
+function setCaptureControls(active: boolean): void {
+  captureButton.disabled = active;
+  cancelCaptureButton.disabled = !active;
+}
+
+function cancelBansaxCapture(): void {
+  if (!captureButton.disabled) return;
+  captureGeneration += 1;
+  activeCaptureCleanup?.();
+  activeCaptureCleanup = null;
+  setCaptureControls(false);
+  captureStatus.textContent = 'Захоплення зупинено. Поточний повтор не змінено.';
+  captureStatus.classList.remove('is-error');
+}
+
+async function captureBansaxTrial(): Promise<void> {
+  if (captureButton.disabled) return;
+  const request = ++captureGeneration;
+  let stream: MediaStream | null = null;
+  let audioContext: AudioContext | null = null;
+  let source: MediaStreamAudioSourceNode | null = null;
+  let analyser: AnalyserNode | null = null;
+  let intervalId: number | null = null;
+  let finishCapture: (() => void) | null = null;
+  let cleaned = false;
+
+  const cleanup = (): void => {
+    if (cleaned) return;
+    cleaned = true;
+    if (intervalId !== null) window.clearInterval(intervalId);
+    source?.disconnect();
+    stream?.getTracks().forEach((track) => track.stop());
+    if (audioContext && audioContext.state !== 'closed') {
+      void audioContext.close().catch(() => undefined);
+    }
+    finishCapture?.();
+  };
+
+  activeCaptureCleanup = cleanup;
+  setCaptureControls(true);
+  captureStatus.classList.remove('is-error');
+  captureStatus.textContent = 'Очікую дозвіл на мікрофон…';
+
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error('Браузер не надає доступу до мікрофона. Відкрий сторінку через HTTPS або localhost.');
+    }
+
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false,
+      },
+    });
+    if (request !== captureGeneration) {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+
+    audioContext = new AudioContext();
+    await audioContext.resume();
+    if (request !== captureGeneration) return;
+
+    source = audioContext.createMediaStreamSource(stream);
+    analyser = audioContext.createAnalyser();
+    analyser.fftSize = 8192;
+    analyser.smoothingTimeConstant = 0;
+    source.connect(analyser);
+
+    const sampleBuffer = new Float32Array(analyser.fftSize);
+    const sampleRate = audioContext.sampleRate;
+    const frames: BansaxCaptureFrame[] = [];
+    const spectrumFrames: Float32Array[] = [];
+    const startedAt = performance.now();
+
+    captureStatus.textContent = 'Слухаю сигнал… тримай обраний режим рівно й без переходу на інший регістр.';
+
+    await new Promise<void>((resolve) => {
+      finishCapture = resolve;
+
+      const collectFrame = (): void => {
+        if (request !== captureGeneration || !analyser) {
+          resolve();
+          return;
+        }
+
+        analyser.getFloatTimeDomainData(sampleBuffer);
+        const snapshot = new Float32Array(sampleBuffer);
+        spectrumFrames.push(snapshot);
+        const analysisSamples = snapshot.length > 4_096
+          ? snapshot.subarray(snapshot.length - 4_096)
+          : snapshot;
+
+        const yin = detectPitchYin(analysisSamples, sampleRate, {
+          minFrequencyHz: BANSAX_CAPTURE_MIN_HZ,
+          maxFrequencyHz: BANSAX_CAPTURE_MAX_HZ,
+          threshold: 0.16,
+        });
+        const mpm = detectPitchMpm(analysisSamples, sampleRate, {
+          minFrequencyHz: BANSAX_CAPTURE_MIN_HZ,
+          maxFrequencyHz: BANSAX_CAPTURE_MAX_HZ,
+        });
+        const autocorrelation = detectPitchAutocorrelation(analysisSamples, sampleRate, {
+          minFrequencyHz: BANSAX_CAPTURE_MIN_HZ,
+          maxFrequencyHz: BANSAX_CAPTURE_MAX_HZ,
+          threshold: 0.65,
+        });
+
+        frames.push({
+          yinHz: yin?.frequencyHz ?? null,
+          yinPeriodicity: yin?.periodicity ?? null,
+          mpmHz: mpm?.frequencyHz ?? null,
+          mpmClarity: mpm?.clarity ?? null,
+          autocorrelationHz: autocorrelation?.frequencyHz ?? null,
+          autocorrelationPeriodicity: autocorrelation?.periodicity ?? null,
+        });
+
+        const summary = summarizeBansaxCaptureFrames(frames);
+        const elapsed = Math.min(BANSAX_CAPTURE_DURATION_MS, performance.now() - startedAt);
+        captureStatus.textContent =
+          `Захоплення ${(elapsed / 1_000).toFixed(1)}/2,4 с · придатні кадри ${summary.validFrameCount}/${summary.totalFrameCount}.`;
+
+        if (elapsed >= BANSAX_CAPTURE_DURATION_MS) resolve();
+      };
+
+      collectFrame();
+      intervalId = window.setInterval(collectFrame, BANSAX_CAPTURE_INTERVAL_MS);
+    });
+
+    if (request !== captureGeneration) return;
+
+    const summary = summarizeBansaxCaptureFrames(frames);
+    const averagedSpectrum = averageBansaxSpectra(spectrumFrames, sampleRate);
+    const peaks = averagedSpectrum ? findBansaxSpectrumPeaks(averagedSpectrum) : [];
+
+    setNullableInput(trialYinInput, summary.yinHz);
+    setNullableInput(trialMpmInput, summary.mpmHz);
+    setNullableInput(trialAutocorrelationInput, summary.autocorrelationHz);
+    trialFftInput.value = peaks
+      .map((peak) => `${peak.frequencyHz.toFixed(1)}:${peak.levelDb.toFixed(1)}`)
+      .join('\n');
+
+    const available = [
+      summary.yinHz !== null ? 'YIN' : null,
+      summary.mpmHz !== null ? 'MPM' : null,
+      summary.autocorrelationHz !== null ? 'AC' : null,
+    ].filter((name): name is string => name !== null);
+
+    captureStatus.textContent = available.length > 0
+      ? `Готово: ${summary.validFrameCount}/${summary.totalFrameCount} придатних кадрів · ${available.join(' / ')} · ${peaks.length} FFT-піків. F₀ не змінено — обери його після перегляду спектра.`
+      : `Не вдалося отримати 3 стабільні кадри оцінювачів. FFT-піків: ${peaks.length}. Перевір рівень сигналу й повтори запис.`;
+    captureStatus.classList.toggle('is-error', available.length === 0);
+    trialStatus.textContent = available.length > 0
+      ? 'Автоматичні оцінки заповнено медіанами кадрів. Перевір спектр і вручну обери основну частоту F₀.'
+      : 'Немає достатньо стабільних оцінок. Ручний запис усе ще доступний.';
+    trialStatus.classList.toggle('is-error', available.length === 0);
+  } catch (error) {
+    if (request !== captureGeneration) return;
+    const message = error instanceof Error ? error.message : 'Невідома помилка мікрофона.';
+    captureStatus.textContent = 'Захоплення не виконано: ' + message;
+    captureStatus.classList.add('is-error');
+  } finally {
+    cleanup();
+    if (request === captureGeneration) {
+      activeCaptureCleanup = null;
+      setCaptureControls(false);
+    }
+  }
+}
+
 function createTrialFromForm(): BansaxTrial {
   const now = new Date().toISOString();
   return {
@@ -477,6 +667,10 @@ deleteSessionButton.addEventListener('click', () => {
 for (const input of [trialModeInput, trialFactorInput, trialFactorValueInput]) {
   input.addEventListener('change', updateNextRepeat);
 }
+
+captureButton.addEventListener('click', () => void captureBansaxTrial());
+cancelCaptureButton.addEventListener('click', cancelBansaxCapture);
+window.addEventListener('pagehide', cancelBansaxCapture);
 
 trialForm.addEventListener('submit', (event) => {
   event.preventDefault();
