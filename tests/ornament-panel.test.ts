@@ -195,3 +195,28 @@ describe('Ornament phrase summary', () => {
     expect(main).toMatch(/ornamentPhrase\.hidden = false/);
   });
 });
+
+
+describe('Ornament contour chart annotations', () => {
+  it('declares the CPN and STA SVG layers', () => {
+    for (const id of ['ornament-chart-cpn', 'ornament-chart-sta']) {
+      expect(html).toContain('id="' + id + '"');
+      expect(main).toContain("'" + id + "'");
+    }
+    expect(html).toContain('ornament-legend-cpn');
+    expect(html).toContain('ornament-legend-sta');
+  });
+
+  it('shares one CPN/STA result between the phrase summary and chart', () => {
+    expect(main).toContain('analyzePitchContourComponents(points, { maxGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS })');
+    expect(main).toContain('renderOrnamentChart(points, analysis, contour)');
+    expect(main).toContain('renderOrnamentPhrase(points, contour)');
+    expect(main).toContain('summarizePhrase(contour)');
+  });
+
+  it('uses one absolute 100 ms gap threshold for the phase and contour analysers', () => {
+    expect(main).toContain('DEFAULT_MAX_INTERPOLATION_GAP_MS');
+    expect(main).toContain('maxInterpolationGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS');
+    expect(main).toContain('maxGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS');
+  });
+});
