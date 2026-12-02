@@ -116,7 +116,7 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(worker).toContain('natural-tuner-shell-');
     expect(worker).toContain("cache: 'reload'");
     expect(worker).toContain("new URL('worklets/pcm-capture-processor.js', APP_ROOT).href");
-    expect(worker).toContain("natural-tuner-shell-v5");
+    expect(worker).toContain("natural-tuner-shell-v6");
   });
 
   it('keeps the Bansax module entrypoint relative for GitHub Pages base rewriting', () => {
@@ -208,6 +208,13 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(model).toContain('captureProvenance: validateCaptureProvenance(trial.captureProvenance)');
     expect(model).toContain('capture_provenance_json');
     expect(model).toContain('if (value === null || value === undefined) return null;');
+  });
+
+  it('shows saved microphone provenance in the repeat journal without guessing legacy origin', () => {
+    expect(bansaxLab).toContain('function formatCaptureProvenance');
+    expect(bansaxLab).toContain('lab-capture-provenance');
+    expect(bansaxLab).toContain('Походження не зафіксовано (ручний ввід або старий архів)');
+    expect(bansaxLabHtml).toContain('Сирий PCM/WAV не записується й не зберігається');
   });
 
   it('keeps every Bansax lab controller lookup represented in the HTML', () => {
