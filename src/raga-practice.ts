@@ -1,0 +1,236 @@
+import './raga-practice.css';
+import { SequenceTonePlayer } from './audio/sequence-player';
+import { resolveRagaSequence, type RagaSequenceKind, type RagaSequenceStep } from './core/raga-sequence';
+import { buildProfile, type TuningProfile } from './core/scale';
+import { DEFAULT_REFERENCE_A4_HZ } from './data/profiles';
+import { ragaProfiles } from './data/ragas';
+
+function byId<T extends HTMLElement>(id: string): T {
+  const element = document.getElementById(id);
+  if (!element) throw new Error('Не знайдено елемент інтерфейсу #' + id);
+  return element as T;
+}
+
+const ragaSelect = byId<HTMLSelectElement>('raga-select');
+const saInput = byId<HTMLInputElement>('sa-frequency');
+const durationSelect = byId<HTMLSelectElement>('note-duration');
+const thaatElement = byId<HTMLElement>('raga-thaat');
+const nameElement = byId<HTMLElement>('raga-name');
+const descriptionElement = byId<HTMLElement>('raga-description');
+const vaadiElement = byId<HTMLElement>('raga-vaadi');
+const samvadiElement = byId<HTMLElement>('raga-samvadi');
+const timeElement = byId<HTMLElement>('raga-time');
+const confidenceElement = byId<HTMLElement>('raga-confidence');
+const sourceElement = byId<HTMLElement>('raga-source');
+const saReadout = byId<HTMLElement>('sa-readout');
+const sequenceList = byId<HTMLOListElement>('sequence-steps');
+const playbackStatus = byId<HTMLElement>('playback-status');
+const playArohaButton = byId<HTMLButtonElement>('play-aroha');
+const playAvarohaButton = byId<HTMLButtonElement>('play-avaroha');
+const playPakadButton = byId<HTMLButtonElement>('play-pakad');
+const stopButton = byId<HTMLButtonElement>('stop-sequence');
+
+const player = new SequenceTonePlayer();
+let currentProfile: TuningProfile | null = null;
+let currentSequence: RagaSequenceStep[] = [];
+let currentKind: RagaSequenceKind = 'aroha';
+
+function selectedDefinition() {
+  return ragaProfiles.find((profile) => profile.id === ragaSelect.value) ?? ragaProfiles[0]!;
+}
+
+function roleLabel(role: RagaSequenceStep['role']): string {
+  return role === 'vaadi' ? 'Ваді · опорний ступінь'
+    : role === 'samvadi' ? 'Самваді · консонантний ступінь'
+    : '';
+}
+
+function makeEmptySequence(message: string): void {
+  const item = document.createElement('li');
+  item.className = 'empty-sequence';
+  item.textContent = message;
+  sequenceList.replaceChildren(item);
+}
+
+function renderSequence(steps: readonly RagaSequenceStep[], activeIndex = -1): void {
+  const items = steps.map((step) => {
+    const item = document.createElement('li');
+    item.className = 'sequence-step';
+    if (step.index === activeIndex) item.classList.add('is-active');
+    if (step.index === activeIndex) item.setAttribute('aria-current', 'step');
+
+    const index = document.createElement('span');
+    index.className = 'sequence-index';
+    index.textContent = String(step.index + 1).padStart(2, '0');
+
+    const swara = document.createElement('strong');
+    swara.className = 'sequence-swara';
+    swara.textContent = step.swara;
+
+    const label = document.createElement('span');
+    label.className = 'sequence-label';
+    label.textContent = step.label;
+
+    const ratio = document.createElement('span');
+    ratio.className = 'sequence-ratio';
+    ratio.textContent = step.ratio.numerator + '/' + step.ratio.denominator;
+
+    const frequency = document.createElement('span');
+    frequency.className = 'sequence-frequency';
+    frequency.textContent = step.frequencyHz.toFixed(2) + ' Гц';
+
+    item.append(index, swara, label, ratio, frequency);
+
+    const role = roleLabel(step.role);
+    if (role) {
+      const roleElement = document.createElement('span');
+      roleElement.className = 'sequence-role';
+      roleElement.textContent = role;
+      item.append(roleElement);
+    }
+    return item;
+  });
+  sequenceList.replaceChildren(...items);
+}
+
+function setButtonsPlaying(playing: boolean): void {
+  playArohaButton.disabled = playing || currentProfile === null;
+  playAvarohaButton.disabled = playing || currentProfile === null;
+  playPakadButton.disabled = playing || currentProfile === null || !selectedDefinition().raga?.pakad;
+  stopButton.disabled = !playing;
+}
+
+function renderMetadata(): void {
+  const definition = selectedDefinition();
+  thaatElement.textContent = 'Тгат ' + (definition.raga?.thaat ?? '—');
+  nameElement.textContent = definition.name;
+  descriptionElement.textContent = definition.description;
+  vaadiElement.textContent = definition.raga?.vaadi ?? '—';
+  samvadiElement.textContent = definition.raga?.samvadi ?? '—';
+  timeElement.textContent = definition.raga?.time ?? '—';
+  confidenceElement.textContent = definition.raga?.confidence ?? '';
+  sourceElement.textContent = 'Джерело профілю: ' + definition.source;
+}
+
+function updateProfile(): void {
+  player.stop();
+  setButtonsPlaying(false);
+  const raw = saInput.value.trim();
+  const saFrequencyHz = raw === '' ? Number.NaN : Number(raw);
+
+  if (!Number.isFinite(saFrequencyHz) || saFrequencyHz < 50 || saFrequencyHz > 1_000) {
+    currentProfile = null;
+    currentSequence = [];
+    saReadout.textContent = 'Sa не задана';
+    playbackStatus.className = 'playback-status';
+    playbackStatus.textContent = 'Уведіть фактично обрану Sa (50–1000 Гц). A4 не підставляється замість Sa.';
+    makeEmptySequence('Уведіть Sa, щоб побачити точні частоти ступенів.');
+    setButtonsPlaying(false);
+    return;
+  }
+
+  const definition = selectedDefinition();
+  currentProfile = buildProfile(definition, DEFAULT_REFERENCE_A4_HZ, {
+    saFrequencyHz,
+    saSource: 'manual',
+  });
+  saReadout.textContent = 'Sa = ' + saFrequencyHz.toFixed(2) + ' Гц';
+  playbackStatus.className = 'playback-status';
+  playbackStatus.textContent = 'Sa прийнята для цієї вправи. Оберіть ароху, авароху або pakad.';
+  try {
+    currentSequence = resolveRagaSequence(currentProfile, currentKind);
+    renderSequence(currentSequence);
+  } catch {
+    currentSequence = [];
+    makeEmptySequence('Виберіть одну з послідовностей для перегляду.');
+  }
+  setButtonsPlaying(false);
+}
+
+function showStep(index: number, step: RagaSequenceStep, total: number): void {
+  renderSequence(currentSequence, index);
+  playbackStatus.className = 'playback-status is-playing';
+  playbackStatus.textContent =
+    'Нота ' + (index + 1) + '/' + total + ' · ' + step.swara + ' · ' +
+    step.label + ' · ' + step.frequencyHz.toFixed(2) + ' Гц';
+}
+
+async function playSequence(kind: RagaSequenceKind): Promise<void> {
+  if (!currentProfile) {
+    updateProfile();
+    if (!currentProfile) return;
+  }
+
+  try {
+    currentKind = kind;
+    currentSequence = resolveRagaSequence(currentProfile, kind);
+    renderSequence(currentSequence);
+    const title = kind === 'aroha' ? 'Ароха ↑'
+      : kind === 'avaroha' ? 'Авароха ↓'
+      : 'Pakad';
+
+    playbackStatus.className = 'playback-status is-playing';
+    playbackStatus.textContent = 'Готується відтворення: ' + title;
+    setButtonsPlaying(true);
+
+    const started = await player.play(
+      currentSequence,
+      {
+        secondsPerNote: Number(durationSelect.value),
+        gain: 0.12,
+        onStep: (index) => {
+          const step = currentSequence[index];
+          if (step) showStep(index, step, currentSequence.length);
+        },
+        onComplete: () => {
+          renderSequence(currentSequence);
+          playbackStatus.className = 'playback-status';
+          playbackStatus.textContent = title + ' завершено. Повторіть разом із інструментом.';
+          setButtonsPlaying(false);
+        },
+      },
+    );
+
+    if (!started) {
+      playbackStatus.className = 'playback-status';
+      playbackStatus.textContent = 'Відтворення скасовано.';
+      setButtonsPlaying(false);
+      return;
+    }
+    setButtonsPlaying(true);
+  } catch (error) {
+    player.stop();
+    const message = error instanceof Error ? error.message : 'Невідома помилка відтворення.';
+    playbackStatus.className = 'playback-status is-error';
+    playbackStatus.textContent = 'Не вдалося відтворити: ' + message;
+    setButtonsPlaying(false);
+  }
+}
+
+ragaProfiles.forEach((definition) => {
+  const option = document.createElement('option');
+  option.value = definition.id;
+  option.textContent = definition.name;
+  ragaSelect.append(option);
+});
+
+ragaSelect.value = ragaProfiles[0]!.id;
+renderMetadata();
+updateProfile();
+
+ragaSelect.addEventListener('change', () => {
+  renderMetadata();
+  updateProfile();
+});
+saInput.addEventListener('input', updateProfile);
+playArohaButton.addEventListener('click', () => void playSequence('aroha'));
+playAvarohaButton.addEventListener('click', () => void playSequence('avaroha'));
+playPakadButton.addEventListener('click', () => void playSequence('pakad'));
+stopButton.addEventListener('click', () => {
+  player.stop();
+  renderSequence(currentSequence);
+  playbackStatus.className = 'playback-status';
+  playbackStatus.textContent = 'Відтворення зупинено.';
+  setButtonsPlaying(false);
+});
+window.addEventListener('pagehide', () => player.stop());
