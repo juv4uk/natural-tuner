@@ -22,7 +22,76 @@ The creator's website describes a practice of composing music and making instrum
 | 7:09 | Geometry and natural tuning | Polygon-angle sums and numerical patterns |
 | 8:24 | Golden ratio | A chord is proposed using the golden ratio |
 
-The English spoken transcript explicitly mentions the ratios 25/24 and 9/8 as examples calculated from 432 Hz. The spoken words alone do **not** enumerate all twelve pitch ratios. The repository now also contains a complete twelve-position data table at `docs/data/nat-tuning-table.csv`. Its rows provide a pitch label, a ratio relative to A, and ten octave-scaled frequencies from A0 through A9. The data are internally consistent and reproduce both spoken examples exactly: A♯4 = 432 × 25/24 = 450 Hz and B4 = 432 × 9/8 = 486 Hz. This table fills the project's previous data gap. Until each label is independently checked against the corresponding on-screen frame, distinguish the CSV transcription from the spoken transcript and do not claim that every item was explicitly spoken.
+The English spoken transcript explicitly mentions the ratios 25/24 and 9/8 as examples calculated from 432 Hz. The spoken words alone do **not** enumerate all twelve pitch ratios. The repository now also contains a complete twelve-position data table at `docs/data/nat-tuning-table.csv`. Its rows provide a pitch label, a ratio relative to A, and ten octave-scaled frequencies from A0 through A9. The data are internally consistent and reproduce both spoken examples exactly: A♯4 = 432 × 25/24 = 450 Hz and B4 = 432 × 9/8 = 486 Hz. This table fills the project's previous data gap. Усі дванадцять дробів тепер звірено з кадром відео — див. «Перевірка таблиці за кадром». Голос справді не перелічує всю таблицю, і це лишається правдою про транскрипт; але сама таблиця показана на екрані цілком. Назви нот (A♯, C♯ тощо) — проєктна конвенція: на кадрі стоять назви інтервалів і дроби, а не літерні позначення нот.
+
+## Перевірка таблиці за кадром відео
+
+Раніше цей документ чесно застерігав: таблицю з `docs/data/nat-tuning-table.csv` не звірено з тим, що видно на екрані. Тепер звірено.
+
+Кадр обкладинки показує таблицю інтервалів праворуч від осцилограми. Вона збережена як `docs/faar-frames/interval-table.png` (збільшений фрагмент) і `docs/faar-frames/frame-cover.jpg` (кадр цілком).
+
+| Інтервал на екрані | Дріб на екрані |
+| --- | --- |
+| Perfect unison | 1/1 |
+| Minor second | 25/24 |
+| Major second | 9/8 |
+| Minor third | 6/5 |
+| Major third | 5/4 |
+| Perfect fourth | 4/3 |
+| Augmented fourth | 45/32 |
+| Perfect fifth | 3/2 |
+| Minor sixth | 8/5 |
+| Major sixth | 5/3 |
+| Minor seventh | 9/5 |
+| Major seventh | 15/8 |
+| Perfect octave | 2/1 |
+
+Це **та сама дванадцятка**, що в CSV і в профілі застосунку `a-chromatic-5-limit`. Тобто дані не вигадані й не переказані зі слів — вони з екрана.
+
+Що це змінює: застереження «не стверджувати, що кожен пункт був явно промовлений» лишається чинним для **голосу**, але не для **таблиці**. Таблиця показана цілком, і її видно.
+
+## Що кадри підтверджують, а що ні
+
+Перевірено чотири кадри, доступні публічно: обкладинка і три автоматичні прев'ю. Сам відеофайл завантажити не вдалося — YouTube віддає «Sign in to confirm you're not a bot», тож повний покадровий розбір неможливий без файлу від власника.
+
+| Твердження у відео | Вердикт | На чому стоїть |
+| --- | --- | --- |
+| Таблиця інтервалів — стандартний 5-граничний хроматизм | **підтверджено** | усі 13 дробів мають лише прості 2, 3, 5; кроки сумуються у 1199.99 ≈ 1200 |
+| Піки спектра — гармоніки на 216 Гц | **структура підтверджена, абсолют — ні** | стрілки стоять на 1:2:3:4:5 у логарифмічній шкалі, але цифр на осі в тому кадрі немає |
+| Вісь 27 → 3456 і «432 hz» | **внутрішньо узгоджено, але не доказ** | 27 × 2⁷ = 3456; це вибір опори, а не висновок |
+| Багатокутники 180°–900° кодують інтервали | **не підтверджено** | це суми внутрішніх кутів, (n−2)·180 — лінійна послідовність; висота логарифмічна, відображення немає |
+| «30 см = 2/1» | **не підтверджено** | див. нижче |
+| Карта реліктового випромінювання підкріплює стрій | **не підтверджено** | фізичного зв'язку не показано; акустичні піки плазми — не звукові частоти |
+
+### «30 см = 2/1» не сходиться як акустика
+
+Швидкість звуку за 20 °C ≈ 343 м/с.
+
+- **Відкрита труба:** f₁ = c/2L. Для 0,30 м → 571,7 Гц.
+- **Закрита труба:** f₁ = c/4L. Для 0,30 м → 285,8 Гц.
+
+Октава вимагає **вдвічі коротшої** довжини, а не фіксованого відрізка. 30 см як різниця дорівнює октаві рівно один раз — коли довжина йде 60 → 30 см.
+
+Для 216 Гц натомість:
+
+| Модель | Довжина для 216 Гц | Де октава | Крок |
+| --- | --- | --- | --- |
+| відкрита | 79,4 см | 39,7 см | **39,7 см** |
+| закрита | 39,7 см | 19,9 см | **19,9 см** |
+
+Ні те, ні те не 30 см.
+
+**Що це, найімовірніше, означає.** Закрита труба взагалі не переливає в октаву — вона стрибає на дванадцяту. Але **отвір на половині довжини** дає октаву й на закритій трубі: він ділить стовп навпіл. Тобто 30 см — це, найімовірніше, **позиція октавного отвору** на інструменті з робочою довжиною ≈60 см, а не перелив повітряного стовпа.
+
+Це важливо для нашого паспорта: там записано, що закритий циліндр переливає через дванадцяту і що регістровий отвір іде на третині. Для дванадцятої — так, третина. Для звичайної октави — **половина**. Ці дві цифри не суперечать одна одній, вони про різні отвори.
+
+### 432 проти 440 Гц: що каже література
+
+Доказова база мала й складається з пілотних досліджень, а не з акустики. Найцитованіше — Calamassi & Pomponi (2019), подвійно сліпий перехресний пілот на 33 добровольцях: середня частота серцевих скорочень на 4,79 уд/хв нижча за 432 Гц (p = 0,05), тиск і дихання — нижчі, але не значущо. Дослідження 2022 року на 54 медсестрах не знайшло значущої зміни пульсу в жодній групі, хоч дихання й систолічний тиск були нижчі. Жодне з них не ізолює саме частоту: зсув на 8 Гц (~32 центи) змінює яскравість, тональність і резонанси інструментів, і жодне не було сліпим до чутної різниці.
+
+Аргумент «432 — природна» окремо перевіряється і не тримається: резонанс Шумана ≈7,83 Гц — це електромагнітна мода порожнини, а не музичний стрій, і ділення 432 навпіл (216, 108, 54, 27, 13,5, 6,75) до 7,83 не доходить.
+
+І головне для нашого застосунку: **строй і опора — різні речі.** 432 проти 440 — це абсолютна опора; чистота інтервалів від неї не залежить. Та сама 5-гранична таблиця звучить однаково за будь-якої опори, лише транспонована.
 
 ## The core mathematical ideas
 
@@ -66,7 +135,7 @@ The project's current C-major profile instead defines each degree relative to C4
 | B4 | 15/8 | 486 Hz |
 | C5 | 2/1 | 518.4 Hz |
 
-This is a coherent five-limit profile chosen for Natural Tuner. It should not be labelled as the exact FaaR twelve-position table unless that table is separately recovered and compared.
+This is a coherent five-limit profile chosen for Natural Tuner. It is **not** the FaaR table: the FaaR table is A-based and starts at A, and it has now been recovered from the frame and compared — the match is the `a-chromatic-5-limit` profile, not this C-based one.
 
 ### 3. The 216 Hz harmonic-series demonstration
 
@@ -146,7 +215,7 @@ The video suggests several concrete product requirements:
 
 ## Accuracy and attribution note
 
-This document summarizes and analyses the publicly available video transcript and its stated examples. It does not reproduce the full transcript. The English and Russian videos are creator-produced presentations; they are not independent sources corroborating one another. Where the transcript omits the complete twelve-note ratio table, this project records the omission rather than guessing the missing values.
+This document summarizes and analyses the publicly available video transcript and its stated examples. It does not reproduce the full transcript. The English and Russian videos are creator-produced presentations; they are not independent sources corroborating one another. The spoken transcript omits the complete twelve-note ratio table; the values were later transcribed from the on-screen frame, so nothing here is guessed. See «Перевірка таблиці за кадром».
 
 
 ---
@@ -163,7 +232,7 @@ YouTube metadata for `NFxDcsCMMnM` reports:
 - two English caption tracks are listed: a manual English track and an English auto-generated track;
 - the public description has the seven chapter headings already listed above.
 
-A full text transcript was retrieved from the page-level YouTube extraction. The transcript available from that extraction is joined prose rather than timed sentence segments. The metadata confirms that both manual and auto-generated caption tracks exist, but the page-level transcript extraction does not identify which track supplied its text. Therefore do not label that extracted text as a verified manual transcript. The exact on-screen ratio table is also not present in the joined spoken transcript; the speaker refers to more ratios than the transcript spells out. A full recreation of FaaR's twelve-note table still requires a direct transcription of the slide/table itself.
+A full text transcript was retrieved from the page-level YouTube extraction. The transcript available from that extraction is joined prose rather than timed sentence segments. The metadata confirms that both manual and auto-generated caption tracks exist, but the page-level transcript extraction does not identify which track supplied its text. Therefore do not label that extracted text as a verified manual transcript. The exact on-screen ratio table is also not present in the joined spoken transcript; the speaker refers to more ratios than the transcript spells out. FaaR's twelve-note table has since been transcribed directly from the frame and compared: it matches `docs/data/nat-tuning-table.csv` and the `a-chromatic-5-limit` profile exactly.
 
 ### Expanded walkthrough of the spoken content
 
