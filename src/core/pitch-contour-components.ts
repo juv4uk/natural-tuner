@@ -27,7 +27,13 @@ export interface ConstantPitchNoteComponent {
   endTimeMs: number;
   durationMs: number;
   medianFrequencyHz: number;
-  /** Robust 5th-to-95th percentile range around the component median, in cents. */
+  /** Median pitch in cents from the first sample of this trace segment. */
+  medianCents: number;
+  /** Actual 5th percentile in cents from the first sample of this trace segment. */
+  p05Cents: number;
+  /** Actual 95th percentile in cents from the first sample of this trace segment. */
+  p95Cents: number;
+  /** Width of the central 90% pitch interval: p95Cents - p05Cents. */
   pitchSpreadCents: number;
   sampleCount: number;
 }
@@ -275,7 +281,9 @@ function materializeConstantPitchNotes(
     const frequencies = trace.frequencyHz.slice(range.startIndex, range.endIndex + 1);
     const cents = trace.cents.slice(range.startIndex, range.endIndex + 1);
     const middle = median(frequencies);
-    const spreadValues = cents.map((value) => value - median(cents));
+    const medianCents = median(cents);
+    const p05Cents = percentile(cents, 0.05);
+    const p95Cents = percentile(cents, 0.95);
 
     return {
       kind: 'constant-pitch-note',
@@ -284,7 +292,10 @@ function materializeConstantPitchNotes(
       endTimeMs,
       durationMs,
       medianFrequencyHz: middle,
-      pitchSpreadCents: percentile(spreadValues, 0.95) - percentile(spreadValues, 0.05),
+      medianCents,
+      p05Cents,
+      p95Cents,
+      pitchSpreadCents: p95Cents - p05Cents,
       sampleCount: range.endIndex - range.startIndex + 1,
     };
   });
