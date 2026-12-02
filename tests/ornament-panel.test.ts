@@ -128,7 +128,7 @@ describe('Ornament reference comparison', () => {
 
 describe('Ornament trace chart', () => {
   it('declares the chart elements and a title for screen readers', () => {
-    for (const id of ['ornament-chart-wrap', 'ornament-chart-grid', 'ornament-chart-traces']) {
+    for (const id of ['ornament-chart-wrap', 'ornament-chart-grid', 'ornament-chart-traces', 'ornament-chart-components']) {
       expect(html, id).toContain(`id="${id}"`);
       expect(main, id).toContain(`'${id}'`);
     }
