@@ -80,6 +80,11 @@ const chordStatus = byId<HTMLElement>('chord-status');
 const playChordButton = byId<HTMLButtonElement>('play-chord');
 const referenceSelect = byId<HTMLSelectElement>('reference-select');
 const referenceCustom = byId<HTMLInputElement>('reference-custom');
+const saField = byId<HTMLElement>('sa-field');
+const saCustom = byId<HTMLInputElement>('sa-custom');
+const saSourceBadge = byId<HTMLElement>('sa-source');
+const saClearWrap = byId<HTMLElement>('sa-clear-wrap');
+const saClear = byId<HTMLInputElement>('sa-clear');
 const autoTargetInput = byId<HTMLInputElement>('auto-target');
 const startButton = byId<HTMLButtonElement>('start-button');
 const stopButton = byId<HTMLButtonElement>('stop-button');
@@ -127,6 +132,11 @@ const harmonicsTable = byId<HTMLDivElement>('harmonics-table');
 
 const tonePlayer = new TonePlayer();
 
+// Declared before `profiles` is built: resolveProfiles() reads it, and a `let`
+// read before its declaration throws at module load.
+let manualSaHz: number | null = null;
+let manualSaSource: 'manual' | 'measured' = 'manual';
+
 let referenceA4Hz = DEFAULT_REFERENCE_A4_HZ;
 const importedProfileDefinitions: ProfileDefinition[] = [];
 let profiles: TuningProfile[] = resolveProfiles(referenceA4Hz);
@@ -158,10 +168,16 @@ let lastAutocorrelationPeriodicity = 0;
 let lastAnalysisAt = 0;
 let frameCounter = 0;
 
+function saOptions(): { saFrequencyHz?: number; saSource?: 'manual' | 'measured' } {
+  return manualSaHz === null ? {} : { saFrequencyHz: manualSaHz, saSource: manualSaSource };
+}
+
 function resolveProfiles(referenceHz: number): TuningProfile[] {
   return [
-    ...buildProfiles(referenceHz),
-    ...importedProfileDefinitions.map((definition) => buildProfile(definition, referenceHz)),
+    ...buildProfiles(referenceHz, saOptions()),
+    ...importedProfileDefinitions.map((definition) =>
+      buildProfile(definition, referenceHz, saOptions()),
+    ),
   ];
 }
 
@@ -225,6 +241,36 @@ referenceCustom.value = String(DEFAULT_REFERENCE_A4_HZ);
  * degrees the profile already holds say nothing about which direction skips a
  * note or which two notes carry the phrase, so this panel says it.
  */
+/**
+ * The Sa field belongs to raga profiles only.
+ *
+ * A Western profile's base note is defined by its A4 anchor, so offering a Sa
+ * box there would suggest a freedom the profile does not have.
+ */
+function renderSaField(profile: TuningProfile) {
+  const isRaga = profile.raga !== undefined;
+  saField.hidden = !isRaga;
+  saClearWrap.hidden = !isRaga || manualSaHz === null;
+  if (!isRaga) return;
+  saSourceBadge.textContent =
+    profile.saSource === 'manual' ? 'вручну'
+    : profile.saSource === 'measured' ? 'виміряно'
+    : profile.saSource === 'imported' ? 'імпортовано'
+    : 'з A4';
+  if (manualSaHz !== null) saCustom.value = String(manualSaHz);
+}
+
+function applyManualSa(value: string, source: 'manual' | 'measured' = 'manual') {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    manualSaHz = null;
+  } else {
+    manualSaHz = parsed;
+    manualSaSource = source;
+  }
+  refreshProfiles();
+}
+
 function renderRagaPanel(profile: TuningProfile) {
   const raga = profile.raga;
   ragaPanel.hidden = !raga;
@@ -245,6 +291,7 @@ function renderProfileMeta() {
   profileTag.textContent = tagFor(profile);
   profileSource.textContent = profile.source;
   renderRagaPanel(profile);
+  renderSaField(profile);
   targetFrequency.textContent = `${formatHz(currentTarget.frequencyHz, 3)} Hz`;
   targetRatio.textContent = formatRatio(currentTarget.ratio);
   tonicFrequency.textContent = `${formatHz(profile.tonicFrequencyHz, 2)} Hz`;
@@ -856,6 +903,24 @@ function renderAll() {
 
 /* ----- reference pitch ---------------------------------------------------- */
 
+/**
+ * Rebuild every profile after Sa changes.
+ *
+ * Kept separate from applyReference so that a Sa change never rewrites the A4
+ * setting and an A4 change never silently moves a manually set Sa - the two are
+ * independent by design, and criterion 1 of issue #35 tests exactly that.
+ */
+function refreshProfiles() {
+  const previousId = currentTarget.id;
+  profiles = resolveProfiles(referenceA4Hz);
+  const profile = activeProfile();
+  currentTarget = profile.notes.find((item) => item.id === previousId) ?? profile.notes[0]!;
+  manualTargetId = currentTarget.id;
+  stopTones();
+  renderAll();
+  renderPitch(lastStableFrequency);
+}
+
 function applyReference(referenceHz: number) {
   const previousId = currentTarget.id;
   referenceA4Hz = referenceHz;
@@ -878,6 +943,19 @@ referenceSelect.addEventListener('change', () => {
   }
   referenceCustom.hidden = true;
   applyReference(Number(value));
+});
+
+saCustom.addEventListener('change', () => {
+  applyManualSa(saCustom.value);
+});
+
+saClear.addEventListener('change', () => {
+  if (saClear.checked) {
+    manualSaHz = null;
+    saCustom.value = '';
+    saClear.checked = false;
+    refreshProfiles();
+  }
 });
 
 referenceCustom.addEventListener('change', () => {
