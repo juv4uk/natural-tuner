@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { addBansaxTrial, createBansaxSession, type BansaxTrial } from '../src/core/bansax-experiment';
+import {
+  addBansaxTrial,
+  createBansaxSession,
+  summarizeBansaxTrials,
+  type BansaxCaptureProvenance,
+  type BansaxTrial,
+} from '../src/core/bansax-experiment';
 import { compareBansaxFactorGroups } from '../src/core/bansax-comparison';
 
 function trial(
@@ -23,6 +29,45 @@ function trial(
     autocorrelationHz: frequencyHz,
     fftPeaks: [],
     embouchureNotes: '',
+  };
+}
+
+function captureProvenance(
+  measurementsEdited: boolean,
+  statuses: [BansaxCaptureProvenance['estimators']['yin']['status'],
+    BansaxCaptureProvenance['estimators']['mpm']['status'],
+    BansaxCaptureProvenance['estimators']['autocorrelation']['status']],
+): BansaxCaptureProvenance {
+  const quality = (status: BansaxCaptureProvenance['estimators']['yin']['status']) => ({
+    status,
+    frameCount: status === 'insufficient' ? 2 : 8,
+    spreadP95P05Cents: status === 'insufficient' ? null : 12,
+    octaveFlipDetected: status === 'unstable',
+  });
+  return {
+    schemaVersion: 1,
+    audioContextSampleRateHz: 48_000,
+    mediaTrackSampleRateHz: null,
+    analyserFftSize: 2_048,
+    estimatorWindowSamples: 1_024,
+    spectrumWindowSamples: 2_048,
+    captureDurationMs: 2_400,
+    frameIntervalMs: 120,
+    totalFrameCount: 20,
+    estimators: {
+      yin: quality(statuses[0]),
+      mpm: quality(statuses[1]),
+      autocorrelation: quality(statuses[2]),
+    },
+    audioProcessing: {
+      echoCancellationRequested: false,
+      noiseSuppressionRequested: false,
+      autoGainControlRequested: false,
+      echoCancellationApplied: null,
+      noiseSuppressionApplied: null,
+      autoGainControlApplied: null,
+    },
+    measurementsEdited,
   };
 }
 
@@ -105,6 +150,66 @@ describe('comparison of Bansax factor groups', () => {
     expect(comparison?.status).toBe('no-frequency');
     expect(comparison?.deltaHz).toBeNull();
     expect(comparison?.deltaCents).toBeNull();
+  });
+
+  it('preserves microphone provenance, edit flags, estimator status and condition snapshot coverage', () => {
+    let session = createBansaxSession({ id: 'evidence', now: '2026-12-02T18:00:00.000Z' });
+    session = addBansaxTrial(session, trial('manual-or-legacy', 'low', 'baseline', '', 1, 177.4));
+    session = addBansaxTrial(session, {
+      ...trial('mic-clean', 'low', 'baseline', '', 2, 177.5),
+      captureProvenance: captureProvenance(false, ['stable', 'stable', 'insufficient']),
+      conditionsSnapshot: {
+        schemaVersion: 1,
+        geometry: session.geometry,
+        reed: session.reed,
+        environment: session.environment,
+      },
+    });
+    session = addBansaxTrial(session, {
+      ...trial('mic-edited', 'low', 'baseline', '', 3, 177.8),
+      captureProvenance: captureProvenance(true, ['unstable', 'insufficient', 'stable']),
+    });
+
+    const [summary] = summarizeBansaxTrials(session.trials);
+    expect(summary?.frequencyCount).toBe(3);
+    expect(summary?.evidence).toEqual({
+      frequencyCount: 3,
+      microphoneCaptureCount: 2,
+      microphoneCaptureUneditedCount: 1,
+      microphoneCaptureEditedCount: 1,
+      captureWithoutProvenanceCount: 1,
+      conditionsSnapshotCount: 1,
+      conditionsSnapshotMissingCount: 2,
+      estimatorStatus: {
+        yin: { stable: 1, unstable: 1, insufficient: 0 },
+        mpm: { stable: 1, unstable: 0, insufficient: 1 },
+        autocorrelation: { stable: 1, unstable: 0, insufficient: 1 },
+      },
+    });
+  });
+
+  it('keeps a three-record group incomplete when fewer than three repeats have a usable frequency', () => {
+    let session = createBansaxSession({ id: 'frequency-coverage', now: '2026-12-02T18:00:00.000Z' });
+    for (const mode of ['low'] as const) {
+      session = addBansaxTrial(session, trial('base-1', mode, 'baseline', '', 1, 177.4));
+      session = addBansaxTrial(session, trial('base-2', mode, 'baseline', '', 2, 177.5));
+      const baseWithoutConsensus = trial('base-3-no-frequency', mode, 'baseline', '', 3, null);
+      baseWithoutConsensus.yinHz = 177.6;
+      session = addBansaxTrial(session, baseWithoutConsensus);
+      session = addBansaxTrial(session, trial('changed-1', mode, 'air-pressure', 'сильніше', 1, 180.9));
+      session = addBansaxTrial(session, trial('changed-2', mode, 'air-pressure', 'сильніше', 2, 181));
+      const changedWithoutConsensus = trial('changed-3-no-frequency', mode, 'air-pressure', 'сильніше', 3, null);
+      changedWithoutConsensus.yinHz = 181.2;
+      session = addBansaxTrial(session, changedWithoutConsensus);
+    }
+
+    const [comparison] = compareBansaxFactorGroups(session.trials);
+    expect(comparison?.baseline?.repeatCount).toBe(3);
+    expect(comparison?.baseline?.frequencyCount).toBe(2);
+    expect(comparison?.changed.repeatCount).toBe(3);
+    expect(comparison?.changed.frequencyCount).toBe(2);
+    expect(comparison?.status).toBe('incomplete');
+    expect(comparison?.deltaHz).not.toBeNull();
   });
 
   it('reports a negative change when the measured mode becomes lower', () => {
