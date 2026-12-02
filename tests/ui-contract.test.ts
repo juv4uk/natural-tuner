@@ -135,7 +135,10 @@ describe('UI contract', () => {
 
   it('allows pointer and keyboard selection of a specific dial intonation', () => {
     expect(main).toContain("marker.setAttribute('role', 'button')");
-    expect(main).toContain("marker.setAttribute('tabindex', '0')");
+    // A marker must still be reachable by keyboard — through the roving tab stop,
+    // not by putting every marker in the tab order.
+    expect(main).toContain("marker.setAttribute('tabindex', '-1')");
+    expect(main).toContain('function setRovingTabStop(');
     expect(main).toContain("marker.addEventListener('click', activate)");
     expect(main).toContain("marker.addEventListener('keydown'");
     expect(main).toContain("event.key === 'Enter' || event.key === ' '");

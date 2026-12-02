@@ -449,7 +449,10 @@ function renderDialProfile() {
     marker.classList.add('dial-note-marker');
     marker.dataset.noteIds = position.notes.map((note) => note.id).join(',');
     marker.setAttribute('role', 'button');
-    marker.setAttribute('tabindex', '0');
+    // Roving tabindex: у стрічці табуляції стоїть один маркер, а не всі.
+    // Інакше користувач клавіатури тисне Tab по разу на кожен ступінь, щоб
+    // пройти повз циферблат. Між маркерами ходять стрілки.
+    marker.setAttribute('tabindex', '-1');
 
     const start = dialPoint(position.angleDeg, 135);
     const end = dialPoint(position.angleDeg, 153);
@@ -501,10 +504,24 @@ function renderDialProfile() {
     };
 
     marker.addEventListener('click', activate);
+    marker.addEventListener('focus', () => setRovingTabStop(marker));
     marker.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         activate();
+        return;
+      }
+      const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1
+        : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1
+        : 0;
+      if (step !== 0) {
+        event.preventDefault();
+        moveDialFocus(marker, step);
+        return;
+      }
+      if (event.key === 'Home' || event.key === 'End') {
+        event.preventDefault();
+        focusDialEdge(event.key === 'Home' ? 'first' : 'last');
       }
     });
 
@@ -515,6 +532,62 @@ function renderDialProfile() {
   dialDescription.textContent =
     `Повна октава C4–C5 профілю ${profile.name}. C4 = ${formatHz(dialReferenceC4Hz, 3)} Hz, C5 = ${formatHz(dialReferenceC4Hz * 2, 3)} Hz. Нотні мітки розташовані за частотами активного профілю, не рівномірними півтонами.`;
   highlightDialTarget();
+  syncDialTabStop();
+}
+
+/**
+ * Тримає рівно один маркер у стрічці табуляції.
+ *
+ * Циферблат — це один віджет, а не двадцять кнопок поспіль. Тому Tab заходить у
+ * нього один раз, а між ступенями ходять стрілки: так само, як у listbox чи
+ * radiogroup. Раніше tabindex="0" стояв на кожному маркері, і користувач
+ * клавіатури тиснув Tab по разу на кожен ступінь, щоб пройти повз циферблат.
+ */
+function setRovingTabStop(active: Element) {
+  for (const marker of dialMarkers.querySelectorAll<SVGGElement>('.dial-note-marker')) {
+    marker.setAttribute('tabindex', marker === active ? '0' : '-1');
+  }
+}
+
+function dialMarkerList(): SVGGElement[] {
+  return [...dialMarkers.querySelectorAll<SVGGElement>('.dial-note-marker')];
+}
+
+/**
+ * Переводить фокус на сусідній маркер по колу.
+ *
+ * По колу, а не з упором у краї: циферблат замкнений, C5 межує з C4, і упор у
+ * кінці змушував би шукати початок заново.
+ */
+function moveDialFocus(from: Element, step: number) {
+  const markers = dialMarkerList();
+  const index = markers.indexOf(from as SVGGElement);
+  if (index < 0 || markers.length === 0) return;
+  const next = markers[(index + step + markers.length) % markers.length]!;
+  setRovingTabStop(next);
+  next.focus();
+}
+
+function focusDialEdge(edge: 'first' | 'last') {
+  const markers = dialMarkerList();
+  const target = edge === 'first' ? markers[0] : markers[markers.length - 1];
+  if (!target) return;
+  setRovingTabStop(target);
+  target.focus();
+}
+
+/**
+ * Після перебудови циферблата всі маркери створюються з tabindex="-1", тож
+ * жоден не був би в стрічці табуляції. Ставимо її на поточну ціль, а якщо її
+ * немає на циферблаті — на перший ступінь.
+ */
+function syncDialTabStop() {
+  const markers = dialMarkerList();
+  if (markers.length === 0) return;
+  const targetMarker = markers.find((marker) =>
+    (marker.dataset.noteIds ?? '').split(',').includes(currentTarget.id)
+  );
+  setRovingTabStop(targetMarker ?? markers[0]!);
 }
 
 function highlightDialTarget() {
