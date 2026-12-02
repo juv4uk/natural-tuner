@@ -58,7 +58,7 @@
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
 
-| Український README, хроматичний старт із 12 півтонами, приховування альтернатив і зупинка тонів/інтервалів/акордів | `README.md`, `index.html`, `src/main.ts`, `src/audio/tone.ts`, `src/styles.css`, `tests/ui-contract.test.ts`, `tests/tone-player.test.ts` | ChatGPT session | PR #64 відкритий · додано unit-тести життєвого циклу TonePlayer · CI статус не повернуто · 2026-12-02 |
+| Український README, хроматичний старт із 12 півтонами, профільний вибір нот і зупинка відтворення | `README.md`, `index.html`, `src/main.ts`, `src/core/tuner-selection.ts`, `src/audio/tone.ts`, `src/styles.css`, `tests/ui-contract.test.ts`, `tests/tone-player.test.ts`, `tests/tuner-selection.test.ts` | ChatGPT session | PR #64 відкритий · окремо збережено всі позиції `indian-22-shruti` та обидва прочитання tivra Ma · додано поведінкові тести · CI очікується · 2026-12-02 |
 
 ## Поточний стан
 
