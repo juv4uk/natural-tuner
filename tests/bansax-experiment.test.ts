@@ -251,7 +251,7 @@ describe('Bansax experiment protocol', () => {
     const csv = bansaxSessionToCsv(session);
     expect(csv).toContain(";'=1+1;");
     expect(csv).toContain(";'@SUM(1,1);");
-    expect(csv).toContain(";\"'\t=1+1; перевірка\";");
+    expect(csv).toContain(";\"'=1+1; перевірка\";");
     expect(csv).toContain(";'+cmd| /C calc;");
     expect(csv).toContain(";'-10 cents;");
     expect(csv).toContain(";\"'=HYPERLINK(\"\"https://example.invalid\"\",\"\"відкрити\"\")\"");
