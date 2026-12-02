@@ -106,13 +106,22 @@ export interface TuningProfile {
  */
 export type SaSource = 'a4-anchor' | 'manual' | 'measured' | 'imported';
 
+/**
+ * Profiles with a movable Sa are Indian raga profiles and the separate 12-degree
+ * / 22-shruti reference grids. Western profiles with named pitch origins stay fixed.
+ */
+export function isMovableSaProfile(
+  profile: Pick<ProfileDefinition, 'id' | 'raga'> | Pick<TuningProfile, 'id' | 'raga'>,
+): boolean {
+  return profile.raga !== undefined || profile.id.startsWith('indian-');
+}
+
 export interface BuildProfileOptions {
   /**
    * Absolute frequency of the profile's base note.
    *
-   * Honoured only for raga profiles: a Western profile's base note is defined by
-   * its A4 anchor, and letting a Sa value move it would silently change what a
-   * C-major profile means.
+   * Honoured only for Indian profiles with a movable Sa. A Western profile's
+   * base note is defined by its A4 anchor, so it remains an absolute pitch.
    */
   saFrequencyHz?: number;
   /** Provenance for `saFrequencyHz`. Required whenever that value is given. */
@@ -129,7 +138,7 @@ export function buildProfile(
   }
 
   const { saFrequencyHz, saSource } = options;
-  const usesSa = definition.raga !== undefined && saFrequencyHz !== undefined;
+  const usesSa = isMovableSaProfile(definition) && saFrequencyHz !== undefined;
 
   if (usesSa) {
     if (!Number.isFinite(saFrequencyHz) || saFrequencyHz <= 0) {
