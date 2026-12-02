@@ -12,6 +12,7 @@ describe('UI contract', () => {
   const html = read('index.html');
   const main = read('src/main.ts');
   const measurement = read('src/core/measurement.ts');
+  const tone = read('src/audio/tone.ts');
 
   const referenced = [...main.matchAll(/byId<[^>]*>\('([^']+)'\)/g)].map((match) => match[1]!);
   const declared = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]));
@@ -37,7 +38,7 @@ describe('UI contract', () => {
     expect(html).toContain('id="dial-note-markers"');
     expect(html).toContain('id="dial-needle"');
     expect(html).not.toContain('class="meter-track"');
-    expect(main).toContain('buildDialPositions(profile)');
+    expect(main).toContain('buildDialPositions(displayProfile)');
     expect(main).toContain('frequencyToDialAngle(frequencyHz, dialReferenceC4Hz)');
   });
 
@@ -109,6 +110,8 @@ describe('UI contract', () => {
       'interval-direction',
       'interval-description',
       'play-interval',
+      'stop-interval',
+      'interval-playback-status',
     ]) {
       expect(html).toContain(`id="${id}"`);
     }
@@ -116,6 +119,7 @@ describe('UI contract', () => {
     expect(main).toContain('comparison.ratioText');
     expect(main).toContain('comparison.beatHz');
     expect(main).toContain('playTones(`');
+    expect(main).toContain("stopIntervalButton.addEventListener('click', stopTones)");
   });
 
   it('exposes three-voice chord harmonic convergence controls', () => {
@@ -128,12 +132,38 @@ describe('UI contract', () => {
       'chord-partials',
       'chord-status',
       'play-chord',
+      'stop-chord',
+      'chord-playback-status',
     ]) {
       expect(html).toContain(`id="${id}"`);
     }
     expect(main).toContain('analyzeChordHarmonicConvergence(selected, profile.tonicFrequencyHz)');
     expect(main).toContain('tone.partialNumber');
     expect(main).toContain('chord.map((note) => note.frequencyHz)');
+    expect(main).toContain("stopChordButton.addEventListener('click', stopTones)");
+  });
+
+  it('defaults to the 12-semitone chromatic profile and hides alternatives in player controls', () => {
+    expect(main).toContain("const CHROMATIC_PROFILE_ID = 'c-major-5-limit-chromatic'");
+    expect(main).toContain('profileDefinitions.some((item) => item.id === CHROMATIC_PROFILE_ID)');
+    expect(main).toContain("'Хроматичний стрій · 5-limit, 12 півтонів'");
+    expect(main).toContain('function selectableNotes(');
+    expect(main).toContain('profile.notes.filter((note) => !note.isAlternative)');
+    expect(main).toContain("if (profile.id === 'indian-22-shruti') return profile.notes");
+    expect(main).toContain('buildDialPositions(displayProfile)');
+    expect(main).not.toContain("isAlternative ? ' · альтернатива'");
+    // The profile source data remains unchanged, including disputed alternatives.
+    expect(read('src/data/indian.ts')).toContain("true");
+  });
+
+  it('stops interval and chord playback independently and cancels pending audio starts', () => {
+    for (const id of ['stop-tone', 'stop-interval', 'stop-chord']) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    expect(main).toContain('tonePlaybackGeneration');
+    expect(main).toContain('generation !== tonePlaybackGeneration');
+    expect(tone).toContain('private playRequest = 0');
+    expect(tone).toContain('request !== this.playRequest');
   });
 
   it('integrates autocorrelation as a third independent estimator', () => {
