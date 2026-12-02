@@ -106,7 +106,7 @@ npm run build:pages
 
 Вебзастосунок опубліковано на GitHub Pages: <https://juv4uk.github.io/natural-tuner/>. Після першого завантаження service worker кешує оболонку та локальні ресурси.
 
-Android-версія побудована на Capacitor 9 і містить локальний web bundle. Для локальної debug-збірки потрібні Node.js із `.nvmrc` (зараз 26.13.1; Capacitor 9 вимагає 24+), JDK 21 та Android 17 SDK API 37.0 із Build Tools 37.0.0. Для роботи в IDE потрібен Android Studio 2026.1.4 або новіший.
+Android-версія побудована на Capacitor 9 і містить локальний web bundle. Для локальної debug-збірки потрібні Node.js із `.nvmrc` (зараз 26.13.1; Capacitor 9 вимагає 24+), JDK 21 та Android 17 SDK Preview API 37.0 із Build Tools 37.0.0. Платформу API 37 CI бере з preview-каналу SDK Manager (canary). Для роботи в IDE потрібен Android Studio 2026.1.4 або новіший.
 
 ```sh
 npm ci
