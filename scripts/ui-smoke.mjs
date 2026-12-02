@@ -381,9 +381,9 @@ try {
       input.dispatchEvent(new Event('change', { bubbles: true }));
     });
 
-    // The next two repeats use the updated session conditions and form a separate group.
+    // The next two repeats restart at 1 because the geometry snapshot defines a new group.
     for (const [index, value] of ['177.4', '177.8'].entries()) {
-      await page.$eval('#trial-repeat', (input, repeat) => { input.value = String(repeat); }, index + 2);
+      await page.$eval('#trial-repeat', (input, repeat) => { input.value = String(repeat); }, index + 1);
       await page.$eval('#trial-fundamental', (input, hz) => { input.value = hz; }, value);
       await page.$eval('#trial-yin', (input, hz) => { input.value = hz; }, value);
       await page.$eval('#trial-mpm', (input, hz) => { input.value = hz; }, value);
