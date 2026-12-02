@@ -23,6 +23,7 @@ import { buildTraceChart, segmentPath } from './core/trace-chart';
 import { PitchTraceRecorder, serializePitchTraceCsv } from './core/trace-recorder';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
 import { buildDrone } from './core/drone';
+import { buildRagaPracticeLink } from './core/raga-practice-link';
 import {
   DEFAULT_PROFILE_ID,
   DEFAULT_REFERENCE_A4_HZ,
@@ -96,6 +97,8 @@ const ragaSamvadi = byId<HTMLElement>('raga-samvadi');
 const ragaPakad = byId<HTMLElement>('raga-pakad');
 const ragaTime = byId<HTMLElement>('raga-time');
 const ragaConfidence = byId<HTMLElement>('raga-confidence');
+const ragaPracticeLink = byId<HTMLAnchorElement>('raga-practice-link');
+const ragaPracticeHint = byId<HTMLElement>('raga-practice-hint');
 const exportProfileButton = byId<HTMLButtonElement>('export-profile');
 const importProfileButton = byId<HTMLButtonElement>('import-profile');
 const importTableButton = byId<HTMLButtonElement>('import-table');
@@ -380,6 +383,23 @@ function renderRagaPanel(profile: TuningProfile) {
   ragaPakad.textContent = raga.pakad ?? '—';
   ragaTime.textContent = raga.time ?? '—';
   ragaConfidence.textContent = raga.confidence;
+
+  const baseUrl = new URL(import.meta.env.BASE_URL, window.location.origin);
+  const handoff = buildRagaPracticeLink(baseUrl, profile);
+  ragaPracticeLink.href = handoff.href;
+  if (handoff.saFrequencyHz === null) {
+    ragaPracticeLink.textContent = 'Практика раґи →';
+    ragaPracticeHint.textContent =
+      'Спершу задайте або захопіть Sa. Частота A4 не підставляється замість обраної тоніки.';
+  } else {
+    const saLabel = handoff.saFrequencyHz.toFixed(2).replace('.', ',');
+    const sourceLabel = handoff.saSource === 'measured' ? 'виміряна'
+      : handoff.saSource === 'imported' ? 'імпортована'
+      : 'введена вручну';
+    ragaPracticeLink.textContent = `Практика раґи · Sa ${saLabel} Гц →`;
+    ragaPracticeHint.textContent =
+      `До вправи буде передано ${sourceLabel} Sa та профіль ${profile.name}.`;
+  }
 }
 
 function renderProfileMeta() {
