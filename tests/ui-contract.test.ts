@@ -58,9 +58,9 @@ describe('UI contract', () => {
   it('lets the player capture a measured Sa', () => {
     expect(html).toContain('id="capture-sa"');
     expect(html).toContain('id="reset-sa"');
-    expect(main).toContain('capturedSaHz = lastStableFrequency');
-    expect(main).toContain('retuneProfileToBase');
-    expect(main).toContain('capturedSaHz = null');
+    expect(main).toContain('manualSaHz = lastStableFrequency');
+    expect(main).toContain("manualSaSource = 'measured'");
+    expect(main).toContain('manualSaHz = null');
   });
 
   it('provides an Indian drone control', () => {
