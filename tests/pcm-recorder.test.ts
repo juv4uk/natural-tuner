@@ -44,3 +44,81 @@ describe('mono PCM WAV encoding', () => {
     expect(() => encodeMonoPcm16Wav(new Float32Array(), 44_100)).toThrow(RangeError);
   });
 });
+
+
+describe('microphone PCM capture', () => {
+  function fakeAudioGraph(sampleRate = 8_000) {
+    const processor = {
+      onaudioprocess: null as ((event: AudioProcessingEvent) => void) | null,
+      connect: () => undefined,
+      disconnect: () => undefined,
+    };
+    const gain = {
+      gain: { value: 1 },
+      connect: () => undefined,
+      disconnect: () => undefined,
+    };
+    const source = {
+      connect: () => undefined,
+      disconnect: () => undefined,
+    };
+    const context = {
+      sampleRate,
+      state: 'running',
+      destination: {},
+      createScriptProcessor: () => processor,
+      createGain: () => gain,
+    };
+    return { processor, gain, source, context };
+  }
+
+  it('downmixes input channels to mono and caps the sample count', async () => {
+    const graph = fakeAudioGraph();
+    const recorder = new PcmAudioRecorder(
+      graph.context as unknown as AudioContext,
+      graph.source as unknown as MediaStreamAudioSourceNode,
+      { maxDurationMs: 1, bufferSize: 256 },
+    );
+    recorder.start();
+    expect(graph.gain.gain.value).toBe(0);
+
+    const left = new Float32Array([0.2, 0.4, 0.6, 0.8, 0.2, 0.4, 0.6, 0.8, 0.9, 0.9]);
+    const right = new Float32Array([0.4, 0.2, 0, -0.2, 0.4, 0.2, 0, -0.2, -0.9, -0.9]);
+    graph.processor.onaudioprocess?.({
+      inputBuffer: {
+        numberOfChannels: 2,
+        length: left.length,
+        getChannelData: (channel: number) => channel === 0 ? left : right,
+      },
+    } as unknown as AudioProcessingEvent);
+
+    expect(recorder.durationMs).toBe(1);
+    const blob = recorder.stop();
+    expect(blob?.type).toBe('audio/wav');
+    expect(blob?.size).toBe(44 + 8 * 2);
+    const view = new DataView(await blob!.arrayBuffer());
+    expect(view.getInt16(44, true)).toBe(Math.round(0.3 * 0x7fff));
+    expect(view.getInt16(44 + 7 * 2, true)).toBe(Math.round(0.3 * 0x7fff));
+    expect(recorder.isRecording).toBe(false);
+  });
+
+  it('returns null for an empty capture and does not fabricate silence', () => {
+    const graph = fakeAudioGraph();
+    const recorder = new PcmAudioRecorder(
+      graph.context as unknown as AudioContext,
+      graph.source as unknown as MediaStreamAudioSourceNode,
+    );
+    recorder.start();
+    expect(recorder.stop()).toBeNull();
+  });
+
+  it('requires a running AudioContext', () => {
+    const graph = fakeAudioGraph();
+    graph.context.state = 'suspended';
+    const recorder = new PcmAudioRecorder(
+      graph.context as unknown as AudioContext,
+      graph.source as unknown as MediaStreamAudioSourceNode,
+    );
+    expect(() => recorder.start()).toThrow(/AudioContext must be running/u);
+  });
+});
