@@ -104,7 +104,7 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(worker).toContain('cache.put(documentUrl.href');
     expect(worker).toContain('cache.match(APP_ROOT.href)');
     expect(worker).toContain('self.clients.claim()');
-    expect(worker).toContain('natural-tuner-shell-');
+    expect(worker).toContain("natural-tuner-shell-v4");
     expect(worker).toContain("cache: 'reload'");
   });
 
@@ -162,6 +162,11 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(bansaxLab).toContain('averageBansaxSpectra');
     expect(bansaxLab).toContain('findBansaxSpectrumPeaks');
     expect(bansaxLab).toContain('F₀ не змінено');
+    expect(bansaxLab).toContain('audioTrack.getSettings()');
+    expect(bansaxLab).toContain('pendingCaptureMetadata');
+    expect(bansaxExperiment).toContain('capture_analysis_sample_rate_hz');
+    expect(bansaxExperiment).toContain('capture_auto_gain_control');
+    expect(bansaxExperiment).toContain('captureMetadata');
     expect(capture).toContain('YIN_PERIODICITY_MIN = 0.55');
     expect(capture).toContain('MPM_CLARITY_MIN = 0.55');
     expect(capture).toContain('AUTOCORRELATION_PERIODICITY_MIN = 0.65');
