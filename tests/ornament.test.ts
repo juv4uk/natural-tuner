@@ -144,6 +144,13 @@ describe('analyzeOrnamentTrace', () => {
     expect(result.totalPauseDurationMs).toBe(0);
   });
 
+  it('rejects invalid glide segmentation settings', () => {
+    const points = traceFromCents([0, 10, 20, 30]);
+    expect(() => analyzeOrnamentTrace(points, { glideThresholdCentsPerSecond: 0 })).toThrow(RangeError);
+    expect(() => analyzeOrnamentTrace(points, { minPauseDurationMs: -1 })).toThrow(RangeError);
+    expect(() => analyzeOrnamentTrace(points, { velocityWindowMs: 0 })).toThrow(RangeError);
+  });
+
   it('reports duration, sample count and observed frequency range', () => {
     const result = analyzeOrnamentTrace(traceFromCents([0, 20, 40, 60, 80], 25));
 
