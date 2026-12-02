@@ -21,6 +21,13 @@ describe('Ornament panel', () => {
       'ornament-turns',
       'ornament-modulation',
       'ornament-gaps',
+      'ornament-pauses',
+      'ornament-peak-glide',
+      'ornament-phase-count',
+      'ornament-phase-details',
+      'ornament-phases',
+      'ornament-plot',
+      'ornament-chart-caption',
       'ornament-note',
     ]) {
       expect(html, id).toContain(`id="${id}"`);
@@ -47,10 +54,26 @@ describe('Ornament panel', () => {
     expect(main).toContain('Назву жесту визначає контекст');
   });
 
-  it('reads the modulation band the sources give, and says what lies outside it', () => {
-    expect(main).toContain('3–7,5 Гц');
-    expect(main).toContain('5–8 Гц');
-    expect(main).toContain('поза смугою жестів');
+  it('shows intermediate holds and peak local glide speed from the research core', () => {
+    expect(main).toContain('analysis.pauseCount');
+    expect(main).toContain('analysis.totalPauseDurationMs');
+    expect(main).toContain('analysis.peakLocalGlideRateCentsPerSecond');
+    expect(main).toContain('analysis.phases');
+  });
+
+  it('plots sampled pitch points without drawing across long gaps', () => {
+    expect(main).toContain('function renderOrnamentPlot');
+    expect(main).toContain('point.timeMs - previous.timeMs > 100');
+    expect(main).toContain("make('polyline'");
+    expect(main).toContain("make('rect'");
+    expect(html).toContain('Розриви — це невиміряний час');
+  });
+
+  it('reports periodic modulation without assigning a gesture or diagnosing the reed', () => {
+    expect(main).toContain('кандидат періодичної модуляції');
+    expect(main).toContain('не визначає назву прикраси');
+    expect(main).not.toContain('нестабільну тростину');
+    expect(main).not.toContain('поза смугою жестів');
   });
 
   it('exports the trace as CSV rather than only showing it', () => {
