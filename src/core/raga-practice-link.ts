@@ -34,8 +34,10 @@ export function buildRagaPracticeLink(
 
   if (canTransferSa) {
     url.searchParams.set('sa', sa.toFixed(2));
+    url.searchParams.set('sa-source', profile.saSource);
   } else {
     url.searchParams.delete('sa');
+    url.searchParams.delete('sa-source');
   }
 
   return {
