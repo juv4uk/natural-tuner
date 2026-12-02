@@ -79,6 +79,74 @@ describe('analyzeOrnamentTrace', () => {
     expect(result.modulationRateHz).toBeCloseTo(4, 1);
   });
 
+  it('splits a long gap instead of inventing a glide between two held notes', () => {
+    const first = traceFromCents(Array.from({ length: 16 }, () => 0), 20);
+    const second = traceFromCents(Array.from({ length: 16 }, () => 80), 20)
+      .map((point) => ({ ...point, timeMs: point.timeMs + 2_000 }));
+    const result = analyzeOrnamentTrace([...first, ...second]);
+
+    expect(result.gapCount).toBe(1);
+    expect(result.segmentCount).toBe(2);
+    expect(result.gaps[0]!.durationMs).toBeGreaterThan(1_000);
+    expect(result.phases.every((phase) => phase.kind === 'hold')).toBe(true);
+    expect(result.phases.some((phase) => phase.startTimeMs < 2_000 && phase.endTimeMs > 2_000))
+      .toBe(false);
+    expect(result.peakLocalGlideRateCentsPerSecond).toBe(0);
+    expect(result.pauseCount).toBe(0);
+  });
+
+  it('does not count a direction change or intermediate pause across a gap', () => {
+    const first = traceFromCents(Array.from({ length: 21 }, (_, index) => index * 2), 20);
+    const second = traceFromCents(Array.from({ length: 21 }, (_, index) => 80 - index * 2), 20)
+      .map((point) => ({ ...point, timeMs: point.timeMs + 2_000 }));
+    const result = analyzeOrnamentTrace([...first, ...second]);
+
+    expect(result.segmentCount).toBe(2);
+    expect(result.directionChanges).toBe(0);
+    expect(result.pauseCount).toBe(0);
+    expect(result.phases.filter((phase) => phase.kind === 'glide')).toHaveLength(2);
+    expect(new Set(result.phases.map((phase) => phase.segmentIndex))).toEqual(new Set([0, 1]));
+  });
+
+  it('estimates modulation independently on either side of a long gap', () => {
+    const first = traceFromCents(Array.from({ length: 201 }, (_, index) =>
+      12 * Math.sin(2 * Math.PI * 5 * index / 100),
+    ));
+    const second = traceFromCents(Array.from({ length: 201 }, (_, index) =>
+      12 * Math.sin(2 * Math.PI * 3 * index / 100),
+    )).map((point) => ({ ...point, timeMs: point.timeMs + 4_000 }));
+    const result = analyzeOrnamentTrace([...first, ...second]);
+    const rates = result.modulationCandidates.map((candidate) => candidate.rateHz).sort((a, b) => a - b);
+
+    expect(result.segmentCount).toBe(2);
+    expect(result.modulationCandidates).toHaveLength(2);
+    expect(rates[0]).toBeCloseTo(3, 0);
+    expect(rates[1]).toBeCloseTo(5, 0);
+    expect(result.modulationCandidates.map((candidate) => candidate.segmentIndex).sort())
+      .toEqual([0, 1]);
+  });
+
+  it('keeps small timestamp jitter in one continuous segment', () => {
+    const points = Array.from({ length: 101 }, (_, index) => ({
+      timeMs: index * 20 + (index % 3) - 1,
+      frequencyHz: 440 * 2 ** ((index * 0.5) / 1200),
+    }));
+    const result = analyzeOrnamentTrace(points);
+
+    expect(result.gapCount).toBe(0);
+    expect(result.segmentCount).toBe(1);
+  });
+
+  it('does not calculate phases for a fragment with fewer than four samples', () => {
+    const short = traceFromCents([0, 2, 4], 20);
+    const long = traceFromCents(Array.from({ length: 12 }, (_, index) => 40 + index), 20)
+      .map((point) => ({ ...point, timeMs: point.timeMs + 1_000 }));
+    const result = analyzeOrnamentTrace([...short, ...long]);
+
+    expect(result.segmentCount).toBe(2);
+    expect(result.phases.every((phase) => phase.segmentIndex === 1)).toBe(true);
+  });
+
   it('rejects traces with too few samples, invalid frequencies, or unordered timestamps', () => {
     expect(() => analyzeOrnamentTrace([{ timeMs: 0, frequencyHz: 440 }])).toThrow(RangeError);
     expect(() => analyzeOrnamentTrace([
@@ -100,6 +168,7 @@ describe('analyzeOrnamentTrace', () => {
     expect(() => analyzeOrnamentTrace(points, { minModulationHz: 10, maxModulationHz: 2 }))
       .toThrow(RangeError);
     expect(() => analyzeOrnamentTrace(points, { minPeriodicity: 2 })).toThrow(RangeError);
+    expect(() => analyzeOrnamentTrace(points, { maxGapFactor: 1 })).toThrow(RangeError);
   });
 
   it('segments a variable-speed meend and counts an intermediate held swara as a pause', () => {
