@@ -41,6 +41,26 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(main).toContain('import.meta.env.BASE_URL');
   });
 
+  it('declares every element referenced by the practice-page controller', () => {
+    const referenced = [...practice.matchAll(/byId<[^>]*>\('([^']+)'\)/g)].map((match) => match[1]!);
+    const declared = new Set([...practiceHtml.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]));
+    expect(referenced.length).toBeGreaterThan(20);
+    expect(referenced.filter((id) => !declared.has(id))).toEqual([]);
+  });
+
+  it('preserves Sa provenance when the practice page receives a hand-off URL', () => {
+    expect(practiceHtml).toContain('id="sa-source-badge"');
+    expect(practice).toContain("url.searchParams.get('sa-source')");
+    expect(practice).toContain('currentSaSource = requestedSource');
+    expect(practice).toContain('saSource: currentSaSource');
+    expect(practice).toContain("currentSaSource = 'manual'");
+  });
+
+  it('falls back to aroha when a selected raga has no pakad', () => {
+    expect(practice).toContain("currentKind = 'aroha'");
+    expect(practice).toContain('Для цього профілю ще не задано послідовність.');
+  });
+
   it('lets the practice page register the service worker when opened directly', () => {
     expect(practice).toContain("new URL('service-worker.js', baseUrl)");
     expect(practice).toContain('navigator.serviceWorker.register(workerUrl, { scope: baseUrl.pathname })');
