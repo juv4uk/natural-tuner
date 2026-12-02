@@ -155,6 +155,11 @@ This is a different enharmonic spelling from the C-starting chromatic profile, n
 - [Indian Ornament Lab](docs/INDIAN_ORNAMENT_LAB.md): аналіз виміряної траєкторії висоти.
 - [Захоплення траєкторій і CSV](docs/INDIAN_ORNAMENT_CAPTURE.md): межі буфера, пропуски даних, експорт і протокол запису.
 - [Паспорт інструмента](docs/SAXOPHONE_BANSURI.md) та [акустична методика](docs/SAXOPHONE_BANSURI_ACOUSTIC_METHOD.md).
+## Indian pitch-contour research
+
+- [Indian Ornament Lab](docs/INDIAN_ORNAMENT_LAB.md): analysis of measured glides, holds and modulation.
+- [Pitch-contour components](docs/INDIAN_CONTOUR_COMPONENTS.md): CPN/STA measurements for stable note regions and contour turning points.
+- [Field study for the saxophone-bansuri](docs/SAXOPHONE_BANSURI_FIELD_STUDY.md): repeatable tests and Hindustani/Carnatic practice context.
 See [the tuning model](docs/TUNING_MODEL.md), [architecture](docs/ARCHITECTURE.md), [the FaaR video analysis](docs/FAAR_VIDEO_ANALYSIS.md), [the roadmap](docs/ROADMAP.md), and [coordination notes](docs/COORDINATION.md).
 
 ## Planned
