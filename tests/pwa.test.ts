@@ -46,6 +46,13 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(main).toContain('import.meta.env.BASE_URL');
   });
 
+  it('declares every element used by the standalone practice page', () => {
+    const referenced = [...practice.matchAll(/byId<[^>]*>\\('([^']+)'\\)/g)].map((match) => match[1]!);
+    const declared = new Set([...practiceHtml.matchAll(/\\sid="([^"]+)"/g)].map((match) => match[1]));
+    expect(referenced.length).toBeGreaterThan(20);
+    expect(referenced.filter((id) => !declared.has(id))).toEqual([]);
+  });
+
   it('lets the practice page register the service worker when opened directly', () => {
     expect(practice).toContain("new URL('service-worker.js', baseUrl)");
     expect(practice).toContain('navigator.serviceWorker.register(workerUrl, { scope: baseUrl.pathname })');
