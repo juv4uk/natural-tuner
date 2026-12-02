@@ -11,6 +11,7 @@ describe('Bore calculator panel', () => {
   it('declares every input the renderer reads', () => {
     for (const id of [
       'bore-fundamental',
+      'bore-physical-length',
       'bore-diameter',
       'bore-hole-diameter',
       'bore-wall',
@@ -24,12 +25,14 @@ describe('Bore calculator panel', () => {
   });
 
   it('starts from the numbers that were actually measured', () => {
-    // 177.5 Hz, 25.2 mm bore, 10 mm hole, 3.4 mm wall: the prototype's figures,
-    // so the panel opens on something true rather than on placeholders.
+    // Frequency and diameters are reported prototype values; physical bore length is intentionally not guessed.
     expect(html).toMatch(/id="bore-fundamental"[^>]*value="177\.5"/);
     expect(html).toMatch(/id="bore-diameter"[^>]*value="25\.2"/);
     expect(html).toMatch(/id="bore-hole-diameter"[^>]*value="10"/);
     expect(html).toMatch(/id="bore-wall"[^>]*value="3\.4"/);
+    expect(html).toMatch(/id="bore-temperature"[^>]*min="-50"[^>]*max="70"/);
+    expect(html).toMatch(/id="bore-physical-length"[^>]*value=""/);
+    expect(html).not.toMatch(/id="bore-physical-length"[^>]*value="55/);
   });
 
   it('recomputes on every input change, not only on load', () => {
@@ -41,22 +44,38 @@ describe('Bore calculator panel', () => {
   it('says what it cannot do instead of looking authoritative', () => {
     const section = html.slice(html.indexOf('id="bore-title"'), html.indexOf('instrument-targets-title'));
     expect(section).toContain('не креслення');
-    expect(section).toContain('Свердліть один отвір');
+    expect(section).toContain('Не свердліть основну трубу');
+    expect(section).toContain('знімній герметичній пілотній втулці');
   });
 
   it('warns instead of printing rows when a hole is wider than the bore', () => {
     expect(main).toContain('Отвір не може бути ширшим за канал');
   });
 
-  it('accepts zero and below-zero workshop temperatures', () => {
-    expect(html).toMatch(/id="bore-temperature"[^>]*min="-50"[^>]*max="70"/);
+  it('reports the model estimate and keeps it separate from measured physical bore', () => {
+    expect(main).toContain('L_eff ≈');
+    expect(main).toContain('фізичний bore');
+    expect(html).toContain('role="status"');
+  });
+
+  it('enforces the documented temperature range and rejects a blank temperature', () => {
     expect(main).toContain('temperatureC >= -50 && temperatureC <= 70');
+    expect(main).toContain('temperatureRaw.length > 0');
     expect(main).toContain('Температура має бути в межах −50…70 °C.');
   });
 
-  it('reports a result that a person can read out loud', () => {
-    expect(main).toContain('Ефективна довжина');
-    expect(html).toContain('role="status"');
+  it('withholds the calculation table until a physical bore length is measured', () => {
+    expect(html).toMatch(/id="bore-physical-length"[^>]*value=""/);
+    expect(main).toContain('!physicalLengthValid');
+    expect(main).toContain('boreRows.replaceChildren()');
+  });
+
+  it('uses the first-open-hole model and requires a measured physical bore length', () => {
+    expect(main).toContain('firstOpenHolePositions');
+    expect(main).toContain('physicalBoreLengthM');
+    expect(main).toContain("byId<HTMLInputElement>('bore-physical-length')");
+    expect(main).not.toContain('holePositions(');
+    expect(main).toContain('Введіть фізичну довжину каналу');
   });
 
   it('keeps numbers tabular so a column of millimetres lines up', () => {
