@@ -45,10 +45,13 @@ export function compareBansaxFactorGroups(
 
     for (const changed of modeGroups.filter((summary) => summary.factor !== 'baseline')) {
       // Compare only when the physical setup and operator-entered environment match exactly.
-      const changedConditionsKey = bansaxConditionsSnapshotKey(changed.conditionsSnapshot);
-      const baselines = allBaselines.filter((summary) =>
-        bansaxConditionsSnapshotKey(summary.conditionsSnapshot) === changedConditionsKey,
-      );
+      const changedConditionsKey = changed.conditionsSnapshot
+        ? bansaxConditionsSnapshotKey(changed.conditionsSnapshot)
+        : null;
+      const baselines = changedConditionsKey === null
+        ? []
+        : allBaselines.filter((summary) => summary.conditionsSnapshot !== null &&
+          bansaxConditionsSnapshotKey(summary.conditionsSnapshot) === changedConditionsKey);
       const baseline = baselines.length === 1 ? baselines[0]! : null;
       let status: BansaxComparisonStatus;
       let deltaHz: number | null = null;

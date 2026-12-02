@@ -157,6 +157,20 @@ describe('comparison of Bansax factor groups', () => {
     expect(comparison?.deltaCents).toBeNull();
   });
 
+  it('does not assume two legacy groups without condition snapshots are comparable', () => {
+    const baseline = trial('legacy-base', 'low', 'baseline', '', 1, 177.5);
+    const changed = trial('legacy-pressure', 'low', 'air-pressure', 'сильніше', 1, 181);
+    baseline.conditionsSnapshot = null;
+    changed.conditionsSnapshot = null;
+
+    const [comparison] = compareBansaxFactorGroups([baseline, changed]);
+    expect(comparison?.status).toBe('no-baseline');
+    expect(comparison?.baselineCandidateCount).toBe(0);
+    expect(comparison?.baseline).toBeNull();
+    expect(comparison?.deltaHz).toBeNull();
+    expect(comparison?.deltaCents).toBeNull();
+  });
+
   it('does not invent a pitch when a group has only one estimator reading', () => {
     let session = createBansaxSession({ id: 'no-frequency', now: '2026-12-02T18:00:00.000Z' });
     session = addBansaxTrial(session, trial('base', 'low', 'baseline', '', 1, 177.5));
