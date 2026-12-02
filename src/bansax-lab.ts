@@ -315,7 +315,8 @@ function renderTrials(): void {
       const details = document.createElement('small');
       details.className = 'lab-capture-provenance';
       details.textContent =
-        `Мікрофон · ${captureSampleRateLabel(metadata.analysisSampleRateHz)} · ` +
+        `Мікрофон · аналіз ${captureSampleRateLabel(metadata.analysisSampleRateHz)} · ` +
+        `вхід ${metadata.inputSampleRateHz === null ? '—' : captureSampleRateLabel(metadata.inputSampleRateHz)} · FFT ${metadata.windowSizeSamples} · ` +
         `${metadata.validFrameCount}/${metadata.totalFrameCount} кадрів · ` +
         `EC ${shortCaptureSettingLabel(metadata.echoCancellation)} / ` +
         `NS ${shortCaptureSettingLabel(metadata.noiseSuppression)} / ` +
@@ -587,8 +588,8 @@ async function captureBansaxTrial(): Promise<void> {
     ].filter((name): name is string => name !== null);
 
     const micSettingsSummary =
-      `аналіз ${captureSampleRateLabel(captureMetadata.analysisSampleRateHz)} · FFT-вікно ${captureMetadata.windowSizeSamples} · ` +
-      `тривалість ${(captureMetadata.actualDurationMs / 1_000).toLocaleString('uk-UA', { maximumFractionDigits: 2 })} с · ` +
+      `аналіз ${captureSampleRateLabel(captureMetadata.analysisSampleRateHz)} · вхід ${captureMetadata.inputSampleRateHz === null ? 'не повідомлено' : captureSampleRateLabel(captureMetadata.inputSampleRateHz)} · ` +
+      `FFT-вікно ${captureMetadata.windowSizeSamples} · тривалість ${(captureMetadata.actualDurationMs / 1_000).toLocaleString('uk-UA', { maximumFractionDigits: 2 })} с · ` +
       `ехо ${captureSettingLabel(captureMetadata.echoCancellation)} · шум ${captureSettingLabel(captureMetadata.noiseSuppression)} · ` +
       `автопідсилення ${captureSettingLabel(captureMetadata.autoGainControl)}`;
     const processingStillEnabled = [
