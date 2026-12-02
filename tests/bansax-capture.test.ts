@@ -64,6 +64,51 @@ describe('Bansax microphone capture aggregation', () => {
     expect(result.mpmHz).toBeNull();
     expect(result.autocorrelationHz).toBeNull();
     expect(result.validFrameCount).toBe(1);
+    expect(result.yinQuality.status).toBe('insufficient');
+    expect(result.mpmQuality.status).toBe('insufficient');
+    expect(result.autocorrelationQuality.status).toBe('insufficient');
+  });
+
+  it('withholds an estimate when confident frames alternate between octaves', () => {
+    const alternating = [177.5, 355, 177.4, 355, 177.6, 355].map((frequency) =>
+      frame({ yinHz: frequency }),
+    );
+
+    const result = summarizeBansaxCaptureFrames(alternating);
+
+    expect(result.yinHz).toBeNull();
+    expect(result.yinQuality.status).toBe('unstable');
+    expect(result.yinQuality.octaveFlipDetected).toBe(true);
+    expect(result.yinQuality.spreadP95P05Cents).toBeGreaterThan(1_000);
+    // The other estimators were left at one stable frequency in every frame.
+    expect(result.mpmHz).toBeCloseTo(177.6, 4);
+  });
+
+  it('keeps small pitch jitter stable and computes its median in cents space', () => {
+    const jitter = [177.42, 177.5, 177.57, 177.48].map((frequency) =>
+      frame({ yinHz: frequency }),
+    );
+
+    const result = summarizeBansaxCaptureFrames(jitter);
+
+    expect(result.yinQuality.status).toBe('stable');
+    expect(result.yinQuality.octaveFlipDetected).toBe(false);
+    expect(result.yinQuality.spreadP95P05Cents).toBeLessThan(2);
+    expect(result.yinHz).toBeCloseTo(177.49, 1);
+  });
+
+  it('reports the same cent spread after transposing all frames by an octave', () => {
+    const frequencies = [177.42, 177.5, 177.57, 177.48];
+    const original = summarizeBansaxCaptureFrames(
+      frequencies.map((frequency) => frame({ yinHz: frequency })),
+    );
+    const transposed = summarizeBansaxCaptureFrames(
+      frequencies.map((frequency) => frame({ yinHz: frequency * 2 })),
+    );
+
+    expect(transposed.yinQuality.spreadP95P05Cents)
+      .toBeCloseTo(original.yinQuality.spreadP95P05Cents!, 8);
+    expect(transposed.yinHz! / original.yinHz!).toBeCloseTo(2, 8);
   });
 
   it('averages multiple FFT windows before locating raw peaks', () => {

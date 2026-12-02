@@ -1,3 +1,5 @@
+import type { BansaxEstimatorQuality } from './bansax-capture';
+
 export const BANSAX_LAB_SCHEMA_VERSION = 1 as const;
 export const BANSAX_LAB_STORAGE_KEY = 'natural-tuner.bansax-lab.v1';
 export const BANSAX_REPEAT_TARGET = 3;
@@ -54,6 +56,35 @@ export interface BansaxFftPeak {
   levelDb: number | null;
 }
 
+
+/** Reproducibility metadata for a microphone-based capture. Device identifiers are intentionally omitted. */
+export interface BansaxCaptureProvenance {
+  schemaVersion: 1;
+  audioContextSampleRateHz: number;
+  mediaTrackSampleRateHz: number | null;
+  analyserFftSize: number;
+  estimatorWindowSamples: number;
+  spectrumWindowSamples: number;
+  captureDurationMs: number;
+  frameIntervalMs: number;
+  totalFrameCount: number;
+  estimators: {
+    yin: BansaxEstimatorQuality;
+    mpm: BansaxEstimatorQuality;
+    autocorrelation: BansaxEstimatorQuality;
+  };
+  audioProcessing: {
+    echoCancellationRequested: boolean;
+    noiseSuppressionRequested: boolean;
+    autoGainControlRequested: boolean;
+    echoCancellationApplied: boolean | null;
+    noiseSuppressionApplied: boolean | null;
+    autoGainControlApplied: boolean | null;
+  };
+  /** True when the operator edited an automatically captured estimator or FFT field. */
+  measurementsEdited: boolean;
+}
+
 export interface BansaxTrial {
   id: string;
   mode: BansaxMode;
@@ -69,6 +100,7 @@ export interface BansaxTrial {
   mpmHz: number | null;
   autocorrelationHz: number | null;
   fftPeaks: BansaxFftPeak[];
+  captureProvenance: BansaxCaptureProvenance | null;
   embouchureNotes: string;
 }
 
@@ -222,6 +254,110 @@ export function createBansaxLabArchive(
   };
 }
 
+function nullableBoolean(value: unknown, label: string): boolean | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'boolean') throw new TypeError(`${label}: очікується true, false або null.`);
+  return value;
+}
+
+function validateCaptureQuality(value: unknown, label: string): BansaxEstimatorQuality {
+  if (!value || typeof value !== 'object') {
+    throw new TypeError(`${label}: відсутня якість оцінювача.`);
+  }
+  const raw = value as Record<string, unknown>;
+  const status = enumValue(raw.status, ['stable', 'unstable', 'insufficient'] as const, `${label}, статус`);
+  const frameCount = finiteNumber(raw.frameCount, `${label}, кадри`, 0, 500);
+  if (!Number.isInteger(frameCount)) throw new RangeError(`${label}: кількість кадрів має бути цілим числом.`);
+  if (typeof raw.octaveFlipDetected !== 'boolean') {
+    throw new TypeError(`${label}: ознака октавного стрибка має бути логічною.`);
+  }
+  return {
+    status,
+    frameCount,
+    spreadP95P05Cents: nullableNumber(
+      raw.spreadP95P05Cents,
+      `${label}, розкид P95–P05, ¢`,
+      0,
+      4_800,
+    ),
+    octaveFlipDetected: raw.octaveFlipDetected,
+  };
+}
+
+function validateCaptureProvenance(value: unknown): BansaxCaptureProvenance | null {
+  // Archives created before microphone provenance was added remain readable.
+  if (value === null || value === undefined) return null;
+  if (!value || typeof value !== 'object') throw new TypeError('Походження мікрофонного запису має бути об’єктом.');
+  const raw = value as Record<string, unknown>;
+  if (raw.schemaVersion !== 1) throw new TypeError('Непідтримувана версія походження мікрофонного запису.');
+
+  const audioContextSampleRateHz = finiteNumber(raw.audioContextSampleRateHz, 'Частота AudioContext, Гц', 8_000, 192_000);
+  const mediaTrackSampleRateHz = nullableNumber(raw.mediaTrackSampleRateHz, 'Частота мікрофонного треку, Гц', 8_000, 192_000);
+  const analyserFftSize = finiteNumber(raw.analyserFftSize, 'Розмір FFT аналізатора', 32, 32_768);
+  const estimatorWindowSamples = finiteNumber(raw.estimatorWindowSamples, 'Вікно оцінювачів', 32, 32_768);
+  const spectrumWindowSamples = finiteNumber(raw.spectrumWindowSamples, 'Вікно спектра', 32, 32_768);
+  const captureDurationMs = finiteNumber(raw.captureDurationMs, 'Тривалість захоплення, мс', 1, 30_000);
+  const frameIntervalMs = finiteNumber(raw.frameIntervalMs, 'Інтервал кадрів, мс', 10, 1_000);
+  const totalFrameCount = finiteNumber(raw.totalFrameCount, 'Загальна кількість кадрів', 1, 500);
+
+  for (const [name, size] of [
+    ['FFT', analyserFftSize],
+    ['вікно оцінювачів', estimatorWindowSamples],
+    ['вікно спектра', spectrumWindowSamples],
+    ['кількість кадрів', totalFrameCount],
+  ] as const) {
+    if (!Number.isInteger(size)) throw new RangeError(`${name}: значення має бути цілим числом.`);
+  }
+  if ((analyserFftSize & (analyserFftSize - 1)) !== 0) {
+    throw new RangeError('Розмір FFT має бути степенем двійки.');
+  }
+
+  if (!raw.estimators || typeof raw.estimators !== 'object') {
+    throw new TypeError('Не збережено якість трьох оцінювачів.');
+  }
+  const estimators = raw.estimators as Record<string, unknown>;
+  const yin = validateCaptureQuality(estimators.yin, 'YIN');
+  const mpm = validateCaptureQuality(estimators.mpm, 'MPM');
+  const autocorrelation = validateCaptureQuality(estimators.autocorrelation, 'Автокореляція');
+  if ([yin, mpm, autocorrelation].some((quality) => quality.frameCount > totalFrameCount)) {
+    throw new RangeError('Кількість прийнятих кадрів не може перевищувати загальну кількість.');
+  }
+
+  if (!raw.audioProcessing || typeof raw.audioProcessing !== 'object') {
+    throw new TypeError('Не збережено налаштування аудіообробки.');
+  }
+  const processing = raw.audioProcessing as Record<string, unknown>;
+  const requestedFlag = (key: string): boolean => {
+    if (typeof processing[key] !== 'boolean') throw new TypeError(`Налаштування ${key}: очікується true або false.`);
+    return processing[key] as boolean;
+  };
+  if (typeof raw.measurementsEdited !== 'boolean') {
+    throw new TypeError('Ознака редагування вимірювань має бути логічною.');
+  }
+
+  return {
+    schemaVersion: 1,
+    audioContextSampleRateHz,
+    mediaTrackSampleRateHz,
+    analyserFftSize,
+    estimatorWindowSamples,
+    spectrumWindowSamples,
+    captureDurationMs,
+    frameIntervalMs,
+    totalFrameCount,
+    estimators: { yin, mpm, autocorrelation },
+    audioProcessing: {
+      echoCancellationRequested: requestedFlag('echoCancellationRequested'),
+      noiseSuppressionRequested: requestedFlag('noiseSuppressionRequested'),
+      autoGainControlRequested: requestedFlag('autoGainControlRequested'),
+      echoCancellationApplied: nullableBoolean(processing.echoCancellationApplied, 'Echo cancellation'),
+      noiseSuppressionApplied: nullableBoolean(processing.noiseSuppressionApplied, 'Noise suppression'),
+      autoGainControlApplied: nullableBoolean(processing.autoGainControlApplied, 'Auto gain control'),
+    },
+    measurementsEdited: raw.measurementsEdited,
+  };
+}
+
 export function validateBansaxTrial(value: unknown): BansaxTrial {
   if (!value || typeof value !== 'object') throw new TypeError('Повтор має бути об’єктом.');
   const trial = value as Record<string, unknown>;
@@ -262,6 +398,7 @@ export function validateBansaxTrial(value: unknown): BansaxTrial {
     mpmHz,
     autocorrelationHz,
     fftPeaks,
+    captureProvenance: validateCaptureProvenance(trial.captureProvenance),
     embouchureNotes: stringValue(trial.embouchureNotes ?? '', 'Примітки до виконання', 2_000),
   };
 }
@@ -564,7 +701,7 @@ export function bansaxSessionToCsv(session: BansaxSession): string {
     'session_id', 'session_title', 'session_created_at', 'session_updated_at',
     'trial_id', 'captured_at', 'mode', 'factor', 'factor_value', 'repeat',
     'fundamental_hz', 'yin_hz', 'mpm_hz', 'autocorrelation_hz',
-    'estimator_median_hz', 'estimator_spread_cents', 'fft_peaks_hz_db', 'temperature_c', 'humidity_percent',
+    'estimator_median_hz', 'estimator_spread_cents', 'fft_peaks_hz_db', 'capture_provenance_json', 'temperature_c', 'humidity_percent',
     'reed_make_model', 'reed_strength', 'reed_moisture', 'reed_soak_minutes',
     'reed_position_notes', 'straight_body_mm', 'adapter_centerline_mm',
     'adapter_bend_deg', 'mouthpiece_insertion_mm', 'bore_diameter_mm',
@@ -580,6 +717,7 @@ export function bansaxSessionToCsv(session: BansaxSession): string {
       trial.autocorrelationHz,
       estimatorConsensusHz(trial), estimatorSpreadCents(trial),
       trial.fftPeaks.map((peak) => `${peak.frequencyHz}:${peak.levelDb ?? ''}`).join(';'),
+      trial.captureProvenance === null ? '' : JSON.stringify(trial.captureProvenance),
       session.environment.temperatureC, session.environment.humidityPercent,
       session.reed.makeModel, session.reed.strength, session.reed.moisture,
       session.reed.soakMinutes, session.reed.mouthpiecePositionNotes,

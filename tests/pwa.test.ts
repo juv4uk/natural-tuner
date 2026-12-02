@@ -182,13 +182,29 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(bansaxLab).toContain('averageBansaxSpectra');
     expect(bansaxLab).toContain('findBansaxSpectrumPeaks');
     expect(bansaxLab).toContain('F₀ не змінено');
-    expect(bansaxLab).toContain('summary.yinFrameCount');
-    expect(bansaxLab).toContain('summary.mpmFrameCount');
-    expect(bansaxLab).toContain('summary.autocorrelationFrameCount');
+    expect(bansaxLab).toContain('summary.yinQuality');
+    expect(bansaxLab).toContain('summary.mpmQuality');
+    expect(bansaxLab).toContain('summary.autocorrelationQuality');
     expect(capture).toContain('YIN_PERIODICITY_MIN = 0.55');
     expect(capture).toContain('MPM_CLARITY_MIN = 0.55');
     expect(capture).toContain('AUTOCORRELATION_PERIODICITY_MIN = 0.65');
     expect(capture).toContain('export function findBansaxSpectrumPeaks');
+  });
+
+  it('preserves microphone capture provenance and reports actual processing settings', () => {
+    const model = read('src/core/bansax-experiment.ts');
+    expect(bansaxLab).toContain('stream.getAudioTracks()[0]?.getSettings()');
+    expect(bansaxLab).toContain('captureProvenance: pendingCaptureProvenance');
+    expect(bansaxLab).toContain('measurementsEdited: false');
+    expect(bansaxLab).toContain('measurementsEdited: true');
+    expect(bansaxLab).toContain('echoCancellationApplied');
+    expect(bansaxLab).toContain('noiseSuppressionApplied');
+    expect(bansaxLab).toContain('autoGainControlApplied');
+    expect(bansaxLab).toContain('function formatCaptureQuality');
+    expect(bansaxLab).toContain('clearCapturedMeasurements();');
+    expect(model).toContain('captureProvenance: validateCaptureProvenance(trial.captureProvenance)');
+    expect(model).toContain('capture_provenance_json');
+    expect(model).toContain('if (value === null || value === undefined) return null;');
   });
 
   it('keeps every Bansax lab controller lookup represented in the HTML', () => {
