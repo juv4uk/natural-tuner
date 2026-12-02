@@ -1,4 +1,4 @@
-const CACHE_NAME = 'natural-tuner-shell-v5';
+const CACHE_NAME = 'natural-tuner-shell-v6';
 const APP_ROOT = new URL('./', self.registration.scope);
 const APP_DOCUMENTS = [
   APP_ROOT.href,
