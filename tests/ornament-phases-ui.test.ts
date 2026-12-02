@@ -82,4 +82,16 @@ describe('Ornament phase review UI', () => {
     expect(main).toContain('ornamentPhaseDetails.hidden = true');
     expect(main).toContain('ornamentPhaseDetails.hidden = analysis.phases.length === 0');
   });
+
+  it('keeps research documentation aligned with the actual UI and its limits', () => {
+    const lab = readFileSync(`${root}/docs/INDIAN_ORNAMENT_LAB.md`, 'utf8');
+    const contour = readFileSync(`${root}/docs/INDIAN_CONTOUR_COMPONENTS.md`, 'utf8');
+    const readme = readFileSync(`${root}/README.md`, 'utf8');
+    expect(lab).toContain('не зберігає сирий звук');
+    expect(lab).toContain('maxGapFactor = 3');
+    expect(lab).toContain('DTW');
+    expect(lab).not.toContain('поки не має окремої UI-панелі');
+    expect(contour).toContain('analysis.gaps');
+    expect(readme).toContain('графік CPN/STA');
+  });
 });
