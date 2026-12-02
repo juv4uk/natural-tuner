@@ -41,7 +41,7 @@ describe('Trace chart geometry', () => {
       timeMs: index * 20,
       frequencyHz: 220,
     }));
-    const chart = buildTraceChart(flat, [], 400, 200);
+    const chart = buildTraceChart(flat, [], { width: 400, height: 200 });
     expect(chart.bounds.maxCents - chart.bounds.minCents).toBeGreaterThan(0);
   });
 
