@@ -184,7 +184,7 @@ try {
   check((await page.$eval('#raga-practice-hint', (node) => node.textContent)).includes('A4'), 'the no-Sa hint does not explain the A4 distinction');
 
   // 5. A Western profile hides the Sa field and the raga panel.
-  await page.select('#profile-select', 'c-major-5-limit';
+  await page.select('#profile-select', 'c-major-5-limit');
   await page.select('#profile-select', 'c-major-5-limit');
   const western = await page.evaluate(() => ({
     saHidden: document.querySelector('#sa-field').hidden,
