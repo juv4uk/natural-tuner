@@ -41,8 +41,9 @@
 | Клавіатурна навігація циферблатом: один tab-stop, стрілки, Home/End | `src/main.ts`, `tests/dial-keyboard.test.ts`, `tests/ui-contract.test.ts` | агент WASI-лінії | у роботі · 2026-12-02 |
 | Android APK packaging / wrapper integration | `capacitor.config.ts`, `android/`, `package.json`, `README.md`, `docs/PWA.md` | локальний агент | готово · debug APK у [release v0.4.0](https://github.com/juv4uk/natural-tuner/releases/tag/v0.4.0) · handoff у issue #6 |
 | Доступність: озвучення висоти замість щокадрового aria-live, стан мікрофона, контрактні тести | `src/core/announce.ts`, `tests/announce.test.ts`, `index.html`, `src/styles.css`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
-| Скриншоти desktop/mobile і відтворювана перевірка циферблата | `scripts/screenshots.mjs`, `docs/SCREENSHOTS.md`, `docs/screenshots/*`, `package.json` | агент (поточна сесія) | готово · 131 тест · build зелений · 2026-12-02 |
 | Цілі строю саксафона-бансурі в активному профілі: перевірка 180/194,4 Гц і відношення 27/25 | `tests/bansuri-targets.test.ts`, `docs/SAXOPHONE_BANSURI.md` | агент-помічник (сесія 2026-12-02) | у роботі |
+
+| Скриншоти desktop/mobile, перевірка циферблата в CI | `scripts/screenshots.mjs`, `tests/screenshots-contract.test.ts`, `docs/SCREENSHOTS.md`, `docs/screenshots/*`, `package.json`, `.github/workflows/ci.yml` | агент (поточна сесія) | готово · 182 тести · job `dial-acceptance` · 2026-12-02 |
 
 | Дослідження саксафона-бансурі та індійської традиції + перевірка посилань у документації | `docs/INDIAN_BANSURI_HYBRID_RESEARCH.md`, `tests/docs-links.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |

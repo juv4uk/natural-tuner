@@ -1,0 +1,60 @@
+/**
+ * The screenshot script is also an acceptance check, so it needs a contract
+ * that fails loudly if the checks are quietly removed.
+ *
+ * A script that generates pictures is a convenience. A script that generates
+ * pictures and refuses to pass when the dial is wrong is evidence. This test
+ * keeps the second property from eroding: it reads the script and requires the
+ * checks the acceptance criteria depend on.
+ */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const source = readFileSync(resolve(process.cwd(), 'scripts/screenshots.mjs'), 'utf8');
+const workflow = readFileSync(resolve(process.cwd(), '.github/workflows/ci.yml'), 'utf8');
+
+describe('screenshot acceptance contract', () => {
+  it('checks that the dial is a circle, not just that it exists', () => {
+    expect(source).toContain('entry.square');
+    expect(source).toContain('not a circle');
+  });
+
+  it('checks the marker count and the exact labels', () => {
+    expect(source).toContain('entry.markers !== 8');
+    expect(source).toContain('entry.labels');
+  });
+
+  it('checks for horizontal scrolling', () => {
+    expect(source).toContain('entry.horizontalOverflow');
+  });
+
+  it('fails the process instead of only printing', () => {
+    expect(source).toContain('process.exit(1)');
+  });
+
+  it('runs in CI, not only on a developer machine', () => {
+    expect(workflow).toContain('npm run shots:verify');
+  });
+
+  it('knows where GitHub-hosted Chrome lives', () => {
+    // ubuntu-latest has google-chrome; a hardcoded `chromium` path would make
+    // the job fail on the one machine it most needs to run on.
+    expect(source).toContain('google-chrome');
+  });
+});
+
+describe('snapshot isolation', () => {
+  const script = readFileSync(resolve(process.cwd(), 'scripts/screenshots.mjs'), 'utf8');
+
+  it('drops shell assets that cannot resolve under file://', () => {
+    // An absolute href under file:// resolves to the filesystem root and shows
+    // up as ERR_FILE_NOT_FOUND, which would fail the error check for a reason
+    // that has nothing to do with the dial.
+    expect(script).toContain('manifest|icon|apple-touch-icon');
+  });
+
+  it('still fails on real page errors', () => {
+    expect(script).toContain('entry.errors.length');
+  });
+});
