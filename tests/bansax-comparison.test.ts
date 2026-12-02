@@ -160,6 +160,8 @@ describe('comparison of Bansax factor groups', () => {
   it('does not assume two legacy groups without condition snapshots are comparable', () => {
     const baseline = trial('legacy-base', 'low', 'baseline', '', 1, 177.5);
     const changed = trial('legacy-pressure', 'low', 'air-pressure', 'сильніше', 1, 181);
+    baseline.captureProvenance = null;
+    changed.captureProvenance = null;
     baseline.conditionsSnapshot = null;
     changed.conditionsSnapshot = null;
 
