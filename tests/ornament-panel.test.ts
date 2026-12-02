@@ -108,3 +108,31 @@ describe('Ornament reference comparison', () => {
   });
 });
 
+
+describe('Ornament trace chart', () => {
+  it('declares the chart elements and a title for screen readers', () => {
+    for (const id of ['ornament-chart-wrap', 'ornament-chart-grid', 'ornament-chart-traces']) {
+      expect(html, id).toContain(`id="${id}"`);
+      expect(main, id).toContain(`'${id}'`);
+    }
+    // The <svg> itself is only a container: the renderer draws into the two groups.
+    expect(html).toContain('id="ornament-chart"');
+    expect(html).toContain('ornament-chart-title');
+    expect(html).toContain('role="img"');
+  });
+
+  it('draws the trace the analyser produced, not a second reading of the pitch', () => {
+    expect(main).toContain('buildTraceChart');
+    expect(main).toMatch(/renderOrnamentChart\(points, analysis\)/);
+  });
+
+  it('marks a gap as a gap rather than a measured movement', () => {
+    expect(main).toContain('is-${segment.kind}');
+    expect(html).toContain("Пропуск не з'єднується лінією");
+  });
+
+  it('hides the chart when there is nothing to draw', () => {
+    expect(main).toMatch(/ornamentChartWrap\.hidden = true/);
+    expect(main).toMatch(/ornamentChartWrap\.hidden = false/);
+  });
+});
