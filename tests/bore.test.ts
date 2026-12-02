@@ -42,15 +42,14 @@ describe('Bore geometry', () => {
     expect(openEndCorrection(0.0126, true)).toBeGreaterThan(openEndCorrection(0.0126));
   });
 
-  it('computes the single-hole acoustic length reduction using the Benade equation', () => {
+  it('computes the Benade/Hoekje single-hole reduction from the physical downstream distance D', () => {
     const downstreamLengthM = 0.2;
-    const boreArea = Math.PI * geometry.boreRadiusM ** 2;
     const holeRadius = geometry.holeDiameterM / 2;
-    const holeArea = Math.PI * holeRadius ** 2;
+    const areaRatio = (holeRadius / geometry.boreRadiusM) ** 2;
     const effectiveHoleLength = geometry.wallThicknessM + 1.5 * holeRadius;
-    const q = downstreamLengthM + openEndCorrection(geometry.boreRadiusM);
-    const expected = holeArea * q ** 2 /
-      (holeArea * q + boreArea * effectiveHoleLength);
+    const correction = effectiveHoleLength /
+      (areaRatio + effectiveHoleLength / downstreamLengthM);
+    const expected = downstreamLengthM - correction;
 
     expect(singleHoleLengthReduction({
       boreRadiusM: geometry.boreRadiusM,
@@ -60,14 +59,30 @@ describe('Bore geometry', () => {
     })).toBeCloseTo(expected, 12);
   });
 
-  it('places a fifth at a first-order distance near 206 mm from the open end, not 322 mm', () => {
+  it('solves the Benade position using physical L and measured baseline L_eff', () => {
     const result = firstOpenHolePositions({
       fundamentalHz: 177.5,
       speedOfSoundMps: speed,
       geometry,
       ratios: [{ label: '3/2', numerator: 3, denominator: 2 }],
     });
-    expect(result[0]!.fromOpenEndMm).toBeCloseTo(205.7, 0);
+    expect(result[0]!.fromOpenEndMm).toBeCloseTo(203.4, 1);
+    expect(result[0]!.targetEffectiveLengthM).toBeCloseTo(
+      effectiveLengthFromFundamental(177.5, speed) / 1.5,
+      12,
+    );
+  });
+
+  it('shows the ideal uncorrected fifth at L/3 separately from the Benade result', () => {
+    const result = firstOpenHolePositions({
+      fundamentalHz: 177.5,
+      speedOfSoundMps: speed,
+      geometry,
+      ratios: [{ label: '3/2', numerator: 3, denominator: 2 }],
+    });
+    expect(result[0]!.idealFromOpenEndMm).toBeCloseTo(geometry.physicalBoreLengthM * 1000 / 3, 10);
+    expect(result[0]!.idealFromOpenEndMm).toBeCloseTo(158, 8);
+    expect(result[0]!.fromOpenEndMm).toBeGreaterThan(result[0]!.idealFromOpenEndMm);
   });
 
   it('places the 5/4 interval nearer the open end than the fifth in the first-order model', () => {
@@ -83,7 +98,9 @@ describe('Bore geometry', () => {
     const majorThird = result.find((item) => item.label === '5/4')!;
     const fifth = result.find((item) => item.label === '3/2')!;
     expect(majorThird.fromOpenEndM).toBeLessThan(fifth.fromOpenEndM);
-    expect(majorThird.fromOpenEndMm).toBeCloseTo(135.6, 0);
+    expect(majorThird.fromOpenEndMm).toBeCloseTo(132.8, 1);
+    expect(majorThird.idealFromOpenEndMm).toBeCloseTo(geometry.physicalBoreLengthM * 1000 / 5, 10);
+    expect(majorThird.idealFromOpenEndMm).toBeCloseTo(94.8, 8);
   });
 
   it('moves a higher target frequency farther from the open end', () => {
@@ -131,6 +148,15 @@ describe('Bore geometry', () => {
     })).toThrow(/несумісн|довшою за ефективну/);
   });
 
+  it('rejects a target whose effective length is not shorter than the physical bore', () => {
+    expect(() => firstOpenHolePositions({
+      fundamentalHz: 177.5,
+      speedOfSoundMps: speed,
+      geometry,
+      ratios: [{ label: '1.01', numerator: 101, denominator: 100 }],
+    })).toThrow(/не коротша за фізичний канал/u);
+  });
+
   it('rejects an impossible hole or malformed interval', () => {
     expect(() => firstOpenHolePositions({
       fundamentalHz: 177.5,
@@ -175,7 +201,9 @@ describe('Bore geometry', () => {
       });
       expect(measuredReduction).toBeCloseTo(item.requiredLengthReductionM, 10);
       expect(item.requiredLengthReductionM)
-        .toBeCloseTo(effectiveLength * (1 - 1 / (item.ratio.numerator / item.ratio.denominator)), 10);
+        .toBeCloseTo(geometry.physicalBoreLengthM - effectiveLength / (item.ratio.numerator / item.ratio.denominator), 10);
+      expect(geometry.physicalBoreLengthM - measuredReduction)
+        .toBeCloseTo(item.targetEffectiveLengthM, 10);
     }
   });
 });

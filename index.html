@@ -30,11 +30,11 @@
           <h1>Налаштовуй за співвідношеннями,<br /><em>а не за компромісом.</em></h1>
           <p class="lead">Вимірювання висоти звуку та порівняння з обраними натуральними інтервалами. Опора й стрій — окремі параметри.</p>
         </section>
-        <details id="saxophone-bansuri" class="panel instrument-panel" aria-labelledby="saxophone-bansuri-title">
+        <details id="bansax-dossier" class="panel instrument-panel" aria-labelledby="bansax-dossier-title">
           <summary class="instrument-summary">
             <span class="instrument-summary-copy">
               <span class="eyebrow">EXPERIMENTAL INSTRUMENT · FIELD NOTES</span>
-              <span class="instrument-summary-title" id="saxophone-bansuri-title">Наш Бансакс</span>
+              <span class="instrument-summary-title" id="bansax-dossier-title">Наш Бансакс</span>
               <span class="instrument-summary-subtitle">Тенорова тростина · корпус PE100 · експериментальна аплікатура Ґоша</span>
             </span>
             <span class="tag">Паспорт прототипу</span>
@@ -136,9 +136,9 @@
               <p class="bore-consistency" id="bore-consistency" role="status"></p>
               <div class="bore-table-wrap">
                 <table class="bore-table">
-                  <caption class="muted-label">Незалежні оцінки одного відкритого отвору (інші закриті)</caption>
+                  <caption class="muted-label">Ідеал без поправок (L_eff = L_phys) та Benade-модель; один отвір відкритий, інші закриті</caption>
                   <thead>
-                    <tr><th scope="col">Ступінь</th><th scope="col">Частота, Гц</th><th scope="col">Від торця, мм</th></tr>
+                    <tr><th scope="col">Ступінь</th><th scope="col">Частота, Гц</th><th scope="col">Ідеал без поправок, мм</th><th scope="col">Benade, мм</th></tr>
                   </thead>
                   <tbody id="bore-rows"></tbody>
                 </table>
@@ -213,7 +213,7 @@
                 <strong>Чому отвори підбиратимемо по одному.</strong>
                 <span>Бічний отвір має власну інерцію повітря та ефективну довжину каналу. Його діаметр, товщина стінки, відстань до сусідніх отворів і частота спільно впливають на стрій. Відкритий отвір не завжди поводиться як ідеальний зріз труби, особливо на вищих частотах.</span>
               </div>
-              <p class="profile-source"><a href="https://github.com/juv4uk/natural-tuner/blob/main/docs/SAXOPHONE_BANSURI_ACOUSTIC_METHOD.md">Повний акустичний розбір і протокол вимірювань</a>.</p>
+              <p class="profile-source"><a href="https://github.com/juv4uk/natural-tuner/blob/main/docs/BANSAX_ACOUSTIC_METHOD.md">Повний акустичний розбір і протокол вимірювань</a>.</p>
             </section>
 
             <section class="instrument-section" aria-labelledby="instrument-next-title">
@@ -648,7 +648,7 @@
             <div class="context-grid">
               <label class="field">
                 <span>Інструмент</span>
-                <input id="context-instrument" type="text" placeholder="Тенор-саксофон, зафун…" />
+                <input id="context-instrument" type="text" placeholder="Бансакс, зафун…" />
               </label>
               <label class="field">
                 <span>Аплікатура / позиція</span>

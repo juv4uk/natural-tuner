@@ -84,28 +84,31 @@ export interface HolePosition {
   label: string;
   ratio: { numerator: number; denominator: number };
   frequencyHz: number;
-  /** Потрібне зменшення ефективної акустичної довжини, м. */
+  /** Цільова ефективна довжина, отримана з виміряного f₀ та відношення, м. */
+  targetEffectiveLengthM: number;
+  /** Різниця фізичної довжини каналу та цільової ефективної довжини, м. */
   requiredLengthReductionM: number;
-  /** Перше наближення від фізичного відкритого торця до центра отвору, м. */
+  /** Ідеальна координата без поправок за умови L_eff = L_phys, м. */
+  idealFromOpenEndM: number;
+  /** Те саме, мм. */
+  idealFromOpenEndMm: number;
+  /** Координата центра отвору за одиночною моделлю Hoekje/Benade, м. */
   fromOpenEndM: number;
   /** Те саме, мм. */
   fromOpenEndMm: number;
 }
 
 /**
- * Зменшення ефективної довжини від одного відкритого бокового отвору.
+ * Зменшення ефективної довжини одним відкритим отвором у циліндричному
+ * каналі за Hoekje (1995), Eq. (3), що підсумовує поправку Benade:
  *
- * Низькочастотне наближення Fletcher & Rossing, *The Physics of Musical
- * Instruments*, 2nd ed., §15.2, eq. (15.14):
+ *   C_s = t_e / ((b/a)^2 + t_e/D)
+ *   R   = D - C_s
  *
- *   R = S₁(D + Δ)² / (S₁(D + Δ) + S·l)
- *
- * де S — площа bore; S₁ — площа отвору; D — фізична відстань від центра
- * отвору до відкритого торця; Δ ≈ 0,6a — поправка відкритого торця; l —
- * ефективна довжина димаря (Benade: l ≈ t + 1,5b).
- *
- * Це не «поправка, яку треба відняти від координати». Це довжина, на яку
- * відкритий отвір зменшує ефективну акустичну довжину каналу.
+ * D — фізична відстань від центра отвору до відкритого торця; a і b —
+ * радіуси bore та отвору; t_e ≈ t + 1.5b. End correction основного
+ * відкритого торця тут не додається: вона перевіряє baseline effective length
+ * і не повинна вдруге зміщувати координату D.
  */
 export function singleHoleLengthReduction(options: {
   boreRadiusM: number;
@@ -124,34 +127,36 @@ export function singleHoleLengthReduction(options: {
   if (holeRadiusM > boreRadiusM) {
     throw new RangeError('Радіус бокового отвору не може перевищувати радіус основного каналу.');
   }
+  if (downstreamLengthM === 0) return 0;
 
-  const boreArea = Math.PI * boreRadiusM ** 2;
-  const holeArea = Math.PI * holeRadiusM ** 2;
+  const areaRatio = (holeRadiusM / boreRadiusM) ** 2;
   const effectiveHoleLength = wallThicknessM + 1.5 * holeRadiusM;
-  const downstreamWithRadiation = downstreamLengthM + openEndCorrection(boreRadiusM);
-  const denominator = holeArea * downstreamWithRadiation +
-    boreArea * effectiveHoleLength;
+  const correction = effectiveHoleLength /
+    (areaRatio + effectiveHoleLength / downstreamLengthM);
+  const reduction = downstreamLengthM - correction;
 
-  if (denominator <= 0) {
-    throw new RangeError('Неможливо обчислити поправку для заданої геометрії.');
+  if (!Number.isFinite(reduction) || reduction < 0) {
+    throw new RangeError('Не вдалося обчислити додатне зменшення довжини для цього отвору.');
   }
-  return holeArea * downstreamWithRadiation ** 2 / denominator;
+  return reduction;
 }
 
 /**
- * Перше наближення положення окремого відкритого бокового отвору.
+ * Перше наближення положення одного відкритого бокового отвору.
  *
- * Для цільової частоти r·f₀ потрібне зменшення акустичної довжини
- * R = L_eff·(1 − 1/r). Далі інвертуємо eq. (15.14) Fletcher & Rossing
- * відносно D — відстані від отвору до відкритого торця:
+ * Базова ефективна довжина походить із виміряної частоти f₀. Для цільового
+ * відношення r цільова довжина дорівнює L_eff/r. Hoekje Eq. (3) описує
+ * ефективний канал із відкритим отвором як L_phys - D + C_s(D), тому:
  *
- *   q = D + Δ
- *   q = (R + √(R² + 4R·l·S/S₁)) / 2
- *   D = q − Δ
+ *   K = L_phys - L_eff/r = D - C_s(D)
+ *   alpha = (b/a)^2, t_e = t + 1.5b
+ *   D = (K + sqrt(K² + 4K t_e/alpha))/2
  *
- * Це модель одного отвору в низькочастотному наближенні. Вона не є готовою
- * аплікатурою: наступні відкриті отвори, cutoff та нелінійність тростини
- * змінять результат. Координати слід перевіряти на знімному пілотному вузлі.
+ * Це низькочастотна модель одного отвору, не готова аплікатура: решта
+ * відкритих отворів, cutoff, переходи bore та нелінійна тростина змінять
+ * результат. Координати перевіряй лише на знімному герметичному пілотному
+ * вузлі. Ідеальна координата L_phys(1 - 1/r) показується окремо для порівняння
+ * й означає спеціальний випадок L_eff = L_phys без жодних поправок.
  */
 export function firstOpenHolePositions(options: HolePositionOptions): HolePosition[] {
   const {
@@ -189,20 +194,17 @@ export function firstOpenHolePositions(options: HolePositionOptions): HolePositi
   const effectiveLengthM = effectiveLengthFromFundamental(fundamentalHz, speedOfSoundMps);
   const endCorrection = openEndCorrection(boreRadiusM);
   const minimumExpectedEffectiveLengthM = physicalBoreLengthM + endCorrection;
-  // The simple closed-cylinder model cannot have an effective length materially
-  // shorter than its physical bore plus the open-end radiation correction.
-  // A larger disagreement means the measured path/reference plane or bore model
-  // is wrong, so do not produce plausible-looking positions.
+  // The closed-cylinder baseline must include its open-end radiation correction.
+  // That correction is used only for this consistency check, not again in D.
   if (effectiveLengthM + 0.005 < minimumExpectedEffectiveLengthM) {
     throw new RangeError(
       `Фізична довжина (${(physicalBoreLengthM * 1000).toFixed(1)} мм) несумісна з виміряною ефективною довжиною (${(effectiveLengthM * 1000).toFixed(1)} мм) для моделі закритого циліндра; повторно виміряйте канал від площини тростини до відкритого торця.`,
     );
   }
+
   const holeRadiusM = holeDiameterM / 2;
   const effectiveHoleLength = wallThicknessM + 1.5 * holeRadiusM;
-  const boreArea = Math.PI * boreRadiusM ** 2;
-  const holeArea = Math.PI * holeRadiusM ** 2;
-  const areaFactor = boreArea / holeArea;
+  const areaRatio = (holeRadiusM / boreRadiusM) ** 2;
 
   return ratios
     .map((entry) => {
@@ -217,11 +219,18 @@ export function firstOpenHolePositions(options: HolePositionOptions): HolePositi
       if (Math.abs(ratio - 1) <= 1e-12) return null;
 
       const targetFrequencyHz = fundamentalHz * ratio;
-      const requiredLengthReductionM = effectiveLengthM * (1 - 1 / ratio);
+      const targetEffectiveLengthM = effectiveLengthM / ratio;
+      const requiredLengthReductionM = physicalBoreLengthM - targetEffectiveLengthM;
+      if (requiredLengthReductionM <= 0) {
+        throw new RangeError(
+          `Для ${entry.label} цільова ефективна довжина (${(targetEffectiveLengthM * 1000).toFixed(1)} мм) не коротша за фізичний канал (${(physicalBoreLengthM * 1000).toFixed(1)} мм); фізичної координати відкритого отвору немає.`,
+        );
+      }
+
       const discriminant = requiredLengthReductionM ** 2 +
-        4 * requiredLengthReductionM * effectiveHoleLength * areaFactor;
-      const q = (requiredLengthReductionM + Math.sqrt(discriminant)) / 2;
-      const fromOpenEndM = q - endCorrection;
+        4 * requiredLengthReductionM * effectiveHoleLength / areaRatio;
+      const fromOpenEndM = (requiredLengthReductionM + Math.sqrt(discriminant)) / 2;
+      const idealFromOpenEndM = physicalBoreLengthM * (1 - 1 / ratio);
 
       if (!Number.isFinite(fromOpenEndM) || fromOpenEndM <= 0) {
         throw new RangeError(
@@ -241,14 +250,17 @@ export function firstOpenHolePositions(options: HolePositionOptions): HolePositi
         downstreamLengthM: fromOpenEndM,
       });
       if (Math.abs(achievedReductionM - requiredLengthReductionM) > 1e-8) {
-        throw new RangeError(`Не вдалося узгодити акустичну поправку для ${entry.label}.`);
+        throw new RangeError(`Не вдалося узгодити поправку Benade для ${entry.label}.`);
       }
 
       return {
         label: entry.label,
         ratio: { numerator: entry.numerator, denominator: entry.denominator },
         frequencyHz: targetFrequencyHz,
+        targetEffectiveLengthM,
         requiredLengthReductionM,
+        idealFromOpenEndM,
+        idealFromOpenEndMm: idealFromOpenEndM * 1000,
         fromOpenEndM,
         fromOpenEndMm: fromOpenEndM * 1000,
       };

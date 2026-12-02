@@ -9,6 +9,17 @@ export interface BansaxCaptureFrame {
   autocorrelationPeriodicity: number | null;
 }
 
+export type BansaxEstimatorStatus = 'stable' | 'unstable' | 'insufficient';
+
+export interface BansaxEstimatorQuality {
+  status: BansaxEstimatorStatus;
+  frameCount: number;
+  /** Central 90% range of accepted frame estimates, in cents. */
+  spreadP95P05Cents: number | null;
+  /** True when accepted frames contain values separated by approximately an octave. */
+  octaveFlipDetected: boolean;
+}
+
 export interface BansaxCaptureSummary {
   yinHz: number | null;
   mpmHz: number | null;
@@ -16,6 +27,9 @@ export interface BansaxCaptureSummary {
   yinFrameCount: number;
   mpmFrameCount: number;
   autocorrelationFrameCount: number;
+  yinQuality: BansaxEstimatorQuality;
+  mpmQuality: BansaxEstimatorQuality;
+  autocorrelationQuality: BansaxEstimatorQuality;
   validFrameCount: number;
   totalFrameCount: number;
 }
@@ -41,6 +55,71 @@ function median(values: readonly number[]): number | null {
     ? (sorted[middle - 1]! + sorted[middle]!) / 2
     : sorted[middle]!;
   return Number.isFinite(value) ? value : null;
+}
+
+function percentile(values: readonly number[], quantile: number): number | null {
+  if (values.length === 0) return null;
+  const sorted = values.slice().sort((a, b) => a - b);
+  const position = (sorted.length - 1) * quantile;
+  const lower = Math.floor(position);
+  const upper = Math.ceil(position);
+  if (lower === upper) return sorted[lower]!;
+  const fraction = position - lower;
+  return sorted[lower]! + (sorted[upper]! - sorted[lower]!) * fraction;
+}
+
+const MAX_STABLE_CAPTURE_SPREAD_CENTS = 50;
+const OCTAVE_FLIP_TOLERANCE_CENTS = 60;
+
+function detectOctaveFlip(log2Frequencies: readonly number[]): boolean {
+  for (let left = 0; left < log2Frequencies.length; left += 1) {
+    for (let right = left + 1; right < log2Frequencies.length; right += 1) {
+      const separationCents = 1200 * Math.abs(log2Frequencies[right]! - log2Frequencies[left]!);
+      const octaveCount = Math.round(separationCents / 1200);
+      if (
+        octaveCount >= 1 &&
+        octaveCount <= 3 &&
+        Math.abs(separationCents - octaveCount * 1200) <= OCTAVE_FLIP_TOLERANCE_CENTS
+      ) return true;
+    }
+  }
+  return false;
+}
+
+function summarizeEstimator(
+  frequencies: readonly number[],
+  minimumFrames: number,
+): { frequencyHz: number | null; quality: BansaxEstimatorQuality } {
+  const log2Frequencies = frequencies.map((frequency) => Math.log2(frequency));
+  const low = percentile(log2Frequencies, 0.05);
+  const high = percentile(log2Frequencies, 0.95);
+  const spreadP95P05Cents = low === null || high === null
+    ? null
+    : 1200 * (high - low);
+  const octaveFlipDetected = detectOctaveFlip(log2Frequencies);
+
+  const status: BansaxEstimatorStatus = frequencies.length < minimumFrames
+    ? 'insufficient'
+    : octaveFlipDetected || (spreadP95P05Cents !== null &&
+        spreadP95P05Cents > MAX_STABLE_CAPTURE_SPREAD_CENTS)
+      ? 'unstable'
+      : 'stable';
+  const centralLog2Frequency = median(log2Frequencies);
+
+  return {
+    // A central estimate is published only when the accepted frames form one
+    // sufficiently tight cluster. The median is taken in log space (cents),
+    // not by averaging frequencies from potentially different octaves.
+    frequencyHz: status === 'stable' && centralLog2Frequency !== null
+      ? 2 ** centralLog2Frequency
+      : null,
+    quality: {
+      status,
+      frameCount: frequencies.length,
+      spreadP95P05Cents,
+      octaveFlipDetected,
+    },
+  };
 }
 
 /**
@@ -88,13 +167,20 @@ export function summarizeBansaxCaptureFrames(
     if (yinValid || mpmValid || autocorrelationValid) validFrameCount += 1;
   }
 
+  const yinSummary = summarizeEstimator(yin, minimumFrames);
+  const mpmSummary = summarizeEstimator(mpm, minimumFrames);
+  const autocorrelationSummary = summarizeEstimator(autocorrelation, minimumFrames);
+
   return {
-    yinHz: yin.length >= minimumFrames ? median(yin) : null,
-    mpmHz: mpm.length >= minimumFrames ? median(mpm) : null,
-    autocorrelationHz: autocorrelation.length >= minimumFrames ? median(autocorrelation) : null,
+    yinHz: yinSummary.frequencyHz,
+    mpmHz: mpmSummary.frequencyHz,
+    autocorrelationHz: autocorrelationSummary.frequencyHz,
     yinFrameCount: yin.length,
     mpmFrameCount: mpm.length,
     autocorrelationFrameCount: autocorrelation.length,
+    yinQuality: yinSummary.quality,
+    mpmQuality: mpmSummary.quality,
+    autocorrelationQuality: autocorrelationSummary.quality,
     validFrameCount,
     totalFrameCount: frames.length,
   };
