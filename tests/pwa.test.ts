@@ -162,6 +162,9 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(bansaxLab).toContain('averageBansaxSpectra');
     expect(bansaxLab).toContain('findBansaxSpectrumPeaks');
     expect(bansaxLab).toContain('F₀ не змінено');
+    expect(bansaxLab).toContain('summary.yinFrameCount');
+    expect(bansaxLab).toContain('summary.mpmFrameCount');
+    expect(bansaxLab).toContain('summary.autocorrelationFrameCount');
     expect(capture).toContain('YIN_PERIODICITY_MIN = 0.55');
     expect(capture).toContain('MPM_CLARITY_MIN = 0.55');
     expect(capture).toContain('AUTOCORRELATION_PERIODICITY_MIN = 0.65');
