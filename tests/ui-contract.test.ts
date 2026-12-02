@@ -55,7 +55,8 @@ describe('UI contract', () => {
     expect(html).toContain('id="import-table"');
     expect(html).toContain('id="table-file"');
     expect(html).toContain('accept=".csv,text/csv"');
-    expect(main).toContain('importTuningTable(await file.text()');
+    expect(main).toContain('importTuningTable(text');
+    expect(main).toContain('findTableDrift(parseTuningTableCsv(text))');
     expect(main).toContain('importedProfileDefinitions.push(definition)');
   });
 

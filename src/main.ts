@@ -6,7 +6,7 @@ import { correctOctaveError, nearestEqualTemperedPitch } from './core/notes';
 import { beatRateHz, buildProfile, nearestDegree } from './core/scale';
 import type { ProfileDefinition, TuningNote, TuningProfile } from './core/scale';
 import { parseProfileDefinition, serializeProfileDefinition } from './core/profile-io';
-import { importTuningTable } from './core/table-import';
+import { findTableDrift, importTuningTable, parseTuningTableCsv } from './core/table-import';
 import { formatRatio } from './core/ratios';
 import { compareNotes } from './core/interval';
 import { analyzeChordHarmonicConvergence } from './core/chord';
@@ -1233,11 +1233,16 @@ async function importTableFile(): Promise<void> {
 
     // The table cannot say what its origin is relative to A4, so the anchor stays at
     // the documented default and `source` carries the assumption into the profile.
-    const definition = importTuningTable(await file.text(), {
+    const text = await file.text();
+    const definition = importTuningTable(text, {
       id,
       name: `Таблиця · ${file.name}`,
       source: `Імпортований CSV ${file.name}, ${new Date().toISOString().slice(0, 10)}`,
     });
+
+    // The file carries measured frequencies as well as ratios. Saying so when they
+    // disagree is the difference between importing a table and trusting it.
+    const drift = findTableDrift(parseTuningTableCsv(text));
 
     importedProfileDefinitions.push(definition);
     profiles = resolveProfiles(referenceA4Hz);
@@ -1249,7 +1254,10 @@ async function importTableFile(): Promise<void> {
     stopTones();
     renderAll();
     renderPitch(lastStableFrequency);
-    profileIoStatus.textContent = `Імпортовано таблицю: ${definition.notes.length} ступенів`;
+    profileIoStatus.textContent =
+      drift.length === 0
+        ? `Імпортовано таблицю: ${definition.notes.length} ступенів, частоти збігаються з відношеннями`
+        : `Імпортовано таблицю: ${definition.notes.length} ступенів, але ${drift.length} частот не збігаються з відношеннями (${drift[0]!.label}: ${drift[0]!.cents.toFixed(1)}¢)`;
   } catch (error) {
     const detail = error instanceof Error ? error.message : 'невідома помилка';
     showProfileIoError(`Не вдалося імпортувати CSV-таблицю: ${detail}`);
