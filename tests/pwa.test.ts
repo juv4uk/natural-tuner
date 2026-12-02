@@ -116,7 +116,7 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(worker).toContain('natural-tuner-shell-');
     expect(worker).toContain("cache: 'reload'");
     expect(worker).toContain("new URL('worklets/pcm-capture-processor.js', APP_ROOT).href");
-    expect(worker).toContain("natural-tuner-shell-v6");
+    expect(worker).toContain("natural-tuner-shell-v7");
   });
 
   it('keeps the Bansax module entrypoint relative for GitHub Pages base rewriting', () => {
@@ -166,7 +166,7 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(bansaxAnalysis).toContain('compareBansaxFactorGroups');
     expect(bansaxComparison).toContain('1200 * Math.log2');
     expect(bansaxComparison).toContain("'ambiguous-baseline'");
-    expect(bansaxAnalysisHtml).toContain('Геометрія, тростина й умови');
+    expect(bansaxAnalysisHtml).toContain('Знімок умов рахується як наявність об\'єкта знімка');
   });
 
   it('captures Bansax repeats through the shared microphone estimators', () => {
