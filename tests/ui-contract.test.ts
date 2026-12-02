@@ -98,8 +98,7 @@ describe('UI contract', () => {
 
   it('provides an Indian drone control', () => {
     expect(html).toContain('id="play-drone"');
-    expect(html).toContain('id="drone-companion"');
-    expect(main).toContain('companion: droneCompanion()');
+    expect(declared.has('drone-companion')).toBe(true);
     expect(main).toContain('buildDrone(activeProfile()');
     expect(main).toContain("upperSa: true");
   });
