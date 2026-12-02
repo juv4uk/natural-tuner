@@ -1,5 +1,7 @@
 import './raga-practice.css';
 import { SequenceTonePlayer } from './audio/sequence-player';
+import { TonePlayer } from './audio/tone';
+import { buildDrone, type DroneCompanion } from './core/drone';
 import { resolveRagaSequence, type RagaSequenceKind, type RagaSequenceStep } from './core/raga-sequence';
 import { buildProfile, type TuningProfile } from './core/scale';
 import { DEFAULT_REFERENCE_A4_HZ } from './data/profiles';
@@ -29,8 +31,15 @@ const playArohaButton = byId<HTMLButtonElement>('play-aroha');
 const playAvarohaButton = byId<HTMLButtonElement>('play-avaroha');
 const playPakadButton = byId<HTMLButtonElement>('play-pakad');
 const stopButton = byId<HTMLButtonElement>('stop-sequence');
+const droneCompanionSelect = byId<HTMLSelectElement>('drone-companion');
+const droneUpperSaCheckbox = byId<HTMLInputElement>('drone-upper-sa');
+const startDroneButton = byId<HTMLButtonElement>('start-drone');
+const stopDroneButton = byId<HTMLButtonElement>('stop-drone');
+const droneStatus = byId<HTMLElement>('drone-status');
 
 const player = new SequenceTonePlayer();
+const dronePlayer = new TonePlayer();
+let droneRequest = 0;
 let currentProfile: TuningProfile | null = null;
 let currentSequence: RagaSequenceStep[] = [];
 let currentKind: RagaSequenceKind = 'aroha';
@@ -100,6 +109,62 @@ function setButtonsPlaying(playing: boolean): void {
   stopButton.disabled = !playing;
 }
 
+function setDroneButtons(active: boolean): void {
+  startDroneButton.disabled = currentProfile === null || active;
+  stopDroneButton.disabled = !active;
+}
+
+function stopDrone(message = 'Дрон зупинено.'): void {
+  droneRequest += 1;
+  dronePlayer.stop();
+  setDroneButtons(false);
+  droneStatus.className = 'drone-status';
+  droneStatus.textContent = message;
+}
+
+async function startDrone(): Promise<void> {
+  if (!currentProfile) return;
+
+  const request = ++droneRequest;
+  const companion = droneCompanionSelect.value as DroneCompanion;
+  const tones = buildDrone(currentProfile, {
+    companion,
+    upperSa: droneUpperSaCheckbox.checked,
+  });
+
+  // Stop remains available while AudioContext.resume() is pending.
+  setDroneButtons(true);
+  droneStatus.className = 'drone-status';
+  droneStatus.textContent = 'Готується безперервний дрон від вашої Sa…';
+
+  try {
+    await dronePlayer.play(tones.map((tone) => tone.frequencyHz), { gain: 0.055 });
+    if (request !== droneRequest) return;
+
+    const active = dronePlayer.isPlaying;
+    setDroneButtons(active);
+    droneStatus.className = active ? 'drone-status is-playing' : 'drone-status';
+    if (!active) {
+      droneStatus.textContent = 'Дрон не запущено.';
+      return;
+    }
+
+    const companionLabel = companion === 'pa' ? 'Па (3:2)'
+      : companion === 'ma' ? 'Ма (4:3)'
+      : 'без супутнього ступеня';
+    const upperLabel = droneUpperSaCheckbox.checked ? ' · верхня Sa (2:1)' : '';
+    droneStatus.textContent = 'Звучить: Са · ' + companionLabel + upperLabel +
+      '. Грайте на інструменті поверх опори.';
+  } catch (error) {
+    if (request !== droneRequest) return;
+    dronePlayer.stop();
+    setDroneButtons(false);
+    droneStatus.className = 'drone-status is-error';
+    droneStatus.textContent = 'Не вдалося запустити дрон: ' +
+      (error instanceof Error ? error.message : 'невідома помилка.');
+  }
+}
+
 function renderMetadata(): void {
   const definition = selectedDefinition();
   thaatElement.textContent = 'Тгат ' + (definition.raga?.thaat ?? '—');
@@ -114,12 +179,14 @@ function renderMetadata(): void {
 
 function updateProfile(): void {
   player.stop();
+  stopDrone('Sa або раґу змінено — дрон зупинено.');
   setButtonsPlaying(false);
   const raw = saInput.value.trim();
   const saFrequencyHz = raw === '' ? Number.NaN : Number(raw);
 
   if (!Number.isFinite(saFrequencyHz) || saFrequencyHz < 50 || saFrequencyHz > 1_000) {
     currentProfile = null;
+    setDroneButtons(false);
     currentSequence = [];
     saReadout.textContent = 'Sa не задана';
     playbackStatus.className = 'playback-status';
@@ -134,6 +201,7 @@ function updateProfile(): void {
     saFrequencyHz,
     saSource: 'manual',
   });
+  setDroneButtons(false);
   saReadout.textContent = 'Sa = ' + saFrequencyHz.toFixed(2) + ' Гц';
   playbackStatus.className = 'playback-status';
   playbackStatus.textContent = 'Sa прийнята для цієї вправи. Оберіть ароху, авароху або pakad.';
@@ -276,4 +344,15 @@ stopButton.addEventListener('click', () => {
   playbackStatus.textContent = 'Відтворення зупинено.';
   setButtonsPlaying(false);
 });
-window.addEventListener('pagehide', () => player.stop());
+startDroneButton.addEventListener('click', () => void startDrone());
+stopDroneButton.addEventListener('click', () => stopDrone());
+droneCompanionSelect.addEventListener('change', () => {
+  if (dronePlayer.isPlaying) stopDrone('Супутній тон змінено — запустіть дрон знову.');
+});
+droneUpperSaCheckbox.addEventListener('change', () => {
+  if (dronePlayer.isPlaying) stopDrone('Налаштування верхньої Sa змінено — запустіть дрон знову.');
+});
+window.addEventListener('pagehide', () => {
+  player.stop();
+  stopDrone();
+});
