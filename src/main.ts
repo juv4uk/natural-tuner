@@ -4,6 +4,7 @@ import { correctOctaveError, nearestEqualTemperedPitch } from './core/notes';
 import { beatRateHz, buildProfile, nearestDegree } from './core/scale';
 import type { ProfileDefinition, TuningNote, TuningProfile } from './core/scale';
 import { parseProfileDefinition, serializeProfileDefinition } from './core/profile-io';
+import { importTuningTable } from './core/table-import';
 import { formatRatio } from './core/ratios';
 import { compareNotes } from './core/interval';
 import { analyzeChordHarmonicConvergence } from './core/chord';
@@ -42,6 +43,8 @@ const profileTag = byId<HTMLElement>('profile-tag');
 const profileSource = byId<HTMLElement>('profile-source');
 const exportProfileButton = byId<HTMLButtonElement>('export-profile');
 const importProfileButton = byId<HTMLButtonElement>('import-profile');
+const importTableButton = byId<HTMLButtonElement>('import-table');
+const tableFileInput = byId<HTMLInputElement>('table-file');
 const profileFileInput = byId<HTMLInputElement>('profile-file');
 const profileIoStatus = byId<HTMLElement>('profile-io-status');
 const targetSelect = byId<HTMLSelectElement>('target-select');
@@ -1179,9 +1182,48 @@ async function importProfileFile(): Promise<void> {
   }
 }
 
+async function importTableFile(): Promise<void> {
+  const file = tableFileInput.files?.[0];
+  if (!file) return;
+  errorMessage.hidden = true;
+  try {
+    const id = `table-${file.name.replace(/\.csv$/iu, '').replace(/[^\w.-]+/gu, '-').toLowerCase()}`;
+    if (allProfileDefinitions().some((item) => item.id === id)) {
+      throw new Error(`Профіль з ID "${id}" уже існує. Перейменуйте файл або приберіть дублікат.`);
+    }
+
+    // The table cannot say what its origin is relative to A4, so the anchor stays at
+    // the documented default and `source` carries the assumption into the profile.
+    const definition = importTuningTable(await file.text(), {
+      id,
+      name: `Таблиця · ${file.name}`,
+      source: `Імпортований CSV ${file.name}, ${new Date().toISOString().slice(0, 10)}`,
+    });
+
+    importedProfileDefinitions.push(definition);
+    profiles = resolveProfiles(referenceA4Hz);
+    addProfileOption(definition);
+    activeProfileId = definition.id;
+    currentTarget = activeProfile().notes[0]!;
+    manualTargetId = currentTarget.id;
+    profileSelect.value = activeProfileId;
+    stopTones();
+    renderAll();
+    renderPitch(lastStableFrequency);
+    profileIoStatus.textContent = `Імпортовано таблицю: ${definition.notes.length} ступенів`;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : 'невідома помилка';
+    showProfileIoError(`Не вдалося імпортувати CSV-таблицю: ${detail}`);
+  } finally {
+    tableFileInput.value = '';
+  }
+}
+
 exportProfileButton.addEventListener('click', exportActiveProfile);
 importProfileButton.addEventListener('click', () => profileFileInput.click());
 profileFileInput.addEventListener('change', () => void importProfileFile());
+importTableButton.addEventListener('click', () => tableFileInput.click());
+tableFileInput.addEventListener('change', () => void importTableFile());
 
 startButton.addEventListener('click', () => void startMicrophone());
 stopButton.addEventListener('click', stopMicrophone);
