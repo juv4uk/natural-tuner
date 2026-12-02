@@ -151,6 +151,24 @@
               </div>
             </section>
 
+            <section class="instrument-section" aria-labelledby="instrument-acoustics-title">
+              <h3 id="instrument-acoustics-title">Акустична модель і що перевіряти</h3>
+              <p>Першим наближенням для нашого циліндричного корпуса з одинарною тростиною є резонатор кларнетового типу: вхід біля тростини приблизно закритий, дальній торець відкритий. В ідеальній моделі його резонанси тяжіють до співвідношення 1:3:5:7, але мундштук, тростина, перехідник і отвори зміщують реальні резонанси.</p>
+              <div class="instrument-note">
+                <strong>Перевірка режимів 1:4.</strong>
+                <span>За середніми останніми вимірами 177,5 Гц і 705,5 Гц дають відношення близько 3,975. Це близько до 4, але середній режим 480 Гц не є третьою гармонікою нижнього: 3 × 177,5 = 532,5 Гц. Поки не доведено, що ці частоти є одночасними складниками одного звуку. Для кларнетоподібного резонатора типовий регістровий перехід пов'язаний з резонансом близько 3 × f, а не 4 × f.</span>
+              </div>
+              <div class="instrument-note">
+                <strong>Оцінка ефективної довжини.</strong>
+                <span>Для ідеальної закрито-відкритої трубки L ≈ c/(4f). За c ≈ 343,4 м/с при 20 °C це близько 47,70 см для 180 Гц і 48,37 см для 177,5 Гц. Це лише акустична оцінка першого наближення, не фізичний розмір для обрізання: мундштук, тростина, перехідник і кінцеві поправки змінюють результат.</span>
+              </div>
+              <div class="instrument-note">
+                <strong>Чому отвори підбиратимемо по одному.</strong>
+                <span>Бічний отвір має власну інерцію повітря та ефективну довжину каналу. Його діаметр, товщина стінки, відстань до сусідніх отворів і частота спільно впливають на стрій. Відкритий отвір не завжди поводиться як ідеальний зріз труби, особливо на вищих частотах.</span>
+              </div>
+              <p class="profile-source"><a href="https://github.com/juv4uk/natural-tuner/blob/main/docs/SAXOPHONE_BANSURI_ACOUSTIC_METHOD.md">Повний акустичний розбір і протокол вимірювань</a>.</p>
+            </section>
+
             <section class="instrument-section" aria-labelledby="instrument-next-title">
               <h3 id="instrument-next-title">Наступні експерименти</h3>
               <ol class="instrument-steps">
@@ -243,7 +261,9 @@
             <div class="profile-file-buttons">
               <button id="export-profile" class="chip" type="button">Експорт JSON</button>
               <button id="import-profile" class="chip" type="button">Імпорт JSON</button>
+              <button id="import-table" class="chip" type="button">Імпорт CSV</button>
               <input id="profile-file" type="file" accept=".json,application/json" hidden />
+              <input id="table-file" type="file" accept=".csv,text/csv" hidden />
             </div>
             <span id="profile-io-status" class="tone-status" aria-live="polite">Власні профілі можна переносити у JSON.</span>
           </div>
