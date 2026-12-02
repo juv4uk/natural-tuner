@@ -108,6 +108,11 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(worker).toContain("cache: 'reload'");
   });
 
+  it('keeps the Bansax module entrypoint relative for GitHub Pages base rewriting', () => {
+    expect(bansaxLabHtml).toContain('<script type="module" src="./src/bansax-lab.ts"></script>');
+    expect(bansaxLabHtml).not.toContain('src="/src/bansax-lab.ts"');
+  });
+
   it('builds all HTML entry points using the GitHub Pages project-site base path', () => {
     expect(vite).toContain("resolve(process.cwd(), 'index.html')");
     expect(vite).toContain("resolve(process.cwd(), 'raga-practice.html')");
