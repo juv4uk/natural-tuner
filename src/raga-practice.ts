@@ -215,7 +215,7 @@ function updateProfile(): void {
     : currentSaSource === 'imported' ? 'перенесено з імпорту'
     : 'введено вручну';
   playbackStatus.className = 'playback-status';
-  playbackStatus.textContent = 'Sa прийнята для цієї вправи. Оберіть ароху, авароху або pakad.';
+  playbackStatus.textContent = 'Sa прийнята для цієї вправи. Оберіть ароху, авароху або пакад.';
   try {
     currentSequence = resolveRagaSequence(currentProfile, currentKind);
     renderSequence(currentSequence);
