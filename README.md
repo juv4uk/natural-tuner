@@ -47,7 +47,7 @@
 
 ## Дослідження pitch contour та Бансакса
 
-- [Гібрид бансурі й тростинного інструмента](docs/INDIAN_BANSURI_HYBRID_RESEARCH.md) та [польовий протокол](docs/SAXOPHONE_BANSURI_FIELD_STUDY.md) — контекст і повторювані вимірювання нашого експериментального корпуса.
+- [Гібрид бансурі й тростинного інструмента](docs/INDIAN_BANSURI_HYBRID_RESEARCH.md) та [польовий протокол](docs/BANSAX_FIELD_STUDY.md) — контекст і повторювані вимірювання нашого експериментального корпуса.
 - [Indian Ornament Lab](docs/INDIAN_ORNAMENT_LAB.md) — аналіз виміряного meend, andolan, пауз і періодичних модуляцій; сама назва жесту не виводиться лише з pitch.
 - [CPN/STA компоненти](docs/INDIAN_CONTOUR_COMPONENTS.md) — стабільні ділянки висоти та локальні точки зміни напряму.
 - [DTW-порівняння повторів](docs/INDIAN_CONTOUR_DTW.md) — зіставлення форми двох виконань із вирівнюванням темпу та окремою оцінкою абсолютної інтонації.
@@ -90,7 +90,7 @@ npm run build:pages
 - [Лабораторія орнаментики](docs/INDIAN_ORNAMENT_LAB.md) та [запис траєкторій](docs/INDIAN_ORNAMENT_CAPTURE.md)
 - [Паспорт Бансакса](docs/BANSAX.md)
 - [Лабораторія експериментів Бансакса](bansax-lab.html) — геометрія, тростина, три режими, повтори, FFT та експорт JSON/CSV
-- [Акустична методика Бансакса](docs/SAXOPHONE_BANSURI_ACOUSTIC_METHOD.md)
+- [Акустична методика Бансакса](docs/BANSAX_ACOUSTIC_METHOD.md)
 - [Дослідження бансурі та тростинного гібрида](docs/INDIAN_BANSURI_HYBRID_RESEARCH.md)
 - [Калькулятор отворів](docs/BORE_CALCULATOR.md)
 - [PWA й офлайн-режим](docs/PWA.md)

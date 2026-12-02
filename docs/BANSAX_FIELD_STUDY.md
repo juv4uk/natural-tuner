@@ -10,7 +10,7 @@
 
 **«Бансакс» — авторський гібрид і музична програма, не історичний різновид індійської флейти.** Бансурі збуджується повітряним струменем на гострому краї; наш інструмент — тростиною, яка взаємодіє з акустичним імпедансом каналу. Тому запозичуємо музичні завдання, а не переносимо координати отворів або флейтові формули.
 
-Пов'язані матеріали: [паспорт конструкції](BANSAX.md), [акустична модель](SAXOPHONE_BANSURI_ACOUSTIC_METHOD.md), [індійська традиція та гібрид](INDIAN_BANSURI_HYBRID_RESEARCH.md), [Indian Ornament Lab](INDIAN_ORNAMENT_LAB.md), [захоплення pitch-трас](INDIAN_ORNAMENT_CAPTURE.md), [індійський стрій](INDIAN-TUNING.md).
+Пов'язані матеріали: [паспорт конструкції](BANSAX.md), [акустична модель](BANSAX_ACOUSTIC_METHOD.md), [індійська традиція та гібрид](INDIAN_BANSURI_HYBRID_RESEARCH.md), [Indian Ornament Lab](INDIAN_ORNAMENT_LAB.md), [захоплення pitch-трас](INDIAN_ORNAMENT_CAPTURE.md), [індійський стрій](INDIAN-TUNING.md).
 
 ## 1. Нульова конфігурація: що ми насправді маємо
 
