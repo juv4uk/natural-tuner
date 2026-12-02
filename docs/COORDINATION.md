@@ -13,6 +13,7 @@
 4. **Кожен коміт** лишає `npm test` і `npm run build` зеленими. CI — джерело правди, не локальний вихід.
 5. **Мова**: інтерфейс, документація й повідомлення комітів — українською.
 6. **Профілі строю** завжди несуть `source`. Проєктний вибір не подається як стандарт.
+8. **Перед PR** запускай `scripts/check-duplicate-prs.sh`; це інформаційна перевірка перетину файлів, не гарантія від дубльованої роботи. Для локального гейта використовуй `--strict`.
 7. **Тюнер вимірює, не виправляє.** Автоматична корекція висоти — поза скоупом.
 
 
@@ -50,6 +51,7 @@
 | Перше ввімкнення Pages і публікація PWA 0.4.0 | GitHub Settings → Pages; `.github/workflows/deploy-pages.yml` | локальний агент / власник репо | готово · [issue #3 закрито](https://github.com/juv4uk/natural-tuner/issues/3) · deploy run 46905140476 success |
 | Паспорт Бансакса в UI та Markdown | `index.html`, `src/styles.css`, `docs/BANSAX.md`, `tests/bansax-dossier.test.ts` | ChatGPT session | готово · PR #5 злитий · 111 тестів · CI + Pages deploy успішні · 2026-12-02 |
 | Акустична модель, контрольні розрахунки та протокол вимірювань Бансакса | `index.html`, `docs/BANSAX.md`, `docs/BANSAX_ACOUSTIC_METHOD.md`, `tests/bansax-dossier.test.ts` | ChatGPT session | готово · PR #9 злитий · PR CI run 46909937619 success · 2026-12-02 |
+| Контрольний вимір повітряного стовпа без тростини: збудження без перекриття відкритого торця, повторюваний sweep, reference і знімна перевірка стиків | `docs/AIR_COLUMN_MEASUREMENT.md`, `docs/BANSAX.md`, `scripts/check-duplicate-prs.sh`, `tests/duplicate-pr-checker.test.ts` | ChatGPT session | протокол підготовлено; фізичні вимірювання ще не виконані · 2026-12-03 |
 | Індійська традиція, sargam/Sa, стиль Pannalal Ghosh, виконавські прийоми й адаптація до тростинного гібрида | `docs/INDIAN_BANSURI_HYBRID_RESEARCH.md`, `docs/BANSAX.md` | ChatGPT session | готово · PR #27 злитий у main · CI run 46915833423 успішно виконав npm ci, npm test, build і build:pages; `index.html` не змінювали через активну роботу над доступністю |
 | Клавіатурна навігація циферблатом: один tab-stop, стрілки, Home/End | `src/main.ts`, `tests/dial-keyboard.test.ts`, `tests/ui-contract.test.ts` | агент WASI-лінії | у роботі · 2026-12-02 |
 | Індійський стрій: профіль 22 шруті та 12-ступеневий раґа-набір | `src/data/indian.ts`, `src/data/profiles.ts`, `tests/indian-profile.test.ts`, `docs/INDIAN_TUNING.md` | агент WASI-лінії | у роботі · 2026-12-02 |
@@ -84,7 +86,7 @@
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
 | Мікрофонне захоплення повтору Бансакса: 2,4 с, YIN/MPM/AC confidence-gated медіани, усереднений FFT; F₀ лишається ручним | `src/core/bansax-capture.ts`, `src/bansax-lab.ts`, `bansax-lab.html`, `tests/bansax-capture.test.ts`, `scripts/ui-smoke.mjs` | PR #146 | готово · merge `64c5260`; CI 46972768902: verify, ui-smoke, dial-acceptance — success · 2026-12-02 |
 | Стійкість мікрофонного захоплення Бансакса: октавні перемикання, P05–P95, логарифмічна медіана, provenance тракту та прапорець ручного редагування | `src/core/bansax-capture.ts`, `src/core/bansax-experiment.ts`, `src/bansax-lab.ts`, `tests/bansax-capture.test.ts`, `tests/bansax-experiment.test.ts`, `tests/pwa.test.ts`, `docs/BANSAX_CAPTURE_STABILITY.md` | PR #165 | готово · merge `71e0ef6`; PR CI 46978728771 success; post-merge CI 46979058601 success; Pages deploy 46979058550 success · 2026-12-02 |
-| Журнал лабораторії Бансакса: показати provenance захоплення, якість YIN/MPM/AC і статус ручних змін; пояснити межу збереження PCM/WAV | `src/bansax-lab.ts`, `src/bansax-lab.css`, `bansax-lab.html`, `scripts/ui-smoke.mjs`, `tests/pwa.test.ts`, `public/service-worker.js`, `docs/BANSAX_ACOUSTIC_METHOD.md` | ChatGPT session | у роботі · гілка `feat/bansax-provenance-journal-v2` |
+| Журнал лабораторії Бансакса: provenance мікрофона, якість YIN/MPM/AC і ручні зміни | `src/bansax-lab.ts`, `src/bansax-lab.css`, `bansax-lab.html`, `scripts/ui-smoke.mjs`, `tests/pwa.test.ts`, `public/service-worker.js`, `docs/BANSAX_ACOUSTIC_METHOD.md` | ChatGPT session | готово · PR #182 злитий `49cd28e` · 2026-12-03 |
 | Лабораторія контрольованих вимірювань Бансакса: паспорт сесії, нульова геометрія, тростина й умови, три режими окремо, повтори, медіана YIN/MPM/AC, розкид у ¢, JSON/CSV і безпечне керування архівом | `bansax-lab.html`, `src/bansax-lab.ts`, `src/core/bansax-experiment.ts`, `tests/bansax-experiment.test.ts`, `tests/pwa.test.ts`, `scripts/ui-smoke.mjs`, `public/manifest.webmanifest`, `public/service-worker.js` | ChatGPT session | готово · PR #137 злитий · CI run 46970263278 і Pages deploy 46970263238 успішні · 2026-12-02 |
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
