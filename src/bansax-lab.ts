@@ -363,11 +363,13 @@ function renderTrials(): void {
       const metadata = trial.captureMetadata;
       const details = document.createElement('small');
       details.className = 'lab-capture-provenance';
-      const stabilityText = [
+      const stabilityEntries: Array<[string, BansaxCaptureEstimatorStability | null]> = [
         ['YIN', metadata.yinStability],
         ['MPM', metadata.mpmStability],
         ['AC', metadata.autocorrelationStability],
-      ].filter((entry): entry is [string, BansaxCaptureEstimatorStability] => entry[1] !== null)
+      ];
+      const stabilityText = stabilityEntries
+        .filter((entry): entry is [string, BansaxCaptureEstimatorStability] => entry[1] !== null)
         .map(([name, stability]) => {
           const mad = stability.madCents === null ? '' : ` · MAD ${formatCents(stability.madCents)}`;
           const spread = stability.percentileSpreadCents === null
