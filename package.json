@@ -16,7 +16,8 @@
     "test:watch": "vitest",
     "build:pages": "tsc -b && vite build --base=/natural-tuner/",
     "shots": "node scripts/screenshots.mjs",
-    "shots:verify": "node scripts/screenshots.mjs --assert"
+    "shots:verify": "node scripts/screenshots.mjs --assert",
+    "ui:smoke": "node scripts/ui-smoke.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
