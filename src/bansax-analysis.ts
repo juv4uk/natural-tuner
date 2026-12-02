@@ -110,10 +110,24 @@ function renderSessionOptions(archive: BansaxLabArchive, preferredId?: string): 
   sessionSelect.replaceChildren(...options);
 }
 
+function evidenceDescription(summary: BansaxModeSummary): string {
+  const evidence = summary.evidence;
+  const quality = (counts: BansaxModeSummary['evidence']['estimatorStatus']['yin']) =>
+    `${counts.stable}/${counts.unstable}/${counts.insufficient}`;
+
+  return [
+    `придатна частота ${evidence.frequencyCount}/${summary.repeatCount}`,
+    `мікрофон ${evidence.microphoneCaptureCount}/${summary.repeatCount} (без змін ${evidence.microphoneCaptureUneditedCount}, редаг. ${evidence.microphoneCaptureEditedCount})`,
+    `без паспорта ${evidence.captureWithoutProvenanceCount}`,
+    `знімок умов ${evidence.conditionsSnapshotCount}/${summary.repeatCount}`,
+    `кадри YIN/MPM/AC ст./нест./мало ${quality(evidence.estimatorStatus.yin)} · ${quality(evidence.estimatorStatus.mpm)} · ${quality(evidence.estimatorStatus.autocorrelation)}`,
+  ].join(' · ');
+}
+
 function baselineDescription(summary: BansaxModeSummary | undefined, candidateCount: number): string {
   if (candidateCount > 1) return `Неоднозначна база: знайдено ${candidateCount} групи.`;
   if (!summary) return 'Базову групу ще не записано.';
-  return `Повтори: ${summary.repeatCount}/${BANSAX_REPEAT_TARGET} · розкид: ${formatCents(summary.repeatSpreadCents)} · незгода оцінювачів: ${formatCents(summary.medianEstimatorSpreadCents)}`;
+  return `Повтори: ${summary.repeatCount}/${BANSAX_REPEAT_TARGET} · ${evidenceDescription(summary)} · розкид: ${formatCents(summary.repeatSpreadCents)} · незгода оцінювачів: ${formatCents(summary.medianEstimatorSpreadCents)}`;
 }
 
 function renderModeSummary(session: BansaxLabArchive['sessions'][number]): void {
@@ -133,8 +147,8 @@ function renderModeSummary(session: BansaxLabArchive['sessions'][number]): void 
 }
 
 const STATUS_LABELS: Record<BansaxComparisonStatus, string> = {
-  ready: `Повні групи · від ${BANSAX_REPEAT_TARGET} повторів`,
-  incomplete: 'Неповна серія · потрібні повтори',
+  ready: `Повні групи за придатною частотою · від ${BANSAX_REPEAT_TARGET} на кожен бік`,
+  incomplete: 'Недостатньо повторів із придатною частотою',
   'no-baseline': 'Немає базової групи',
   'ambiguous-baseline': 'Кілька базових груп',
   'no-frequency': 'Немає спільної оцінки частоти',
@@ -168,6 +182,17 @@ function comparisonRow(comparison: BansaxFactorComparison): HTMLTableRowElement 
   appendCell(row, `${baseline?.repeatCount ?? '—'} / ${comparison.changed.repeatCount}`);
   appendCell(row, `${formatCents(baseline?.repeatSpreadCents ?? null)} / ${formatCents(comparison.changed.repeatSpreadCents)}`);
   appendCell(row, `${formatCents(baseline?.medianEstimatorSpreadCents ?? null)} / ${formatCents(comparison.changed.medianEstimatorSpreadCents)}`);
+
+  const evidenceCell = appendCell(row, '', 'analysis-evidence-cell');
+  const baselineEvidence = createElement('div', 'analysis-evidence-line');
+  baselineEvidence.append(createElement('strong', undefined, 'База'));
+  baselineEvidence.append(createElement('span', undefined, baseline
+    ? evidenceDescription(baseline)
+    : 'Немає однозначної базової групи.'));
+  const changedEvidence = createElement('div', 'analysis-evidence-line');
+  changedEvidence.append(createElement('strong', undefined, 'Зміна'));
+  changedEvidence.append(createElement('span', undefined, evidenceDescription(comparison.changed)));
+  evidenceCell.append(baselineEvidence, changedEvidence);
 
   const statusClass = comparison.status === 'ready'
     ? 'analysis-state is-ready'
@@ -224,6 +249,7 @@ function renderComparisons(session: BansaxLabArchive['sessions'][number]): void 
         'Повтори · база / зміна',
         'Розкид повторів · база / зміна',
         'Незгода оцінювачів · база / зміна',
+        'Походження й якість кадрів · база / зміна',
         'Стан',
       ]) {
         heading.append(createElement('th', undefined, label));

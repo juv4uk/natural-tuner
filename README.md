@@ -18,7 +18,7 @@
 - Окремі кнопки **«Зупинити»** для опорного звуку, інтервалу та акорду.
 - Індійський дрон Са + Па для настроювання на слух; Са може бути незалежною, заданою вручну або підтвердженою за вимірюванням.
 - Аналіз спектра й виміряних парціалів відносно `n × f₀`, їхнього відхилення в центах і відносного рівня.
-- Лабораторія орнаментики: синхронний запис через AudioWorklet (ScriptProcessor fallback) траєкторії висоти та моно PCM-аудіо (16-bit WAV), аналіз руху й окремий експорт CSV/WAV.
+- Лабораторія орнаментики: синхронний запис через AudioWorklet (ScriptProcessor fallback) траєкторії висоти та моно PCM-аудіо (16-bit WAV), спільний графік CPN/STA, розгортні списки фаз і компонентів, метрики проміжних утримань та пікової локальної швидкості, експорт CSV/WAV.
 - Калькулятор акустичних координат отворів і паспорт експериментального Бансакса.
 - Лабораторія Бансакса: контрольовані сесії, мікрофонні повтори YIN/MPM/AC, усереднені FFT-піки, кандидат F₀ за непарними частковими без автоматичної підміни ручного значення, статистика, JSON та CSV.
 - Локальна історія до 500 вимірювань із контекстом інструмента та експортом у CSV.
@@ -76,7 +76,13 @@ npm run dev
 npm test
 npm run build
 npm run build:pages
+npm run ui:smoke      # завантажує зібраний застосунок у браузері
+npm run journey:smoke # грає меенд у мікрофон і перевіряє, що графік його показав
 ```
+
+`journey:smoke` — єдина перевірка, яка проходить увесь ланцюг одразу: мікрофон → детектор → рекордер → аналізатор → графік. Звук синтетичний, тому не потрібні ні музикант, ні звукова карта.
+
+Про те, які тести писати: [docs/TESTING.md](docs/TESTING.md).
 
 ## Документація та дослідження
 
@@ -106,13 +112,16 @@ npm run build:pages
 
 Вебзастосунок опубліковано на GitHub Pages: <https://juv4uk.github.io/natural-tuner/>. Після першого завантаження service worker кешує оболонку та локальні ресурси.
 
-Android-версія побудована на Capacitor і містить локальний web bundle. Для локальної debug-збірки потрібні JDK 17+ та Android SDK:
+Android-версія побудована на Capacitor 9 і містить локальний web bundle. Для локальної debug-збірки потрібні Node.js із `.nvmrc` (зараз 26.13.1; Capacitor 9 вимагає 24+), JDK 21 та Android 17 SDK Preview API 37.0 із Build Tools 37.0.0. Платформу API 37 CI бере з preview-каналу SDK Manager (canary). Для роботи в IDE потрібен Android Studio 2026.1.4 або новіший.
 
 ```sh
+npm ci
 npm run android:debug
 ```
 
-Готовий APK для ручного встановлення: [Natural Tuner 0.4.0 — debug APK](https://github.com/juv4uk/natural-tuner/releases/download/v0.4.0/natural-tuner-0.4.0-debug.apk). Він підписаний debug-ключем; для Google Play потрібен окремий release keystore.
+`npm run cap:sync` окремо збирає вебресурси й синхронізує їх з Android-проєктом; `npm run cap:open` відкриває проєкт в Android Studio. Скрипт debug-збірки використовує Gradle wrapper і працює у Windows, Linux та macOS. APK з'являється в `android/app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions також зберігає його як тимчасовий artifact; це ще не означає публікацію в GitHub Release.
+
+Готовий APK для ручного встановлення: [Natural Tuner 0.4.0 — debug APK](https://github.com/juv4uk/natural-tuner/releases/download/v0.4.0/natural-tuner-0.4.0-debug.apk). Він підписаний debug-ключем; для Google Play потрібен окремий release keystore. Реліз `v0.5.0` поки не містить APK.
 
 ## Дані та приватність
 
