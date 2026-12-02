@@ -4,15 +4,15 @@ import { TonePlayer } from '../src/audio/tone';
 class FakeAudioParam {
   value = 0;
 
-  setValueAtTime(value: number): void {
+  readonly setValueAtTime = vi.fn((value: number, _time: number) => {
     this.value = value;
-  }
+  });
 
-  linearRampToValueAtTime(value: number): void {
+  readonly linearRampToValueAtTime = vi.fn((value: number, _time: number) => {
     this.value = value;
-  }
+  });
 
-  cancelScheduledValues(): void {}
+  readonly cancelScheduledValues = vi.fn();
 }
 
 class FakeGainNode {
