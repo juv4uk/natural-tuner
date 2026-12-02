@@ -38,7 +38,7 @@ const BASELINE: Readonly<Record<string, number>> = {
   'dial-keyboard.test.ts': 15,
   'ornament-panel.test.ts': 67,
   'pwa.test.ts': 147,
-  'ui-contract.test.ts': 147,
+  'ui-contract.test.ts': 144,
 };
 
 function testFiles(): string[] {
