@@ -268,7 +268,7 @@ describe('Bansax experiment protocol', () => {
       echoCancellation: false,
       noiseSuppression: false,
       autoGainControl: false,
-    };
+    } as const;
     const session = addBansaxTrial(
       createBansaxSession({ id: 'capture-provenance', now: '2026-12-02T18:00:00.000Z' }),
       trial('low', 1, 177.5, { captureMetadata: metadata }),
