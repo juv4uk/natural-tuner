@@ -17,6 +17,7 @@ describe('PWA shell and GitHub Pages deployment', () => {
   const bansaxComparison = read('src/core/bansax-comparison.ts');
   const handoff = read('src/core/raga-practice-link.ts');
   const bansaxExperiment = read('src/core/bansax-experiment.ts');
+  const resonanceFit = read('src/core/resonance-fit.ts');
   const manifest = JSON.parse(read('public/manifest.webmanifest')) as { name: string; description: string; start_url: string; scope: string; display: string; icons: Array<{ src: string; sizes: string; type: string }>; shortcuts?: Array<{ name: string; url: string }> };
   const worker = read('public/service-worker.js');
   const vite = read('vite.config.ts');
@@ -114,6 +115,8 @@ describe('PWA shell and GitHub Pages deployment', () => {
     expect(worker).toContain('self.clients.claim()');
     expect(worker).toContain('natural-tuner-shell-');
     expect(worker).toContain("cache: 'reload'");
+    expect(worker).toContain("new URL('worklets/pcm-capture-processor.js', APP_ROOT).href");
+    expect(worker).toContain("natural-tuner-shell-v5");
   });
 
   it('keeps the Bansax module entrypoint relative for GitHub Pages base rewriting', () => {
@@ -212,6 +215,14 @@ describe('PWA shell and GitHub Pages deployment', () => {
     const declared = new Set([...bansaxLabHtml.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]));
     expect(referenced.length).toBeGreaterThan(35);
     expect(referenced.filter((id) => !declared.has(id))).toEqual([]);
+  });
+
+  it('labels a missing fundamental as an inferred candidate rather than a measured F0', () => {
+    expect(resonanceFit).toContain('peak.frequencyHz / partial');
+    expect(bansaxLab).toContain('fundamentalObserved');
+    expect(bansaxLab).toContain('Пік F₀ не виявлений: кандидат математично виведений');
+    expect(bansaxLab).toContain('trialFftInput.addEventListener');
+    expect(bansaxLab).toContain('F₀ лишається на ручному підтвердженні');
   });
 
   it('keeps the Bansax repeatability model versioned and bounded', () => {
