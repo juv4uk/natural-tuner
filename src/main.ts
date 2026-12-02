@@ -16,6 +16,7 @@ import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } fro
 import { buildDrone } from './core/drone';
 import { baseOffsetCents } from './core/sa-capture';
 import { measureSa } from './core/sa';
+import { measureSa } from './core/sa';
 import {
   DEFAULT_PROFILE_ID,
   DEFAULT_REFERENCE_A4_HZ,
@@ -168,15 +169,9 @@ type PlaybackSource = 'reference' | 'interval' | 'chord';
 let manualSaHz: number | null = null;
 let manualSaSource: 'manual' | 'measured' = 'manual';
 
+const CHROMATIC_PROFILE_ID = 'c-major-5-limit-chromatic';
 let referenceA4Hz = DEFAULT_REFERENCE_A4_HZ;
 const importedProfileDefinitions: ProfileDefinition[] = [];
-/**
- * Sa measured on the actual instrument, if the player captured one.
- *
- * A real flute's Sa does not sit on a rational grid, and the profile format stores its
- * anchor as an exact fraction. Rather than round the instrument to a tidy number, the
- * captured frequency is kept here and applied after the profile is built.
- */
 let saCaptureFrames: { frequencyHz: number; periodicity: number }[] = [];
 
 let profiles: TuningProfile[] = resolveProfiles(referenceA4Hz);
@@ -232,8 +227,6 @@ function resolveProfiles(referenceHz: number): TuningProfile[] {
 function allProfileDefinitions(): ProfileDefinition[] {
   return [...profileDefinitions, ...importedProfileDefinitions];
 }
-
-const CHROMATIC_PROFILE_ID = 'c-major-5-limit-chromatic';
 
 function profileNameForUi(id: string, name: string): string {
   return id === CHROMATIC_PROFILE_ID ? 'Хроматичний стрій · 5-limit, 12 півтонів' : name;
@@ -1094,36 +1087,32 @@ const captureSaButton = byId<HTMLButtonElement>('capture-sa');
 const resetSaButton = byId<HTMLButtonElement>('reset-sa');
 
 captureSaButton.addEventListener('click', () => {
-  // The point of a movable Sa: the instrument decides, not the profile. Whatever is
-  // being measured right now becomes Sa, and every ratio in the profile stays exactly
-  // as written.
-  if (lastStableFrequency === null) {
-    toneStatus.textContent = 'Спершу виміряйте висоту — нема чого брати за Са';
+  if (!isMovableSaProfile(activeProfile())) {
+    toneStatus.textContent = 'Захоплення рухомої Са доступне лише для індійських профілів.';
     return;
   }
-  const previous = activeProfile();
-  const cents = baseOffsetCents(previous, lastStableFrequency);
-  capturedSaHz = lastStableFrequency;
-  profiles = resolveProfiles(referenceA4Hz);
-  currentTarget = activeProfile().notes[0]!;
-  manualTargetId = currentTarget.id;
-  stopTones();
-  renderAll();
-  renderPitch(lastStableFrequency);
-  toneStatus.textContent = `Са = ${capturedSaHz.toFixed(2)} Hz (${cents >= 0 ? '+' : ''}${cents.toFixed(1)}¢ від профілю)`;
+  const candidate = measureSa(saCaptureFrames);
+  if (candidate.status !== 'candidate') {
+    toneStatus.textContent = candidate.reason;
+    toneStatus.classList.remove('is-playing');
+    return;
+  }
+
+  const cents = baseOffsetCents(activeProfile(), candidate.frequencyHz);
+  saCustom.value = candidate.frequencyHz.toFixed(2);
+  applyManualSa(saCustom.value, 'measured');
+  toneStatus.textContent =
+    `Са = ${candidate.frequencyHz.toFixed(2)} Hz · розкид ${candidate.spreadCents.toFixed(1)}¢ · ${candidate.usableFrames} кадрів`;
   toneStatus.classList.add('is-playing');
+  profileIoStatus.textContent =
+    `Са зміщена на ${cents >= 0 ? '+' : ''}${cents.toFixed(1)}¢ від бази профілю.`;
 });
 
 resetSaButton.addEventListener('click', () => {
-  if (capturedSaHz === null) return;
-  capturedSaHz = null;
-  profiles = resolveProfiles(referenceA4Hz);
-  currentTarget = activeProfile().notes[0]!;
-  manualTargetId = currentTarget.id;
-  stopTones();
-  renderAll();
-  renderPitch(lastStableFrequency);
-  toneStatus.textContent = 'Са повернуто до базової ноти профілю';
+  if (manualSaHz === null || !isMovableSaProfile(activeProfile())) return;
+  saCustom.value = '';
+  applyManualSa('', 'manual');
+  toneStatus.textContent = 'Sa повернуто до бази A4 профілю';
   toneStatus.classList.remove('is-playing');
 });
 
@@ -1331,6 +1320,8 @@ function tick() {
       recentFrequencies.push(stabilize(estimate.frequencyHz));
       if (recentFrequencies.length > 5) recentFrequencies.shift();
       const smoothed = median(recentFrequencies);
+      saCaptureFrames.push({ frequencyHz: smoothed, periodicity: estimate.periodicity });
+      if (saCaptureFrames.length > 32) saCaptureFrames.shift();
       lastStableFrequency = smoothed;
       lastValidAt = now;
       liveFrequency = smoothed;
@@ -1350,6 +1341,7 @@ function tick() {
     } else if (lastValidAt !== 0 && now - lastValidAt > 900) {
       lastValidAt = 0;
       lastStableFrequency = null;
+      saCaptureFrames = [];
       renderPitch(null);
     }
 
@@ -1411,6 +1403,7 @@ async function startMicrophone() {
     source.connect(analyser);
     sampleBuffer = new Float32Array(analyser.fftSize);
     recentFrequencies = [];
+    saCaptureFrames = [];
     lastStableFrequency = null;
     lastValidAt = 0;
     octaveSuspectFrames = 0;
@@ -1434,6 +1427,7 @@ function stopMicrophone() {
   if (audioContext) void audioContext.close();
   audioContext = null;
   recentFrequencies = [];
+  saCaptureFrames = [];
   lastStableFrequency = null;
   lastValidAt = 0;
   renderPitch(null);
