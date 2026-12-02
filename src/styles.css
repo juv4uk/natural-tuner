@@ -600,7 +600,7 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 @media (max-width: 520px) { .topbar-meta { gap: 7px; } .connection-status { font-size: .66rem; } }
 
 
-/* Experimental Saxophone-Bansuri instrument dossier */
+/* Bansax instrument dossier */
 .instrument-panel { padding: 0; overflow: hidden; }
 .instrument-summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 22px; cursor: pointer; list-style: none; }
 .instrument-summary::-webkit-details-marker { display: none; }
