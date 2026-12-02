@@ -51,11 +51,11 @@ describe('screenshot acceptance contract', () => {
 describe('snapshot isolation', () => {
   const script = readFileSync(resolve(process.cwd(), 'scripts/screenshots.mjs'), 'utf8');
 
-  it('drops shell assets that cannot resolve under file://', () => {
-    // An absolute href under file:// resolves to the filesystem root and shows
-    // up as ERR_FILE_NOT_FOUND, which would fail the error check for a reason
-    // that has nothing to do with the dial.
-    expect(script).toContain('manifest|icon|apple-touch-icon');
+  it('serves real shell assets instead of stripping them from the snapshot', () => {
+    expect(script).toContain('createServer');
+    expect(script).toContain("const distRoot = resolve('dist')");
+    expect(script).not.toContain('inlineBundle()');
+    expect(script).not.toContain('file://');
   });
 
   it('serves the built app over HTTP so every emitted Vite chunk shares one origin', () => {
