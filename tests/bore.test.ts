@@ -68,8 +68,8 @@ describe('Bore geometry', () => {
   });
 
   it('returns eleven acoustic hole coordinates for twelve degrees, because 1/1 is the full-bore fundamental', () => {
-    // The fundamental is the whole tube with every hole closed. A "hole" at the
-    // open end would be a hole in nothing.
+    // The fundamental is the full tube with every side hole closed. The 1/1
+    // ratio is not a side hole; it is the baseline resonance of the whole bore.
     const positions = holePositions(0.4837, TWELVE_DEGREE_5_LIMIT);
     expect(positions).toHaveLength(11);
     expect(positions.some((item) => item.label === '1/1')).toBe(false);
