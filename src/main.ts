@@ -32,6 +32,7 @@ import { comparePitchContoursDtw } from './core/contour-dtw';
 import { buildTraceChart, segmentPath } from './core/trace-chart';
 import { describePhases } from './core/phase-table';
 import { describeReferencePitch } from './core/reference-pitch';
+import { summariseTrend } from './core/practice-trend';
 import { analyzePitchContourComponents } from './core/pitch-contour-components';
 import { summarizePhrase } from './core/phrase-summary';
 import { PitchTraceRecorder, serializePitchTraceCsv } from './core/trace-recorder';
@@ -189,6 +190,7 @@ const log = byId<HTMLDivElement>('measurement-log');
 const measurementCount = byId<HTMLElement>('measurement-count');
 const practiceSummary = byId<HTMLDivElement>('practice-summary');
 const practiceSummaryRows = byId<HTMLDivElement>('practice-summary-rows');
+const practiceTrend = byId<HTMLElement>('practice-trend');
 const practiceInstrumentSelect = byId<HTMLSelectElement>('practice-instrument');
 const practiceWindowSelect = byId<HTMLSelectElement>('practice-window');
 const toneLevelInput = byId<HTMLInputElement>('tone-level');
@@ -1022,6 +1024,11 @@ function renderPracticeSummary(): void {
   });
   practiceSummary.hidden = summaries.length === 0;
   practiceSummaryRows.replaceChildren();
+  // Тренд — про час, а не про ступені: він відповідає на інше питання, ніж
+  // таблиця нижче, тому стоїть окремим рядком, а не колонкою в ній.
+  const trend = summariseTrend(measurementHistory, { instrument: chosen || undefined });
+  practiceTrend.textContent = trend.sentence;
+  practiceTrend.dataset.verdict = trend.verdict;
   if (summaries.length === 0) return;
 
   // Scale the bars to the worst offender so the shape is readable at any absolute level.
