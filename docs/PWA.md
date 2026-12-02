@@ -78,7 +78,7 @@ npm ci
 npm run android:debug
 ```
 
-Результат: `android/app/build/outputs/apk/debug/app-debug.apk`. Android workflow запускається не лише від змін у native/Capacitor-файлах, а й від будь-яких змін у `src/**`, `public/**`, кореневих HTML-сторінках, `vite.config.ts` та TypeScript-конфігурації. Тому APK збирається з того самого commit, де оновився веббандл. Для ручної збірки на поточному `main` доступний `workflow_dispatch`: GitHub → Actions → Android debug APK → Run workflow. GitHub Actions перевіряє складання та зберігає APK як artifact на 14 днів; це не публікує його автоматично в GitHub Release.
+Результат: `android/app/build/outputs/apk/debug/app-debug.apk`. Android workflow запускається не лише від змін у native/Capacitor-файлах, а й від змін у `src/**`, `public/**`, кореневих HTML/JS/CSS-файлах, `vite.config.ts`, `.nvmrc` та TypeScript-конфігурації. Тому APK збирається з того самого commit, де оновився веббандл. Для ручної збірки на поточному `main` доступний `workflow_dispatch`: GitHub → Actions → Android debug APK → Run workflow. GitHub Actions перевіряє складання та зберігає APK як artifact на 14 днів; це не публікує його автоматично в GitHub Release.
 
 ### Примітки
 
