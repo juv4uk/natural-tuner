@@ -1,142 +1,180 @@
 import { describe, expect, it } from 'vitest';
 import {
   TWELVE_DEGREE_5_LIMIT,
-  holeEndCorrection,
-  openEndCorrection,
   effectiveLengthFromFundamental,
   fundamentalFromEffectiveLength,
-  holePositions,
+  firstOpenHolePositions,
+  openEndCorrection,
+  singleHoleLengthReduction,
   speedOfSound,
 } from '../src/core/bore';
 
+const speed = 343.21;
+const geometry = {
+  boreRadiusM: 0.0126,
+  holeDiameterM: 0.01,
+  wallThicknessM: 0.0034,
+  // This is a plausible example where measured L_eff agrees with the simple
+  // closed-cylinder model. It is not the unverified 55 cm user assembly length.
+  physicalBoreLengthM: 0.474,
+};
+
 describe('Bore geometry', () => {
-  it('gives a quarter-wave length for a closed cylinder', () => {
-    const c = 343.4;
-    expect(effectiveLengthFromFundamental(177.5, c)).toBeCloseTo(0.4837, 4);
-    expect(fundamentalFromEffectiveLength(0.4837, c)).toBeCloseTo(177.5, 1);
+  it('round-trips a closed-cylinder quarter-wave frequency and length', () => {
+    const effectiveLength = effectiveLengthFromFundamental(177.5, speed);
+    expect(effectiveLength).toBeCloseTo(0.4834, 3);
+    expect(fundamentalFromEffectiveLength(effectiveLength, speed)).toBeCloseTo(177.5, 9);
   });
 
-  it('round-trips through both directions', () => {
-    for (const f of [110, 177.5, 261.63, 440]) {
-      expect(fundamentalFromEffectiveLength(effectiveLengthFromFundamental(f))).toBeCloseTo(f, 9);
-    }
+  it('refuses invalid frequency, length, temperature and end-correction inputs', () => {
+    expect(() => effectiveLengthFromFundamental(0, speed)).toThrow(RangeError);
+    expect(() => effectiveLengthFromFundamental(Number.NaN, speed)).toThrow(RangeError);
+    expect(() => fundamentalFromEffectiveLength(-1, speed)).toThrow(RangeError);
+    expect(() => speedOfSound(-273.15)).toThrow(RangeError);
+    expect(speedOfSound(0)).toBeGreaterThan(0);
+    expect(speedOfSound(-10)).toBeGreaterThan(0);
+    expect(() => openEndCorrection(0)).toThrow(RangeError);
   });
 
-  it('refuses nonsense instead of returning NaN', () => {
-    expect(() => effectiveLengthFromFundamental(0)).toThrow(RangeError);
-    expect(() => effectiveLengthFromFundamental(Number.NaN)).toThrow(RangeError);
-    expect(() => fundamentalFromEffectiveLength(-1)).toThrow(RangeError);
-    expect(() => holePositions(0, TWELVE_DEGREE_5_LIMIT)).toThrow(RangeError);
-  });
-
-  it('moves the octave to half the effective length, which is the far end', () => {
-    // The octave of a closed cylinder needs L/2, so its hole sits at L/2 from the
-    // open end — the defining check that the formula is a quarter-wave one and not
-    // a flute's half-wave one.
-    const positions = holePositions(0.4837, [
-      { label: '2/1', numerator: 2, denominator: 1 },
-    ]);
-    expect(positions[0]!.fromOpenEndM).toBeCloseTo(0.4837 / 2, 6);
-  });
-
-  it('puts the higher ratio closer to the open end', () => {
-    const positions = holePositions(0.4837, TWELVE_DEGREE_5_LIMIT);
-    const lowest = positions.find((item) => item.label === '16/15')!;
-    const highest = positions.find((item) => item.label === '15/8')!;
-    // A higher pitch needs a shorter tube, so its hole sits nearer the open end.
-    expect(highest.fromOpenEndM).toBeLessThan(lowest.fromOpenEndM);
-  });
-
-  it('places the fifth at two thirds of the effective length, not one third', () => {
-    // The trap: L_eff·(1−1/r) agrees with the correct formula at the octave and
-    // is wrong everywhere else. A fifth is 3/2, so the hole is at L/1.5 = 2L/3.
-    const positions = holePositions(0.4837, [
-      { label: '3/2', numerator: 3, denominator: 2 },
-      { label: '5/4', numerator: 5, denominator: 4 },
-    ]);
-    expect(positions.find((item) => item.label === '3/2')!.fromOpenEndM)
-      .toBeCloseTo((0.4837 * 2) / 3, 6);
-    expect(positions.find((item) => item.label === '5/4')!.fromOpenEndM)
-      .toBeCloseTo((0.4837 * 4) / 5, 6);
-  });
-
-  it('never places a hole beyond the tube', () => {
-    for (const position of holePositions(0.4837, TWELVE_DEGREE_5_LIMIT)) {
-      expect(position.fromOpenEndM).toBeGreaterThan(0);
-      expect(position.fromOpenEndM).toBeLessThanOrEqual(0.4837);
-    }
-  });
-
-  it('drills eleven holes for twelve degrees, because 1/1 is the open end', () => {
-    // The fundamental is the whole tube with every hole closed. A "hole" at the
-    // open end would be a hole in nothing.
-    const positions = holePositions(0.4837, TWELVE_DEGREE_5_LIMIT);
-    expect(positions).toHaveLength(11);
-    expect(positions.some((item) => item.label === '1/1')).toBe(false);
-    const distinct = new Set(positions.map((item) => item.fromOpenEndMm.toFixed(2)));
-    expect(distinct.size).toBe(11);
-  });
-
-  it('makes the gap between holes uneven, as a rational scale must', () => {
-    // Equal spacing would be the flute assumption this module exists to reject.
-    const positions = holePositions(0.4837, TWELVE_DEGREE_5_LIMIT);
-    const gaps = positions.slice(1).map((item, index) => item.fromOpenEndMm - positions[index]!.fromOpenEndMm);
-    const spread = Math.max(...gaps) - Math.min(...gaps);
-    expect(spread).toBeGreaterThan(5);
-  });
-
-  it('warms the instrument by raising the speed of sound', () => {
-    expect(speedOfSound(20)).toBeCloseTo(343.2, 0);
-    expect(speedOfSound(30)).toBeGreaterThan(speedOfSound(20));
-    // A warmer tube is a shorter tube: the same holes play sharp.
-    expect(effectiveLengthFromFundamental(177.5, speedOfSound(30)))
-      .toBeGreaterThan(effectiveLengthFromFundamental(177.5, speedOfSound(20)));
-  });
-
-  it('reports the same answer for the same input, because a drill needs that', () => {
-    const first = holePositions(0.4837, TWELVE_DEGREE_5_LIMIT);
-    const second = holePositions(0.4837, TWELVE_DEGREE_5_LIMIT);
-    expect(first).toEqual(second);
-  });
-
-  it('corrects the open end by 0.6133 radii', () => {
-    expect(openEndCorrection(0.0126)).toBeCloseTo(0.00773, 5);
+  it('uses an open-end correction near 0.6 bore radii', () => {
+    expect(openEndCorrection(0.0126)).toBeCloseTo(0.00772758, 7);
     expect(openEndCorrection(0.0126, true)).toBeGreaterThan(openEndCorrection(0.0126));
   });
 
-  it('moves holes by tens of millimetres when the hole itself is accounted for', () => {
-    // This is the difference the research warned about: ignoring the hole's own
-    // end correction puts a hole nearly two semitones away from where it belongs.
-    const geometry = { boreRadiusM: 0.0126, holeDiameterM: 0.01, wallThicknessM: 0.0034 };
-    const plain = holePositions(0.4834, TWELVE_DEGREE_5_LIMIT);
-    const corrected = holePositions(0.4834, TWELVE_DEGREE_5_LIMIT, undefined, geometry);
-    for (const item of corrected) {
-      const before = plain.find((entry) => entry.label === item.label)!;
-      expect(before.fromOpenEndMm - item.fromOpenEndMm).toBeGreaterThan(30);
-    }
+  it('computes the single-hole acoustic length reduction using the Benade equation', () => {
+    const downstreamLengthM = 0.2;
+    const boreArea = Math.PI * geometry.boreRadiusM ** 2;
+    const holeRadius = geometry.holeDiameterM / 2;
+    const holeArea = Math.PI * holeRadius ** 2;
+    const effectiveHoleLength = geometry.wallThicknessM + 1.5 * holeRadius;
+    const q = downstreamLengthM + openEndCorrection(geometry.boreRadiusM);
+    const expected = holeArea * q ** 2 /
+      (holeArea * q + boreArea * effectiveHoleLength);
+
+    expect(singleHoleLengthReduction({
+      boreRadiusM: geometry.boreRadiusM,
+      holeRadiusM: holeRadius,
+      wallThicknessM: geometry.wallThicknessM,
+      downstreamLengthM,
+    })).toBeCloseTo(expected, 12);
   });
 
-  it('keeps corrected holes in order and inside the tube', () => {
-    const geometry = { boreRadiusM: 0.0126, holeDiameterM: 0.01, wallThicknessM: 0.0034 };
-    const positions = holePositions(0.4834, TWELVE_DEGREE_5_LIMIT, undefined, geometry);
-    for (let index = 1; index < positions.length; index += 1) {
-      expect(positions[index]!.fromOpenEndM).toBeGreaterThan(positions[index - 1]!.fromOpenEndM);
-    }
+  it('places a fifth at a first-order distance near 206 mm from the open end, not 322 mm', () => {
+    const result = firstOpenHolePositions({
+      fundamentalHz: 177.5,
+      speedOfSoundMps: speed,
+      geometry,
+      ratios: [{ label: '3/2', numerator: 3, denominator: 2 }],
+    });
+    expect(result[0]!.fromOpenEndMm).toBeCloseTo(205.7, 0);
+  });
+
+  it('places the 5/4 interval nearer the open end than the fifth in the first-order model', () => {
+    const result = firstOpenHolePositions({
+      fundamentalHz: 177.5,
+      speedOfSoundMps: speed,
+      geometry,
+      ratios: [
+        { label: '5/4', numerator: 5, denominator: 4 },
+        { label: '3/2', numerator: 3, denominator: 2 },
+      ],
+    });
+    const majorThird = result.find((item) => item.label === '5/4')!;
+    const fifth = result.find((item) => item.label === '3/2')!;
+    expect(majorThird.fromOpenEndM).toBeLessThan(fifth.fromOpenEndM);
+    expect(majorThird.fromOpenEndMm).toBeCloseTo(135.6, 0);
+  });
+
+  it('moves a higher target frequency farther from the open end', () => {
+    const positions = firstOpenHolePositions({
+      fundamentalHz: 177.5,
+      speedOfSoundMps: speed,
+      geometry,
+      ratios: TWELVE_DEGREE_5_LIMIT,
+    });
+    const lower = positions.find((item) => item.label === '16/15')!;
+    const higher = positions.find((item) => item.label === '15/8')!;
+    expect(higher.fromOpenEndM).toBeGreaterThan(lower.fromOpenEndM);
+  });
+
+  it('omits the 1/1 base note because it is the all-closed bore, not a side hole', () => {
+    const positions = firstOpenHolePositions({
+      fundamentalHz: 177.5,
+      speedOfSoundMps: speed,
+      geometry,
+      ratios: TWELVE_DEGREE_5_LIMIT,
+    });
+    expect(positions).toHaveLength(11);
+    expect(positions.some((item) => item.ratio.numerator === item.ratio.denominator)).toBe(false);
+  });
+
+  it('does not return positions outside the measured physical bore', () => {
+    const positions = firstOpenHolePositions({
+      fundamentalHz: 177.5,
+      speedOfSoundMps: speed,
+      geometry,
+      ratios: TWELVE_DEGREE_5_LIMIT,
+    });
     for (const item of positions) {
       expect(item.fromOpenEndM).toBeGreaterThan(0);
-      expect(item.fromOpenEndM).toBeLessThan(0.4834);
+      expect(item.fromOpenEndM).toBeLessThan(geometry.physicalBoreLengthM);
     }
   });
 
-  it('gives a smaller hole a larger correction, so it must sit further in', () => {
-    const base = {
-      boreRadiusM: 0.0126,
-      wallThicknessM: 0.0034,
-      effectiveLengthM: 0.4834,
-      positionFromOpenEndM: 0.3,
+  it('rejects inconsistent effective and physical lengths instead of offering a drilling table', () => {
+    expect(() => firstOpenHolePositions({
+      fundamentalHz: 177.5,
+      speedOfSoundMps: speed,
+      geometry: { ...geometry, physicalBoreLengthM: 0.55 },
+      ratios: [{ label: '3/2', numerator: 3, denominator: 2 }],
+    })).toThrow(/несумісн|довшою за ефективну/);
+  });
+
+  it('rejects an impossible hole or malformed interval', () => {
+    expect(() => firstOpenHolePositions({
+      fundamentalHz: 177.5,
+      speedOfSoundMps: speed,
+      geometry: { ...geometry, holeDiameterM: 0.04 },
+      ratios: [{ label: '3/2', numerator: 3, denominator: 2 }],
+    })).toThrow(RangeError);
+
+    expect(() => firstOpenHolePositions({
+      fundamentalHz: 177.5,
+      speedOfSoundMps: speed,
+      geometry,
+      ratios: [{ label: 'bad', numerator: 1, denominator: 0 }],
+    })).toThrow(RangeError);
+
+    expect(() => firstOpenHolePositions({
+      fundamentalHz: 177.5,
+      speedOfSoundMps: speed,
+      geometry,
+      ratios: [{ label: 'below Sa', numerator: 4, denominator: 5 }],
+    })).toThrow(RangeError);
+  });
+
+  it('returns deterministic positions and verifies the reduction for each target', () => {
+    const options = {
+      fundamentalHz: 177.5,
+      speedOfSoundMps: speed,
+      geometry,
+      ratios: TWELVE_DEGREE_5_LIMIT,
     };
-    const small = holeEndCorrection({ ...base, holeRadiusM: 0.003 });
-    const large = holeEndCorrection({ ...base, holeRadiusM: 0.006 });
-    expect(small).toBeGreaterThan(large);
+    const first = firstOpenHolePositions(options);
+    const second = firstOpenHolePositions(options);
+    expect(first).toEqual(second);
+
+    const effectiveLength = effectiveLengthFromFundamental(177.5, speed);
+    for (const item of first) {
+      const measuredReduction = singleHoleLengthReduction({
+        boreRadiusM: geometry.boreRadiusM,
+        holeRadiusM: geometry.holeDiameterM / 2,
+        wallThicknessM: geometry.wallThicknessM,
+        downstreamLengthM: item.fromOpenEndM,
+      });
+      expect(measuredReduction).toBeCloseTo(item.requiredLengthReductionM, 10);
+      expect(item.requiredLengthReductionM)
+        .toBeCloseTo(effectiveLength * (1 - 1 / (item.ratio.numerator / item.ratio.denominator)), 10);
+    }
   });
 });
