@@ -60,7 +60,12 @@ function inlineBundle() {
   return html
     .replace(/<link[^>]+rel="stylesheet"[^>]*>/, `<style>${css}</style>`)
     .replace(/<script[^>]+src="[^"]+"[^>]*><\/script>/, `<script type="module">${js}</script>`)
-    .replace(/<link rel="manifest"[^>]*>/, '');
+    // Anything still pointing at an absolute path cannot resolve under file://
+    // and shows up as ERR_FILE_NOT_FOUND. Those are shell assets - icon,
+    // manifest, canonical link - not the dial, so they are dropped from the
+    // snapshot rather than allowed to pollute the error check.
+    .replace(/<link[^>]+(?:rel="(?:manifest|icon|apple-touch-icon)"|href="\/")[^>]*>/g, '')
+    .replace(/<a[^>]+href="\/"[^>]*>/g, '<a>');
 }
 
 execFileSync('npm', ['run', 'build'], { stdio: 'inherit' });
