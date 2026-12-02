@@ -71,6 +71,8 @@ npm run build:pages
 
 - [Модель строю](docs/TUNING_MODEL.md)
 - [Формат профілів JSON](docs/PROFILE_FORMAT.md)
+- [Незалежна частота Sa](docs/SA.md)
+- [Таблиця 22 шруті](docs/INDIAN_SHRUTI.md)
 - [JSON Schema](docs/profile-format-v1.schema.json)
 - [Опис таблиці nat.csv](docs/data/README.md)
 
