@@ -21,6 +21,8 @@ import { analyzeOrnamentTrace } from './core/ornament';
 import { comparePitchContoursDtw } from './core/contour-dtw';
 import { buildTraceChart, segmentPath } from './core/trace-chart';
 import { describePhases } from './core/phase-table';
+import { analyzePitchContourComponents } from './core/pitch-contour-components';
+import { summarizePhrase } from './core/phrase-summary';
 import { PitchTraceRecorder, serializePitchTraceCsv } from './core/trace-recorder';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
 import { buildDrone } from './core/drone';
@@ -57,6 +59,10 @@ const byId = <T extends Element>(id: string): T => {
 const profileSelect = byId<HTMLSelectElement>('profile-select');
 const ornamentRecordButton = byId<HTMLButtonElement>('ornament-record');
 const ornamentSaveReferenceButton = byId<HTMLButtonElement>('ornament-save-reference');
+const ornamentPhrase = byId<HTMLElement>('ornament-phrase');
+const ornamentPhraseSentence = byId<HTMLElement>('ornament-phrase-sentence');
+const ornamentNoteRows = byId<HTMLElement>('ornament-note-rows');
+const ornamentTurningRows = byId<HTMLElement>('ornament-turning-rows');
 const ornamentPhases = byId<HTMLElement>('ornament-phases');
 const ornamentPhaseRows = byId<HTMLElement>('ornament-phase-rows');
 const ornamentChartWrap = byId<HTMLElement>('ornament-chart-wrap');
@@ -1816,6 +1822,54 @@ function renderBoreCalculator(): void {
  * з них окремо: «ось ця крута ділянка тривала 180 мс і йшла зі швидкістю
  * 640 ¢/с».
  */
+
+/**
+ * Фраза: сталі ноти й точки повороту.
+ *
+ * Фази описують рух, складові — музику. Разом це вже опис фрази: скільки
+ * трималася нота, наскільки рівно, і де виконавець повернув.
+ */
+function renderOrnamentPhrase(points: ReturnType<PitchTraceRecorder['getPoints']>): void {
+  if (points.length < 3) {
+    ornamentPhrase.hidden = true;
+    ornamentNoteRows.replaceChildren();
+    ornamentTurningRows.replaceChildren();
+    return;
+  }
+
+  const summary = summarizePhrase(analyzePitchContourComponents(points));
+  ornamentPhrase.hidden = false;
+  ornamentPhraseSentence.textContent = summary.sentence;
+
+  ornamentNoteRows.replaceChildren(...summary.notes.map((note) => {
+    const tr = document.createElement('tr');
+    const head = document.createElement('th');
+    head.scope = 'row';
+    head.textContent = note.frequency;
+    for (const text of [note.duration, note.spread]) {
+      const td = document.createElement('td');
+      td.textContent = text;
+      tr.append(td);
+    }
+    tr.prepend(head);
+    return tr;
+  }));
+
+  ornamentTurningRows.replaceChildren(...summary.turnings.map((turning) => {
+    const tr = document.createElement('tr');
+    const head = document.createElement('th');
+    head.scope = 'row';
+    head.textContent = turning.label;
+    for (const text of [turning.at, turning.prominence]) {
+      const td = document.createElement('td');
+      td.textContent = text;
+      tr.append(td);
+    }
+    tr.prepend(head);
+    return tr;
+  }));
+}
+
 function renderOrnamentPhases(analysis: ReturnType<typeof analyzeOrnamentTrace> | null): void {
   if (analysis === null || analysis.phases.length === 0) {
     ornamentPhases.hidden = true;
@@ -1879,6 +1933,7 @@ function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints
     ornamentResults.hidden = true;
     ornamentChartWrap.hidden = true;
     ornamentPhases.hidden = true;
+    ornamentPhrase.hidden = true;
     ornamentStatus.textContent = `Записано ${points.length} точок — замало для аналізу. Запишіть довше.`;
     return;
   }
@@ -1886,6 +1941,7 @@ function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints
   const analysis = analyzeOrnamentTrace(points);
   renderOrnamentChart(points, analysis);
   renderOrnamentPhases(analysis);
+  renderOrnamentPhrase(points);
   ornamentResults.hidden = false;
   ornamentDuration.textContent = `${(analysis.durationMs / 1000).toFixed(2)} с`;
   ornamentSamples.textContent = String(analysis.sampleCount);
