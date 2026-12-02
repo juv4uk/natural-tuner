@@ -1,3 +1,4 @@
+import type { ConstantPitchNoteComponent, StationaryPitchPoint } from './pitch-contour-components';
 import type { OrnamentPhase, PitchTracePoint } from './ornament';
 
 /**
@@ -44,6 +45,31 @@ export interface TraceChart {
   segments: ChartSegment[];
   /** Горизонтальні лінії для центової сітки. */
   gridLines: Array<{ cents: number; y: number }>;
+  /** Напівпрозорі смуги сталих висот (CPN) на тій самій центовій осі. */
+  constantPitchBands: Array<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    startTimeMs: number;
+    endTimeMs: number;
+    medianFrequencyHz: number;
+    pitchSpreadCents: number;
+  }>;
+  /** Локальні максимуми/мінімуми (STA) на тій самій часовій та центовій осях. */
+  stationaryMarkers: Array<{
+    x: number;
+    y: number;
+    timeMs: number;
+    frequencyHz: number;
+    extremum: StationaryPitchPoint['extremum'];
+    prominenceCents: number;
+  }>;
+}
+
+export interface TraceChartAnnotations {
+  constantPitchNotes?: readonly ConstantPitchNoteComponent[];
+  stationaryPoints?: readonly StationaryPitchPoint[];
 }
 
 const CENTS_PER_OCTAVE = 1200;
@@ -62,6 +88,7 @@ export function buildTraceChart(
   phases: readonly OrnamentPhase[],
   width = 720,
   height = 220,
+  annotations: TraceChartAnnotations = {},
 ): TraceChart {
   if (points.length === 0) {
     return {
@@ -70,6 +97,8 @@ export function buildTraceChart(
       bounds: { minCents: 0, maxCents: 0, durationMs: 0 },
       segments: [],
       gridLines: [],
+      constantPitchBands: [],
+      stationaryMarkers: [],
     };
   }
   if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) {
@@ -126,12 +155,44 @@ export function buildTraceChart(
     gridLines.push({ cents, y: toY(cents) });
   }
 
+  const constantPitchBands = (annotations.constantPitchNotes ?? []).map((note) => {
+    const centerCents = centsFrom(firstHz, note.medianFrequencyHz);
+    const halfSpread = Math.max(note.pitchSpreadCents / 2, 2);
+    const upperY = toY(centerCents + halfSpread);
+    const lowerY = toY(centerCents - halfSpread);
+    const top = Math.max(0, Math.min(upperY, lowerY) - 1);
+    const bottom = Math.min(height, Math.max(upperY, lowerY) + 1);
+    const startX = Math.max(0, Math.min(width, toX(note.startTimeMs)));
+    const endX = Math.max(0, Math.min(width, toX(note.endTimeMs)));
+    return {
+      x: startX,
+      y: top,
+      width: Math.max(3, endX - startX),
+      height: Math.max(3, bottom - top),
+      startTimeMs: note.startTimeMs,
+      endTimeMs: note.endTimeMs,
+      medianFrequencyHz: note.medianFrequencyHz,
+      pitchSpreadCents: note.pitchSpreadCents,
+    };
+  });
+
+  const stationaryMarkers = (annotations.stationaryPoints ?? []).map((point) => ({
+    x: Math.max(0, Math.min(width, toX(point.timeMs))),
+    y: Math.max(0, Math.min(height, toY(centsFrom(firstHz, point.frequencyHz)))),
+    timeMs: point.timeMs,
+    frequencyHz: point.frequencyHz,
+    extremum: point.extremum,
+    prominenceCents: point.prominenceCents,
+  }));
+
   return {
     width,
     height,
     bounds: { minCents, maxCents, durationMs },
     segments,
     gridLines,
+    constantPitchBands,
+    stationaryMarkers,
   };
 }
 
