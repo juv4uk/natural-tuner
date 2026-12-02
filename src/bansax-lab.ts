@@ -885,7 +885,15 @@ function renderSeriesFit(
     `Найкраще накладання: ${best.fundamentalHz.toFixed(1)} Гц — ${best.matched} з ${best.total} піків ` +
     `на непарних гармоніках ${partials}, середнє відхилення ${best.meanAbsCents.toFixed(0)} ¢, ` +
     `найгірше ${best.worstCents.toFixed(0)} ¢.`;
+  // A fundamental derived from 3f/5f/7f is a different kind of statement from a
+  // measured one, and the difference has to survive into the sentence a player
+  // reads. Calling a derived number "measured" is the mistake this line exists
+  // to prevent.
+  const derived = best.fundamentalObserved
+    ? ''
+    : ' Основну не видно в спектрі: вона виведена з вищих непарних часткових, ' +
+      'це кандидат, а не вимір.';
   target.textContent = enough
-    ? `${summary} Цього достатньо, щоб говорити про серію, а не про збіг.`
-    : `${summary} Цього замало: менше трьох піків або середнє понад 25 ¢. Запиши довший сталий тон.`;
+    ? `${summary}${derived} Цього достатньо, щоб говорити про серію, а не про збіг.`
+    : `${summary}${derived} Цього замало: менше трьох піків або середнє понад 25 ¢. Запиши довший сталий тон.`;
 }

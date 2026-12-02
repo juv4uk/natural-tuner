@@ -160,25 +160,109 @@ export function hasEnoughEvidence(fit: OddSeriesFit): boolean {
  * який із них правильний, а в тому, **скільки піків узагалі утворюють одну
  * серію**. Відповідь дає перебір, а не припущення.
  */
+export interface SeriesHypothesis extends OddSeriesFit {
+  /**
+   * Чи був у спектрі пік на першій гармоніці.
+   *
+   * `false` означає, що основа виведена з вищих непарних часткових, а не
+   * виміряна. Це різні твердження, і UI не має права подавати друге за перше.
+   */
+  fundamentalObserved: boolean;
+}
+
+export interface RankOptions extends FitOptions {
+  /** Нижня межа правдоподібного регістра для кандидата в основну, Гц. */
+  minFundamentalHz?: number;
+  /** Верхня межа, Гц. */
+  maxFundamentalHz?: number;
+  /** Гіпотези ближчі за це, у центах, вважаються однією. */
+  mergeCents?: number;
+}
+
+const DEFAULT_MIN_FUNDAMENTAL_HZ = 40;
+const DEFAULT_MAX_FUNDAMENTAL_HZ = 4000;
+const DEFAULT_MERGE_CENTS = 15;
+
+function centsBetween(first: number, second: number): number {
+  return 1200 * Math.log2(first / second);
+}
+
+/**
+ * Знайти кандидатів в основну ноту, коли самої основи в спектрі може не бути.
+ *
+ * Попередня версія перебирала лише самі піки. Для закритого циліндра цього
+ * мало: тростина збуджує непарні часткові, і основа часто слабка або зовсім
+ * не проходить поріг піка — тоді найнижчий видимий пік це 3f, і «перебрати
+ * піки» означає шукати основний тон утрьох від справжнього.
+ *
+ * Тому гіпотеза будується з кожного піка, поділеного на кожен непарний номер.
+ * Майже однакові гіпотези зливаються в центах, бо 3f/3 і 5f/5 — це та сама
+ * нота, а не дві.
+ *
+ * Функція повертає ранжовані гіпотези й **не вирішує**, яка з них правильна:
+ * `fundamentalObserved` каже лише те, чи основа була серед піків.
+ */
 export function rankSeriesFits(
   peaks: readonly SpectrumPeak[],
-  options: FitOptions & { maxCandidates?: number } = {},
-): OddSeriesFit[] {
-  const maxCandidates = options.maxCandidates ?? 4;
+  options: RankOptions = {},
+): SeriesHypothesis[] {
+  const minHz = options.minFundamentalHz ?? DEFAULT_MIN_FUNDAMENTAL_HZ;
+  const maxHz = options.maxFundamentalHz ?? DEFAULT_MAX_FUNDAMENTAL_HZ;
+  const mergeCents = options.mergeCents ?? DEFAULT_MERGE_CENTS;
+  const maxPartial = options.maxPartial ?? DEFAULT_MAX_PARTIAL;
+  const toleranceCents = options.toleranceCents ?? DEFAULT_TOLERANCE_CENTS;
+
+  if (!(minHz > 0) || !(maxHz > minHz)) {
+    throw new RangeError('Plausible fundamental range must be positive and ordered.');
+  }
+  if (!(mergeCents > 0)) {
+    throw new RangeError('mergeCents must be positive.');
+  }
+
   const usable = peaks.filter(
     (peak) => Number.isFinite(peak.frequencyHz) && peak.frequencyHz > 0,
   );
   if (usable.length === 0) return [];
 
-  const candidates = [...usable]
-    .sort((a, b) => a.frequencyHz - b.frequencyHz)
-    .slice(0, maxCandidates)
-    .map((peak) => peak.frequencyHz);
+  const oddPartials: number[] = [];
+  for (let partial = 1; partial <= maxPartial; partial += 2) oddPartials.push(partial);
 
-  const fits = candidates.map((frequencyHz) => fitOddSeries(usable, frequencyHz, options));
+  const hypotheses: number[] = [];
+  for (const peak of usable) {
+    for (const partial of oddPartials) {
+      const candidate = peak.frequencyHz / partial;
+      if (candidate >= minHz && candidate <= maxHz) hypotheses.push(candidate);
+    }
+  }
+  if (hypotheses.length === 0) return [];
+
+  // Merge in cents, not in Hz: at 80 Hz a 15-cent window is 0.7 Hz, at 800 Hz it
+  // is 7 Hz, and a fixed Hz window would merge everything at the bottom.
+  const clusters: number[][] = [];
+  for (const candidate of hypotheses.sort((a, b) => a - b)) {
+    const last = clusters[clusters.length - 1];
+    if (last && Math.abs(centsBetween(candidate, last[last.length - 1]!)) <= mergeCents) {
+      last.push(candidate);
+    } else {
+      clusters.push([candidate]);
+    }
+  }
+
+  const fits = clusters.map((cluster) => {
+    const middle = cluster[Math.floor(cluster.length / 2)]!;
+    const fit = fitOddSeries(usable, middle, options);
+    const fundamentalObserved = usable.some(
+      (peak) => Math.abs(centsBetween(peak.frequencyHz, fit.fundamentalHz)) <= toleranceCents,
+    );
+    return { ...fit, fundamentalObserved };
+  });
+
   return fits.sort((a, b) => {
     if (b.matched !== a.matched) return b.matched - a.matched;
     if (a.meanAbsCents !== b.meanAbsCents) return a.meanAbsCents - b.meanAbsCents;
+    // A hypothesis that explains the same number of peaks but actually saw its
+    // own fundamental is the stronger reading of the same evidence.
+    if (a.fundamentalObserved !== b.fundamentalObserved) return a.fundamentalObserved ? -1 : 1;
     return a.fundamentalHz - b.fundamentalHz;
   });
 }
