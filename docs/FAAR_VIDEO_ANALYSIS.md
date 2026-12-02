@@ -300,7 +300,7 @@ The corresponding octave-normalized C4-centred pitch collection is:
 
 This makes an important distinction visible: the CSV is an A-centred chromatic 5-limit collection. When displayed on a C4→C5 circular dial, convert each actual frequency to its octave-normalized position relative to C4. Do not simply copy its ratio strings as though they were all ratios from C4.
 
-The existing code profile `aChromaticFiveLimit` matches the CSV's A3–A4 octave exactly at A4 = 432 Hz. This is now an executable data correspondence, not merely a conceptual similarity. The existing C-major profile remains a separate profile; its alternate D4 = 9/8 is not a row in this CSV's A-minor collection, whose D relative to C4 is 10/9.
+The existing code profile `aChromaticFiveLimit` matches the CSV's A3–A4 octave exactly at A4 = 432 Hz. This is now an executable data correspondence, not merely a conceptual similarity. The existing C-major profile remains separate; its alternate D4 = 9/8 is not a row in this CSV's A-starting chromatic table, whose D relative to C4 is 10/9. The table's A origin is a coordinate choice, not a claim that the collection is in A minor.
 
 ### Exact numerical bridge to our current Natural Tuner profile
 
