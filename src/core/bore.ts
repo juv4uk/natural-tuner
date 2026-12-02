@@ -90,7 +90,7 @@ export function openEndCorrection(boreRadiusM: number, flanged = false): number 
  *
  *     h′ = t + 1.5·b           (ефективна глибина «димаря»)
  *     ℓ_h = h′·(a/b)²          (інерція отвору, приведена до каналу)
- *     ℓ_d = (L_фіз − x) + δ    (довжина каналу нижче отвору)
+ *     ℓ_d ≈ (L_eff − x) + δ  (наближення довжини нижче отвору)
  *     Δℓ = ℓ_d·ℓ_h/(ℓ_d + ℓ_h)
  *
  * Спрощена форма `Δℓ ≈ ℓ_h` дає для нашого корпуса 69 мм замість 35 мм — це
@@ -109,8 +109,10 @@ export function holeEndCorrection(options: {
   }
   const hPrime = wallThicknessM + 1.5 * holeRadiusM;
   const holeInertance = hPrime * (boreRadiusM / holeRadiusM) ** 2;
-  const belowHole = Math.max(effectiveLengthM - positionFromReedEndM, 1e-9)
-    + openEndCorrection(boreRadiusM);
+  // L_eff is an acoustic estimate, not the measured physical reed→bell path.
+  // Treating L_eff - x as the downstream segment is a first-order approximation only.
+  const remainingAcousticLength = Math.max(effectiveLengthM - positionFromReedEndM, 1e-9);
+  const belowHole = remainingAcousticLength + openEndCorrection(boreRadiusM);
   return (belowHole * holeInertance) / (belowHole + holeInertance);
 }
 
