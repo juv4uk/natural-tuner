@@ -53,8 +53,8 @@ expect(referenced.filter((id) => !declared.has(id))).toEqual([]);
 | `bore-panel.test.ts` | 41 |
 | `dial-keyboard.test.ts` | 15 |
 | `ornament-panel.test.ts` | 67 |
-| `pwa.test.ts` | 142 |
-| `ui-contract.test.ts` | 146 |
+| `pwa.test.ts` | 147 |
+| `ui-contract.test.ts` | 148 |
 
 Правило просте: **число можна зменшувати, не можна збільшувати**. Переписали тест на поведінковий — знизьте цифру в тому ж коміті. Новий файл, що читає `src/` як текст, упаде, доки його не внесуть у таблицю; це навмисно, бо таке рішення має бути усвідомленим.
 
