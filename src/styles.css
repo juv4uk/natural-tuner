@@ -445,9 +445,15 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   min-width: 0;
 }
 
-.interval-controls .button {
+.interval-controls .playback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.interval-controls .playback-actions .button {
   white-space: nowrap;
 }
+.playback-status { margin-top: 10px; }
 
 .interval-results {
   display: grid;
@@ -487,10 +493,8 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   .interval-controls {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-  .interval-controls .button {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
+  .interval-controls .playback-actions { grid-column: 1 / -1; }
+  .interval-controls .playback-actions .button { flex: 1 1 auto; }
   .interval-results {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -518,9 +522,12 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   min-width: 0;
 }
 
-.chord-controls .button {
-  white-space: nowrap;
+.chord-controls .playback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
+.chord-controls .playback-actions .button { white-space: nowrap; }
 
 .chord-summary {
   display: grid;
@@ -574,10 +581,8 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   .chord-controls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .chord-controls .button {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
+  .chord-controls .playback-actions { grid-column: 1 / -1; }
+  .chord-controls .playback-actions .button { flex: 1 1 auto; }
 }
 
 @media (max-width: 500px) {
