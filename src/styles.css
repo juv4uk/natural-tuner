@@ -964,3 +964,14 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   background: color-mix(in srgb, #d9822b 18%, transparent);
   font-weight: 600;
 }
+
+/* Узгодженість довжин: вердикт, а не число. Колір несе рішення, текст — причину. */
+.bore-consistency {
+  margin: 0 0 12px;
+  font-size: .86rem;
+  line-height: 1.5;
+}
+
+.bore-consistency[data-verdict='plausible'] { color: var(--muted); }
+.bore-consistency[data-verdict='suspicious'] { color: var(--accent-strong); }
+.bore-consistency[data-verdict='impossible'] { color: #d9534f; font-weight: 600; }

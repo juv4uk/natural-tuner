@@ -83,3 +83,23 @@ describe('Bore calculator panel', () => {
     expect(css).toMatch(/font-variant-numeric:\s*tabular-nums/);
   });
 });
+
+describe('Length consistency in the panel', () => {
+  it('declares the verdict line next to the summary', () => {
+    expect(html).toContain('id="bore-consistency"');
+    expect(main).toContain("'bore-consistency'");
+  });
+
+  it('shows the verdict before the table, because a wrong table is worse than none', () => {
+    const fn = main.slice(main.indexOf('function renderBoreCalculator'));
+    const verdictAt = fn.indexOf('checkLengthConsistency');
+    const tableAt = fn.indexOf('firstOpenHolePositions');
+    expect(verdictAt).toBeGreaterThan(-1);
+    expect(verdictAt).toBeLessThan(tableAt);
+  });
+
+  it('carries the verdict as data, so the style can differ per case', () => {
+    expect(main).toContain('dataset.verdict');
+    expect(css).toContain("data-verdict='impossible'");
+  });
+});

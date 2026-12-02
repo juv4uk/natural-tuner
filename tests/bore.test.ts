@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   TWELVE_DEGREE_5_LIMIT,
+  checkLengthConsistency,
   effectiveLengthFromFundamental,
   fundamentalFromEffectiveLength,
   firstOpenHolePositions,
@@ -176,5 +177,34 @@ describe('Bore geometry', () => {
       expect(item.requiredLengthReductionM)
         .toBeCloseTo(effectiveLength * (1 - 1 / (item.ratio.numerator / item.ratio.denominator)), 10);
     }
+  });
+});
+
+describe('Length consistency', () => {
+  it('accepts a correction the open end and mouthpiece could explain', () => {
+    // 483 mm acoustic against 470 mm of tube: +13 mm, which is about right.
+    const check = checkLengthConsistency(0.483, 0.47);
+    expect(check.verdict).toBe('plausible');
+    expect(check.deltaMm).toBeCloseTo(13, 1);
+  });
+
+  it('refuses to believe an acoustic length shorter than the tube', () => {
+    // The prototype's own numbers: 483 mm acoustic against 550 mm physical.
+    // Corrections only lengthen a closed cylinder, so this cannot be right.
+    const check = checkLengthConsistency(0.4834, 0.55);
+    expect(check.verdict).toBe('impossible');
+    expect(check.deltaMm).toBeLessThan(0);
+    expect(check.reason).toContain('коротша за фізичну');
+  });
+
+  it('flags a correction larger than a quarter of the tube', () => {
+    const check = checkLengthConsistency(0.6, 0.3);
+    expect(check.verdict).toBe('suspicious');
+    expect(check.reason).toContain('понад чверть');
+  });
+
+  it('refuses nonsense lengths', () => {
+    expect(() => checkLengthConsistency(0.48, 0)).toThrow(RangeError);
+    expect(() => checkLengthConsistency(Number.NaN, 0.55)).toThrow(RangeError);
   });
 });
