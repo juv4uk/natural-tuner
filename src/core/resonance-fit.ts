@@ -255,6 +255,11 @@ export function rankSeriesFits(
     const errorDifference = a.meanAbsCents - b.meanAbsCents;
     if (Math.abs(errorDifference) > 0.001) return errorDifference;
     if (a.fundamentalObserved !== b.fundamentalObserved) return a.fundamentalObserved ? -1 : 1;
+    // Prefer the simplest odd-partial explanation. A candidate one-third
+    // of the true F₀ can fit the same peaks at 9:15:21 instead of 3:5:7.
+    const aPartialSum = a.matches.reduce((sum, match) => sum + match.partial, 0);
+    const bPartialSum = b.matches.reduce((sum, match) => sum + match.partial, 0);
+    if (aPartialSum !== bPartialSum) return aPartialSum - bPartialSum;
     return a.fundamentalHz - b.fundamentalHz;
   }).slice(0, maxCandidates);
 }
