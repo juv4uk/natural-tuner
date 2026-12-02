@@ -54,6 +54,26 @@ export interface BansaxFftPeak {
   levelDb: number | null;
 }
 
+/** Actual browser/device conditions used to produce a microphone-derived trial. */
+export interface BansaxCaptureMetadata {
+  /** AudioContext rate used by the estimators and FFT. */
+  analysisSampleRateHz: number;
+  /** Input track rate, when exposed by MediaTrackSettings. */
+  inputSampleRateHz: number | null;
+  windowSizeSamples: number;
+  requestedDurationMs: number;
+  actualDurationMs: number;
+  totalFrameCount: number;
+  validFrameCount: number;
+  yinFrameCount: number;
+  mpmFrameCount: number;
+  autocorrelationFrameCount: number;
+  /** Actual track settings; null means the browser did not expose the value. */
+  echoCancellation: boolean | null;
+  noiseSuppression: boolean | null;
+  autoGainControl: boolean | null;
+}
+
 export interface BansaxTrial {
   id: string;
   mode: BansaxMode;
@@ -69,6 +89,8 @@ export interface BansaxTrial {
   mpmHz: number | null;
   autocorrelationHz: number | null;
   fftPeaks: BansaxFftPeak[];
+  /** Null for manually entered trials and legacy records without provenance. */
+  captureMetadata: BansaxCaptureMetadata | null;
   embouchureNotes: string;
 }
 
@@ -133,6 +155,50 @@ function finiteNumber(value: unknown, label: string, min: number, max: number): 
 function nullableNumber(value: unknown, label: string, min: number, max: number): number | null {
   if (value === null || value === undefined || value === '') return null;
   return finiteNumber(value, label, min, max);
+}
+
+function nullableBoolean(value: unknown, label: string): boolean | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'boolean') throw new TypeError(`${label}: очікується true, false або null.`);
+  return value;
+}
+
+function integerCount(value: unknown, label: string, max: number): number {
+  const count = finiteNumber(value, label, 0, max);
+  if (!Number.isInteger(count)) throw new RangeError(`${label}: очікується ціле число.`);
+  return count;
+}
+
+function validateCaptureMetadata(value: unknown): BansaxCaptureMetadata | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'object') throw new TypeError('Метадані захоплення мають бути об’єктом.');
+
+  const raw = value as Record<string, unknown>;
+  const totalFrameCount = integerCount(raw.totalFrameCount, 'Усього кадрів', 100);
+  const validFrameCount = integerCount(raw.validFrameCount, 'Придатних кадрів', totalFrameCount);
+  const yinFrameCount = integerCount(raw.yinFrameCount, 'Кадрів YIN', totalFrameCount);
+  const mpmFrameCount = integerCount(raw.mpmFrameCount, 'Кадрів MPM', totalFrameCount);
+  const autocorrelationFrameCount = integerCount(
+    raw.autocorrelationFrameCount,
+    'Кадрів автокореляції',
+    totalFrameCount,
+  );
+
+  return {
+    analysisSampleRateHz: finiteNumber(raw.analysisSampleRateHz, 'Частота дискретизації аналізу', 8_000, 384_000),
+    inputSampleRateHz: nullableNumber(raw.inputSampleRateHz, 'Частота дискретизації входу', 8_000, 384_000),
+    windowSizeSamples: integerCount(raw.windowSizeSamples, 'Розмір FFT-вікна', 32_768),
+    requestedDurationMs: finiteNumber(raw.requestedDurationMs, 'Запитана тривалість захоплення', 1, 30_000),
+    actualDurationMs: finiteNumber(raw.actualDurationMs, 'Фактична тривалість захоплення', 1, 30_000),
+    totalFrameCount,
+    validFrameCount,
+    yinFrameCount,
+    mpmFrameCount,
+    autocorrelationFrameCount,
+    echoCancellation: nullableBoolean(raw.echoCancellation, 'Echo cancellation'),
+    noiseSuppression: nullableBoolean(raw.noiseSuppression, 'Noise suppression'),
+    autoGainControl: nullableBoolean(raw.autoGainControl, 'Auto gain control'),
+  };
 }
 
 function stringValue(value: unknown, label: string, maxLength = 2_000): string {
@@ -249,6 +315,7 @@ export function validateBansaxTrial(value: unknown): BansaxTrial {
       levelDb: nullableNumber(peak.levelDb, `FFT-пік ${index + 1}, дБ`, -160, 24),
     };
   });
+  const captureMetadata = validateCaptureMetadata(trial.captureMetadata);
 
   return {
     id: stringValue(trial.id, 'ID повтору', 120),
@@ -262,6 +329,7 @@ export function validateBansaxTrial(value: unknown): BansaxTrial {
     mpmHz,
     autocorrelationHz,
     fftPeaks,
+    captureMetadata,
     embouchureNotes: stringValue(trial.embouchureNotes ?? '', 'Примітки до виконання', 2_000),
   };
 }
@@ -564,7 +632,12 @@ export function bansaxSessionToCsv(session: BansaxSession): string {
     'session_id', 'session_title', 'session_created_at', 'session_updated_at',
     'trial_id', 'captured_at', 'mode', 'factor', 'factor_value', 'repeat',
     'fundamental_hz', 'yin_hz', 'mpm_hz', 'autocorrelation_hz',
-    'estimator_median_hz', 'estimator_spread_cents', 'fft_peaks_hz_db', 'temperature_c', 'humidity_percent',
+    'estimator_median_hz', 'estimator_spread_cents', 'fft_peaks_hz_db',
+    'capture_analysis_sample_rate_hz', 'capture_input_sample_rate_hz', 'capture_window_samples',
+    'capture_requested_duration_ms', 'capture_actual_duration_ms', 'capture_total_frames',
+    'capture_valid_frames', 'capture_yin_frames', 'capture_mpm_frames', 'capture_autocorrelation_frames',
+    'capture_echo_cancellation', 'capture_noise_suppression', 'capture_auto_gain_control',
+    'temperature_c', 'humidity_percent',
     'reed_make_model', 'reed_strength', 'reed_moisture', 'reed_soak_minutes',
     'reed_position_notes', 'straight_body_mm', 'adapter_centerline_mm',
     'adapter_bend_deg', 'mouthpiece_insertion_mm', 'bore_diameter_mm',
@@ -580,6 +653,19 @@ export function bansaxSessionToCsv(session: BansaxSession): string {
       trial.autocorrelationHz,
       estimatorConsensusHz(trial), estimatorSpreadCents(trial),
       trial.fftPeaks.map((peak) => `${peak.frequencyHz}:${peak.levelDb ?? ''}`).join(';'),
+      trial.captureMetadata?.analysisSampleRateHz ?? null,
+      trial.captureMetadata?.inputSampleRateHz ?? null,
+      trial.captureMetadata?.windowSizeSamples ?? null,
+      trial.captureMetadata?.requestedDurationMs ?? null,
+      trial.captureMetadata?.actualDurationMs ?? null,
+      trial.captureMetadata?.totalFrameCount ?? null,
+      trial.captureMetadata?.validFrameCount ?? null,
+      trial.captureMetadata?.yinFrameCount ?? null,
+      trial.captureMetadata?.mpmFrameCount ?? null,
+      trial.captureMetadata?.autocorrelationFrameCount ?? null,
+      trial.captureMetadata?.echoCancellation == null ? null : String(trial.captureMetadata.echoCancellation),
+      trial.captureMetadata?.noiseSuppression == null ? null : String(trial.captureMetadata.noiseSuppression),
+      trial.captureMetadata?.autoGainControl == null ? null : String(trial.captureMetadata.autoGainControl),
       session.environment.temperatureC, session.environment.humidityPercent,
       session.reed.makeModel, session.reed.strength, session.reed.moisture,
       session.reed.soakMinutes, session.reed.mouthpiecePositionNotes,
