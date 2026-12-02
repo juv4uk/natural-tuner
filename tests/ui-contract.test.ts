@@ -37,7 +37,11 @@ describe('UI contract', () => {
     expect(html).toContain('id="dial-note-markers"');
     expect(html).toContain('id="dial-needle"');
     expect(html).not.toContain('class="meter-track"');
-    expect(main).toContain('buildDialPositions(profile)');
+    // The dial is built from the display profile: the active profile with the
+    // notes the user can actually select. Asserting the old literal pinned the
+    // call shape rather than the behaviour.
+    expect(main).toMatch(/buildDialPositions\(displayProfile\)/);
+    expect(main).toMatch(/const displayProfile = \{ \.\.\.profile, notes: selectableNotes\(profile\) \}/);
     expect(main).toContain('frequencyToDialAngle(frequencyHz, dialReferenceC4Hz)');
   });
 
@@ -49,6 +53,14 @@ describe('UI contract', () => {
     expect(main).toContain('serializeProfileDefinition(definition)');
     expect(main).toContain('importedProfileDefinitions.push(definition)');
     expect(main).toContain('profiles = resolveProfiles(referenceA4Hz)');
+  });
+
+  it('lets the player capture a measured Sa', () => {
+    expect(html).toContain('id="capture-sa"');
+    expect(html).toContain('id="reset-sa"');
+    expect(main).toContain('capturedSaHz = lastStableFrequency');
+    expect(main).toContain('retuneProfileToBase');
+    expect(main).toContain('capturedSaHz = null');
   });
 
   it('provides an Indian drone control', () => {
@@ -126,6 +138,27 @@ describe('UI contract', () => {
     expect(main).toContain('analyzeChordHarmonicConvergence(selected, profile.tonicFrequencyHz)');
     expect(main).toContain('tone.partialNumber');
     expect(main).toContain('chord.map((note) => note.frequencyHz)');
+  });
+
+  it('defaults to the chromatic 5-limit profile and filters routine note choices', () => {
+    expect(main).toContain("const CHROMATIC_PROFILE_ID = 'c-major-5-limit-chromatic'");
+    expect(main).toContain("12 півтонів");
+    expect(main).toContain('selectableNotes(profile)');
+    expect(main).toContain('buildDialPositions(displayProfile)');
+  });
+
+  it('provides separate Stop controls for interval and chord playback', () => {
+    for (const id of [
+      'stop-interval',
+      'interval-playback-status',
+      'stop-chord',
+      'chord-playback-status',
+    ]) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    expect(main).toContain("stopIntervalButton.addEventListener('click', stopTones)");
+    expect(main).toContain("stopChordButton.addEventListener('click', stopTones)");
+    expect(main).toContain('tonePlaybackGeneration += 1');
   });
 
   it('integrates autocorrelation as a third independent estimator', () => {

@@ -445,9 +445,15 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   min-width: 0;
 }
 
-.interval-controls .button {
+.interval-controls .playback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.interval-controls .playback-actions .button {
   white-space: nowrap;
 }
+.playback-status { margin-top: 10px; }
 
 .interval-results {
   display: grid;
@@ -487,10 +493,8 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   .interval-controls {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-  .interval-controls .button {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
+  .interval-controls .playback-actions { grid-column: 1 / -1; }
+  .interval-controls .playback-actions .button { flex: 1 1 auto; }
   .interval-results {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -518,9 +522,12 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   min-width: 0;
 }
 
-.chord-controls .button {
-  white-space: nowrap;
+.chord-controls .playback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
+.chord-controls .playback-actions .button { white-space: nowrap; }
 
 .chord-summary {
   display: grid;
@@ -574,10 +581,8 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   .chord-controls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .chord-controls .button {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
+  .chord-controls .playback-actions { grid-column: 1 / -1; }
+  .chord-controls .playback-actions .button { flex: 1 1 auto; }
 }
 
 @media (max-width: 500px) {
@@ -657,4 +662,120 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+/* Калькулятор отворів: п'ять полів, рядок стану й таблиця, яку читають з
+   паперу біля верстата. Тому числа — моноширинні й вирівняні праворуч. */
+.bore-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.bore-controls .field { min-width: 0; }
+
+.bore-controls input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.bore-controls input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.bore-summary {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: .86rem;
+}
+
+.bore-table-wrap { overflow-x: auto; }
+
+.bore-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: .9rem;
+}
+
+.bore-table caption {
+  text-align: left;
+  padding-bottom: 6px;
+}
+
+.bore-table th,
+.bore-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+
+.bore-table th:first-child,
+.bore-table thead th:first-child { text-align: left; }
+
+.bore-table thead th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: .78rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+/* Панель орнаментики: керування зверху, виміряні числа — сіткою, як у
+   інтервалів, щоб око не перебудовувалось між панелями. */
+.ornament-intro { margin: 0 0 14px; color: var(--muted); font-size: .9rem; }
+
+.ornament-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ornament-status {
+  color: var(--muted);
+  font-size: .86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ornament-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.ornament-results > div { display: grid; gap: 4px; }
+.ornament-results strong { font-variant-numeric: tabular-nums; }
+
+.ornament-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: .86rem;
+  line-height: 1.5;
+}
+
+/* Порівняння з еталоном: відділене від основних чисел, бо це інша дія —
+   не «що я зіграв», а «наскільки це схоже на те, що я зіграв раніше». */
+.ornament-compare {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.ornament-compare h3 { margin: 0 0 8px; font-size: .95rem; }
+
+.ornament-compare-intro {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: .86rem;
 }
