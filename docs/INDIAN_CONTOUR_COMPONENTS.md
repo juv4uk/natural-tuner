@@ -37,7 +37,7 @@ Narasimhan et al. (2023), *A continuous time model for Karnatic flute music synt
 | minTurningPointProminenceCents | 12 | відкинути малі зворотні рухи, схожі на шум |
 | turningPointWindowMs | 450 | оцінити висоту підходу/відходу біля повороту |
 
-Параметри треба калібрувати на реальних записах саксафона-бансурі. Поточний Natural Tuner дістає pitch estimate приблизно раз на 30 мс у головному циклі, тому швидка форма жесту вже обмежена частотою та якістю цих оцінок. Для швидких gamaka потрібно окремо перевірити частоту оновлення та порівняти YIN, MPM і autocorrelation.
+Параметри треба калібрувати на реальних записах Бансакса. Поточний Natural Tuner дістає pitch estimate приблизно раз на 30 мс у головному циклі, тому швидка форма жесту вже обмежена частотою та якістю цих оцінок. Для швидких gamaka потрібно окремо перевірити частоту оновлення та порівняти YIN, MPM і autocorrelation.
 
 Важливе правило: алгоритм не має домальовувати дані між довгими пропусками. Якщо тростина зірвалася або pitch tracker втратив фундамент, це частина вимірювання, а не проміжок, який можна «виправити» інтерполяцією.
 
@@ -66,6 +66,6 @@ console.log(shape.constantPitchNotes, shape.stationaryPoints, motion.phases);
 - V. Venkatasubramanian et al. (2020), [Data-driven measurement of precision of components of pitch curves in Carnatic music](https://doi.org/10.1121/10.0001313), *The Journal of the Acoustical Society of America*, 147, 3657–3666.
 - R. Narasimhan et al. (2023), [A continuous time model for Karnatic flute music synthesis](https://doi.org/10.1080/23311916.2023.2251755), *Cogent Engineering*. Моделювання pitch contour, ваг гармонік та амплітудної огинаючої; джерело саме про крайову флейту, не тростинний корпус.
 - Carl Clements (2011), [Tradition and Innovation in the Bānsurī Performance Style of Pannalal Ghosh](https://journal.iftawm.org/previous/vol1no2/clements/), *Analytical Approaches to World Music*.
-- [Польовий протокол саксафона-бансурі](SAXOPHONE_BANSURI_FIELD_STUDY.md) та [Indian Ornament Lab](INDIAN_ORNAMENT_LAB.md) у цьому репозиторії.
+- [Польовий протокол Бансакса](SAXOPHONE_BANSURI_FIELD_STUDY.md) та [Indian Ornament Lab](INDIAN_ORNAMENT_LAB.md) у цьому репозиторії.
 
 **Висновок:** вимірюємо компоненти pitch contour окремо від музичної назви жесту; не плутаємо довгі стабільні свара, короткі зупинки та точки зміни напряму.
