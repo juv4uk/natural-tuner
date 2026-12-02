@@ -12,6 +12,7 @@ describe('UI contract', () => {
   const html = read('index.html');
   const main = read('src/main.ts');
   const measurement = read('src/core/measurement.ts');
+  const tone = read('src/audio/tone.ts');
 
   const referenced = [...main.matchAll(/byId<[^>]*>\('([^']+)'\)/g)].map((match) => match[1]!);
   const declared = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]));
@@ -160,7 +161,7 @@ describe('UI contract', () => {
     }
     expect(main).toContain('tonePlaybackGeneration');
     expect(main).toContain('generation !== tonePlaybackGeneration');
-    expect(main).toContain('request !== this.playRequest');
+    expect(tone).toContain('request !== this.playRequest');
   });
 
   it('integrates autocorrelation as a third independent estimator', () => {
