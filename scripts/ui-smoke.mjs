@@ -381,8 +381,13 @@ try {
       input.dispatchEvent(new Event('change', { bubbles: true }));
     });
 
-    // The next two repeats use the updated session conditions, not the first trial's snapshot.
+    // The new geometry starts a fresh repeat sequence.
+    check(await page.$eval('#trial-repeat', (input) => input.value) === '1',
+      'Bansax repeat numbering did not restart for the new geometry snapshot');
     for (const [index, value] of ['177.4', '177.8'].entries()) {
+      const suggestedRepeat = await page.$eval('#trial-repeat', (input) => input.value);
+      check(suggestedRepeat === String(index + 1),
+        `Bansax did not auto-select repeat ${index + 1} for the current conditions: ${suggestedRepeat}`);
       await page.$eval('#trial-repeat', (input, repeat) => { input.value = String(repeat); }, index + 1);
       await page.$eval('#trial-fundamental', (input, hz) => { input.value = hz; }, value);
       await page.$eval('#trial-yin', (input, hz) => { input.value = hz; }, value);
@@ -418,6 +423,10 @@ try {
     const summaryCounts = labSaved.summaryGroups.map((group) => group.count);
     check(summaryCounts.includes('1/3') && summaryCounts.includes('2/3'),
       'Bansax lab did not preserve 1/3 and 2/3 completion within separate condition groups: ' + summaryCounts.join(', '));
+    const summaryGroupTexts = labSaved.summaryGroups.map((group) => group.text);
+    check(summaryGroupTexts.some((text) => text.includes('корпус 440 мм'))
+      && summaryGroupTexts.some((text) => text.includes('корпус 452 мм')),
+      'Bansax summary cards did not identify the geometry for each group: ' + summaryGroupTexts.join(' | '));
     check(labSaved.bodyLength === 452, `Bansax session geometry was not updated: ${labSaved.bodyLength}`);
     check(labSaved.storedRepeats === 3, `Bansax local archive has ${labSaved.storedRepeats} repeats`);
     check(labSaved.captureProvenance?.audioContextSampleRateHz > 0, 'Bansax repeat lost its audio-context sample rate');
