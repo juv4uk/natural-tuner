@@ -9,6 +9,7 @@
    область, а не момент: 2026-12-02 два агенти взяли клавіатурну навігацію
    циферблатом з різницею у дванадцять хвилин і відкрили PR #12 і #20 на те саме.
 2. **Перед пушем** — знову `git pull --rebase origin main`; історія лінійна, force-push заборонено.
+   **І перед відкриттям PR — прогнати `scripts/check-duplicate-prs.sh`.** Він покаже, які відкриті PR зачіпають ті самі файли. За один день репозиторій отримав три родини PR на ту саму роботу (навігація колом #12/#20, маркери конфлікту #69 і мій, кадри FaaR) — кожна пара коштувала годину й merge-конфлікт.
 3. **Не чіпай чужі файли** з активних заявок, поки їх не звільнено. Якщо потрібна правка — допиши рядок у «Заявки» і дочекайся, або узгодь у коментарі до PR.
 4. **Кожен коміт** лишає `npm test` і `npm run build` зеленими. CI — джерело правди, не локальний вихід.
 5. **Мова**: інтерфейс, документація й повідомлення комітів — українською.
@@ -77,6 +78,7 @@
 | Накладання FFT-піків на непарну серію — чи це один звук, чи три режими | `src/core/resonance-fit.ts`, `tests/resonance-fit.test.ts`, `src/bansax-lab.ts`, `bansax-lab.html` | агент-помічник (сесія 2026-12-03) | готово · PR #172 merged `45b3545`; PR CI 46980763737 success; post-merge CI 46981182297 success; Pages deploy 46981182444 success · 2026-12-03 |
 | Дослідження відео FaaR: кадри, перевірка тверджень, історія 432/440 | `docs/FAAR_VIDEO_FRAMES.md`, `docs/FAAR_VIDEO_ANALYSIS.md`, `docs/screenshots/faar/*`, `tests/faar-onscreen-table.test.ts` | агент-помічник (сесія 2026-12-03) | у роботі |
 | Ранжування неоднозначного F₀: 3f/5f проти субгармоніки 9f/15f | `src/core/resonance-fit.ts`, `tests/resonance-fit.test.ts`, `docs/BANSAX_ACOUSTIC_METHOD.md` | поточна сесія | готово · PR #181 merged `e0c2d07`; PR CI 46982862457 success (658 tests); post-merge CI 46983158298 success; Pages deploy 46983158297 success · 2026-12-03 |
+| Протокол вимірювання повітряного стовпа + перевірка дублікатів PR | `docs/AIR_COLUMN_MEASUREMENT.md`, `scripts/check-duplicate-prs.sh` | агент-помічник (сесія 2026-12-03) | у роботі |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
 | Мікрофонне захоплення повтору Бансакса: 2,4 с, YIN/MPM/AC confidence-gated медіани, усереднений FFT; F₀ лишається ручним | `src/core/bansax-capture.ts`, `src/bansax-lab.ts`, `bansax-lab.html`, `tests/bansax-capture.test.ts`, `scripts/ui-smoke.mjs` | PR #146 | готово · merge `64c5260`; CI 46972768902: verify, ui-smoke, dial-acceptance — success · 2026-12-02 |
 | Стійкість мікрофонного захоплення Бансакса: октавні перемикання, P05–P95, логарифмічна медіана, provenance тракту та прапорець ручного редагування | `src/core/bansax-capture.ts`, `src/core/bansax-experiment.ts`, `src/bansax-lab.ts`, `tests/bansax-capture.test.ts`, `tests/bansax-experiment.test.ts`, `tests/pwa.test.ts`, `docs/BANSAX_CAPTURE_STABILITY.md` | PR #165 | готово · merge `71e0ef6`; PR CI 46978728771 success; post-merge CI 46979058601 success; Pages deploy 46979058550 success · 2026-12-02 |
