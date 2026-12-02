@@ -1632,6 +1632,15 @@ function renderBoreCalculator(): void {
  * одним числом, тож панель показує числа, а назву лишає людині.
  */
 
+function typicalPitchSampleIntervalMs(
+  points: ReturnType<PitchTraceRecorder['getPoints']>,
+): number {
+  const intervals = points.slice(1)
+    .map((point, index) => point.timeMs - points[index]!.timeMs)
+    .sort((first, second) => first - second);
+  return intervals[Math.floor(intervals.length / 2)] ?? 0;
+}
+
 const CONTOUR_CHART = {
   width: 720,
   height: 240,
@@ -1658,10 +1667,7 @@ function renderPitchContourComponents(points: ReturnType<PitchTraceRecorder['get
     analysis.gaps.length + " довгих пропусків · " +
     analysis.segmentCount + " неперервних сегментів.";
 
-  const intervals = points.slice(1)
-    .map((point, index) => point.timeMs - points[index]!.timeMs)
-    .sort((first, second) => first - second);
-  const typicalIntervalMs = intervals[Math.floor(intervals.length / 2)] ?? 30;
+  const typicalIntervalMs = typicalPitchSampleIntervalMs(points);
   const startTimeMs = points[0]!.timeMs;
   const endTimeMs = points[points.length - 1]!.timeMs;
   const timeSpanMs = Math.max(1, endTimeMs - startTimeMs);
@@ -1903,7 +1909,9 @@ function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints
     return;
   }
 
-  const analysis = analyzeOrnamentTrace(points);
+  const analysis = analyzeOrnamentTrace(points, {
+    maxInterpolationGapMs: typicalPitchSampleIntervalMs(points) * 3,
+  });
   renderPitchContourComponents(points);
   ornamentResults.hidden = false;
   ornamentDuration.textContent = `${(analysis.durationMs / 1000).toFixed(2)} с`;
