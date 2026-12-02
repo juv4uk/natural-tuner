@@ -253,6 +253,9 @@ function activeProfile(): TuningProfile {
 
 /** Keep alternatives in source profiles; expose one primary tuning per degree in the player. */
 function selectableNotes(profile: TuningProfile = activeProfile()): TuningNote[] {
+  // The dedicated 22-shruti profile is a research grid: those positions are
+  // the subject of the mode, not duplicate options for a single swara.
+  if (profile.id === 'indian-22-shruti') return profile.notes;
   const primary = profile.notes.filter((note) => !note.isAlternative);
   return primary.length > 0 ? primary : profile.notes;
 }
