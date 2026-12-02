@@ -19,6 +19,7 @@ export class TonePlayer {
   private master: GainNode | null = null;
   private voices: Voice[] = [];
   private current: number[] = [];
+  private playRequestVersion = 0;
 
   get isPlaying(): boolean {
     return this.current.length > 0;
@@ -29,11 +30,15 @@ export class TonePlayer {
   }
 
   async play(frequencies: number[], options: ToneOptions = {}): Promise<void> {
+    const requestVersion = ++this.playRequestVersion;
     const valid = frequencies.filter(
       (frequencyHz) => Number.isFinite(frequencyHz) && frequencyHz > 0 && frequencyHz < 12_000,
     );
     const gain = options.gain ?? 0.12;
     const context = await this.ensureContext();
+    // Stop (or a newer play request) may happen while resume() is pending.
+    // A stale request must not create any audio nodes after it resumes.
+    if (requestVersion !== this.playRequestVersion) return;
     this.releaseVoices();
     this.current = valid;
     if (valid.length === 0) return;
@@ -56,6 +61,7 @@ export class TonePlayer {
   }
 
   stop(): void {
+    this.playRequestVersion += 1;
     this.current = [];
     this.releaseVoices();
   }
