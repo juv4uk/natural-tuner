@@ -226,3 +226,64 @@ export const TWELVE_DEGREE_5_LIMIT: ReadonlyArray<{
   { label: '9/5', numerator: 9, denominator: 5 },
   { label: '15/8', numerator: 15, denominator: 8 },
 ];
+
+/**
+ * Ефективна довжина, яку передбачає частота, якщо це **n-на непарна гармоніка**
+ * закрито-відкритої труби: `L = n·c / 4f`, де n = 1, 3, 5…
+ *
+ * Для конічного каналу (гобой, саксофон) серія повна, і ця функція там не
+ * застосовна — тому парні номери відхиляються, а не мовчки приймаються.
+ */
+export function effectiveLengthForPartial(
+  frequencyHz: number,
+  partial: number,
+  speedOfSoundMps = speedOfSound(),
+): number {
+  if (!Number.isInteger(partial) || partial < 1 || partial % 2 === 0) {
+    throw new RangeError('Для закрито-відкритої труби номер гармоніки мусить бути непарним.');
+  }
+  return (partial * speedOfSoundMps) / (4 * frequencyHz);
+}
+
+/**
+ * Найближча непарна гармоніка труби заданої ефективної довжини до виміряної
+ * частоти — разом із відхиленням у центах.
+ *
+ * Потрібна, щоб відрізнити «майже гармоніка» від «нічого спільного»: 11 центів
+ * — це акустика, 180 центів — це вже інша нота.
+ */
+export function nearestOddPartial(
+  frequencyHz: number,
+  effectiveLengthM: number,
+  speedOfSoundMps = speedOfSound(),
+): { partial: number; centsOff: number } {
+  const base = fundamentalFromEffectiveLength(effectiveLengthM, speedOfSoundMps);
+  let best = { partial: 1, centsOff: Number.POSITIVE_INFINITY };
+  for (let partial = 1; partial <= 9; partial += 2) {
+    const centsOff = 1200 * Math.log2(frequencyHz / (base * partial));
+    if (Math.abs(centsOff) < Math.abs(best.centsOff)) {
+      best = { partial, centsOff };
+    }
+  }
+  return best;
+}
+
+/**
+ * Еквівалентна довжина циліндра того самого діаметра, що має обʼєм камери
+ * мундштука: `L = 4V / (π·D²)`.
+ *
+ * Мундштук не є акустичною стіною: його обʼєм додає до труби кільканадцять
+ * міліметрів, і це **подовжує** інструмент, тобто знижує висоту.
+ */
+export function mouthpieceEquivalentLength(
+  volumeCm3: number,
+  boreDiameterM: number,
+): number {
+  if (!Number.isFinite(volumeCm3) || volumeCm3 <= 0) {
+    throw new RangeError('Обʼєм камери мусить бути додатним.');
+  }
+  if (!Number.isFinite(boreDiameterM) || boreDiameterM <= 0) {
+    throw new RangeError('Діаметр каналу мусить бути додатним.');
+  }
+  return (4 * volumeCm3 * 1e-6) / (Math.PI * boreDiameterM ** 2);
+}
