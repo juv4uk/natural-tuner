@@ -514,7 +514,7 @@ async function captureBansaxTrial(): Promise<void> {
     setNullableInput(trialAutocorrelationInput, summary.autocorrelationHz);
     trialFftInput.value = peaks
       .map((peak) => `${peak.frequencyHz.toFixed(1)}:${peak.levelDb.toFixed(1)}`)
-      .join('\\n');
+      .join('\n');
 
     const available = [
       summary.yinHz !== null ? 'YIN' : null,
