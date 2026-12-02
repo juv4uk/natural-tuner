@@ -145,12 +145,6 @@ function setNullableInput(input: HTMLInputElement, value: number | null): void {
   input.value = value === null ? '' : String(value);
 }
 
-function setFrequencyEstimateInput(input: HTMLInputElement, value: number | null): void {
-  // The frequency estimate fields use step=0.01; preserve their declared UI precision
-  // so native form validation does not silently block saving a valid microphone capture.
-  input.value = value === null ? '' : value.toFixed(2);
-}
-
 function activeSession(): BansaxSession {
   const session = archive.sessions.find((item) => item.id === archive.activeSessionId);
   if (!session) throw new Error('Активну сесію Бансакса не знайдено.');
@@ -664,9 +658,9 @@ async function captureBansaxTrial(): Promise<void> {
       measurementsEdited: false,
     };
 
-    setFrequencyEstimateInput(trialYinInput, summary.yinHz);
-    setFrequencyEstimateInput(trialMpmInput, summary.mpmHz);
-    setFrequencyEstimateInput(trialAutocorrelationInput, summary.autocorrelationHz);
+    setNullableInput(trialYinInput, summary.yinHz);
+    setNullableInput(trialMpmInput, summary.mpmHz);
+    setNullableInput(trialAutocorrelationInput, summary.autocorrelationHz);
     trialFftInput.value = peaks
       .map((peak) => `${peak.frequencyHz.toFixed(1)}:${peak.levelDb.toFixed(1)}`)
       .join('\n');
