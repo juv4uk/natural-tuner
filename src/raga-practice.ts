@@ -214,15 +214,58 @@ ragaProfiles.forEach((definition) => {
   ragaSelect.append(option);
 });
 
+function restoreUrlState(): void {
+  const url = new URL(window.location.href);
+  const requestedRaga = url.searchParams.get('raga');
+  if (requestedRaga && ragaProfiles.some((profile) => profile.id === requestedRaga)) {
+    ragaSelect.value = requestedRaga;
+  }
+  const requestedSa = url.searchParams.get('sa');
+  if (requestedSa !== null) {
+    const parsedSa = Number(requestedSa);
+    if (Number.isFinite(parsedSa) && parsedSa >= 50 && parsedSa <= 1_000) {
+      saInput.value = String(parsedSa);
+    }
+  }
+}
+
+function syncUrlState(): void {
+  const url = new URL(window.location.href);
+  url.searchParams.set('raga', ragaSelect.value);
+  const rawSa = saInput.value.trim();
+  const parsedSa = rawSa === '' ? Number.NaN : Number(rawSa);
+  if (Number.isFinite(parsedSa) && parsedSa >= 50 && parsedSa <= 1_000) {
+    url.searchParams.set('sa', rawSa);
+  } else {
+    url.searchParams.delete('sa');
+  }
+  window.history.replaceState(null, '', url);
+}
+
+function registerPwa(): void {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator) || !window.isSecureContext) return;
+  const baseUrl = new URL(import.meta.env.BASE_URL, window.location.origin);
+  const workerUrl = new URL('service-worker.js', baseUrl);
+  navigator.serviceWorker.register(workerUrl, { scope: baseUrl.pathname }).catch((error: unknown) => {
+    console.warn('Не вдалося зареєструвати офлайн-кеш Natural Tuner.', error);
+  });
+}
+
 ragaSelect.value = ragaProfiles[0]!.id;
+restoreUrlState();
 renderMetadata();
 updateProfile();
+registerPwa();
 
 ragaSelect.addEventListener('change', () => {
   renderMetadata();
   updateProfile();
+  syncUrlState();
 });
-saInput.addEventListener('input', updateProfile);
+saInput.addEventListener('input', () => {
+  updateProfile();
+  syncUrlState();
+});
 playArohaButton.addEventListener('click', () => void playSequence('aroha'));
 playAvarohaButton.addEventListener('click', () => void playSequence('avaroha'));
 playPakadButton.addEventListener('click', () => void playSequence('pakad'));
