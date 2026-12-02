@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { centsBetween } from '../src/core/cents';
 import { ratioToCents, ratioToFrequency, deviationFromTwelveTet, simplifyRatio } from '../src/core/ratios';
 import { beatRateHz, buildProfile, nearestDegree } from '../src/core/scale';
-import { buildProfiles, profileDefinitions } from '../src/data/profiles';
+import { buildProfiles, DEFAULT_PROFILE_ID, profileDefinitions } from '../src/data/profiles';
 
 function noteFrequency(profileId: string, noteId: string, referenceA4Hz = 432): number {
   const profile = buildProfiles(referenceA4Hz).find((item) => item.id === profileId);
@@ -112,6 +112,15 @@ describe('degree matching', () => {
   it('computes beat rates between sustained tones', () => {
     expect(beatRateHz(432, 434.5)).toBeCloseTo(2.5, 8);
   });
+});
+
+it('uses a 12-semitone chromatic profile as the default UI mode', () => {
+  expect(DEFAULT_PROFILE_ID).toBe('c-major-5-limit-chromatic');
+  const profile = buildProfiles(432).find((item) => item.id === DEFAULT_PROFILE_ID)!;
+  const primaryPositions = profile.notes
+    .filter((item) => !item.isAlternative && item.centsFromTonic < 1200)
+    .map((item) => Math.round(item.centsFromTonic / 100));
+  expect(primaryPositions).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
 });
 
 describe('chromatic profile', () => {
