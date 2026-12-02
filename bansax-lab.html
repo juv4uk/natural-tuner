@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#101820" />
+    <meta name="description" content="Контрольований журнал акустичних експериментів Бансакса: геометрія, тростина, повтори, спектр і стабільність режимів." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Bansax Lab" />
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+    <link rel="icon" href="%BASE_URL%icon.svg" type="image/svg+xml" />
+    <title>Бансакс · лабораторія вимірювань — Natural Tuner</title>
+  </head>
+  <body>
+    <div id="bansax-lab" class="bansax-lab">
+      <header class="lab-topbar">
+        <a class="lab-brand" href="%BASE_URL%">
+          <span class="lab-mark">N</span>
+          <span>Natural Tuner</span>
+        </a>
+        <nav aria-label="Навігація">
+          <a href="%BASE_URL%">Головний тюнер</a>
+          <a href="%BASE_URL%raga-practice.html">Практика раґ</a>
+        </nav>
+      </header>
+
+      <main class="lab-main">
+        <section class="lab-intro">
+          <p class="eyebrow">BANSAX · FIELD EXPERIMENTS</p>
+          <h1>Лабораторія <em>Бансакса</em></h1>
+          <p>Контрольована серія вимірювань до свердління отворів. Одна геометрія — кілька повторів; змінюємо лише один фактор за раз.</p>
+        </section>
+
+        <section class="lab-notice" aria-labelledby="protocol-warning-title">
+          <div class="lab-notice-mark" aria-hidden="true">!</div>
+          <div>
+            <h2 id="protocol-warning-title">Три режими — не три гармоніки</h2>
+            <p>Попередні спостереження близько 177–178, 478–482 та 702–709 Гц отримувалися за різних умов видування. Не трактуй їх як одночасні піки одного спектра. Для кожного режиму записуй окремі повтори й FFT кожного конкретного повтору.</p>
+          </div>
+        </section>
+
+        <section class="lab-panel" aria-labelledby="session-title">
+          <div class="lab-panel-heading">
+            <div>
+              <p class="eyebrow">01 · СЕСІЯ</p>
+              <h2 id="session-title">Паспорт вимірювання</h2>
+            </div>
+            <div class="lab-toolbar">
+              <label class="visually-hidden" for="session-select">Активна сесія</label>
+              <select id="session-select" aria-label="Активна сесія"></select>
+              <button id="new-session" class="button button-secondary" type="button">Нова сесія</button>
+            </div>
+          </div>
+          <div class="lab-grid lab-grid-one">
+            <label class="field">
+              <span>Назва сесії</span>
+              <input id="session-name" type="text" maxlength="250" />
+            </label>
+          </div>
+          <div class="lab-toolbar lab-export">
+            <button id="export-json" class="button button-secondary" type="button">Експорт архіву JSON</button>
+            <button id="export-csv" class="button button-secondary" type="button">Експорт активної сесії CSV</button>
+            <button id="import-archive" class="button button-secondary" type="button">Імпорт JSON</button>
+            <input id="import-file" type="file" accept="application/json,.json" hidden />
+            <span id="save-status" class="lab-status" role="status" aria-live="polite">Збереження локально увімкнене.</span>
+          </div>
+        </section>
+
+        <section class="lab-panel" aria-labelledby="geometry-title">
+          <div class="lab-panel-heading">
+            <div>
+              <p class="eyebrow">02 · НУЛЬОВА ГЕОМЕТРІЯ</p>
+              <h2 id="geometry-title">Зафіксуй конструкцію</h2>
+            </div>
+            <span class="tag">Перед кожною серією</span>
+          </div>
+          <p class="lab-section-intro">Вимірюй фізичні розміри по осі каналу. Зовнішня сума 44 + 11 см із паспорта — лише попередній запис, не заміна виміру повного акустичного шляху від площини тростини до відкритого торця.</p>
+          <div class="lab-grid">
+            <label class="field">
+              <span>Пряма частина, мм</span>
+              <input id="geometry-body" type="number" min="50" max="1500" step="0.1" placeholder="Виміряти" inputmode="decimal" />
+            </label>
+            <label class="field">
+              <span>Перехідник по осі, мм</span>
+              <input id="geometry-adapter" type="number" min="0" max="1000" step="0.1" placeholder="Виміряти" inputmode="decimal" />
+            </label>
+            <label class="field">
+              <span>Кут вигину, °</span>
+              <input id="geometry-angle" type="number" min="0" max="180" step="0.1" placeholder="Виміряти" inputmode="decimal" />
+            </label>
+            <label class="field">
+              <span>Посадка мундштука, мм</span>
+              <input id="geometry-insertion" type="number" min="0" max="150" step="0.1" placeholder="Відмітити" inputmode="decimal" />
+            </label>
+            <label class="field">
+              <span>Внутрішній діаметр каналу, мм</span>
+              <input id="geometry-bore" type="number" min="2" max="100" step="0.1" placeholder="Виміряти" inputmode="decimal" />
+            </label>
+            <label class="field">
+              <span>Товщина стінки, мм</span>
+              <input id="geometry-wall" type="number" min="0.1" max="30" step="0.1" placeholder="Виміряти" inputmode="decimal" />
+            </label>
+            <label class="field">
+              <span>Герметичність стиків</span>
+              <select id="geometry-joint">
+                <option value="unknown">Ще не перевірено</option>
+                <option value="sealed">Герметично</option>
+                <option value="leak">Є витік</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Стан отворів</span>
+              <select id="geometry-holes">
+                <option value="none">Без отворів</option>
+                <option value="pilot">Один пілотний отвір</option>
+                <option value="multiple">Кілька отворів</option>
+              </select>
+            </label>
+          </div>
+          <label class="field">
+            <span>Інші примітки до геометрії / стиків</span>
+            <textarea id="geometry-notes" rows="2" placeholder="Уступи, звуження, круглість, ущільнення…"></textarea>
+          </label>
+        </section>
+
+        <section class="lab-panel" aria-labelledby="reed-title">
+          <div class="lab-panel-heading">
+            <div>
+              <p class="eyebrow">03 · ТРОСТИНА Й УМОВИ</p>
+              <h2 id="reed-title">Зафіксуй виконавський контекст</h2>
+            </div>
+          </div>
+          <div class="lab-grid">
+            <label class="field">
+              <span>Маркування / модель тростини</span>
+              <input id="reed-model" type="text" maxlength="250" placeholder="Наприклад, tenor reed…" />
+            </label>
+            <label class="field">
+              <span>Міцність тростини</span>
+              <input id="reed-strength" type="text" maxlength="100" placeholder="Наприклад, 2.5" />
+            </label>
+            <label class="field">
+              <span>Стан тростини</span>
+              <select id="reed-moisture">
+                <option value="unknown">Не зазначено</option>
+                <option value="dry">Суха</option>
+                <option value="soaked">Зволожена</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Час зволоження, хв</span>
+              <input id="reed-soak" type="number" min="0" max="240" step="1" placeholder="Якщо зволожена" inputmode="numeric" />
+            </label>
+            <label class="field">
+              <span>Температура повітря, °C</span>
+              <input id="environment-temp" type="number" min="-50" max="70" step="0.1" placeholder="Виміряти" inputmode="decimal" />
+            </label>
+            <label class="field">
+              <span>Відносна вологість, %</span>
+              <input id="environment-humidity" type="number" min="0" max="100" step="1" placeholder="За наявності" inputmode="decimal" />
+            </label>
+          </div>
+          <label class="field">
+            <span>Посадка тростини, положення губ і мундштука</span>
+            <textarea id="reed-notes" rows="2" placeholder="Фіксуй орієнтир, щоб відтворити положення в наступному повторі."></textarea>
+          </label>
+          <label class="field">
+            <span>Загальні примітки сесії</span>
+            <textarea id="session-notes" rows="2" placeholder="Що важливо для відтворення цієї серії?"></textarea>
+          </label>
+        </section>
+
+        <section class="lab-panel" aria-labelledby="trial-title">
+          <div class="lab-panel-heading">
+            <div>
+              <p class="eyebrow">04 · ПОВТОРИ</p>
+              <h2 id="trial-title">Додати вимірювання</h2>
+            </div>
+            <span class="tag">Мета: 3 повтори на групу</span>
+          </div>
+          <p class="lab-section-intro">У межах однієї групи не змінюй геометрію й виконавську умову. Щоб дослідити вплив тиску, амбушура або посадки тростини, створи окрему групу фактора.</p>
+          <form id="trial-form">
+            <div class="lab-grid">
+              <label class="field">
+                <span>Стійкий режим</span>
+                <select id="trial-mode">
+                  <option value="low">Нижній</option>
+                  <option value="middle">Середній</option>
+                  <option value="high">Верхній</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Фактор цієї групи</span>
+                <select id="trial-factor">
+                  <option value="baseline">Базовий стан</option>
+                  <option value="air-pressure">Тиск повітря</option>
+                  <option value="embouchure">Амбушур</option>
+                  <option value="jaw">Положення щелепи</option>
+                  <option value="reed">Тростина</option>
+                  <option value="adapter-position">Посадка мундштука / перехідника</option>
+                  <option value="geometry">Зміна геометрії</option>
+                  <option value="other">Інше</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Опис зміни фактора</span>
+                <input id="trial-factor-value" type="text" maxlength="500" placeholder="Порожньо для базового стану" />
+              </label>
+              <label class="field">
+                <span>Номер повтору</span>
+                <input id="trial-repeat" type="number" min="1" max="20" step="1" value="1" required />
+              </label>
+            </div>
+            <div class="lab-grid lab-grid-frequency">
+              <label class="field">
+                <span>Обрана основна частота, Гц</span>
+                <input id="trial-fundamental" type="number" min="20" max="5000" step="0.01" placeholder="Перевірити спектр" inputmode="decimal" />
+              </label>
+              <label class="field">
+                <span>YIN, Гц</span>
+                <input id="trial-yin" type="number" min="20" max="5000" step="0.01" placeholder="Якщо доступно" inputmode="decimal" />
+              </label>
+              <label class="field">
+                <span>MPM, Гц</span>
+                <input id="trial-mpm" type="number" min="20" max="5000" step="0.01" placeholder="Якщо доступно" inputmode="decimal" />
+              </label>
+              <label class="field">
+                <span>Автокореляція, Гц</span>
+                <input id="trial-autocorrelation" type="number" min="20" max="5000" step="0.01" placeholder="Якщо доступно" inputmode="decimal" />
+              </label>
+            </div>
+            <label class="field">
+              <span>FFT-піки: один на рядок у форматі Гц:дБ</span>
+              <textarea id="trial-fft" rows="3" placeholder="177.5:-18&#10;355:-25&#10;532.5:-31"></textarea>
+              <small>Рівень дБ необов'язковий. Зберігай піки кожного повтору окремо, не змішуючи спектри різних режимів.</small>
+            </label>
+            <label class="field">
+              <span>Амбушур, повітря, перехід між режимами та інші спостереження</span>
+              <textarea id="trial-notes" rows="2" placeholder="Що відчувалося і що саме змінилося під час цього повтору?"></textarea>
+            </label>
+            <div class="lab-form-actions">
+              <button class="button button-primary" type="submit">Зберегти повтор</button>
+              <span id="trial-status" class="lab-status" role="status" aria-live="polite">Потрібна хоча б одна оцінка частоти.</span>
+            </div>
+          </form>
+        </section>
+
+        <section class="lab-panel" aria-labelledby="summary-title">
+          <div class="lab-panel-heading">
+            <div>
+              <p class="eyebrow">05 · ПОВТОРЮВАНІСТЬ</p>
+              <h2 id="summary-title">Зведення серії</h2>
+            </div>
+          </div>
+          <p class="lab-section-intro">Групи не об'єднують між собою: нижній, середній і верхній — окремі стійкі режими, а не припущені гармоніки. Розкид у центах показує відстань між мінімальним і максимальним повтором у межах саме цієї групи.</p>
+          <div id="summary-cards" class="lab-summary-grid">
+            <p class="lab-empty">Додай повтори, щоб побачити стабільність режимів.</p>
+          </div>
+        </section>
+
+        <section class="lab-panel" aria-labelledby="trials-title">
+          <div class="lab-panel-heading">
+            <div>
+              <p class="eyebrow">06 · ЖУРНАЛ</p>
+              <h2 id="trials-title">Усі повтори</h2>
+            </div>
+            <span id="trial-count" class="tag">0 записів</span>
+          </div>
+          <div class="lab-table-wrap">
+            <table class="lab-table">
+              <thead>
+                <tr>
+                  <th>Режим</th><th>Фактор</th><th>Повтор</th><th>F₀, Гц</th>
+                  <th>YIN</th><th>MPM</th><th>AC</th><th>FFT</th><th></th>
+                </tr>
+              </thead>
+              <tbody id="trial-rows">
+                <tr><td colspan="9" class="lab-empty">Поки немає записів.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <footer class="lab-footer">
+          <p>Локальний журнал працює в цьому браузері. Експортуй JSON як резервну копію, а CSV — для порівняння в електронній таблиці. Мікрофонний FFT є спектром вихідного звуку, не прямим вимірюванням акустичного імпедансу.</p>
+          <a href="%BASE_URL%docs/BANSAX.md">Паспорт Бансакса</a>
+        </footer>
+      </main>
+    </div>
+    <script type="module" src="%BASE_URL%src/bansax-lab.ts"></script>
+  </body>
+</html>
