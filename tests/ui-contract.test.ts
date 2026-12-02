@@ -90,6 +90,12 @@ describe('UI contract', () => {
     expect(css).toMatch(/\.swara-readout\s*\{[^}]*min-height:\s*1\.2em;[^}]*\}/);
   });
 
+  it('lets the player set the output level of the tones', () => {
+    expect(html).toContain('id="tone-level"');
+    expect(html).toContain('type="range"');
+    expect(main).toContain('toneLevelToGain(Number(toneLevelInput.value))');
+  });
+
   it('provides an Indian drone control', () => {
     expect(html).toContain('id="play-drone"');
     expect(main).toContain('buildDrone(activeProfile()');
