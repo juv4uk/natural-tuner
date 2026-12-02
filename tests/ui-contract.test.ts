@@ -51,6 +51,12 @@ describe('UI contract', () => {
     expect(main).toContain('profiles = resolveProfiles(referenceA4Hz)');
   });
 
+  it('provides an Indian drone control', () => {
+    expect(html).toContain('id="play-drone"');
+    expect(main).toContain('buildDrone(activeProfile()');
+    expect(main).toContain("upperSa: true");
+  });
+
   it('provides arbitrary CSV tuning table import', () => {
     expect(html).toContain('id="import-table"');
     expect(html).toContain('id="table-file"');
