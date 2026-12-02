@@ -1,5 +1,8 @@
 # Шруті-таблиця: 22 шруті як дані
 
+> Повний довідник із джерелом на кожне твердження — [SHRUTI-22-REFERENCE.md](SHRUTI-22-REFERENCE.md). Таблиця для коду — [data/shruti-22.csv](data/shruti-22.csv).
+
+
 > Це довідка про **решітку**, з якої раґи вибирають ноти. Про самі раґи (Яман, Бгайрав, Тоді) — у [INDIAN-TUNING.md](INDIAN-TUNING.md).
 
 <!-- SPDX-License-Identifier: SEE LICENSE IN LICENSE -->

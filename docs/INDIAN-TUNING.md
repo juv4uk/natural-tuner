@@ -1,5 +1,8 @@
 # Індійський стрій у Natural Tuner
 
+> Числові значення й розбіжності джерел — [SHRUTI-22-REFERENCE.md](SHRUTI-22-REFERENCE.md).
+
+
 > Решітка 22 шруті як дані (окремо від раґ) — у [INDIAN_SHRUTI.md](INDIAN_SHRUTI.md).
 
 <!-- SPDX-License-Identifier: LicenseRef-Volnist -->
