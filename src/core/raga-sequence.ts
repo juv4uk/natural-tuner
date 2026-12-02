@@ -43,6 +43,12 @@ function parseSwara(token: string): ParsedSwara {
     throw new TypeError('Непідтримуваний знак sargam: ' + token);
   }
 
+  const lowerOctaveMarks = match[1] ?? '';
+  const upperOctaveMarks = match[4] ?? '';
+  if (lowerOctaveMarks.length > 0 && upperOctaveMarks.length > 0) {
+    throw new TypeError('Знаки нижньої та верхньої октави не можна поєднувати: ' + token);
+  }
+
   const degreeSymbol = match[2];
   if (!degreeSymbol) throw new TypeError('Порожній ступінь sargam: ' + token);
   const baseDegree = degreeSymbol + (match[3] ?? '');
