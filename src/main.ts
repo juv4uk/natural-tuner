@@ -8,6 +8,7 @@ import { beatRateHz, buildProfile, nearestDegree } from './core/scale';
 import type { ProfileDefinition, TuningNote, TuningProfile } from './core/scale';
 import { parseProfileDefinition, serializeProfileDefinition } from './core/profile-io';
 import { practiceInstruments, summarisePractice } from './core/practice-summary';
+import { DEFAULT_TONE_LEVEL, toneLevelToGain } from './core/tone-level';
 import {
   IMPORTED_PROFILES_STORAGE_KEY,
   parseImportedProfiles,
@@ -179,6 +180,7 @@ const measurementCount = byId<HTMLElement>('measurement-count');
 const practiceSummary = byId<HTMLDivElement>('practice-summary');
 const practiceSummaryRows = byId<HTMLDivElement>('practice-summary-rows');
 const practiceInstrumentSelect = byId<HTMLSelectElement>('practice-instrument');
+const toneLevelInput = byId<HTMLInputElement>('tone-level');
 const measurementStorageStatus = byId<HTMLElement>('measurement-storage-status');
 const exportMeasurementsButton = byId<HTMLButtonElement>('export-measurements');
 const instrumentInput = byId<HTMLInputElement>('context-instrument');
@@ -1286,7 +1288,7 @@ async function playTones(label: string, frequencies: number[], source: PlaybackS
   const status = source === 'interval' ? intervalPlaybackStatus : source === 'chord' ? chordPlaybackStatus : toneStatus;
   stopButton.disabled = false;
   try {
-    await tonePlayer.play(frequencies);
+    await tonePlayer.play(frequencies, { gain: toneLevelToGain(Number(toneLevelInput.value)).gain });
     if (generation !== tonePlaybackGeneration || !tonePlayer.isPlaying) return;
     const beats = frequencies.length > 1 ? ` · биття ${beatRateHz(frequencies[0]!, frequencies[1]!).toFixed(2)} Hz` : '';
     toneStatus.textContent = `Грає: ${label}${beats}`;
@@ -1311,6 +1313,16 @@ playTargetButton.addEventListener('click', () => {
 });
 
 practiceInstrumentSelect.addEventListener('change', () => renderPracticeSummary());
+
+toneLevelInput.value = String(DEFAULT_TONE_LEVEL);
+toneLevelInput.addEventListener('input', () => {
+  // Changing the level while a tone is sounding restarts it: a slider that only takes
+  // effect on the next click reads as broken.
+  if (tonePlayer.isPlaying) {
+    const playing = tonePlayer.frequencies;
+    void tonePlayer.play([...playing], { gain: toneLevelToGain(Number(toneLevelInput.value)).gain });
+  }
+});
 
 const playDroneButton = byId<HTMLButtonElement>('play-drone');
 

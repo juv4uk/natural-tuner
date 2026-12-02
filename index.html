@@ -362,6 +362,11 @@
               <button id="play-tonic" class="chip" type="button">Базова нота</button>
               <button id="play-target" class="chip" type="button">Ціль</button>
               <button id="play-both" class="chip" type="button">Обидва · биття</button>
+              <label class="field field-inline">
+                <span>Гучність</span>
+                <input id="tone-level" type="range" min="0" max="1" step="0.01" value="0.57"
+                       title="Гучність опорних тонів і дрону" />
+              </label>
               <button id="play-drone" class="chip" type="button" title="Са + Па, чистими відношеннями 3/2">Дрон · Са + Па</button>
               <button id="capture-sa" class="chip" type="button" title="Перевірити стабільні кадри мікрофона перед прийняттям Са">Оцінити Sa</button>
               <button id="accept-sa-candidate" class="chip" type="button" hidden disabled>Прийняти Sa</button>
