@@ -105,7 +105,7 @@
 
             <section class="instrument-section" aria-labelledby="bore-title">
               <h3 id="bore-title">Калькулятор положень отворів</h3>
-              <p>Рахує за <strong>вашою</strong> виміряною нотою, а не за кресленням: мундштук, тростина й перехідник зсувають акустичну довжину, і прирівнювати її до фізичної не можна. Відлік — від відкритого торця.</p>
+              <p>Розрахунок починається з <strong>виміряної</strong> нижньої ноти. Таблиця показує акустичні координати від ідеалізованої закритої межі (reed reference), а не фізичні відстані від краю труби. Акустичну довжину не можна автоматично переносити на корпус.</p>
               <div class="bore-controls">
                 <label class="field">
                   <span>Нижня нота, Гц</span>
@@ -131,14 +131,14 @@
               <p class="bore-summary" id="bore-summary" role="status"></p>
               <div class="bore-table-wrap">
                 <table class="bore-table">
-                  <caption class="muted-label">Положення отворів від відкритого торця</caption>
+                  <caption class="muted-label">Акустичні координати від закритої межі моделі</caption>
                   <thead>
-                    <tr><th scope="col">Ступінь</th><th scope="col">Частота, Гц</th><th scope="col">Від торця, мм</th></tr>
+                    <tr><th scope="col">Ступінь</th><th scope="col">Частота, Гц</th><th scope="col">Акустична відстань, мм</th></tr>
                   </thead>
                   <tbody id="bore-rows"></tbody>
                 </table>
               </div>
-              <p class="instrument-note"><strong>Це не креслення.</strong> Похибка в кілька міліметрів — нормальна: не враховано частоту зрізу, вплив сусідніх отворів і гнучкість тростини. Свердліть один отвір, виміряйте, виведіть поправку свого корпуса — і лише тоді решту.</p>
+              <p class="instrument-note"><strong>Не свердліть за цією таблицею.</strong> Значення є координатами акустичної моделі, а не мітками на фізичному корпусі. У нашому прототипі фізичні 55 см не узгоджуються з <code>L_eff ≈ 48,3 см</code>; спершу потрібно встановити фізичний датум і перевірити модель на знімній герметичній пілотній втулці. Основний корпус PE100 не свердлити до цієї перевірки.</p>
             </section>
 
             <section class="instrument-section" aria-labelledby="instrument-targets-title">

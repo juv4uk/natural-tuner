@@ -38,10 +38,18 @@ describe('Bore calculator panel', () => {
     expect(main).toMatch(/renderBoreCalculator\(\);/);
   });
 
-  it('says what it cannot do instead of looking authoritative', () => {
+  it('labels the values as acoustic coordinates from the closed reference', () => {
     const section = html.slice(html.indexOf('id="bore-title"'), html.indexOf('instrument-targets-title'));
-    expect(section).toContain('не креслення');
-    expect(section).toContain('Свердліть один отвір');
+    expect(section).toContain('закритої межі моделі');
+    expect(section).toContain('Акустична відстань');
+  });
+
+  it('warns against drilling the main tube before physical calibration', () => {
+    const section = html.slice(html.indexOf('id="bore-title"'), html.indexOf('instrument-targets-title'));
+    expect(section).toContain('Не свердліть за цією таблицею');
+    expect(section).toContain('знімній герметичній пілотній втулці');
+    expect(section).toContain('Основний корпус PE100 не свердлити');
+    expect(section).not.toContain('Свердліть один отвір');
   });
 
   it('warns instead of printing rows when a hole is wider than the bore', () => {
