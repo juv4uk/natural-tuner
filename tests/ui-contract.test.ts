@@ -239,7 +239,12 @@ describe('keyboard access outside the dial', () => {
   });
 
   it('keeps the dial markers focusable and named', () => {
-    expect(main).toContain("marker.setAttribute('tabindex', '0')");
+    // Focusability comes from the roving tab stop, not from putting every marker in
+    // the tab order: one marker holds tabindex="0" at a time, the rest are reachable
+    // with the arrow keys. Asserting tabindex="0" on the marker itself pinned the
+    // defect that #20 removed.
+    expect(main).toContain("marker.setAttribute('tabindex', '-1')");
+    expect(main).toContain('function setRovingTabStop(');
     expect(main).toContain("marker.addEventListener('keydown'");
   });
 });
