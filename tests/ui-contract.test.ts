@@ -51,6 +51,14 @@ describe('UI contract', () => {
     expect(main).toContain('profiles = resolveProfiles(referenceA4Hz)');
   });
 
+  it('provides arbitrary CSV tuning table import', () => {
+    expect(html).toContain('id="import-table"');
+    expect(html).toContain('id="table-file"');
+    expect(html).toContain('accept=".csv,text/csv"');
+    expect(main).toContain('importTuningTable(await file.text()');
+    expect(main).toContain('importedProfileDefinitions.push(definition)');
+  });
+
   it('collects instrument conditions and provides persistent CSV history controls', () => {
     for (const id of [
       'context-instrument',
