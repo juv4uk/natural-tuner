@@ -77,7 +77,9 @@
 | Накладання FFT-піків на непарну серію — чи це один звук, чи три режими | `src/core/resonance-fit.ts`, `tests/resonance-fit.test.ts`, `src/bansax-lab.ts`, `bansax-lab.html` | агент-помічник (сесія 2026-12-03) | готово · PR #172 merged `45b3545`; PR CI 46980763737 success; post-merge CI 46981182297 success; Pages deploy 46981182444 success · 2026-12-03 |
 | Дослідження відео FaaR: кадри, перевірка тверджень, історія 432/440 | `docs/FAAR_VIDEO_FRAMES.md`, `docs/FAAR_VIDEO_ANALYSIS.md`, `docs/screenshots/faar/*`, `tests/faar-onscreen-table.test.ts` | агент-помічник (сесія 2026-12-03) | у роботі |
 | Ранжування неоднозначного F₀: 3f/5f проти субгармоніки 9f/15f | `src/core/resonance-fit.ts`, `tests/resonance-fit.test.ts`, `docs/BANSAX_ACOUSTIC_METHOD.md` | поточна сесія | готово · PR #181 merged `e0c2d07`; PR CI 46982862457 success (658 tests); post-merge CI 46983158298 success; Pages deploy 46983158297 success · 2026-12-03 |
-| Польова сесія: протокол першої гри й питання, на які застосунок не відповідає сам | `docs/FIELD-SESSION-PROTOCOL.md`, `index.html`, `src/styles.css`, `tests/field-session.test.ts`, `tests/core-modules-covered.test.ts` | поточна сесія | PR #189 · CI: verify, dial-acceptance, bansax-analysis-smoke успішні; ui-smoke ще виконується · 2026-12-03 |
+| Польова сесія: протокол першої гри й питання, на які застосунок не відповідає сам | `docs/FIELD-SESSION-PROTOCOL.md`, `index.html`, `src/styles.css`, `tests/field-session.test.ts`, `tests/core-modules-covered.test.ts` | поточна сесія | готово · PR #189 злитий `031a6f4`; PR CI 46986085221 success; post-merge CI 46986242028 success; Pages deploy 46986242025 success · 2026-12-03 |
+| Знімок умов на момент кожного повтору Бансакса (геометрія, тростина, середовище; старі записи без вигаданих значень) | `src/core/bansax-experiment.ts`, `src/bansax-lab.ts`, `src/bansax-lab.css`, `tests/bansax-trial-snapshot.test.ts`, `docs/BANSAX_TRIAL_SNAPSHOTS.md`, `scripts/ui-smoke.mjs` | PR #188 | готово · злитий `a8e9d20`; PR CI 46985647320, post-merge CI 46985847139 і Pages deploy 46985847097 успішні · 2026-12-03 |
+| Експорт підсумку практики в CSV разом із походженням і активними фільтрами | `src/core/practice-summary.ts`, `src/main.ts`, `index.html`, `tests/practice-summary.test.ts`, `tests/ui-contract.test.ts` | PR #187 | готово · злитий `3457455`; PR CI 46985084749 успішний; фінальний main CI 46986242028 і Pages deploy 46986242025 успішні · 2026-12-03 |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
 | Мікрофонне захоплення повтору Бансакса: 2,4 с, YIN/MPM/AC confidence-gated медіани, усереднений FFT; F₀ лишається ручним | `src/core/bansax-capture.ts`, `src/bansax-lab.ts`, `bansax-lab.html`, `tests/bansax-capture.test.ts`, `scripts/ui-smoke.mjs` | PR #146 | готово · merge `64c5260`; CI 46972768902: verify, ui-smoke, dial-acceptance — success · 2026-12-02 |
 | Стійкість мікрофонного захоплення Бансакса: октавні перемикання, P05–P95, логарифмічна медіана, provenance тракту та прапорець ручного редагування | `src/core/bansax-capture.ts`, `src/core/bansax-experiment.ts`, `src/bansax-lab.ts`, `tests/bansax-capture.test.ts`, `tests/bansax-experiment.test.ts`, `tests/pwa.test.ts`, `docs/BANSAX_CAPTURE_STABILITY.md` | PR #165 | готово · merge `71e0ef6`; PR CI 46978728771 success; post-merge CI 46979058601 success; Pages deploy 46979058550 success · 2026-12-02 |
@@ -87,12 +89,12 @@
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
 
 
-| Український хроматичний UI, окремі Stop для опорного тону/інтервалу/акорду, реєстрація індійського pitch contour | `src/main.ts`, `index.html`, `src/core/tuner-selection.ts`, `src/audio/tone.ts`, `tests/tone-player.test.ts`, `tests/tuner-selection.test.ts`, `tests/ui-contract.test.ts` | PR #84 | у роботі · 12 півтонів за замовчуванням; повні 22 шруті збережені; запис/експорт траєкторії доступний у паспорті |
+| Український хроматичний UI, фільтрація альтернатив у звичайному виборі, окремі Stop для опорного тону/інтервалу/акорду | `src/main.ts`, `index.html`, `src/core/tuner-selection.ts`, `src/audio/tone.ts`, `tests/tone-player.test.ts`, `tests/tuner-selection.test.ts`, `tests/ui-contract.test.ts` | PR #84 | готово · PR #84 злитий `4e46ee0`; 12 півтонів за замовчуванням, усі позиції 22 шруті збережені; повторні PR #64/#86/#87 закриті як застарілі · 2026-12-03 |
 
 ## Поточний стан
 
 - Версія: `0.5.0`.
-- Основна гілка містить squash merge commit `54aee44` (PR #9: уточнення акустичної моделі Бансакса); PR #2 та PR #5 також злиті.
+- Поточний `main`: `031a6f4` (після злиття PR #187 — CSV-підсумок практики, PR #188 — знімок умов повтору Бансакса, PR #189 — польова сесія); історичні PR #2, #5 та #9 також злиті.
 - CI на `main`: успішні `npm ci`, `npm test`, `npm run build`, `npm run build:pages`.
 - Блоки 1–2 (ядро строю, хроматика, FFT-гармоніки, MPM, біття) готові.
 - Блок 3: історія/експорт вимірювань і профілів JSON готові; довільний CSV-імпорт ще відкритий.
