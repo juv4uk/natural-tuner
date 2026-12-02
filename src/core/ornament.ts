@@ -7,6 +7,7 @@ export type GlideDirection = 'ascending' | 'descending' | 'stationary';
 export type OrnamentPhaseKind = 'glide' | 'hold';
 
 export interface OrnamentPhase {
+  segmentIndex: number;
   kind: OrnamentPhaseKind;
   startTimeMs: number;
   endTimeMs: number;
@@ -18,7 +19,23 @@ export interface OrnamentPhase {
   meanRateCentsPerSecond: number;
 }
 
+export interface OrnamentTraceGap {
+  startTimeMs: number;
+  endTimeMs: number;
+  durationMs: number;
+}
+
+export interface OrnamentModulationCandidate {
+  segmentIndex: number;
+  rateHz: number;
+  depthCents: number;
+  periodicity: number;
+  durationMs: number;
+}
+
 export interface OrnamentAnalysisOptions {
+  /** Split across gaps larger than this multiple of the median sample interval. */
+  maxGapFactor?: number;
   /** Lowest modulation frequency to consider, in Hz. */
   minModulationHz?: number;
   /** Highest modulation frequency to consider, in Hz. */
@@ -47,6 +64,13 @@ export interface OrnamentAnalysis {
   glideRateCentsPerSecond: number;
   /** How consistently adjacent pitch movement follows the net direction. Null for a stationary trace. */
   monotonicityPercent: number | null;
+  /** Number of continuous time-series segments separated by large gaps. */
+  segmentCount: number;
+  /** Number and details of unmeasured time gaps. */
+  gapCount: number;
+  gaps: OrnamentTraceGap[];
+  /** Per-segment modulation candidates; no autocorrelation is calculated across gaps. */
+  modulationCandidates: OrnamentModulationCandidate[];
   /** Number of steady phases located between two moving phases. */
   pauseCount: number;
   /** Combined duration of qualifying intermediate holds, in ms. */
@@ -80,6 +104,7 @@ interface IndexedPhase {
 }
 
 const DEFAULTS: Required<OrnamentAnalysisOptions> = {
+  maxGapFactor: 3,
   minModulationHz: 0.5,
   maxModulationHz: 12,
   minPeriodicity: 0.6,
@@ -100,7 +125,38 @@ function centsBetween(frequencyHz: number, referenceHz: number): number {
   return 1200 * Math.log2(frequencyHz / referenceHz);
 }
 
-function resampleUniform(points: readonly PitchTracePoint[]): UniformTrace {
+function splitAtGaps(
+  points: readonly PitchTracePoint[],
+  maxGapFactor: number,
+): { segments: PitchTracePoint[][]; gaps: OrnamentTraceGap[] } {
+  const intervals = points.slice(1).map((point, index) => point.timeMs - points[index]!.timeMs);
+  const typicalIntervalMs = median(intervals);
+  const segments: PitchTracePoint[][] = [[points[0]!]];
+  const gaps: OrnamentTraceGap[] = [];
+
+  for (let index = 1; index < points.length; index += 1) {
+    const previous = points[index - 1]!;
+    const current = points[index]!;
+    const intervalMs = current.timeMs - previous.timeMs;
+    if (intervalMs > typicalIntervalMs * maxGapFactor) {
+      gaps.push({
+        startTimeMs: previous.timeMs,
+        endTimeMs: current.timeMs,
+        durationMs: intervalMs,
+      });
+      segments.push([]);
+    }
+    segments.at(-1)!.push(current);
+  }
+
+  return { segments, gaps };
+}
+
+function resampleUniform(
+  points: readonly PitchTracePoint[],
+  referenceHz: number,
+  originTimeMs: number,
+): UniformTrace {
   const intervals = points.slice(1).map((point, index) => point.timeMs - points[index]!.timeMs);
   const intervalMs = median(intervals);
   const durationMs = points.at(-1)!.timeMs - points[0]!.timeMs;
@@ -108,7 +164,6 @@ function resampleUniform(points: readonly PitchTracePoint[]): UniformTrace {
   const timeMs: number[] = [];
   const timeSeconds: number[] = [];
   const cents: number[] = [];
-  const referenceHz = points[0]!.frequencyHz;
   let sourceIndex = 0;
 
   for (let sampleIndex = 0; sampleIndex < count; sampleIndex += 1) {
@@ -122,7 +177,7 @@ function resampleUniform(points: readonly PitchTracePoint[]): UniformTrace {
     const fraction = span === 0 ? 0 : (time - left.timeMs) / span;
     const frequencyHz = left.frequencyHz + (right.frequencyHz - left.frequencyHz) * fraction;
     timeMs.push(time);
-    timeSeconds.push((time - points[0]!.timeMs) / 1000);
+    timeSeconds.push((time - originTimeMs) / 1000);
     cents.push(centsBetween(frequencyHz, referenceHz));
   }
 
@@ -279,6 +334,7 @@ function materializePhases(
   indexedPhases: readonly IndexedPhase[],
   trace: UniformTrace,
   referenceHz: number,
+  segmentIndex: number,
 ): OrnamentPhase[] {
   return indexedPhases.map((phase) => {
     const startTimeMs = trace.timeMs[phase.startIndex]!;
@@ -288,6 +344,7 @@ function materializePhases(
     const durationMs = Math.max(0, endTimeMs - startTimeMs);
     const intervalCents = endCents - startCents;
     return {
+      segmentIndex,
       kind: phase.kind,
       startTimeMs,
       endTimeMs,
