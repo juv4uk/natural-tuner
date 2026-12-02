@@ -97,6 +97,8 @@ interface IndexedPhase {
   segmentIndex: number;
 }
 
+export const DEFAULT_MAX_INTERPOLATION_GAP_MS = 100;
+
 const DEFAULTS: Required<OrnamentAnalysisOptions> = {
   minModulationHz: 0.5,
   maxModulationHz: 12,
@@ -104,7 +106,7 @@ const DEFAULTS: Required<OrnamentAnalysisOptions> = {
   glideThresholdCentsPerSecond: 25,
   minPauseDurationMs: 80,
   velocityWindowMs: 60,
-  maxInterpolationGapMs: 100,
+  maxInterpolationGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS,
 };
 
 function median(values: readonly number[]): number {
