@@ -996,3 +996,17 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 
 /* 432 — єдиний випадок, коли твердження про «природність» має точну підставу. */
 .reference-explainer[data-pythagorean='true'] { color: var(--accent-strong); }
+
+/* Тренд сесії: одне речення, але воно відповідає на питання, якого таблиця
+   за ступенями не ставить — «чи я сповзаю з часом». */
+.practice-trend {
+  margin: 10px 0 0;
+  font-size: .85rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.practice-trend[data-verdict='drifting-sharp'],
+.practice-trend[data-verdict='drifting-flat'] {
+  color: var(--accent-strong);
+}
