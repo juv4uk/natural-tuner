@@ -39,7 +39,9 @@ jobs:
           java-version: '21'
       - uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0'
+          packages: 'platform-tools'
+      - name: Install Android 17 preview platform and Build Tools
+        run: sdkmanager --channel=3 --install "platforms;android-37.0" "build-tools;37.0.0"
       - run: npm ci
       - run: npm run android:debug
       - name: Verify debug APK
