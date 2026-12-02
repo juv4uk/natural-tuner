@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { buildProfile } from '../src/core/scale';
 import { profileDefinitions } from '../src/data/profiles';
 import {
+  findTableDrift,
   importTuningTable,
   parseTuningTableCsv,
   tableRowsToProfile,
@@ -240,6 +241,57 @@ describe('arbitrary CSV tuning table import', () => {
     expect(rows).toHaveLength(12);
     expect(rows[0]!.label).toBe('A');
     expect(rows[0]!.ratio).toEqual({ numerator: 1, denominator: 1 });
+  });
+});
+
+describe('table self-consistency', () => {
+  it('reports nothing when frequencies follow the declared ratios', () => {
+    const rows = parseTuningTableCsv('A,1/1,100\nD,4/3,133.3333333333\nE,5/4,125');
+    expect(findTableDrift(rows)).toEqual([]);
+  });
+
+  it('reports a row whose frequency disagrees with its ratio', () => {
+    // 150 Hz against a declared 3/2 above 100 Hz: the ratio says 150, so this is clean.
+    // 148 Hz is ~23 cents flat, which is a typo rather than rounding.
+    const rows = parseTuningTableCsv('A,1/1,100\nE,3/2,148');
+    const drift = findTableDrift(rows);
+    expect(drift).toHaveLength(1);
+    expect(drift[0]!.label).toBe('E');
+    expect(drift[0]!.cents).toBeLessThan(-20);
+  });
+
+  it('is anchor-free: the same table scaled by ten reports the same drift', () => {
+    const quiet = findTableDrift(parseTuningTableCsv('A,1/1,100\nE,3/2,148'));
+    const loud = findTableDrift(parseTuningTableCsv('A,1/1,1000\nE,3/2,1480'));
+    expect(quiet.map((item) => item.label)).toEqual(loud.map((item) => item.label));
+    expect(quiet[0]!.cents).toBeCloseTo(loud[0]!.cents, 6);
+  });
+
+  it('checks every frequency column independently', () => {
+    const rows = parseTuningTableCsv('A,1/1,100,200\nE,3/2,150,300\nG,2/1,201,400');
+    const drift = findTableDrift(rows);
+    // G is 2/1: 200 and 400 are right; 201 is about 8.6 cents sharp.
+    expect(drift).toHaveLength(1);
+    expect(drift[0]!.label).toBe('G');
+    expect(drift[0]!.column).toBe(1);
+  });
+
+  it('skips rows and columns that carry no frequency', () => {
+    expect(findTableDrift(parseTuningTableCsv('A,1/1\nE,3/2'))).toEqual([]);
+    expect(findTableDrift(parseTuningTableCsv('A,1/1,100\nE,3/2,150\nG,2/1'))).toEqual([]);
+  });
+
+  it('accepts a tolerance so ordinary rounding does not read as an error', () => {
+    const rows = parseTuningTableCsv('A,1/1,261.63\nE,3/2,392.44');
+    expect(findTableDrift(rows, 1)).toEqual([]);
+  });
+
+  it('finds no drift in the canonical table', () => {
+    const text = readFileSync(
+      fileURLToPath(new URL('../docs/data/nat-tuning-table.csv', import.meta.url)),
+      'utf8',
+    );
+    expect(findTableDrift(parseTuningTableCsv(text))).toEqual([]);
   });
 });
 
