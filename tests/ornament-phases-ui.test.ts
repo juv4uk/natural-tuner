@@ -55,13 +55,13 @@ describe('Ornament phase review UI', () => {
     expect(main).toContain('fragment.append(item)');
   });
 
-  it('uses the same median-interval gap boundary for CPN/STA and phase analysis', () => {
-    expect(main).toContain('function typicalPitchSampleIntervalMs');
-    expect(main).toContain('const CONTOUR_GAP_FACTOR = 3');
-    expect(main).toContain('analyzePitchContourComponents(points, { maxGapFactor: CONTOUR_GAP_FACTOR })');
-    expect(main).toContain('maxInterpolationGapMs: typicalPitchSampleIntervalMs(points) * CONTOUR_GAP_FACTOR');
-    expect(main).toContain('analysis.gaps.map((gap) => `${gap.startTimeMs}:${gap.endTimeMs}`)');
+  it('uses one shared absolute gap ceiling for CPN/STA and phase analysis', () => {
+    expect(main).toContain('DEFAULT_MAX_INTERPOLATION_GAP_MS');
+    expect(main).toContain('maxInterpolationGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS');
+    expect(main).toContain('maxGapMs: DEFAULT_MAX_INTERPOLATION_GAP_MS');
+    expect(main).toContain('analysis.phases.filter((phase) => phase.kind === \'gap\')');
     expect(main).toContain('gapTransitions.has(`${previous.timeMs}:${point.timeMs}`)');
+    expect(main).not.toContain('typicalPitchSampleIntervalMs');
   });
 
   it('does not estimate a pitch path or rate across a gap', () => {
