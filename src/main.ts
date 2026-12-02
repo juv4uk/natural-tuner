@@ -2,6 +2,7 @@ import './styles.css';
 import { centsBetween, formatCents } from './core/cents';
 import { pitchAnnouncement, type PitchAnnouncementState } from './core/announce';
 import { correctOctaveError, nearestEqualTemperedPitch } from './core/notes';
+import { selectableNotes } from './core/tuner-selection';
 import { beatRateHz, buildProfile, nearestDegree } from './core/scale';
 import type { ProfileDefinition, TuningNote, TuningProfile } from './core/scale';
 import { parseProfileDefinition, serializeProfileDefinition } from './core/profile-io';
@@ -9,8 +10,13 @@ import { findTableDrift, importTuningTable, parseTuningTableCsv } from './core/t
 import { formatRatio } from './core/ratios';
 import { compareNotes } from './core/interval';
 import { analyzeChordHarmonicConvergence } from './core/chord';
+import { TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, holePositions, speedOfSound } from './core/bore';
+import { analyzeOrnamentTrace } from './core/ornament';
+import { comparePitchContoursDtw } from './core/contour-dtw';
+import { PitchTraceRecorder, serializePitchTraceCsv } from './core/trace-recorder';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
 import { buildDrone } from './core/drone';
+import { baseOffsetCents, retuneProfileToBase } from './core/sa-capture';
 import {
   DEFAULT_PROFILE_ID,
   DEFAULT_REFERENCE_A4_HZ,
@@ -40,6 +46,34 @@ const byId = <T extends Element>(id: string): T => {
 };
 
 const profileSelect = byId<HTMLSelectElement>('profile-select');
+const ornamentRecordButton = byId<HTMLButtonElement>('ornament-record');
+const ornamentSaveReferenceButton = byId<HTMLButtonElement>('ornament-save-reference');
+const ornamentCompare = byId<HTMLElement>('ornament-compare');
+const ornamentCompareMean = byId<HTMLElement>('ornament-compare-mean');
+const ornamentCompareRms = byId<HTMLElement>('ornament-compare-rms');
+const ornamentCompareMax = byId<HTMLElement>('ornament-compare-max');
+const ornamentCompareDuration = byId<HTMLElement>('ornament-compare-duration');
+const ornamentCompareOffset = byId<HTMLElement>('ornament-compare-offset');
+const ornamentCompareNote = byId<HTMLElement>('ornament-compare-note');
+const ornamentExportButton = byId<HTMLButtonElement>('ornament-export');
+const ornamentStatus = byId<HTMLElement>('ornament-status');
+const ornamentResults = byId<HTMLElement>('ornament-results');
+const ornamentDuration = byId<HTMLElement>('ornament-duration');
+const ornamentSamples = byId<HTMLElement>('ornament-samples');
+const ornamentInterval = byId<HTMLElement>('ornament-interval');
+const ornamentGlide = byId<HTMLElement>('ornament-glide');
+const ornamentMonotonicity = byId<HTMLElement>('ornament-monotonicity');
+const ornamentTurns = byId<HTMLElement>('ornament-turns');
+const ornamentModulation = byId<HTMLElement>('ornament-modulation');
+const ornamentGaps = byId<HTMLElement>('ornament-gaps');
+const ornamentNote = byId<HTMLElement>('ornament-note');
+const boreFundamentalInput = byId<HTMLInputElement>('bore-fundamental');
+const boreDiameterInput = byId<HTMLInputElement>('bore-diameter');
+const boreHoleDiameterInput = byId<HTMLInputElement>('bore-hole-diameter');
+const boreWallInput = byId<HTMLInputElement>('bore-wall');
+const boreTemperatureInput = byId<HTMLInputElement>('bore-temperature');
+const boreRows = byId<HTMLElement>('bore-rows');
+const boreSummary = byId<HTMLElement>('bore-summary');
 const profileTitle = byId<HTMLElement>('profile-title');
 const profileTag = byId<HTMLElement>('profile-tag');
 const profileSource = byId<HTMLElement>('profile-source');
@@ -70,6 +104,8 @@ const intervalFrequencies = byId<HTMLElement>('interval-frequencies');
 const intervalDirection = byId<HTMLElement>('interval-direction');
 const intervalDescription = byId<HTMLElement>('interval-description');
 const playIntervalButton = byId<HTMLButtonElement>('play-interval');
+const stopIntervalButton = byId<HTMLButtonElement>('stop-interval');
+const intervalPlaybackStatus = byId<HTMLElement>('interval-playback-status');
 const chordFirstSelect = byId<HTMLSelectElement>('chord-first');
 const chordSecondSelect = byId<HTMLSelectElement>('chord-second');
 const chordThirdSelect = byId<HTMLSelectElement>('chord-third');
@@ -78,8 +114,15 @@ const chordCommonFrequency = byId<HTMLElement>('chord-common-frequency');
 const chordPartials = byId<HTMLDivElement>('chord-partials');
 const chordStatus = byId<HTMLElement>('chord-status');
 const playChordButton = byId<HTMLButtonElement>('play-chord');
+const stopChordButton = byId<HTMLButtonElement>('stop-chord');
+const chordPlaybackStatus = byId<HTMLElement>('chord-playback-status');
 const referenceSelect = byId<HTMLSelectElement>('reference-select');
 const referenceCustom = byId<HTMLInputElement>('reference-custom');
+const saField = byId<HTMLElement>('sa-field');
+const saCustom = byId<HTMLInputElement>('sa-custom');
+const saSourceBadge = byId<HTMLElement>('sa-source');
+const saClearWrap = byId<HTMLElement>('sa-clear-wrap');
+const saClear = byId<HTMLInputElement>('sa-clear');
 const autoTargetInput = byId<HTMLInputElement>('auto-target');
 const startButton = byId<HTMLButtonElement>('start-button');
 const stopButton = byId<HTMLButtonElement>('stop-button');
@@ -126,20 +169,47 @@ const spectrumStatus = byId<HTMLParagraphElement>('spectrum-status');
 const harmonicsTable = byId<HTMLDivElement>('harmonics-table');
 
 const tonePlayer = new TonePlayer();
+let tonePlaybackGeneration = 0;
+type PlaybackSource = 'reference' | 'interval' | 'chord';
+
+// Declared before `profiles` is built: resolveProfiles() reads it, and a `let`
+// read before its declaration throws at module load.
+let manualSaHz: number | null = null;
+let manualSaSource: 'manual' | 'measured' = 'manual';
 
 let referenceA4Hz = DEFAULT_REFERENCE_A4_HZ;
 const importedProfileDefinitions: ProfileDefinition[] = [];
+/**
+ * Sa measured on the actual instrument, if the player captured one.
+ *
+ * A real flute's Sa does not sit on a rational grid, and the profile format stores its
+ * anchor as an exact fraction. Rather than round the instrument to a tidy number, the
+ * captured frequency is kept here and applied after the profile is built.
+ */
+let capturedSaHz: number | null = null;
+
 let profiles: TuningProfile[] = resolveProfiles(referenceA4Hz);
-let activeProfileId = DEFAULT_PROFILE_ID;
+const CHROMATIC_PROFILE_ID = 'c-major-5-limit-chromatic';
+let activeProfileId = profileDefinitions.some((item) => item.id === CHROMATIC_PROFILE_ID)
+  ? CHROMATIC_PROFILE_ID
+  : DEFAULT_PROFILE_ID;
 let autoTarget = true;
 let manualTargetId = 'c4';
-let currentTarget: TuningNote = activeProfile().notes[0]!;
+let currentTarget: TuningNote = selectableNotes(activeProfile())[0]!;
 let intervalFirstId = 'c4';
 let intervalSecondId = 'g4';
 let chordNoteIds = ['c4', 'e4', 'g4'];
 let measurementHistory: MeasurementRecord[] = loadMeasurementHistory();
 let dialReferenceC4Hz: number | null = findDialOriginFrequency(activeProfile());
 let lastPlayedTargetHz: number | null = null;
+
+// Запис траєкторії для аналізу орнаментики. Дослідження описане в
+// docs/INDIAN_ORNAMENT_CAPTURE.md; тут воно вперше підключене до інтерфейсу.
+const traceRecorder = new PitchTraceRecorder();
+let traceStartedAt = 0;
+// Еталон для порівняння форми контуру. Тримається в пам'яті сесії: траєкторія —
+// це не той артефакт, який варто мовчки зберігати на диск.
+let referenceTrace: ReturnType<PitchTraceRecorder['getPoints']> | null = null;
 
 let audioContext: AudioContext | null = null;
 let stream: MediaStream | null = null;
@@ -158,21 +228,39 @@ let lastAutocorrelationPeriodicity = 0;
 let lastAnalysisAt = 0;
 let frameCounter = 0;
 
+function saOptions(): { saFrequencyHz?: number; saSource?: 'manual' | 'measured' } {
+  return manualSaHz === null ? {} : { saFrequencyHz: manualSaHz, saSource: manualSaSource };
+}
+
 function resolveProfiles(referenceHz: number): TuningProfile[] {
-  return [
-    ...buildProfiles(referenceHz),
-    ...importedProfileDefinitions.map((definition) => buildProfile(definition, referenceHz)),
+  // Two independent ways to move the base note, and they compose:
+  //   saOptions()  — the Sa the player set or confirmed, per profile;
+  //   capturedSaHz — a Sa measured from the instrument, applied to all.
+  // A captured Sa wins: it is a measurement of the instrument in hand, while a
+  // typed Sa is a declaration about how that instrument should be tuned.
+  const built = [
+    ...buildProfiles(referenceHz, saOptions()),
+    ...importedProfileDefinitions.map((definition) =>
+      buildProfile(definition, referenceHz, saOptions()),
+    ),
   ];
+  return capturedSaHz === null
+    ? built
+    : built.map((profile) => retuneProfileToBase(profile, capturedSaHz!));
 }
 
 function allProfileDefinitions(): ProfileDefinition[] {
   return [...profileDefinitions, ...importedProfileDefinitions];
 }
 
+function profileNameForUi(id: string, name: string): string {
+  return id === CHROMATIC_PROFILE_ID ? 'Хроматичний стрій · 5-limit, 12 півтонів' : name;
+}
+
 function addProfileOption(definition: ProfileDefinition): void {
   const option = document.createElement('option');
   option.value = definition.id;
-  option.textContent = definition.name;
+  option.textContent = profileNameForUi(definition.id, definition.name);
   profileSelect.append(option);
 }
 
@@ -181,8 +269,8 @@ function activeProfile(): TuningProfile {
 }
 
 function selectedNote(): TuningNote {
-  const profile = activeProfile();
-  return profile.notes.find((item) => item.id === manualTargetId) ?? profile.notes[0]!;
+  const notes = selectableNotes(activeProfile());
+  return notes.find((item) => item.id === manualTargetId) ?? notes[0]!;
 }
 
 function formatHz(frequencyHz: number, digits = 2): string {
@@ -190,7 +278,7 @@ function formatHz(frequencyHz: number, digits = 2): string {
 }
 
 function tagFor(profile: TuningProfile): string {
-  if (profile.id.includes('chromatic')) return '12 ступенів';
+  if (profile.id.includes('chromatic')) return '12 півтонів';
   if (profile.id.includes('pythagorean')) return '3-limit';
   if (profile.id.includes('7-limit')) return '7-limit';
   return '5-limit';
@@ -225,6 +313,36 @@ referenceCustom.value = String(DEFAULT_REFERENCE_A4_HZ);
  * degrees the profile already holds say nothing about which direction skips a
  * note or which two notes carry the phrase, so this panel says it.
  */
+/**
+ * The Sa field belongs to raga profiles only.
+ *
+ * A Western profile's base note is defined by its A4 anchor, so offering a Sa
+ * box there would suggest a freedom the profile does not have.
+ */
+function renderSaField(profile: TuningProfile) {
+  const isRaga = profile.raga !== undefined;
+  saField.hidden = !isRaga;
+  saClearWrap.hidden = !isRaga || manualSaHz === null;
+  if (!isRaga) return;
+  saSourceBadge.textContent =
+    profile.saSource === 'manual' ? 'вручну'
+    : profile.saSource === 'measured' ? 'виміряно'
+    : profile.saSource === 'imported' ? 'імпортовано'
+    : 'з A4';
+  if (manualSaHz !== null) saCustom.value = String(manualSaHz);
+}
+
+function applyManualSa(value: string, source: 'manual' | 'measured' = 'manual') {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    manualSaHz = null;
+  } else {
+    manualSaHz = parsed;
+    manualSaSource = source;
+  }
+  refreshProfiles();
+}
+
 function renderRagaPanel(profile: TuningProfile) {
   const raga = profile.raga;
   ragaPanel.hidden = !raga;
@@ -241,10 +359,11 @@ function renderRagaPanel(profile: TuningProfile) {
 
 function renderProfileMeta() {
   const profile = activeProfile();
-  profileTitle.textContent = profile.name;
+  profileTitle.textContent = profileNameForUi(profile.id, profile.name);
   profileTag.textContent = tagFor(profile);
   profileSource.textContent = profile.source;
   renderRagaPanel(profile);
+  renderSaField(profile);
   targetFrequency.textContent = `${formatHz(currentTarget.frequencyHz, 3)} Hz`;
   targetRatio.textContent = formatRatio(currentTarget.ratio);
   tonicFrequency.textContent = `${formatHz(profile.tonicFrequencyHz, 2)} Hz`;
@@ -255,27 +374,28 @@ function renderProfileMeta() {
 
 function renderTargetOptions() {
   const profile = activeProfile();
-  if (!profile.notes.some((item) => item.id === currentTarget.id)) {
-    currentTarget = profile.notes[0]!;
+  const notes = selectableNotes(profile);
+  if (!notes.some((item) => item.id === currentTarget.id)) {
+    currentTarget = notes[0]!;
     manualTargetId = currentTarget.id;
   }
   targetSelect.replaceChildren();
-  for (const item of profile.notes) {
+  for (const item of notes) {
     const option = document.createElement('option');
     option.value = item.id;
-    option.textContent = `${item.label} · ${formatHz(item.frequencyHz)} Hz${item.isAlternative ? ' · альтернатива' : ''}`;
+    option.textContent = `${item.label} · ${formatHz(item.frequencyHz)} Hz`;
     targetSelect.append(option);
   }
   targetSelect.value = currentTarget.id;
 }
 
 function selectedChordNotes(): TuningNote[] {
-  const profile = activeProfile();
-  return chordNoteIds.map((id) => profile.notes.find((note) => note.id === id) ?? profile.notes[0]!);
+  const notes = selectableNotes(activeProfile());
+  return chordNoteIds.map((id) => notes.find((note) => note.id === id) ?? notes[0]!);
 }
 
 function renderChordOptions(): void {
-  const notes = activeProfile().notes;
+  const notes = selectableNotes(activeProfile());
   const used = new Set<string>();
   chordNoteIds = chordNoteIds.map((id, index) => {
     if (notes.some((note) => note.id === id) && !used.has(id)) {
@@ -293,7 +413,7 @@ function renderChordOptions(): void {
     for (const note of notes) {
       const option = document.createElement('option');
       option.value = note.id;
-      option.textContent = `${note.label} · ${formatRatio(note.ratio)} · ${formatHz(note.frequencyHz, 2)} Hz${note.isAlternative ? ' · альтернатива' : ''}`;
+      option.textContent = `${note.label} · ${formatRatio(note.ratio)} · ${formatHz(note.frequencyHz, 2)} Hz`;
       select.append(option);
     }
     select.value = chordNoteIds[index]!;
@@ -339,7 +459,7 @@ function syncTargetControls() {
 function renderScale() {
   const profile = activeProfile();
   scaleTable.replaceChildren();
-  for (const item of profile.notes) {
+  for (const item of selectableNotes(profile)) {
     const row = document.createElement('button');
     row.type = 'button';
     row.className = `scale-row${item.id === currentTarget.id ? ' is-selected' : ''}`;
@@ -377,7 +497,7 @@ function renderScale() {
 }
 
 function selectedIntervalNotes(): [TuningNote, TuningNote] {
-  const notes = activeProfile().notes;
+  const notes = selectableNotes(activeProfile());
   const first = notes.find((note) => note.id === intervalFirstId) ?? notes[0]!;
   const second = notes.find((note) => note.id === intervalSecondId) ??
     notes[Math.min(4, notes.length - 1)]!;
@@ -406,7 +526,7 @@ function updateIntervalComparison(): void {
 }
 
 function renderIntervalOptions(): void {
-  const notes = activeProfile().notes;
+  const notes = selectableNotes(activeProfile());
   if (!notes.some((note) => note.id === intervalFirstId)) intervalFirstId = notes[0]!.id;
   if (!notes.some((note) => note.id === intervalSecondId)) {
     intervalSecondId = notes[Math.min(4, notes.length - 1)]!.id;
@@ -420,7 +540,7 @@ function renderIntervalOptions(): void {
     for (const note of notes) {
       const option = document.createElement('option');
       option.value = note.id;
-      option.textContent = `${note.label} · ${formatRatio(note.ratio)} · ${formatHz(note.frequencyHz, 2)} Hz${note.isAlternative ? ' · альтернатива' : ''}`;
+      option.textContent = `${note.label} · ${formatRatio(note.ratio)} · ${formatHz(note.frequencyHz, 2)} Hz`;
       select.append(option);
     }
     select.value = selectedId;
@@ -453,7 +573,8 @@ function svgElement<K extends keyof SVGElementTagNameMap>(name: K): SVGElementTa
 
 function renderDialProfile() {
   const profile = activeProfile();
-  dialReferenceC4Hz = findDialOriginFrequency(profile);
+  const displayProfile = { ...profile, notes: selectableNotes(profile) };
+  dialReferenceC4Hz = findDialOriginFrequency(displayProfile);
   dialTicks.replaceChildren();
   dialMarkers.replaceChildren();
 
@@ -476,7 +597,7 @@ function renderDialProfile() {
     return;
   }
 
-  for (const position of buildDialPositions(profile)) {
+  for (const position of buildDialPositions(displayProfile)) {
     const marker = svgElement('g');
     marker.classList.add('dial-note-marker');
     marker.dataset.noteIds = position.notes.map((note) => note.id).join(',');
@@ -656,7 +777,7 @@ function renderPitch(frequencyHz: number | null) {
   }
 
   const profile = activeProfile();
-  const match = autoTarget ? nearestDegree(profile.notes, frequencyHz) : null;
+  const match = autoTarget ? nearestDegree(selectableNotes(profile), frequencyHz) : null;
   const cents = match ? match.cents : centsBetween(frequencyHz, selectedNote().frequencyHz);
   const targetHz = match ? match.targetFrequencyHz : selectedNote().frequencyHz;
   if (match && match.note.id !== currentTarget.id) {
@@ -843,7 +964,8 @@ function exportMeasurementHistory(): void {
 function renderAll() {
   profileSelect.value = activeProfileId;
   const profile = activeProfile();
-  currentTarget = profile.notes.find((item) => item.id === currentTarget.id) ?? profile.notes[0]!;
+  const notes = selectableNotes(profile);
+  currentTarget = notes.find((item) => item.id === currentTarget.id) ?? notes[0]!;
   manualTargetId = currentTarget.id;
   renderProfileMeta();
   renderTargetOptions();
@@ -856,12 +978,30 @@ function renderAll() {
 
 /* ----- reference pitch ---------------------------------------------------- */
 
+/**
+ * Rebuild every profile after Sa changes.
+ *
+ * Kept separate from applyReference so that a Sa change never rewrites the A4
+ * setting and an A4 change never silently moves a manually set Sa - the two are
+ * independent by design, and criterion 1 of issue #35 tests exactly that.
+ */
+function refreshProfiles() {
+  const previousId = currentTarget.id;
+  profiles = resolveProfiles(referenceA4Hz);
+  const profile = activeProfile();
+  currentTarget = selectableNotes(profile).find((item) => item.id === previousId) ?? selectableNotes(profile)[0]!;
+  manualTargetId = currentTarget.id;
+  stopTones();
+  renderAll();
+  renderPitch(lastStableFrequency);
+}
+
 function applyReference(referenceHz: number) {
   const previousId = currentTarget.id;
   referenceA4Hz = referenceHz;
   profiles = resolveProfiles(referenceA4Hz);
   const profile = activeProfile();
-  currentTarget = profile.notes.find((item) => item.id === previousId) ?? profile.notes[0]!;
+  currentTarget = selectableNotes(profile).find((item) => item.id === previousId) ?? selectableNotes(profile)[0]!;
   manualTargetId = currentTarget.id;
   stopTones();
   renderAll();
@@ -880,6 +1020,19 @@ referenceSelect.addEventListener('change', () => {
   applyReference(Number(value));
 });
 
+saCustom.addEventListener('change', () => {
+  applyManualSa(saCustom.value);
+});
+
+saClear.addEventListener('change', () => {
+  if (saClear.checked) {
+    manualSaHz = null;
+    saCustom.value = '';
+    saClear.checked = false;
+    refreshProfiles();
+  }
+});
+
 referenceCustom.addEventListener('change', () => {
   const value = Number(referenceCustom.value);
   if (!Number.isFinite(value) || value < 380 || value > 470) {
@@ -893,7 +1046,7 @@ referenceCustom.addEventListener('change', () => {
 
 profileSelect.addEventListener('change', () => {
   activeProfileId = profileSelect.value;
-  currentTarget = activeProfile().notes[0]!;
+  currentTarget = selectableNotes(activeProfile())[0]!;
   manualTargetId = currentTarget.id;
   stopTones();
   renderAll();
@@ -919,32 +1072,89 @@ autoTargetInput.addEventListener('change', () => {
 
 /* ----- reference tones ---------------------------------------------------- */
 
-function describeTone(label: string, frequencies: number[]) {
-  const beats =
-    frequencies.length > 1 ? ` · биття ${beatRateHz(frequencies[0]!, frequencies[1]!).toFixed(2)} Hz` : '';
-  toneStatus.textContent = `Грає: ${label}${beats}`;
-  toneStatus.classList.add('is-playing');
-}
-
 function stopTones() {
+  tonePlaybackGeneration += 1;
   tonePlayer.stop();
-  toneStatus.textContent = 'Тон вимкнено';
+  toneStatus.textContent = 'Звук зупинено';
   toneStatus.classList.remove('is-playing');
+  intervalPlaybackStatus.textContent = 'Прослуховування зупинено';
+  intervalPlaybackStatus.classList.remove('is-playing');
+  chordPlaybackStatus.textContent = 'Прослуховування зупинено';
+  chordPlaybackStatus.classList.remove('is-playing');
+  stopToneButton.disabled = true;
+  stopIntervalButton.disabled = true;
+  stopChordButton.disabled = true;
 }
 
-function playTones(label: string, frequencies: number[]) {
-  void tonePlayer.play(frequencies).then(() => describeTone(label, frequencies));
+async function playTones(label: string, frequencies: number[], source: PlaybackSource = 'reference'): Promise<void> {
+  stopTones();
+  const generation = ++tonePlaybackGeneration;
+  const stopButton = source === 'interval' ? stopIntervalButton : source === 'chord' ? stopChordButton : stopToneButton;
+  const status = source === 'interval' ? intervalPlaybackStatus : source === 'chord' ? chordPlaybackStatus : toneStatus;
+  stopButton.disabled = false;
+  try {
+    await tonePlayer.play(frequencies);
+    if (generation !== tonePlaybackGeneration || !tonePlayer.isPlaying) return;
+    const beats = frequencies.length > 1 ? ` · биття ${beatRateHz(frequencies[0]!, frequencies[1]!).toFixed(2)} Hz` : '';
+    toneStatus.textContent = `Грає: ${label}${beats}`;
+    toneStatus.classList.add('is-playing');
+    if (source !== 'reference') {
+      status.textContent = `Грає: ${label}`;
+      status.classList.add('is-playing');
+    }
+  } catch {
+    if (generation !== tonePlaybackGeneration) return;
+    stopTones();
+    status.textContent = 'Не вдалося відтворити звук';
+  }
 }
 
 playTonicButton.addEventListener('click', () => {
-  playTones('базову ноту', [activeProfile().tonicFrequencyHz]);
+  void playTones('базову ноту', [activeProfile().tonicFrequencyHz]);
 });
 
 playTargetButton.addEventListener('click', () => {
-  playTones('ціль', [lastPlayedTargetHz ?? currentTarget.frequencyHz]);
+  void playTones('ціль', [lastPlayedTargetHz ?? currentTarget.frequencyHz]);
 });
 
 const playDroneButton = byId<HTMLButtonElement>('play-drone');
+
+const captureSaButton = byId<HTMLButtonElement>('capture-sa');
+const resetSaButton = byId<HTMLButtonElement>('reset-sa');
+
+captureSaButton.addEventListener('click', () => {
+  // The point of a movable Sa: the instrument decides, not the profile. Whatever is
+  // being measured right now becomes Sa, and every ratio in the profile stays exactly
+  // as written.
+  if (lastStableFrequency === null) {
+    toneStatus.textContent = 'Спершу виміряйте висоту — нема чого брати за Са';
+    return;
+  }
+  const previous = activeProfile();
+  const cents = baseOffsetCents(previous, lastStableFrequency);
+  capturedSaHz = lastStableFrequency;
+  profiles = resolveProfiles(referenceA4Hz);
+  currentTarget = selectableNotes(activeProfile())[0]!;
+  manualTargetId = currentTarget.id;
+  stopTones();
+  renderAll();
+  renderPitch(lastStableFrequency);
+  toneStatus.textContent = `Са = ${capturedSaHz.toFixed(2)} Hz (${cents >= 0 ? '+' : ''}${cents.toFixed(1)}¢ від профілю)`;
+  toneStatus.classList.add('is-playing');
+});
+
+resetSaButton.addEventListener('click', () => {
+  if (capturedSaHz === null) return;
+  capturedSaHz = null;
+  profiles = resolveProfiles(referenceA4Hz);
+  currentTarget = selectableNotes(activeProfile())[0]!;
+  manualTargetId = currentTarget.id;
+  stopTones();
+  renderAll();
+  renderPitch(lastStableFrequency);
+  toneStatus.textContent = 'Са повернуто до базової ноти профілю';
+  toneStatus.classList.remove('is-playing');
+});
 
 playDroneButton.addEventListener('click', () => {
   // A tanpura drone is what an Indian player tunes against: Sa with its pure fifth.
@@ -952,16 +1162,18 @@ playDroneButton.addEventListener('click', () => {
   // what it is for.
   const drone = buildDrone(activeProfile(), { upperSa: true });
   const names = drone.map((tone) => (tone.role === 'sa-upper' ? "Sa'" : tone.role === 'sa' ? 'Sa' : tone.role === 'pa' ? 'Pa' : 'Ma'));
-  playTones(`дрон ${names.join(' + ')}`, drone.map((tone) => tone.frequencyHz));
+  void playTones(`дрон ${names.join(' + ')}`, drone.map((tone) => tone.frequencyHz));
 });
 
 playBothButton.addEventListener('click', () => {
   const tonic = activeProfile().tonicFrequencyHz;
   const target = lastPlayedTargetHz ?? currentTarget.frequencyHz;
-  playTones('базова нота + ціль', [tonic, target]);
+  void playTones('базова нота + ціль', [tonic, target]);
 });
 
 stopToneButton.addEventListener('click', stopTones);
+stopIntervalButton.addEventListener('click', stopTones);
+stopChordButton.addEventListener('click', stopTones);
 
 intervalFirstSelect.addEventListener('change', () => {
   intervalFirstId = intervalFirstSelect.value;
@@ -975,7 +1187,7 @@ intervalSecondSelect.addEventListener('change', () => {
 
 playIntervalButton.addEventListener('click', () => {
   const [first, second] = selectedIntervalNotes();
-  playTones(`${first.label} → ${second.label}`, [first.frequencyHz, second.frequencyHz]);
+  void playTones(`${first.label} → ${second.label}`, [first.frequencyHz, second.frequencyHz], 'interval');
 });
 
 chordFirstSelect.addEventListener('change', () => {
@@ -995,7 +1207,7 @@ chordThirdSelect.addEventListener('change', () => {
 
 playChordButton.addEventListener('click', () => {
   const chord = selectedChordNotes();
-  playTones(chord.map((note) => note.label).join(' + '), chord.map((note) => note.frequencyHz));
+  void playTones(chord.map((note) => note.label).join(' + '), chord.map((note) => note.frequencyHz), 'chord');
 });
 
 /* ----- microphone --------------------------------------------------------- */
@@ -1153,8 +1365,11 @@ function tick() {
       lastStableFrequency = smoothed;
       lastValidAt = now;
       liveFrequency = smoothed;
+      if (traceRecorder.state === 'recording') {
+        traceRecorder.add(performance.now() - traceStartedAt, smoothed);
+      }
       renderPitch(smoothed);
-      const match = autoTarget ? nearestDegree(activeProfile().notes, smoothed) : null;
+      const match = autoTarget ? nearestDegree(selectableNotes(activeProfile()), smoothed) : null;
       const note = match ? match.note : selectedNote();
       const cents = match ? match.cents : centsBetween(smoothed, note.frequencyHz);
       try {
@@ -1300,7 +1515,7 @@ async function importProfileFile(): Promise<void> {
     profiles = resolveProfiles(referenceA4Hz);
     addProfileOption(definition);
     activeProfileId = definition.id;
-    currentTarget = activeProfile().notes[0]!;
+    currentTarget = selectableNotes(activeProfile())[0]!;
     manualTargetId = currentTarget.id;
     profileSelect.value = activeProfileId;
     stopTones();
@@ -1342,7 +1557,7 @@ async function importTableFile(): Promise<void> {
     profiles = resolveProfiles(referenceA4Hz);
     addProfileOption(definition);
     activeProfileId = definition.id;
-    currentTarget = activeProfile().notes[0]!;
+    currentTarget = selectableNotes(activeProfile())[0]!;
     manualTargetId = currentTarget.id;
     profileSelect.value = activeProfileId;
     stopTones();
@@ -1390,6 +1605,194 @@ function updateConnectionStatus(): void {
     : 'Мережа недоступна. Відкриті ресурси доступні з локального кешу.';
 }
 
+
+/**
+ * Таблиця положень отворів для поточних чисел у полях.
+ *
+ * Рахує за виміряною нотою, а не за кресленням: фізична довжина й акустична —
+ * різні речі, і саме тому на вході нота. Відлік від відкритого торця, бо
+ * свердлять з того боку, який видно.
+ */
+function renderBoreCalculator(): void {
+  const fundamentalHz = Number(boreFundamentalInput.value);
+  const boreMm = Number(boreDiameterInput.value);
+  const holeMm = Number(boreHoleDiameterInput.value);
+  const wallMm = Number(boreWallInput.value);
+  const temperatureC = Number(boreTemperatureInput.value);
+
+  const valid = [fundamentalHz, boreMm, holeMm, wallMm].every(
+    (value) => Number.isFinite(value) && value > 0,
+  ) && Number.isFinite(temperatureC) && temperatureC >= -50 && temperatureC <= 70
+    && boreMm > holeMm;
+
+  if (!valid) {
+    boreRows.replaceChildren();
+    boreSummary.textContent = boreMm <= holeMm
+      ? 'Отвір не може бути ширшим за канал: він перестає бути отвором.'
+      : !Number.isFinite(temperatureC) || temperatureC < -50 || temperatureC > 70
+        ? 'Температура має бути в межах −50…70 °C.'
+        : 'Перевірте додатні значення частоти й геометрії.';
+    return;
+  }
+
+  const speed = speedOfSound(temperatureC);
+  const effectiveLengthM = effectiveLengthFromFundamental(fundamentalHz, speed);
+  const positions = holePositions(effectiveLengthM, TWELVE_DEGREE_5_LIMIT, speed, {
+    boreRadiusM: boreMm / 2000,
+    holeDiameterM: holeMm / 1000,
+    wallThicknessM: wallMm / 1000,
+  });
+
+  const rows = positions.map((position) => {
+    const row = document.createElement('tr');
+    const ratio = document.createElement('th');
+    ratio.scope = 'row';
+    ratio.textContent = position.label;
+    const frequency = document.createElement('td');
+    frequency.textContent = position.frequencyHz.toFixed(1);
+    const distance = document.createElement('td');
+    distance.textContent = position.fromOpenEndMm.toFixed(1);
+    row.append(ratio, frequency, distance);
+    return row;
+  });
+  boreRows.replaceChildren(...rows);
+
+  // Довжина труби — це те, що можна прикласти лінійкою; якщо отвір виходить за
+  // неї, число марне, і краще сказати це, ніж показати рівний рядок.
+  const physicalM = effectiveLengthM;
+  const beyond = positions.filter((position) => position.fromOpenEndM > physicalM);
+  boreSummary.textContent = beyond.length === 0
+    ? `Ефективна довжина ${(effectiveLengthM * 100).toFixed(2)} см за ${fundamentalHz.toFixed(1)} Гц і ${temperatureC} °C. ` +
+      `${positions.length} отворів; перший — ${positions[0]!.fromOpenEndMm.toFixed(1)} мм від торця.`
+    : `Ефективна довжина ${(effectiveLengthM * 100).toFixed(2)} см, але ${beyond.length} отворів виходять за неї — перевірте числа.`;
+}
+
+
+/**
+ * Панель орнаментики: запис траєкторії висоти й аналіз, який уже був у
+ * `src/core/ornament.ts`, але до інтерфейсу не був підключений.
+ *
+ * Головне рішення — **не називати жест**. Аналіз дає виміряні характеристики:
+ * напрямок, швидкість, монотонність, кількість зворотів, періодичну модуляцію
+ * й пропуски. Meend, andolan, kampan і gamak розрізняють за контекстом, а не за
+ * одним числом, тож панель показує числа, а назву лишає людині.
+ */
+function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints']>): void {
+  if (points.length < 3) {
+    ornamentResults.hidden = true;
+    ornamentStatus.textContent = `Записано ${points.length} точок — замало для аналізу. Запишіть довше.`;
+    return;
+  }
+
+  const analysis = analyzeOrnamentTrace(points);
+  ornamentResults.hidden = false;
+  ornamentDuration.textContent = `${(analysis.durationMs / 1000).toFixed(2)} с`;
+  ornamentSamples.textContent = String(analysis.sampleCount);
+  ornamentInterval.textContent = `${analysis.intervalCents >= 0 ? '+' : ''}${analysis.intervalCents.toFixed(1)} ¢`;
+  ornamentGlide.textContent = `${analysis.glideRateCentsPerSecond >= 0 ? '+' : ''}${analysis.glideRateCentsPerSecond.toFixed(0)} ¢/с`;
+  ornamentMonotonicity.textContent = analysis.monotonicityPercent === null
+    ? 'стаціонарно'
+    : `${analysis.monotonicityPercent.toFixed(0)} %`;
+  ornamentTurns.textContent = String(analysis.directionChanges);
+  ornamentModulation.textContent = analysis.modulationRateHz === null
+    ? 'не виявлено'
+    : `${analysis.modulationRateHz.toFixed(1)} Гц · ${(analysis.modulationDepthCents ?? 0).toFixed(0)} ¢`;
+  ornamentGaps.textContent = analysis.gapCount === 0
+    ? 'немає'
+    : `${analysis.gapCount} · ${(analysis.totalGapDurationMs / 1000).toFixed(2)} с`;
+
+  // Смуга 3–7,5 Гц — виміряна для gamak і andolan у джерелах; вібрато 5–8 Гц.
+  // Поза нею періодичність найчастіше означає тремтіння рук або нестабільну
+  // тростину, а не жест.
+  const rate = analysis.modulationRateHz;
+  ornamentNote.textContent = rate === null
+    ? 'Періодичної модуляції не виявлено. Стала висота або односпрямоване глісандо.'
+    : rate >= 3 && rate <= 8
+      ? `Модуляція ${rate.toFixed(1)} Гц лежить у смузі, яку джерела описують для gamak і andolan (3–7,5 Гц) та вібрато (5–8 Гц). Назву жесту визначає контекст, а не число.`
+      : `Модуляція ${rate.toFixed(1)} Гц поза смугою жестів (3–8 Гц). Частіше це тремтіння або нестабільна тростина, ніж навмисний орнамент.`;
+}
+
+
+/**
+ * Порівняння спроби з еталоном: DTW вирівнює дві траєкторії в часі, тож
+ * повільніша спроба не карається за темп — порівнюється форма контуру.
+ */
+function renderOrnamentComparison(points: ReturnType<PitchTraceRecorder['getPoints']>): void {
+  if (referenceTrace === null || points.length < 3) {
+    ornamentCompare.hidden = true;
+    return;
+  }
+  let comparison;
+  try {
+    comparison = comparePitchContoursDtw(referenceTrace, points);
+  } catch (error) {
+    // DTW відмовляє на траєкторії з великими пропусками. Це не привід падати —
+    // це привід сказати, чому порівняння немає.
+    ornamentCompare.hidden = false;
+    ornamentCompareNote.textContent = `Порівняння неможливе: ${
+      error instanceof Error ? error.message : 'невідома причина'
+    }`;
+    return;
+  }
+
+  ornamentCompare.hidden = false;
+  ornamentCompareMean.textContent = `${comparison.meanAbsoluteDeviationCents.toFixed(1)} ¢`;
+  ornamentCompareRms.textContent = `${comparison.rootMeanSquareDeviationCents.toFixed(1)} ¢`;
+  ornamentCompareMax.textContent = `${comparison.maximumDeviationCents.toFixed(1)} ¢`;
+  ornamentCompareDuration.textContent = `×${comparison.durationRatio.toFixed(2)}`;
+  ornamentCompareOffset.textContent = `${comparison.startOffsetCents >= 0 ? '+' : ''}${comparison.startOffsetCents.toFixed(1)} ¢`;
+
+  // Різниця між DTW і порівнянням «у той самий момент» показує, чим спроба
+  // відрізняється: темпом чи формою. Це різні речі, і плутати їх легко.
+  const warpGain = comparison.sameTimeMeanAbsoluteDeviationCents - comparison.meanAbsoluteDeviationCents;
+  ornamentCompareNote.textContent = warpGain > 5
+    ? `Вирівнювання в часі зменшило відхилення на ${warpGain.toFixed(1)} ¢: спроба відрізняється переважно темпом, а не формою.`
+    : `Вирівнювання в часі майже не допомогло (${warpGain.toFixed(1)} ¢): різниця у формі контуру, а не в темпі.`;
+}
+
+function startOrnamentRecording(): void {
+  traceRecorder.start();
+  traceStartedAt = performance.now();
+  ornamentRecordButton.textContent = 'Зупинити запис';
+  ornamentExportButton.disabled = true;
+  ornamentResults.hidden = true;
+  ornamentStatus.textContent = 'Запис… грайте жест';
+}
+
+function saveOrnamentReference(): void {
+  const points = traceRecorder.getPoints();
+  if (points.length < 3) return;
+  referenceTrace = points.map((point) => ({ ...point }));
+  ornamentSaveReferenceButton.textContent = `Еталон: ${points.length} точок`;
+  ornamentStatus.textContent = 'Еталон збережено. Наступний запис порівняється з ним.';
+  renderOrnamentComparison(points);
+}
+
+function stopOrnamentRecording(): void {
+  const points = traceRecorder.stop();
+  traceStartedAt = 0;
+  ornamentRecordButton.textContent = 'Почати запис';
+  ornamentExportButton.disabled = points.length === 0;
+  ornamentSaveReferenceButton.disabled = points.length < 3;
+  ornamentStatus.textContent = points.length === 0
+    ? 'Запис порожній: не було жодної стабільної оцінки висоти.'
+    : `Записано ${points.length} точок.`;
+  renderOrnamentAnalysis(points);
+  renderOrnamentComparison(points);
+}
+
+function exportOrnamentTrace(): void {
+  const points = traceRecorder.getPoints();
+  if (points.length === 0) return;
+  const blob = new Blob([serializePitchTraceCsv(points)], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `natural-tuner-trace-${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 function registerPwa(): void {
   updateConnectionStatus();
   window.addEventListener('online', updateConnectionStatus);
@@ -1406,3 +1809,22 @@ registerPwa();
 renderMeasurementHistory();
 renderAll();
 renderPitch(null);
+renderBoreCalculator();
+ornamentRecordButton.addEventListener('click', () => {
+  if (traceRecorder.state === 'recording') {
+    stopOrnamentRecording();
+  } else {
+    startOrnamentRecording();
+  }
+});
+ornamentExportButton.addEventListener('click', exportOrnamentTrace);
+ornamentSaveReferenceButton.addEventListener('click', saveOrnamentReference);
+for (const input of [
+  boreFundamentalInput,
+  boreDiameterInput,
+  boreHoleDiameterInput,
+  boreWallInput,
+  boreTemperatureInput,
+]) {
+  input.addEventListener('input', renderBoreCalculator);
+}

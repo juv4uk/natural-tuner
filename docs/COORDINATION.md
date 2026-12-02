@@ -26,6 +26,7 @@
 | Ядро строю, профілі, UI тюнера | `src/core/*`, `src/data/profiles.ts`, `src/main.ts`, `index.html`, `src/styles.css` | основний агент | вільно з `0.4.0` |
 | Аналіз звуку | `src/audio/yin.ts`, `src/audio/mpm.ts`, `src/audio/spectrum.ts` | основний агент | вільно з `0.4.0` |
 | Історія вимірювань + контекст інструмента + CSV-експорт | `src/core/measurement.ts`, `tests/measurement.test.ts`, `index.html`, `src/main.ts`, `src/styles.css` | ChatGPT session | готово · 74 тести · CI зелений · 2026-12-01 |
+| Захопити Са: відлік від виміряної Са інструмента | `src/core/sa-capture.ts`, `index.html`, `src/main.ts`, `tests/sa-capture.test.ts`, `docs/INDIAN-TUNING.md` | агент 2026-12-02 | готово · 240 тестів · PR #41 |
 | Дрон Са + Па для настроювання на слух (танпура-подібний) | `src/core/drone.ts`, `index.html`, `src/main.ts`, `tests/drone.test.ts`, `docs/INDIAN-TUNING.md` | агент 2026-12-02 | готово · 198 тестів · PR #26 |
 | Індійський стрій: три раґи (Яман, Бгайрав, Тоді) як раціональні профілі; діал від власної базової ноти | `src/data/ragas.ts`, `src/core/dial.ts`, `docs/INDIAN-TUNING.md`, `tests/ragas.test.ts`, `tests/dial.test.ts` | агент 2026-12-02 | готово · 172 тести · PR #20 |
 | Довільний імпорт CSV-таблиць + перевірка згоди таблиці з собою | `src/core/table-import.ts`, `tests/table-import.test.ts`, `index.html`, `src/main.ts`, `tests/ui-contract.test.ts`, `docs/data/README.md` | агент 2026-12-02 | готово · 155 тестів · build зелений · PR #7, #15 |
@@ -53,10 +54,15 @@
 
 | Метадані раґ (ароха/авароха, ваді/самваді, пакад, час) + панель; дослідження саксафона-бансурі | `src/core/scale.ts`, `src/data/ragas.ts`, `src/main.ts`, `index.html`, `tests/raga-metadata.test.ts`, `docs/SAXOPHONE_BANSURI_RESEARCH.md`, `docs/SAXOPHONE_BANSURI.md` | агент (поточна сесія) | готово · 229 тестів · 2026-12-02 |
 | Перевірка всієї реконструкції 22 шруті як набору: усі 22 проміжки, а не три приклади | `tests/shruti-set.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
+
+| Незалежна Sa, Гц (issue #35) | `src/core/scale.ts`, `src/core/sa.ts`, `src/data/profiles.ts`, `src/main.ts`, `index.html`, `tests/sa.test.ts`, `docs/SA.md` | агент (поточна сесія) | готово · 311 тестів · 2026-12-02 |
+| UI smoke: завантаження застосунку в браузері, усі раґи, рухома Sa, приховування Sa для західних профілів | `scripts/ui-smoke.mjs`, `tests/ui-smoke-contract.test.ts`, `package.json`, `.github/workflows/ci.yml` | агент (поточна сесія) | готово · 344 тести · job `ui-smoke` · 2026-12-02 |
 | Акустика повідомлених режимів: що випливає з 177,5 / 480 / 705,5 Гц при 55 см і 25,2 мм | `src/core/bore.ts` (три додані функції), `tests/bore-acoustics.test.ts`, `docs/SAXOPHONE_BANSURI.md` | агент-помічник (сесія 2026-12-02) | у роботі |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
+
+| Український хроматичний UI, окремі Stop для опорного тону/інтервалу/акорду, реєстрація індійського pitch contour | `src/main.ts`, `index.html`, `src/core/tuner-selection.ts`, `src/audio/tone.ts`, `tests/tone-player.test.ts`, `tests/tuner-selection.test.ts`, `tests/ui-contract.test.ts` | PR #84 | у роботі · 12 півтонів за замовчуванням; повні 22 шруті збережені; запис/експорт траєкторії доступний у паспорті |
 
 ## Поточний стан
 

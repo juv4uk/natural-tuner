@@ -86,6 +86,8 @@ export interface TuningProfile {
   notes: TuningNote[];
   /** Hindustani metadata, present only on raga profiles. */
   raga?: RagaMetadata;
+  /** Where `tonicFrequencyHz` came from. Always present, never implied. */
+  saSource: SaSource;
 }
 
 /**
@@ -94,17 +96,58 @@ export interface TuningProfile {
  * The reference pitch and the interval system stay independent: changing A4
  * scales the whole profile, but never changes the ratios themselves.
  */
+/**
+ * Where the absolute frequency of the profile's base note came from.
+ *
+ * Hindustani practice sets Sa by the performer, not by a factory reference, so
+ * the tuner must be able to say which of these produced the number on screen.
+ * A value of unknown origin is exactly the kind of unlabelled fact this project
+ * keeps out of its reports.
+ */
+export type SaSource = 'a4-anchor' | 'manual' | 'measured' | 'imported';
+
+export interface BuildProfileOptions {
+  /**
+   * Absolute frequency of the profile's base note.
+   *
+   * Honoured only for raga profiles: a Western profile's base note is defined by
+   * its A4 anchor, and letting a Sa value move it would silently change what a
+   * C-major profile means.
+   */
+  saFrequencyHz?: number;
+  /** Provenance for `saFrequencyHz`. Required whenever that value is given. */
+  saSource?: Exclude<SaSource, 'a4-anchor'>;
+}
+
 export function buildProfile(
   definition: ProfileDefinition,
   referenceA4Hz: number,
+  options: BuildProfileOptions = {},
 ): TuningProfile {
   if (!Number.isFinite(referenceA4Hz) || referenceA4Hz <= 0) {
     throw new RangeError('Reference frequency must be a positive finite number.');
   }
-  const baseFrequencyHz = ratioToFrequency(referenceA4Hz, {
-    numerator: definition.anchor.denominator,
-    denominator: definition.anchor.numerator,
-  });
+
+  const { saFrequencyHz, saSource } = options;
+  const usesSa = definition.raga !== undefined && saFrequencyHz !== undefined;
+
+  if (usesSa) {
+    if (!Number.isFinite(saFrequencyHz) || saFrequencyHz <= 0) {
+      throw new RangeError('Sa must be a positive finite frequency.');
+    }
+    if (!saSource) {
+      // Without provenance a reader cannot tell a measured Sa from a guessed
+      // one, and the whole point of the field is that distinction.
+      throw new TypeError('saSource is required when saFrequencyHz is given.');
+    }
+  }
+
+  const baseFrequencyHz = usesSa
+    ? saFrequencyHz
+    : ratioToFrequency(referenceA4Hz, {
+        numerator: definition.anchor.denominator,
+        denominator: definition.anchor.numerator,
+      });
   const notes = definition.notes.map<TuningNote>((note) => ({
     ...note,
     frequencyHz: ratioToFrequency(baseFrequencyHz, note.ratio),
@@ -119,6 +162,7 @@ export function buildProfile(
     ...(definition.raga ? { raga: definition.raga } : {}),
     tonicLabel: definition.tonicLabel,
     tonicFrequencyHz: baseFrequencyHz,
+    saSource: usesSa ? saSource! : 'a4-anchor',
     referenceLabel: 'A4',
     referenceFrequencyHz: referenceA4Hz,
     anchor: definition.anchor,
