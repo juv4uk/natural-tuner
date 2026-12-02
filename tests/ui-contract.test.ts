@@ -295,3 +295,23 @@ describe('keyboard access outside the dial', () => {
   });
 });
 
+
+describe('свара-відлік у розмітці', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+
+  it('має окремий рядок для свары, поруч із 12-TET', () => {
+    expect(html).toContain('id="swara-readout"');
+  });
+
+  it('заповнюється лише для профілів зі свара-назвами', () => {
+    // Для західної гами рядок мусить лишатися порожнім: свара-назв для неї
+    // не існує, і вигадувати їх означало б обманювати.
+    expect(main).toContain('swaraReadout(profile, frequencyHz');
+    expect(main).toMatch(/swara === null \? '' : formatSwaraReadout\(swara\)/);
+  });
+
+  it('очищується, коли сигнал зник', () => {
+    expect(main).toMatch(/swaraLine\.textContent = '';/);
+  });
+});
