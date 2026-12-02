@@ -83,10 +83,10 @@ describe('nat.csv tuning table', () => {
   it('keeps the sharp spelling distinct from the C-based chromatic profile', () => {
     const cChromatic = profileDefinitions.find((item) => item.id === 'c-major-5-limit-chromatic')!;
     const cProfile = buildProfile(cChromatic, 432);
-    const cSharp = cProfile.notes.find((item) => item.id === 'cs4')!;
+    const cFlat = cProfile.notes.find((item) => item.id === 'cs4')!;
     const aSharpC = profile.notes.find((item) => item.id === 'cs4')!;
-    expect(cSharp.frequencyHz).toBeCloseTo(276.48, 9); // 16/15 above C
-    expect(aSharpC.frequencyHz).toBeCloseTo(270, 9); // 25/24 above C
+    expect(cFlat.frequencyHz).toBeCloseTo(276.48, 9); // 16/15 above C — D♭, not C♯
+    expect(aSharpC.frequencyHz).toBeCloseTo(270, 9); // 25/24 above C — C♯ proper
   });
 
   it('serves the same table from public/ without drift', () => {
