@@ -264,3 +264,43 @@ describe('keyboard access outside the dial', () => {
   });
 });
 
+
+
+describe('хроматичний режим і керування прослуховуванням', () => {
+  const html = read('index.html');
+  const main = read('src/main.ts');
+  const tone = read('src/audio/tone.ts');
+
+  it('відкриває хроматичний профіль із 12 півтонами за замовчуванням', () => {
+    expect(main).toContain("const CHROMATIC_PROFILE_ID = 'c-major-5-limit-chromatic'");
+    expect(main).toContain('profileDefinitions.some((item) => item.id === CHROMATIC_PROFILE_ID)');
+    expect(main).toContain('12 півтонів');
+  });
+
+  it('використовує профільно-залежний набір нот у тюнері та циферблаті', () => {
+    expect(main).toContain("import { selectableNotes } from './core/tuner-selection'");
+    expect(main).toContain('nearestDegree(selectableNotes(profile), frequencyHz)');
+    expect(main).toContain('buildDialPositions(displayProfile)');
+    expect(main).not.toContain("isAlternative ? ' · альтернатива'");
+  });
+
+  it('дає окремі кнопки зупинки для тону, інтервалу й акорду', () => {
+    for (const id of ['stop-tone', 'stop-interval', 'stop-chord']) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    for (const id of ['interval-playback-status', 'chord-playback-status']) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    expect(main).toContain('tonePlaybackGeneration');
+    expect(main).toContain("stopToneButton.addEventListener('click', stopTones)");
+    expect(main).toContain("stopIntervalButton.addEventListener('click', stopTones)");
+    expect(main).toContain("stopChordButton.addEventListener('click', stopTones)");
+  });
+
+  it('скасовує відкладений запуск AudioContext після натискання Зупинити', () => {
+    expect(tone).toContain('private playRequest = 0');
+    expect(tone).toContain('const request = ++this.playRequest');
+    expect(tone).toContain('if (request !== this.playRequest) return;');
+    expect(tone).toContain('this.playRequest += 1');
+  });
+});
