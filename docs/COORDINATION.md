@@ -19,6 +19,7 @@
 
 | Область | Файли | Хто | Статус |
 |---|---|---|---|
+| Практика раґ: ароха/авароха/pakad від рухомої Sa, дрон Са–Па/Ма та окремий PWA-екран | `raga-practice.html`, `src/raga-practice.ts`, `src/raga-practice.css`, `src/core/raga-sequence.ts`, `src/audio/sequence-player.ts`, `public/service-worker.js`, `public/manifest.webmanifest`, `scripts/ui-smoke.mjs`, `tests/*raga*`, `tests/sequence-player.test.ts` | поточна сесія | перенесено на актуальний main; CI очікується · 2026-12-02 |
 | Круговий 360° циферблат CarlTune-style, дані з активного профілю | `src/core/dial.ts`, `tests/dial.test.ts`, `index.html`, `src/main.ts`, `src/styles.css` | ChatGPT session | готово · CI зелений · 2026-12-01 |
 | Взаємодія з маркерами кола: вибір конкретної інтонації | `src/main.ts`, `tests/ui-contract.test.ts`, `src/styles.css` | ChatGPT session | готово · CI зелений · 2026-12-01 |
 | Формат профілів JSON v1 з точними дробами та provenance | `docs/profile-format-v1.schema.json`, `src/core/profile-io.ts`, `tests/profile-io.test.ts`, `docs/PROFILE_FORMAT.md` | ChatGPT session | готово · CI зелений · 2026-12-01 |
