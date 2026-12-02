@@ -28,6 +28,7 @@ import {
   summarizeBansaxTrials,
   updateBansaxSession,
   upsertBansaxSession,
+  type BansaxCaptureMetadata,
   type BansaxLabArchive,
   type BansaxSession,
   type BansaxTrial,
@@ -101,6 +102,7 @@ const BANSAX_CAPTURE_MIN_HZ = 65;
 const BANSAX_CAPTURE_MAX_HZ = 1_500;
 let captureGeneration = 0;
 let activeCaptureCleanup: (() => void) | null = null;
+let pendingCaptureMetadata: BansaxCaptureMetadata | null = null;
 
 function numberOrNull(input: HTMLInputElement): number | null {
   if (input.value.trim() === '') return null;
@@ -191,6 +193,25 @@ function formatCents(value: number | null): string {
   }) + ' ¢';
 }
 
+function captureSettingLabel(value: boolean | null): string {
+  return value === null ? 'не повідомлено' : value ? 'увімкнено' : 'вимкнено';
+}
+
+function shortCaptureSettingLabel(value: boolean | null): string {
+  return value === null ? '?' : value ? 'так' : 'ні';
+}
+
+function captureSampleRateLabel(value: number): string {
+  return (value / 1_000).toLocaleString('uk-UA', { maximumFractionDigits: 1 }) + ' кГц';
+}
+
+function discardPendingCaptureMetadata(reason: string): void {
+  if (pendingCaptureMetadata === null) return;
+  pendingCaptureMetadata = null;
+  captureStatus.textContent = 'Метадані мікрофонного захоплення відв’язано: ' + reason +
+    '. Збережений повтор буде позначено як ручний.';
+}
+
 function formatModeGroup(mode: string, factor: string, factorValue: string): string {
   const value = factorValue ? ' · ' + factorValue : '';
   return modeLabel(mode as BansaxTrial['mode']) + ' · ' +
@@ -279,13 +300,33 @@ function renderTrials(): void {
       formatHz(trial.autocorrelationHz),
       formatHz(estimatorConsensusHz(trial)),
       formatCents(estimatorSpreadCents(trial)),
-      trial.fftPeaks.map((peak) => `${formatHz(peak.frequencyHz)}${peak.levelDb === null ? '' : ':' + peak.levelDb + ' дБ'}`).join(' · ') || '—',
     ];
     for (const value of values) {
       const cell = document.createElement('td');
       cell.textContent = value;
       row.append(cell);
     }
+
+    const fftCell = document.createElement('td');
+    const fftText = trial.fftPeaks
+      .map((peak) => `${formatHz(peak.frequencyHz)}${peak.levelDb === null ? '' : ':' + peak.levelDb + ' дБ'}`)
+      .join(' · ') || '—';
+    fftCell.append(document.createTextNode(fftText));
+    if (trial.captureMetadata) {
+      const metadata = trial.captureMetadata;
+      const details = document.createElement('small');
+      details.className = 'lab-capture-provenance';
+      details.textContent =
+        `Мікрофон · аналіз ${captureSampleRateLabel(metadata.analysisSampleRateHz)} · ` +
+        `вхід ${metadata.inputSampleRateHz === null ? '—' : captureSampleRateLabel(metadata.inputSampleRateHz)} · FFT ${metadata.windowSizeSamples} · ` +
+        `${metadata.validFrameCount}/${metadata.totalFrameCount} кадрів · ` +
+        `EC ${shortCaptureSettingLabel(metadata.echoCancellation)} / ` +
+        `NS ${shortCaptureSettingLabel(metadata.noiseSuppression)} / ` +
+        `AGC ${shortCaptureSettingLabel(metadata.autoGainControl)}`;
+      fftCell.append(document.createElement('br'), details);
+    }
+    row.append(fftCell);
+
     const actionCell = document.createElement('td');
     const removeButton = document.createElement('button');
     removeButton.className = 'lab-remove';
@@ -366,6 +407,7 @@ function makeTrialId(now: string): string {
 }
 
 function clearTrialFields(): void {
+  pendingCaptureMetadata = null;
   trialFundamentalInput.value = '';
   trialYinInput.value = '';
   trialMpmInput.value = '';
@@ -392,11 +434,13 @@ function cancelBansaxCapture(): void {
 
 async function captureBansaxTrial(): Promise<void> {
   if (captureButton.disabled) return;
+  pendingCaptureMetadata = null;
   const request = ++captureGeneration;
   let stream: MediaStream | null = null;
   let audioContext: AudioContext | null = null;
   let source: MediaStreamAudioSourceNode | null = null;
   let analyser: AnalyserNode | null = null;
+  let inputTrackSettings: MediaTrackSettings = {};
   let intervalId: number | null = null;
   let finishCapture: (() => void) | null = null;
   let cleaned = false;
@@ -430,6 +474,9 @@ async function captureBansaxTrial(): Promise<void> {
         autoGainControl: false,
       },
     });
+    const audioTrack = stream.getAudioTracks()[0];
+    if (!audioTrack) throw new Error('Мікрофон не надав аудіодоріжку.');
+    inputTrackSettings = typeof audioTrack.getSettings === 'function' ? audioTrack.getSettings() : {};
     if (request !== captureGeneration) {
       stream.getTracks().forEach((track) => track.stop());
       return;
@@ -507,9 +554,27 @@ async function captureBansaxTrial(): Promise<void> {
 
     if (request !== captureGeneration) return;
 
+    if (!analyser) throw new Error('Аналізатор мікрофона не готовий.');
     const summary = summarizeBansaxCaptureFrames(frames);
     const averagedSpectrum = averageBansaxSpectra(spectrumFrames, sampleRate);
     const peaks = averagedSpectrum ? findBansaxSpectrumPeaks(averagedSpectrum) : [];
+    const actualDurationMs = Math.max(1, Math.round(performance.now() - startedAt));
+    const captureMetadata: BansaxCaptureMetadata = {
+      analysisSampleRateHz: sampleRate,
+      inputSampleRateHz: Number.isFinite(inputTrackSettings.sampleRate) ? inputTrackSettings.sampleRate! : null,
+      windowSizeSamples: analyser.fftSize,
+      requestedDurationMs: BANSAX_CAPTURE_DURATION_MS,
+      actualDurationMs,
+      totalFrameCount: summary.totalFrameCount,
+      validFrameCount: summary.validFrameCount,
+      yinFrameCount: summary.yinFrameCount,
+      mpmFrameCount: summary.mpmFrameCount,
+      autocorrelationFrameCount: summary.autocorrelationFrameCount,
+      echoCancellation: typeof inputTrackSettings.echoCancellation === 'boolean' ? inputTrackSettings.echoCancellation : null,
+      noiseSuppression: typeof inputTrackSettings.noiseSuppression === 'boolean' ? inputTrackSettings.noiseSuppression : null,
+      autoGainControl: typeof inputTrackSettings.autoGainControl === 'boolean' ? inputTrackSettings.autoGainControl : null,
+    };
+    pendingCaptureMetadata = captureMetadata;
 
     setNullableInput(trialYinInput, summary.yinHz);
     setNullableInput(trialMpmInput, summary.mpmHz);
@@ -531,9 +596,28 @@ async function captureBansaxTrial(): Promise<void> {
       `MPM ${summary.mpmFrameCount}/${summary.totalFrameCount}`,
       `AC ${summary.autocorrelationFrameCount}/${summary.totalFrameCount}`,
     ].join(' · ');
-    captureStatus.textContent = available.length > 0
+    const micSettingsSummary =
+      `аналіз ${captureSampleRateLabel(captureMetadata.analysisSampleRateHz)} · вхід ${captureMetadata.inputSampleRateHz === null ? 'не повідомлено' : captureSampleRateLabel(captureMetadata.inputSampleRateHz)} · ` +
+      `FFT-вікно ${captureMetadata.windowSizeSamples} · тривалість ${(captureMetadata.actualDurationMs / 1_000).toLocaleString('uk-UA', { maximumFractionDigits: 2 })} с · ` +
+      `ехо ${captureSettingLabel(captureMetadata.echoCancellation)} · шум ${captureSettingLabel(captureMetadata.noiseSuppression)} · автопідсилення ${captureSettingLabel(captureMetadata.autoGainControl)}`;
+    const processingStillEnabled = [
+      captureMetadata.echoCancellation,
+      captureMetadata.noiseSuppression,
+      captureMetadata.autoGainControl,
+    ].some((setting) => setting === true);
+    const settingsUnknown = [
+      captureMetadata.echoCancellation,
+      captureMetadata.noiseSuppression,
+      captureMetadata.autoGainControl,
+    ].some((setting) => setting === null);
+    captureStatus.textContent = (available.length > 0
       ? `Готово: ${summary.validFrameCount}/${summary.totalFrameCount} придатних кадрів · ${estimatorFrameCounts} · ${available.join(' / ')} · ${peaks.length} FFT-піків. F₀ не змінено — обери його після перегляду спектра.`
-      : `Не вдалося отримати 3 стабільні кадри оцінювачів. ${estimatorFrameCounts} · FFT-піків: ${peaks.length}. Перевір рівень сигналу й повтори запис.`;
+      : `Не вдалося отримати 3 стабільні кадри оцінювачів. ${estimatorFrameCounts} · FFT-піків: ${peaks.length}. Перевір рівень сигналу й повтори запис.`) + ` ${micSettingsSummary}.`;
+    if (processingStillEnabled) {
+      captureStatus.textContent += ' Увага: частина обробки мікрофона залишилася увімкненою.';
+    } else if (settingsUnknown) {
+      captureStatus.textContent += ' Браузер не повідомив усі фактичні налаштування доріжки.';
+    }
     captureStatus.classList.toggle('is-error', available.length === 0);
     trialStatus.textContent = available.length > 0
       ? 'Автоматичні оцінки заповнено медіанами кадрів. Перевір спектр і вручну обери основну частоту F₀.'
@@ -567,6 +651,7 @@ function createTrialFromForm(): BansaxTrial {
     mpmHz: numberOrNull(trialMpmInput),
     autocorrelationHz: numberOrNull(trialAutocorrelationInput),
     fftPeaks: parseFftPeakList(trialFftInput.value),
+    captureMetadata: pendingCaptureMetadata,
     embouchureNotes: trialNotesInput.value,
   };
 }
@@ -675,6 +760,12 @@ deleteSessionButton.addEventListener('click', () => {
 
 for (const input of [trialModeInput, trialFactorInput, trialFactorValueInput]) {
   input.addEventListener('change', updateNextRepeat);
+}
+for (const input of [trialModeInput, trialFactorInput, trialFactorValueInput, trialRepeatInput]) {
+  input.addEventListener('change', () => discardPendingCaptureMetadata('змінено режим, фактор або номер повтору'));
+}
+for (const input of [trialYinInput, trialMpmInput, trialAutocorrelationInput, trialFftInput]) {
+  input.addEventListener('input', () => discardPendingCaptureMetadata('оцінки або FFT змінено вручну'));
 }
 
 captureButton.addEventListener('click', () => void captureBansaxTrial());
