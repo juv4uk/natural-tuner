@@ -42,6 +42,15 @@ const profileSelect = byId<HTMLSelectElement>('profile-select');
 const profileTitle = byId<HTMLElement>('profile-title');
 const profileTag = byId<HTMLElement>('profile-tag');
 const profileSource = byId<HTMLElement>('profile-source');
+const ragaPanel = byId<HTMLElement>('raga-panel');
+const ragaThaat = byId<HTMLElement>('raga-thaat');
+const ragaAroha = byId<HTMLElement>('raga-aroha');
+const ragaAvaroha = byId<HTMLElement>('raga-avaroha');
+const ragaVaadi = byId<HTMLElement>('raga-vaadi');
+const ragaSamvadi = byId<HTMLElement>('raga-samvadi');
+const ragaPakad = byId<HTMLElement>('raga-pakad');
+const ragaTime = byId<HTMLElement>('raga-time');
+const ragaConfidence = byId<HTMLElement>('raga-confidence');
 const exportProfileButton = byId<HTMLButtonElement>('export-profile');
 const importProfileButton = byId<HTMLButtonElement>('import-profile');
 const importTableButton = byId<HTMLButtonElement>('import-table');
@@ -208,11 +217,33 @@ referenceCustom.value = String(DEFAULT_REFERENCE_A4_HZ);
 
 /* ----- rendering ---------------------------------------------------------- */
 
+/**
+ * Show the raga's shape, not only its pitch table.
+ *
+ * A Western scale is a set of degrees; a raga is an order and two weights. The
+ * degrees the profile already holds say nothing about which direction skips a
+ * note or which two notes carry the phrase, so this panel says it.
+ */
+function renderRagaPanel(profile: TuningProfile) {
+  const raga = profile.raga;
+  ragaPanel.hidden = !raga;
+  if (!raga) return;
+  ragaThaat.textContent = `тгат ${raga.thaat}`;
+  ragaAroha.textContent = raga.aroha.join(' · ');
+  ragaAvaroha.textContent = raga.avaroha.join(' · ');
+  ragaVaadi.textContent = raga.vaadi;
+  ragaSamvadi.textContent = raga.samvadi;
+  ragaPakad.textContent = raga.pakad ?? '—';
+  ragaTime.textContent = raga.time ?? '—';
+  ragaConfidence.textContent = raga.confidence;
+}
+
 function renderProfileMeta() {
   const profile = activeProfile();
   profileTitle.textContent = profile.name;
   profileTag.textContent = tagFor(profile);
   profileSource.textContent = profile.source;
+  renderRagaPanel(profile);
   targetFrequency.textContent = `${formatHz(currentTarget.frequencyHz, 3)} Hz`;
   targetRatio.textContent = formatRatio(currentTarget.ratio);
   tonicFrequency.textContent = `${formatHz(profile.tonicFrequencyHz, 2)} Hz`;
