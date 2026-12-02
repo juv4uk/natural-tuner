@@ -307,7 +307,7 @@ describe('Bansax experiment protocol', () => {
     };
     const session = addBansaxTrial(
       createBansaxSession({ id: 'legacy-stability', now: '2026-12-02T18:00:00.000Z' }),
-      trial('low', 1, 177.5, { captureMetadata: oldCaptureMetadata }),
+      trial('low', 1, 177.5, { captureMetadata: oldCaptureMetadata as never }),
     );
     const restored = parseBansaxLabArchive(serializeBansaxLabArchive(createBansaxLabArchive(session)));
     const metadata = restored.sessions[0]!.trials[0]!.captureMetadata;
