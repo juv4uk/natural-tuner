@@ -193,10 +193,14 @@ describe('comparison of Bansax factor groups', () => {
     for (const mode of ['low'] as const) {
       session = addBansaxTrial(session, trial('base-1', mode, 'baseline', '', 1, 177.4));
       session = addBansaxTrial(session, trial('base-2', mode, 'baseline', '', 2, 177.5));
-      session = addBansaxTrial(session, trial('base-3-no-frequency', mode, 'baseline', '', 3, null));
+      const baseWithoutConsensus = trial('base-3-no-frequency', mode, 'baseline', '', 3, null);
+      baseWithoutConsensus.yinHz = 177.6;
+      session = addBansaxTrial(session, baseWithoutConsensus);
       session = addBansaxTrial(session, trial('changed-1', mode, 'air-pressure', 'сильніше', 1, 180.9));
       session = addBansaxTrial(session, trial('changed-2', mode, 'air-pressure', 'сильніше', 2, 181));
-      session = addBansaxTrial(session, trial('changed-3-no-frequency', mode, 'air-pressure', 'сильніше', 3, null));
+      const changedWithoutConsensus = trial('changed-3-no-frequency', mode, 'air-pressure', 'сильніше', 3, null);
+      changedWithoutConsensus.yinHz = 181.2;
+      session = addBansaxTrial(session, changedWithoutConsensus);
     }
 
     const [comparison] = compareBansaxFactorGroups(session.trials);
