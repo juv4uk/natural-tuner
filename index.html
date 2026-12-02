@@ -395,12 +395,16 @@
             <svg id="ornament-chart" viewBox="0 0 720 220" role="img" aria-labelledby="ornament-chart-title">
               <title id="ornament-chart-title">Траєкторія висоти: час по горизонталі, відхилення в центах по вертикалі</title>
               <g id="ornament-chart-grid"></g>
+              <g id="ornament-chart-cpn"></g>
               <g id="ornament-chart-traces"></g>
+              <g id="ornament-chart-sta"></g>
             </svg>
             <figcaption class="ornament-chart-caption">
               <span class="ornament-legend ornament-legend-glide">глісандо</span>
               <span class="ornament-legend ornament-legend-hold">стояння</span>
               <span class="ornament-legend ornament-legend-gap">пропуск</span>
+              <span class="ornament-legend ornament-legend-cpn">стабільна висота · CPN</span>
+              <span class="ornament-legend ornament-legend-sta">точка повороту · STA</span>
               <span class="ornament-chart-note">Пропуск не з'єднується лінією: це атака, тиша або зрив трекера, а не виміряний рух.</span>
             </figcaption>
           </figure>
@@ -438,7 +442,31 @@
               <span class="muted-label">Пропуски</span>
               <strong id="ornament-gaps">—</strong>
             </div>
+            <div>
+              <span class="muted-label">Проміжні утримання</span>
+              <strong id="ornament-pauses">—</strong>
+            </div>
+            <div>
+              <span class="muted-label">Тривалість утримань</span>
+              <strong id="ornament-pause-duration">—</strong>
+            </div>
+            <div>
+              <span class="muted-label">Пікова локальна швидкість</span>
+              <strong id="ornament-peak-glide">—</strong>
+            </div>
+            <div>
+              <span class="muted-label">Фаз траєкторії</span>
+              <strong id="ornament-phase-count">—</strong>
+            </div>
           </div>
+          <details id="ornament-phase-details" class="ornament-phase-details" hidden>
+            <summary>Переглянути фази: ковзання, утримання й пропуски</summary>
+            <ol id="ornament-phases" class="ornament-phases"></ol>
+          </details>
+          <details id="pitch-contour-results" class="pitch-contour-details" hidden>
+            <summary>CPN / STA · стабільні ділянки та точки повороту <span id="pitch-contour-status"></span></summary>
+            <div id="pitch-contour-components" class="pitch-contour-components"></div>
+          </details>
           <div class="ornament-compare" id="ornament-compare" hidden>
             <h3>Порівняння з еталоном</h3>
             <p class="ornament-compare-intro">Порівнюється <strong>форма</strong> контуру, а не темп: DTW вирівнює дві траєкторії в часі, тож повільніша спроба не карається. Числа — у центах.</p>
