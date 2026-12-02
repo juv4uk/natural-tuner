@@ -115,8 +115,13 @@ export function measureSa(frames: readonly SaFrame[], options: MeasuredSaOptions
   }
 
   const frequencies = usable.map((frame) => frame.frequencyHz);
-  const lowest = Math.min(...frequencies);
-  const highest = Math.max(...frequencies);
+  const { lowest, highest } = frequencies.reduce(
+    (range, frequencyHz) => ({
+      lowest: Math.min(range.lowest, frequencyHz),
+      highest: Math.max(range.highest, frequencyHz),
+    }),
+    { lowest: Number.POSITIVE_INFINITY, highest: Number.NEGATIVE_INFINITY },
+  );
   const spreadCents = Math.abs(centsBetween(highest, lowest));
 
   if (spreadCents > resolvedOptions.toleranceCents) {
