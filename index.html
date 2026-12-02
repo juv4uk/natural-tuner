@@ -171,7 +171,7 @@
               <p class="eyebrow">LIVE PITCH</p>
               <h2 id="tuner-title">Тюнер</h2>
             </div>
-            <span id="audio-status" class="status status-idle">Мікрофон вимкнено</span>
+            <span id="audio-status" class="status status-idle" role="status" aria-live="polite">Мікрофон вимкнено</span>
           </div>
           <div class="meter-wrap" aria-live="polite">
             <div class="dial-stage">
@@ -199,11 +199,16 @@
                 <div id="measured-note" class="measured-note">Очікування сигналу</div>
                 <div id="detected-note" class="detected-note"></div>
                 <div class="cents-readout">
-                  <strong id="cents-value" aria-live="polite">—</strong>
+                  <strong id="cents-value">—</strong>
                   <span>cent</span>
                 </div>
               </div>
             </div>
+            <!-- Озвучення висоти. Окремий регіон, а не сам показник: показник
+                 оновлюється на кожен кадр, і aria-live на ньому перетворював
+                 читання екраном на безперервне бурмотіння. Сюди потрапляє лише
+                 те, що варто переказати вголос. -->
+            <p id="pitch-announcement" class="visually-hidden" role="status" aria-live="polite"></p>
             <div class="analysis-line">
               <span id="frame-quality" class="quality-chip">кадр —</span>
               <span id="estimator-note" class="estimator-note">YIN · MPM · автокореляція</span>
