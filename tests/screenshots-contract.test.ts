@@ -58,6 +58,14 @@ describe('snapshot isolation', () => {
     expect(script).toContain('manifest|icon|apple-touch-icon');
   });
 
+  it('serves the built app over HTTP so every emitted Vite chunk shares one origin', () => {
+    expect(script).toContain("createServer");
+    expect(script).toContain("const distRoot = resolve('dist')");
+    expect(script).toContain("page.goto(origin + '/index.html'");
+    expect(script).not.toContain('inlineBundle()');
+    expect(script).not.toContain('file://');
+  });
+
   it('still fails on real page errors', () => {
     expect(script).toContain('entry.errors.length');
   });
