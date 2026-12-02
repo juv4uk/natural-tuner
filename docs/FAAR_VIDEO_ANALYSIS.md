@@ -10,6 +10,10 @@
 
 The creator's website describes a practice of composing music and making instruments in a Natural Tuning System: https://faar.kz/about/. This is useful context for understanding the video as the creator's own musical and instrument-making approach. It is not an independent scientific validation of every claim in the video.
 
+## Що з цього витримує перевірку
+
+Повний розбір кожного числа й кожної фізичної заяви — у [FAAR-VERDICT.md](FAAR-VERDICT.md), з трьома окремими дослідженнями: [наука про 432 проти 440](FAAR-432-VS-440-SCIENCE.md), [арифметика чисел із кадрів](FAAR-NUMBERS-VERIFIED.md), [фізика спектра й реліктового випромінювання](FAAR-SPECTRUM-AND-CMB.md).
+
 ## Захоплені кадри
 
 Чотири кадри повної роздільності (1280×720), узяті з публічних мініатюр відео, лежать у [`docs/faar-frames/`](faar-frames/). Це ті місця, на яких тримається вся аргументація відео.
