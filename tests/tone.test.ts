@@ -41,4 +41,5 @@ describe('TonePlayer cancellation', () => {
     expect(player.isPlaying).toBe(false);
     expect(player.frequencies).toEqual([]);
   });
+
 });
