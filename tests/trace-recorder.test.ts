@@ -29,7 +29,7 @@ describe('PitchTraceRecorder', () => {
 
     expect(recorder.firstSampleOffsetMs).toBe(240);
     expect(serializePitchTraceCsv(recorder.getPoints(), recorder.firstSampleOffsetMs ?? 0))
-      .toBe('time_ms,frequency_hz\\n240.00,440.000\\n250.00,442.000');
+      .toBe('time_ms,frequency_hz\n240.00,440.000\n250.00,442.000');
     recorder.reset();
     expect(recorder.firstSampleOffsetMs).toBeNull();
   });
