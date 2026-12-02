@@ -55,12 +55,13 @@
 | Метадані раґ (ароха/авароха, ваді/самваді, пакад, час) + панель; дослідження саксафона-бансурі | `src/core/scale.ts`, `src/data/ragas.ts`, `src/main.ts`, `index.html`, `tests/raga-metadata.test.ts`, `docs/SAXOPHONE_BANSURI_RESEARCH.md`, `docs/SAXOPHONE_BANSURI.md` | агент (поточна сесія) | готово · 229 тестів · 2026-12-02 |
 | Перевірка всієї реконструкції 22 шруті як набору: усі 22 проміжки, а не три приклади | `tests/shruti-set.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
 | Незалежна Sa, Гц (issue #35) | `src/core/scale.ts`, `src/core/sa.ts`, `src/data/profiles.ts`, `src/main.ts`, `index.html`, `tests/sa.test.ts`, `docs/SA.md` | агент (поточна сесія) | готово · 311 тестів · 2026-12-02 |
-| UI smoke: завантаження застосунку в браузері, усі раґи, рухома Sa, приховування Sa для західних профілів | `scripts/ui-smoke.mjs`, `tests/ui-smoke-contract.test.ts`, `package.json`, `.github/workflows/ci.yml` | агент (поточна сесія) | готово · 344 тести · job `ui-smoke` · 2026-12-02 |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
 
 «Вільно» означає: бери, але спершу онови таблицю в тому ж коміті, де починаєш роботу. Закінчив — прибери заявку або познач «готово».
 
 | Український хроматичний UI, окремі Stop для опорного тону/інтервалу/акорду, реєстрація індійського pitch contour | `src/main.ts`, `index.html`, `src/core/tuner-selection.ts`, `src/audio/tone.ts`, `tests/tone-player.test.ts`, `tests/tuner-selection.test.ts`, `tests/ui-contract.test.ts` | PR #84 | у роботі · 12 півтонів за замовчуванням; повні 22 шруті збережені; запис/експорт траєкторії доступний у паспорті |
+
+| CPN/STA та фази meend у застосунку: графік pitch contour, стабільні ділянки, точки повороту, паузи й пропуски | `src/core/pitch-contour-components.ts`, `src/core/ornament.ts`, `src/main.ts`, `index.html`, `src/styles.css`, `tests/ornament-phases-ui.test.ts` | PR #97 | у роботі · інтерпретація лишається за музикантом, автомарозпізнавання раґи відсутнє |
 
 ## Поточний стан
 
