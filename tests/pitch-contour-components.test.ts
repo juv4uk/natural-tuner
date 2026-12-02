@@ -111,6 +111,20 @@ describe('analyzePitchContourComponents', () => {
     expect(result.stationaryPoints).toHaveLength(0);
   });
 
+  it('keeps one cents reference across segments split by a long gap', () => {
+    const first = traceFromCents(Array.from({ length: 16 }, () => 0), 20, 440);
+    const second = traceFromCents(Array.from({ length: 16 }, () => 100), 20, 440)
+      .map((point) => ({ ...point, timeMs: point.timeMs + 2_000 }));
+    const result = analyzePitchContourComponents([...first, ...second]);
+
+    expect(result.segmentCount).toBe(2);
+    expect(result.constantPitchNotes).toHaveLength(2);
+    expect(result.constantPitchNotes[0]!.medianCents).toBeCloseTo(0, 6);
+    expect(result.constantPitchNotes[1]!.medianCents).toBeCloseTo(100, 6);
+    expect(result.constantPitchNotes[1]!.p05Cents).toBeCloseTo(100, 6);
+    expect(result.constantPitchNotes[1]!.p95Cents).toBeCloseTo(100, 6);
+  });
+
   it('resamples small timestamp jitter within a continuous segment', () => {
     const points = traceFromCents(Array.from({ length: 41 }, (_, index) => index * 2));
     const jittered = points.map((point, index) => ({
