@@ -28,6 +28,11 @@ describe('UI contract', () => {
     expect(main).toContain('function updateConnectionStatus()');
     expect(main).toContain("window.addEventListener('offline', updateConnectionStatus)");
   });
+  it('links the Bansax passport to the standalone experiment lab with a Pages-aware base URL', () => {
+    expect(html).toContain('href="%BASE_URL%bansax-lab.html"');
+    expect(html).toContain('Відкрити лабораторію контрольованих експериментів Бансакса');
+  });
+
   it('keeps the document language and microphone hint in place', () => {
     expect(html).toContain('<html lang="uk">');
     expect(html).toContain('localhost');
