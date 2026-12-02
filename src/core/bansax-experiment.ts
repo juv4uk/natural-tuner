@@ -55,6 +55,21 @@ export interface BansaxFftPeak {
 }
 
 /** Actual browser/device conditions used to produce a microphone-derived trial. */
+export type BansaxCaptureStabilityStatus =
+  | 'insufficient'
+  | 'stable'
+  | 'octave-flip'
+  | 'multimodal'
+  | 'wide-spread';
+
+export interface BansaxCaptureEstimatorStability {
+  status: BansaxCaptureStabilityStatus;
+  madCents: number | null;
+  percentileSpreadCents: number | null;
+  outlierFrameCount: number;
+  largestGapCents: number | null;
+}
+
 export interface BansaxCaptureMetadata {
   /** AudioContext rate used by the estimators and FFT. */
   analysisSampleRateHz: number;
@@ -68,6 +83,10 @@ export interface BansaxCaptureMetadata {
   yinFrameCount: number;
   mpmFrameCount: number;
   autocorrelationFrameCount: number;
+  /** Per-estimator stability; null means a legacy archive predates this analysis. */
+  yinStability: BansaxCaptureEstimatorStability | null;
+  mpmStability: BansaxCaptureEstimatorStability | null;
+  autocorrelationStability: BansaxCaptureEstimatorStability | null;
   /** Actual track settings; null means the browser did not expose the value. */
   echoCancellation: boolean | null;
   noiseSuppression: boolean | null;
@@ -169,6 +188,27 @@ function integerCount(value: unknown, label: string, max: number, min = 0): numb
   return count;
 }
 
+function validateCaptureStability(
+  value: unknown,
+  label: string,
+  totalFrameCount: number,
+): BansaxCaptureEstimatorStability | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'object') throw new TypeError(`${label}: очікується об’єкт стабільності.`);
+  const raw = value as Record<string, unknown>;
+  return {
+    status: enumValue(
+      raw.status,
+      ['insufficient', 'stable', 'octave-flip', 'multimodal', 'wide-spread'] as const,
+      `${label}, стан`,
+    ),
+    madCents: nullableNumber(raw.madCents, `${label}, MAD`, 0, 20_000),
+    percentileSpreadCents: nullableNumber(raw.percentileSpreadCents, `${label}, P05–P95`, 0, 20_000),
+    outlierFrameCount: integerCount(raw.outlierFrameCount, `${label}, ізольовані кадри`, totalFrameCount),
+    largestGapCents: nullableNumber(raw.largestGapCents, `${label}, найбільший розрив`, 0, 20_000),
+  };
+}
+
 function validateCaptureMetadata(value: unknown): BansaxCaptureMetadata | null {
   if (value === null || value === undefined) return null;
   if (typeof value !== 'object') throw new TypeError('Метадані захоплення мають бути об’єктом.');
@@ -195,6 +235,13 @@ function validateCaptureMetadata(value: unknown): BansaxCaptureMetadata | null {
     yinFrameCount,
     mpmFrameCount,
     autocorrelationFrameCount,
+    yinStability: validateCaptureStability(raw.yinStability, 'YIN', totalFrameCount),
+    mpmStability: validateCaptureStability(raw.mpmStability, 'MPM', totalFrameCount),
+    autocorrelationStability: validateCaptureStability(
+      raw.autocorrelationStability,
+      'Автокореляція',
+      totalFrameCount,
+    ),
     echoCancellation: nullableBoolean(raw.echoCancellation, 'Echo cancellation'),
     noiseSuppression: nullableBoolean(raw.noiseSuppression, 'Noise suppression'),
     autoGainControl: nullableBoolean(raw.autoGainControl, 'Auto gain control'),
@@ -636,6 +683,10 @@ export function bansaxSessionToCsv(session: BansaxSession): string {
     'capture_analysis_sample_rate_hz', 'capture_input_sample_rate_hz', 'capture_window_samples',
     'capture_requested_duration_ms', 'capture_actual_duration_ms', 'capture_total_frames',
     'capture_valid_frames', 'capture_yin_frames', 'capture_mpm_frames', 'capture_autocorrelation_frames',
+    'capture_yin_stability', 'capture_yin_mad_cents', 'capture_yin_p05_p95_cents', 'capture_yin_outlier_frames',
+    'capture_mpm_stability', 'capture_mpm_mad_cents', 'capture_mpm_p05_p95_cents', 'capture_mpm_outlier_frames',
+    'capture_autocorrelation_stability', 'capture_autocorrelation_mad_cents',
+    'capture_autocorrelation_p05_p95_cents', 'capture_autocorrelation_outlier_frames',
     'capture_echo_cancellation', 'capture_noise_suppression', 'capture_auto_gain_control',
     'temperature_c', 'humidity_percent',
     'reed_make_model', 'reed_strength', 'reed_moisture', 'reed_soak_minutes',
@@ -663,6 +714,18 @@ export function bansaxSessionToCsv(session: BansaxSession): string {
       trial.captureMetadata?.yinFrameCount ?? null,
       trial.captureMetadata?.mpmFrameCount ?? null,
       trial.captureMetadata?.autocorrelationFrameCount ?? null,
+      trial.captureMetadata?.yinStability?.status ?? null,
+      trial.captureMetadata?.yinStability?.madCents ?? null,
+      trial.captureMetadata?.yinStability?.percentileSpreadCents ?? null,
+      trial.captureMetadata?.yinStability?.outlierFrameCount ?? null,
+      trial.captureMetadata?.mpmStability?.status ?? null,
+      trial.captureMetadata?.mpmStability?.madCents ?? null,
+      trial.captureMetadata?.mpmStability?.percentileSpreadCents ?? null,
+      trial.captureMetadata?.mpmStability?.outlierFrameCount ?? null,
+      trial.captureMetadata?.autocorrelationStability?.status ?? null,
+      trial.captureMetadata?.autocorrelationStability?.madCents ?? null,
+      trial.captureMetadata?.autocorrelationStability?.percentileSpreadCents ?? null,
+      trial.captureMetadata?.autocorrelationStability?.outlierFrameCount ?? null,
       trial.captureMetadata?.echoCancellation == null ? null : String(trial.captureMetadata.echoCancellation),
       trial.captureMetadata?.noiseSuppression == null ? null : String(trial.captureMetadata.noiseSuppression),
       trial.captureMetadata?.autoGainControl == null ? null : String(trial.captureMetadata.autoGainControl),
