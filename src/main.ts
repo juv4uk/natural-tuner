@@ -1853,7 +1853,7 @@ importTableButton.addEventListener('click', () => tableFileInput.click());
 tableFileInput.addEventListener('change', () => void importTableFile());
 
 startButton.addEventListener('click', () => void startMicrophone());
-stopButton.addEventListener('click', stopMicrophone);
+stopButton.addEventListener('click', () => void stopMicrophone());
 byId<HTMLButtonElement>('clear-log').addEventListener('click', () => {
   measurementHistory = [];
   lastLogAt = 0;
@@ -1863,7 +1863,7 @@ byId<HTMLButtonElement>('clear-log').addEventListener('click', () => {
 });
 exportMeasurementsButton.addEventListener('click', exportMeasurementHistory);
 window.addEventListener('pagehide', () => {
-  stopMicrophone();
+  void stopMicrophone();
   stopTones();
 });
 
@@ -2210,7 +2210,12 @@ function renderOrnamentComparison(points: ReturnType<PitchTraceRecorder['getPoin
 
 function startOrnamentRecording(): Promise<void> {
   if (ornamentStartPromise) return ornamentStartPromise;
-  const task = startOrnamentRecordingTask();
+  const task = startOrnamentRecordingTask().catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : 'невідома помилка';
+    ornamentStatus.textContent = `Не вдалося підготувати запис: ${message}`;
+    ornamentAudioStatus.textContent = 'Захоплення аудіо не запущено.';
+    ornamentRecordButton.disabled = false;
+  });
   ornamentStartPromise = task;
   void task.then(
     () => { if (ornamentStartPromise === task) ornamentStartPromise = null; },
