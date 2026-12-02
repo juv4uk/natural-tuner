@@ -239,12 +239,12 @@ try {
   check(comparison.includes('мікрофон 2/3 (без змін 1, редаг. 1)'),
     'baseline microphone provenance/edit counts were not shown');
   check(comparison.includes('без паспорта 1'), 'unknown/manual-or-legacy provenance was not counted');
-  check(comparison.includes('знімок умов 2/3'), 'baseline condition snapshot coverage was not shown');
+  check(comparison.includes('знімок умов 3/3'), 'baseline condition snapshot coverage was not shown');
   check(comparison.includes('кадри YIN/MPM/AC ст./нест./мало 1/1/0'),
     'baseline YIN frame-quality status counts were not shown');
   check(comparison.includes('мікрофон 2/3 (без змін 2, редаг. 0)'),
     'changed group microphone provenance/edit counts were not shown');
-  check(comparison.includes('знімок умов 1/3'), 'changed group condition snapshot coverage was not shown');
+  check(comparison.includes('знімок умов 3/3'), 'changed group condition snapshot coverage was not shown');
 
   await page.click('#analysis-refresh');
   check((await page.$eval('#comparison-count', (node) => node.textContent)).includes('2'),
