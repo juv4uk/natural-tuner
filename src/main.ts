@@ -1569,9 +1569,10 @@ function renderBoreCalculator(): void {
   const wallMm = Number(boreWallInput.value);
   const temperatureC = Number(boreTemperatureInput.value);
 
-  const valid = [fundamentalHz, boreMm, holeMm, wallMm, temperatureC].every(
+  const valid = [fundamentalHz, boreMm, holeMm, wallMm].every(
     (value) => Number.isFinite(value) && value > 0,
-  ) && boreMm > holeMm;
+  ) && Number.isFinite(temperatureC) && temperatureC >= -50 && temperatureC <= 70
+    && boreMm > holeMm;
 
   if (!valid) {
     boreRows.replaceChildren();
@@ -1597,20 +1598,16 @@ function renderBoreCalculator(): void {
     const frequency = document.createElement('td');
     frequency.textContent = position.frequencyHz.toFixed(1);
     const distance = document.createElement('td');
-    distance.textContent = position.fromOpenEndMm.toFixed(1);
+    distance.textContent = position.acousticDistanceFromReedMm.toFixed(1);
     row.append(ratio, frequency, distance);
     return row;
   });
   boreRows.replaceChildren(...rows);
 
-  // Довжина труби — це те, що можна прикласти лінійкою; якщо отвір виходить за
-  // неї, число марне, і краще сказати це, ніж показати рівний рядок.
-  const physicalM = effectiveLengthM;
-  const beyond = positions.filter((position) => position.fromOpenEndM > physicalM);
-  boreSummary.textContent = beyond.length === 0
-    ? `Ефективна довжина ${(effectiveLengthM * 100).toFixed(2)} см за ${fundamentalHz.toFixed(1)} Гц і ${temperatureC} °C. ` +
-      `${positions.length} отворів; перший — ${positions[0]!.fromOpenEndMm.toFixed(1)} мм від торця.`
-    : `Ефективна довжина ${(effectiveLengthM * 100).toFixed(2)} см, але ${beyond.length} отворів виходять за неї — перевірте числа.`;
+  boreSummary.textContent =
+    `Ефективна акустична довжина ${(effectiveLengthM * 100).toFixed(2)} см за ${fundamentalHz.toFixed(1)} Гц і ${temperatureC} °C. ` +
+    `${positions.length} акустичних координат від reed-end; найперша — ${positions[0]!.acousticDistanceFromReedMm.toFixed(1)} мм. ` +
+    'Це не фізичні мітки від bell-end: потрібне окреме вимірювання datum і калібрування.';
 }
 
 
