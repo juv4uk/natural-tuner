@@ -27,6 +27,40 @@ export interface ProfileDefinition {
   /** Where the ratio table comes from, so a project choice is never mistaken for a standard. */
   source: string;
   notes: ProfileNoteDefinition[];
+  /**
+   * Hindustani metadata, present only on raga profiles.
+   *
+   * A raga is not a set of pitches: the order a phrase visits the degrees and the
+   * two degrees that carry the weight are what identify it. Without them the tuner
+   * would show a raga as if it were a Western scale in disguise.
+   */
+  raga?: RagaMetadata;
+}
+
+/**
+ * What makes a raga recognisable beyond its note set.
+ *
+ * Every field may be contested between schools. `confidence` says which ones are
+ * solid for this raga and which vary, so the interface never presents one
+ * gharana's reading as the tradition's.
+ */
+export interface RagaMetadata {
+  /** Bhatkhande's parent scale. */
+  thaat: string;
+  /** Ascending degrees, by the profile's own degree labels. */
+  aroha: string[];
+  /** Descending degrees. */
+  avaroha: string[];
+  /** The sonant degree: the note the raga rests on after Sa. */
+  vaadi: string;
+  /** The consonant degree, usually a fourth or fifth from the vaadi. */
+  samvadi: string;
+  /** Characteristic phrase, if a well-sourced one exists. */
+  pakad?: string;
+  /** Traditional performance time, as the sources state it. */
+  time?: string;
+  /** Which fields are settled and which depend on the school. */
+  confidence: string;
 }
 
 export interface TuningNote extends ProfileNoteDefinition {
@@ -50,6 +84,8 @@ export interface TuningProfile {
   referenceFrequencyHz: number;
   anchor: RationalRatio;
   notes: TuningNote[];
+  /** Hindustani metadata, present only on raga profiles. */
+  raga?: RagaMetadata;
 }
 
 /**
@@ -80,6 +116,7 @@ export function buildProfile(
     name: definition.name,
     description: definition.description,
     source: definition.source,
+    ...(definition.raga ? { raga: definition.raga } : {}),
     tonicLabel: definition.tonicLabel,
     tonicFrequencyHz: baseFrequencyHz,
     referenceLabel: 'A4',
