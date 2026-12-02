@@ -163,6 +163,17 @@ describe('перебір кандидатів серед піків', () => {
     expect(hasEnoughEvidence(fits[0]!)).toBe(true);
   });
 
+  it('ранжує простіше пояснення вище субгармоніки, коли видно лише 3f і 5f', () => {
+    const fits = rankSeriesFits(oddSeries(177.5, [3, 5]));
+    const best = fits[0]!;
+
+    expect(best.fundamentalHz).toBeCloseTo(177.5, 6);
+    expect(best.matches.map((match) => match.partial)).toEqual([3, 5]);
+    expect(best.fundamentalObserved).toBe(false);
+    // Дві точки не доводять F₀: це лише стабільніший порядок показу гіпотез.
+    expect(hasEnoughEvidence(best)).toBe(false);
+  });
+
   it('позначає фундамент як спостережений, коли пік f присутній', () => {
     const fits = rankSeriesFits(oddSeries(177.5, [1, 3, 5]));
     expect(fits[0]!.fundamentalHz).toBeCloseTo(177.5, 6);
