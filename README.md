@@ -43,7 +43,7 @@ PWA shell і service worker реалізовані; CI перевіряє зви
 
 ## Run locally
 
-Requirements: Node.js 26.13.1 and npm 11 (`nvm use` picks it up from `.nvmrc`).
+Requirements: Node.js >=26. Development pins 26.13.1 in `.nvmrc`; npm 11 ships with that Node release and is not separately pinned. CI uses `node-version-file: .nvmrc` and `npm ci`.
 
 ```sh
 npm install
@@ -153,12 +153,11 @@ See [the tuning model](docs/TUNING_MODEL.md), [architecture](docs/ARCHITECTURE.m
 
 ## Planned
 
+- Instrument-specific profiles with documented historical practice (for example, quarter-comma meantone for keyboard).
+- A visible frame-quality threshold with an explicit “play more confidently” state instead of cents from an unstable frame.
+- A recommended beat-rate workflow using headphones for the reference tone, to avoid speaker feedback and microphone mixing.
 - Harmonic spectrum panel: measured partials against `n × f0`.
-- MPM and autocorrelation cross-checks.
-- Interval / beat comparison mode and deviation tables.
-- User-defined tuning profiles and harmonic-context alternatives.
-- Instrument and fingering measurement metadata.
-- CSV/JSON export and offline PWA support.
+- Fingering metadata beyond the current reed/mouthpiece/temperature/humidity log.
 
 ## License
 
@@ -167,10 +166,10 @@ This repository uses the project's **ВОЛЬНІСТЬ** license text. Read [LI
 
 ## Android APK (Capacitor)
 
-?? ????????????? ??????? ???????? ?????? Android-???????? ????? Capacitor. ??? debug-?????? ???????? JDK + Android SDK:
+An Android wrapper was added at the owner's confirmed request. It packages the locally built web bundle in a Capacitor WebView; it does not depend on the hosted PWA at runtime. The debug build requires JDK 17+ and Android SDK:
 
 ```sh
 npm run android:debug
 ```
 
-APK: `android/app/build/outputs/apk/debug/app-debug.apk`. ??????: [docs/PWA.md](docs/PWA.md).
+APK: `android/app/build/outputs/apk/debug/app-debug.apk`. Details: [docs/PWA.md](docs/PWA.md). The APK is debug-signed for sideloading only; a Play Store release needs a separate signing setup.
