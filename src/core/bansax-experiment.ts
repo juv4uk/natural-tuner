@@ -1,4 +1,4 @@
-import type { BansaxEstimatorQuality } from './bansax-capture';
+import type { BansaxEstimatorStability } from './bansax-capture';
 
 export const BANSAX_LAB_SCHEMA_VERSION = 1 as const;
 export const BANSAX_LAB_STORAGE_KEY = 'natural-tuner.bansax-lab.v1';
@@ -69,9 +69,9 @@ export interface BansaxCaptureProvenance {
   frameIntervalMs: number;
   totalFrameCount: number;
   estimators: {
-    yin: BansaxEstimatorQuality;
-    mpm: BansaxEstimatorQuality;
-    autocorrelation: BansaxEstimatorQuality;
+    yin: BansaxEstimatorStability;
+    mpm: BansaxEstimatorStability;
+    autocorrelation: BansaxEstimatorStability;
   };
   audioProcessing: {
     echoCancellationRequested: boolean;
@@ -260,28 +260,41 @@ function nullableBoolean(value: unknown, label: string): boolean | null {
   return value;
 }
 
-function validateCaptureQuality(value: unknown, label: string): BansaxEstimatorQuality {
+function validateCaptureStability(value: unknown, label: string): BansaxEstimatorStability {
   if (!value || typeof value !== 'object') {
-    throw new TypeError(`${label}: відсутня якість оцінювача.`);
+    throw new TypeError(`${label}: відсутні метрики стабільності оцінювача.`);
   }
   const raw = value as Record<string, unknown>;
-  const status = enumValue(raw.status, ['stable', 'unstable', 'insufficient'] as const, `${label}, статус`);
+  const status = enumValue(
+    raw.status,
+    ['insufficient', 'stable', 'octave-flip', 'multimodal', 'wide-spread'] as const,
+    `${label}, статус`,
+  );
   const frameCount = finiteNumber(raw.frameCount, `${label}, кадри`, 0, 500);
-  if (!Number.isInteger(frameCount)) throw new RangeError(`${label}: кількість кадрів має бути цілим числом.`);
-  if (typeof raw.octaveFlipDetected !== 'boolean') {
-    throw new TypeError(`${label}: ознака октавного стрибка має бути логічною.`);
+  if (!Number.isInteger(frameCount)) {
+    throw new RangeError(`${label}: кількість кадрів має бути цілим числом.`);
   }
-  return {
-    status,
-    frameCount,
-    spreadP95P05Cents: nullableNumber(
-      raw.spreadP95P05Cents,
-      `${label}, розкид P95–P05, ¢`,
-      0,
-      4_800,
-    ),
-    octaveFlipDetected: raw.octaveFlipDetected,
-  };
+  const frequencyHz = nullableNumber(raw.frequencyHz, `${label}, частота, Гц`, 20, 5_000);
+  const madCents = nullableNumber(raw.madCents, `${label}, MAD, ¢`, 0, 4_800);
+  const percentileSpreadCents = nullableNumber(
+    raw.percentileSpreadCents,
+    `${label}, P95–P05, ¢`,
+    0,
+    4_800,
+  );
+  const outlierFrameCount = finiteNumber(raw.outlierFrameCount, `${label}, ізольовані кадри`, 0, frameCount);
+  if (!Number.isInteger(outlierFrameCount)) {
+    throw new RangeError(`${label}: кількість ізольованих кадрів має бути цілим числом.`);
+  }
+  const largestGapCents = nullableNumber(raw.largestGapCents, `${label}, найбільший розрив, ¢`, 0, 4_800);
+
+  if (status === 'stable' && frequencyHz === null) {
+    throw new TypeError(`${label}: стабільний стан потребує центральної частоти.`);
+  }
+  if (status !== 'stable' && frequencyHz !== null) {
+    throw new TypeError(`${label}: нестабільний стан не повинен публікувати центральну частоту.`);
+  }
+  return { status, frequencyHz, frameCount, madCents, percentileSpreadCents, outlierFrameCount, largestGapCents };
 }
 
 function validateCaptureProvenance(value: unknown): BansaxCaptureProvenance | null {
@@ -316,9 +329,9 @@ function validateCaptureProvenance(value: unknown): BansaxCaptureProvenance | nu
     throw new TypeError('Не збережено якість трьох оцінювачів.');
   }
   const estimators = raw.estimators as Record<string, unknown>;
-  const yin = validateCaptureQuality(estimators.yin, 'YIN');
-  const mpm = validateCaptureQuality(estimators.mpm, 'MPM');
-  const autocorrelation = validateCaptureQuality(estimators.autocorrelation, 'Автокореляція');
+  const yin = validateCaptureStability(estimators.yin, 'YIN');
+  const mpm = validateCaptureStability(estimators.mpm, 'MPM');
+  const autocorrelation = validateCaptureStability(estimators.autocorrelation, 'Автокореляція');
   if ([yin, mpm, autocorrelation].some((quality) => quality.frameCount > totalFrameCount)) {
     throw new RangeError('Кількість прийнятих кадрів не може перевищувати загальну кількість.');
   }
