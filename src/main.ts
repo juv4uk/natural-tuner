@@ -16,7 +16,7 @@ import { findTableDrift, importTuningTable, parseTuningTableCsv } from './core/t
 import { formatRatio } from './core/ratios';
 import { compareNotes } from './core/interval';
 import { analyzeChordHarmonicConvergence } from './core/chord';
-import { TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, firstOpenHolePositions, speedOfSound } from './core/bore';
+import { cutoffFrequencyHz, TWELVE_DEGREE_5_LIMIT, effectiveLengthFromFundamental, firstOpenHolePositions, speedOfSound } from './core/bore';
 import { analyzeOrnamentTrace } from './core/ornament';
 import { comparePitchContoursDtw } from './core/contour-dtw';
 import { buildTraceChart, segmentPath } from './core/trace-chart';
@@ -1740,12 +1740,36 @@ function renderBoreCalculator(): void {
   });
   boreRows.replaceChildren(...rows);
 
+
   const firstPosition = positions[0];
   boreSummary.textContent =
     `L_eff ≈ ${(effectiveLengthM * 100).toFixed(2)} см; фізичний bore ${physicalBoreLengthMm.toFixed(1)} мм. ` +
     (firstPosition
       ? `Оцінка першого одиночного отвору для ${firstPosition.label}: ${firstPosition.fromOpenEndMm.toFixed(1)} мм від торця.`
       : 'Для заданого набору немає ступенів вище базової ноти.');
+
+  // Частота відсікання за **фактичним** кроком цих отворів, а не за типовим:
+  // крок беруть як медіану проміжків між сусідніми отворами, і саме він
+  // вирішує, до якої ноти інструмент узагалі керований.
+  const gapsMm = positions
+    .slice(1)
+    .map((position, index) => Math.abs(position.fromOpenEndMm - positions[index]!.fromOpenEndMm))
+    .filter((gap) => gap > 0.5)
+    .sort((a, b) => a - b);
+  if (gapsMm.length > 0) {
+    const medianGapMm = gapsMm[Math.floor(gapsMm.length / 2)]!;
+    const cutoff = cutoffFrequencyHz({
+      boreRadiusM: boreMm / 2000,
+      holeRadiusM: holeMm / 2000,
+      wallThicknessM: wallMm / 1000,
+      halfSpacingM: medianGapMm / 2000,
+      speedOfSoundMps: speed,
+    });
+    const highestTarget = Math.max(...positions.map((position) => position.frequencyHz));
+    boreSummary.textContent += highestTarget > cutoff
+      ? ` Верхня ціль ${highestTarget.toFixed(0)} Гц ВИЩЕ відсікання ${cutoff.toFixed(0)} Гц — там отвори керувати висотою не будуть.`
+      : ` Отвори керують висотою до ≈${cutoff.toFixed(0)} Гц за кроком ${medianGapMm.toFixed(0)} мм; верхня ціль ${highestTarget.toFixed(0)} Гц — нижче.`;
+  }
 }
 
 /**
