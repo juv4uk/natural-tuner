@@ -67,7 +67,7 @@ describe('Bore geometry', () => {
     }
   });
 
-  it('drills eleven holes for twelve degrees, because 1/1 is the full-bore fundamental', () => {
+  it('returns eleven acoustic hole coordinates for twelve degrees, because 1/1 is the full-bore fundamental', () => {
     // The fundamental is the whole tube with every hole closed. A "hole" at the
     // open end would be a hole in nothing.
     const positions = holePositions(0.4837, TWELVE_DEGREE_5_LIMIT);
@@ -133,7 +133,7 @@ describe('Bore geometry', () => {
       boreRadiusM: 0.0126,
       wallThicknessM: 0.0034,
       effectiveLengthM: 0.4834,
-      positionFromOpenEndM: 0.3,
+      positionFromReedEndM: 0.3,
     };
     const small = holeEndCorrection({ ...base, holeRadiusM: 0.003 });
     const large = holeEndCorrection({ ...base, holeRadiusM: 0.006 });
