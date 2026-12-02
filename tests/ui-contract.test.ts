@@ -149,6 +149,7 @@ describe('UI contract', () => {
     expect(main).toContain("'Хроматичний стрій · 5-limit, 12 півтонів'");
     expect(main).toContain('function selectableNotes(');
     expect(main).toContain('profile.notes.filter((note) => !note.isAlternative)');
+    expect(main).toContain("if (profile.id === 'indian-22-shruti') return profile.notes");
     expect(main).toContain('buildDialPositions(displayProfile)');
     expect(main).not.toContain("isAlternative ? ' · альтернатива'");
     // The profile source data remains unchanged, including disputed alternatives.
