@@ -251,8 +251,10 @@ let lastPlayedTargetHz: number | null = null;
 
 // Запис траєкторії для аналізу орнаментики. Дослідження описане в
 // docs/INDIAN_ORNAMENT_CAPTURE.md; тут воно вперше підключене до інтерфейсу.
-const traceRecorder = new PitchTraceRecorder();
+const ORNAMENT_RECORDING_LIMIT_MS = 15_000;
+const traceRecorder = new PitchTraceRecorder({ maxDurationMs: ORNAMENT_RECORDING_LIMIT_MS });
 let traceStartedAt = 0;
+let ornamentTraceOffsetMs = 0;
 let ornamentAudioRecorder: PcmAudioRecorder | null = null;
 let ornamentAudioBlob: Blob | null = null;
 // Еталон для порівняння форми контуру. Тримається в пам'яті сесії: траєкторія —
@@ -1397,6 +1399,10 @@ function clearAnalysis() {
 
 function tick() {
   if (!analyser || !sampleBuffer || !audioContext) return;
+  if (traceRecorder.state === 'recording' && traceStartedAt > 0 &&
+      performance.now() - traceStartedAt >= ORNAMENT_RECORDING_LIMIT_MS) {
+    stopOrnamentRecording();
+  }
   analyser.getFloatTimeDomainData(sampleBuffer);
   frameCounter += 1;
   const now = Date.now();
@@ -1889,7 +1895,9 @@ function startOrnamentRecording(): void {
     return;
   }
 
-  const audioRecorder = new PcmAudioRecorder(audioContext, microphoneSource);
+  const audioRecorder = new PcmAudioRecorder(audioContext, microphoneSource, {
+    maxDurationMs: ORNAMENT_RECORDING_LIMIT_MS,
+  });
   try {
     audioRecorder.start();
   } catch (error) {
@@ -1904,6 +1912,7 @@ function startOrnamentRecording(): void {
   ornamentAudioStatus.textContent = `Запис моно PCM · ${audioRecorder.sampleRate} Гц · максимум 15 с`;
   traceRecorder.start();
   traceStartedAt = performance.now();
+  ornamentTraceOffsetMs = 0;
   ornamentRecordButton.textContent = 'Зупинити запис';
   ornamentExportButton.disabled = true;
   ornamentResults.hidden = true;
@@ -1920,6 +1929,7 @@ function saveOrnamentReference(): void {
 }
 
 function stopOrnamentRecording(): void {
+  ornamentTraceOffsetMs = traceRecorder.firstSampleOffsetMs ?? 0;
   const points = traceRecorder.stop();
   const audioRecorder = ornamentAudioRecorder;
   ornamentAudioRecorder = null;
@@ -1939,7 +1949,9 @@ function stopOrnamentRecording(): void {
   }
 
   ornamentStatus.textContent = points.length === 0
-    ? 'Запис порожній: не було жодної стабільної оцінки висоти.'
+    ? (ornamentAudioBlob
+      ? 'Аудіо збережено в пам’яті, але трекер не дав стабільних оцінок висоти.'
+      : 'Запис порожній: не було стабільної оцінки висоти й аудіокадрів.')
     : `Записано ${points.length} точок.`;
   renderOrnamentAnalysis(points);
   renderOrnamentComparison(points);
@@ -1948,7 +1960,7 @@ function stopOrnamentRecording(): void {
 function exportOrnamentTrace(): void {
   const points = traceRecorder.getPoints();
   if (points.length === 0) return;
-  const blob = new Blob([serializePitchTraceCsv(points)], { type: 'text/csv;charset=utf-8' });
+  const blob = new Blob([serializePitchTraceCsv(points, ornamentTraceOffsetMs)], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
