@@ -90,6 +90,7 @@ npm run build:pages
 - [Лабораторія орнаментики](docs/INDIAN_ORNAMENT_LAB.md) та [запис траєкторій](docs/INDIAN_ORNAMENT_CAPTURE.md)
 - [Паспорт Бансакса](docs/BANSAX.md)
 - [Лабораторія експериментів Бансакса](bansax-lab.html) — геометрія, тростина, три режими, повтори, FFT та експорт JSON/CSV
+- [Стабільність мікрофонного захоплення Бансакса](docs/BANSAX_CAPTURE_STABILITY.md) — октавні стрибки, P05–P95, походження запису й межі автоматичної оцінки
 - [Акустична методика Бансакса](docs/BANSAX_ACOUSTIC_METHOD.md)
 - [Дослідження бансурі та тростинного гібрида](docs/INDIAN_BANSURI_HYBRID_RESEARCH.md)
 - [Калькулятор отворів](docs/BORE_CALCULATOR.md)
