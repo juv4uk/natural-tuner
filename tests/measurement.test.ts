@@ -32,7 +32,7 @@ const sample: MeasurementRecord = {
   autocorrelationFrequencyHz: 287.85,
   autocorrelationPeriodicity: 0.91,
   beatHz: 0.2,
-  instrument: 'Тенор-саксофон',
+  instrument: 'Бансакс',
   fingering: 'ліва рука: 1-2-3',
   mouthpiece: 'теноровий',
   reed: 'Vandoren',
