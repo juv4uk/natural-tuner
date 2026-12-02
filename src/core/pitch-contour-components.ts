@@ -27,7 +27,13 @@ export interface ConstantPitchNoteComponent {
   endTimeMs: number;
   durationMs: number;
   medianFrequencyHz: number;
-  /** Robust 5th-to-95th percentile range around the component median, in cents. */
+  /** Median pitch in cents from the first sample of the trace. */
+  medianCents: number;
+  /** Actual 5th percentile in cents from the first sample of the trace. */
+  p05Cents: number;
+  /** Actual 95th percentile in cents from the first sample of the trace. */
+  p95Cents: number;
+  /** Width of the central 90% pitch interval: p95Cents - p05Cents. */
   pitchSpreadCents: number;
   sampleCount: number;
 }
@@ -177,14 +183,13 @@ function splitAtGaps(
   return { segments, gaps };
 }
 
-function resampleSegment(points: readonly PitchTracePoint[]): UniformPitchTrace {
+function resampleSegment(points: readonly PitchTracePoint[], referenceHz: number): UniformPitchTrace {
   const intervals = points.slice(1).map((point, index) => point.timeMs - points[index]!.timeMs);
   const intervalMs = median(intervals);
   const durationMs = points.at(-1)!.timeMs - points[0]!.timeMs;
   const count = Math.floor(durationMs / intervalMs) + 1;
   const timeMs: number[] = [];
   const frequencyHz: number[] = [];
-  const referenceHz = points[0]!.frequencyHz;
   const cents: number[] = [];
   let sourceIndex = 0;
 
@@ -275,7 +280,9 @@ function materializeConstantPitchNotes(
     const frequencies = trace.frequencyHz.slice(range.startIndex, range.endIndex + 1);
     const cents = trace.cents.slice(range.startIndex, range.endIndex + 1);
     const middle = median(frequencies);
-    const spreadValues = cents.map((value) => value - median(cents));
+    const medianCents = median(cents);
+    const p05Cents = percentile(cents, 0.05);
+    const p95Cents = percentile(cents, 0.95);
 
     return {
       kind: 'constant-pitch-note',
@@ -284,7 +291,10 @@ function materializeConstantPitchNotes(
       endTimeMs,
       durationMs,
       medianFrequencyHz: middle,
-      pitchSpreadCents: percentile(spreadValues, 0.95) - percentile(spreadValues, 0.05),
+      medianCents,
+      p05Cents,
+      p95Cents,
+      pitchSpreadCents: p95Cents - p05Cents,
       sampleCount: range.endIndex - range.startIndex + 1,
     };
   });
@@ -391,7 +401,7 @@ export function analyzePitchContourComponents(
 
   segments.forEach((segment) => {
     if (segment.length < 4) return;
-    const rawTrace = resampleSegment(segment);
+    const rawTrace = resampleSegment(segment, points[0]!.frequencyHz);
     const smoothedCents = medianFilter(rawTrace.cents, options.medianFilterWindowSamples);
     const trace: UniformPitchTrace = {
       ...rawTrace,

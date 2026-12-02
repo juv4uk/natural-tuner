@@ -34,7 +34,7 @@ import { describePhases } from './core/phase-table';
 import { describeReferencePitch } from './core/reference-pitch';
 import { resolveDialKey } from './core/dial-keyboard';
 import { summariseTrend } from './core/practice-trend';
-import { analyzePitchContourComponents } from './core/pitch-contour-components';
+import { analyzePitchContourComponents, type PitchContourComponents } from './core/pitch-contour-components';
 import { summarizePhrase } from './core/phrase-summary';
 import { PitchTraceRecorder, serializePitchTraceCsv } from './core/trace-recorder';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
@@ -84,6 +84,7 @@ const ornamentPhaseRows = byId<HTMLElement>('ornament-phase-rows');
 const ornamentChartWrap = byId<HTMLElement>('ornament-chart-wrap');
 const ornamentChartGrid = byId<SVGGElement>('ornament-chart-grid');
 const ornamentChartTraces = byId<SVGGElement>('ornament-chart-traces');
+const ornamentChartComponents = byId<SVGGElement>('ornament-chart-components');
 const ornamentCompare = byId<HTMLElement>('ornament-compare');
 const ornamentCompareMean = byId<HTMLElement>('ornament-compare-mean');
 const ornamentCompareRms = byId<HTMLElement>('ornament-compare-rms');
@@ -2071,15 +2072,15 @@ function renderBoreCalculator(): void {
  * Фази описують рух, складові — музику. Разом це вже опис фрази: скільки
  * трималася нота, наскільки рівно, і де виконавець повернув.
  */
-function renderOrnamentPhrase(points: ReturnType<PitchTraceRecorder['getPoints']>): void {
-  if (points.length < 3) {
+function renderOrnamentPhrase(components: PitchContourComponents): void {
+  if (components.sampleCount < 4) {
     ornamentPhrase.hidden = true;
     ornamentNoteRows.replaceChildren();
     ornamentTurningRows.replaceChildren();
     return;
   }
 
-  const summary = summarizePhrase(analyzePitchContourComponents(points));
+  const summary = summarizePhrase(components);
   ornamentPhrase.hidden = false;
   ornamentPhraseSentence.textContent = summary.sentence;
 
@@ -2141,15 +2142,17 @@ function renderOrnamentPhases(analysis: ReturnType<typeof analyzeOrnamentTrace> 
 function renderOrnamentChart(
   points: ReturnType<PitchTraceRecorder['getPoints']>,
   analysis: ReturnType<typeof analyzeOrnamentTrace> | null,
+  components: PitchContourComponents,
 ): void {
   if (points.length < 3 || analysis === null) {
     ornamentChartWrap.hidden = true;
     ornamentChartGrid.replaceChildren();
     ornamentChartTraces.replaceChildren();
+    ornamentChartComponents.replaceChildren();
     return;
   }
 
-  const chart = buildTraceChart(points, analysis.phases);
+  const chart = buildTraceChart(points, analysis.phases, { components });
   ornamentChartWrap.hidden = false;
 
   ornamentChartGrid.replaceChildren(...chart.gridLines.map((line) => {
@@ -2168,6 +2171,39 @@ function renderOrnamentChart(
     path.classList.add('ornament-chart-trace', `is-${segment.kind}`);
     return path;
   }));
+
+  const noteBands = chart.constantPitchNotes.map((note) => {
+    const band = svgElement('rect');
+    const exactHeight = Math.abs(note.p95Y - note.p05Y);
+    // Keep a perfectly stable note visible as a one-unit hairline. The tooltip
+    // still reports the exact, possibly zero-width, P05–P95 interval.
+    const visibleHeight = Math.max(1, exactHeight);
+    band.setAttribute('x', note.startX.toFixed(1));
+    band.setAttribute('y', (Math.min(note.p05Y, note.p95Y) - (exactHeight === 0 ? 0.5 : 0)).toFixed(1));
+    band.setAttribute('width', Math.max(1, note.endX - note.startX).toFixed(1));
+    band.setAttribute('height', visibleHeight.toFixed(1));
+    band.classList.add('ornament-chart-cpn');
+    const title = svgElement('title');
+    title.textContent =
+      `Стала нота · P05 ${note.p05Cents.toFixed(1)} ¢ · P95 ${note.p95Cents.toFixed(1)} ¢`;
+    band.append(title);
+    return band;
+  });
+
+  const turningMarkers = chart.stationaryPoints.map((point) => {
+    const marker = svgElement('circle');
+    marker.setAttribute('cx', point.x.toFixed(1));
+    marker.setAttribute('cy', point.y.toFixed(1));
+    marker.setAttribute('r', '5');
+    marker.classList.add('ornament-chart-sta', `is-${point.extremum}`);
+    const title = svgElement('title');
+    const label = point.extremum === 'maximum' ? 'Максимум' : 'Мінімум';
+    title.textContent = `${label} · виразність ${point.prominenceCents.toFixed(1)} ¢`;
+    marker.append(title);
+    return marker;
+  });
+
+  ornamentChartComponents.replaceChildren(...noteBands, ...turningMarkers);
 }
 
 function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints']>): void {
@@ -2181,9 +2217,15 @@ function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints
   }
 
   const analysis = analyzeOrnamentTrace(points);
-  renderOrnamentChart(points, analysis);
+  // The CPN/STA result is shared by the phrase summary and the chart overlays.
+  // The component analyser requires four samples; the three-point trace can still
+  // show its measured line and phases without pretending to have note components.
+  const components: PitchContourComponents = points.length >= 4
+    ? analyzePitchContourComponents(points)
+    : { sampleCount: points.length, segmentCount: 0, constantPitchNotes: [], stationaryPoints: [], gaps: [] };
+  renderOrnamentChart(points, analysis, components);
   renderOrnamentPhases(analysis);
-  renderOrnamentPhrase(points);
+  renderOrnamentPhrase(components);
   ornamentResults.hidden = false;
   ornamentDuration.textContent = `${(analysis.durationMs / 1000).toFixed(2)} с`;
   ornamentSamples.textContent = String(analysis.sampleCount);
