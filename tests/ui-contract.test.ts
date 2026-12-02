@@ -37,7 +37,7 @@ describe('UI contract', () => {
     expect(html).toContain('id="dial-note-markers"');
     expect(html).toContain('id="dial-needle"');
     expect(html).not.toContain('class="meter-track"');
-    expect(main).toContain('buildDialPositions(profile)');
+    expect(main).toContain('buildDialPositions(displayProfile)');
     expect(main).toContain('frequencyToDialAngle(frequencyHz, dialReferenceC4Hz)');
   });
 
@@ -101,6 +101,8 @@ describe('UI contract', () => {
       'interval-direction',
       'interval-description',
       'play-interval',
+      'stop-interval',
+      'interval-playback-status',
     ]) {
       expect(html).toContain(`id="${id}"`);
     }
@@ -108,6 +110,7 @@ describe('UI contract', () => {
     expect(main).toContain('comparison.ratioText');
     expect(main).toContain('comparison.beatHz');
     expect(main).toContain('playTones(`');
+    expect(main).toContain("stopIntervalButton.addEventListener('click', stopTones)");
   });
 
   it('exposes three-voice chord harmonic convergence controls', () => {
@@ -120,12 +123,37 @@ describe('UI contract', () => {
       'chord-partials',
       'chord-status',
       'play-chord',
+      'stop-chord',
+      'chord-playback-status',
     ]) {
       expect(html).toContain(`id="${id}"`);
     }
     expect(main).toContain('analyzeChordHarmonicConvergence(selected, profile.tonicFrequencyHz)');
     expect(main).toContain('tone.partialNumber');
     expect(main).toContain('chord.map((note) => note.frequencyHz)');
+    expect(main).toContain("stopChordButton.addEventListener('click', stopTones)");
+  });
+
+
+  it('hides alternative intonations from the player and defaults to all twelve semitones', () => {
+    expect(main).toContain('function selectableNotes(');
+    expect(main).toContain('profile.notes.filter((note) => !note.isAlternative)');
+    expect(main).toContain('nearestDegree(selectableNotes(profile), frequencyHz)');
+    expect(main).toContain('buildDialPositions(displayProfile)');
+    expect(main).not.toContain("isAlternative ? ' · альтернатива'");
+    expect(main).toContain("const CHROMATIC_PROFILE_ID = 'c-major-5-limit-chromatic'");
+    expect(main).toContain("option.textContent = profileNameForUi(definition.id, definition.name)");
+    expect(main).toContain("return id === CHROMATIC_PROFILE_ID ? 'Хроматичний стрій · 5-limit, 12 півтонів' : name");
+  });
+
+  it('provides a stop button for reference tones, intervals and chords', () => {
+    for (const id of ['stop-tone', 'stop-interval', 'stop-chord']) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    expect(main).toContain("stopToneButton.addEventListener('click', stopTones)");
+    expect(main).toContain("stopIntervalButton.addEventListener('click', stopTones)");
+    expect(main).toContain("stopChordButton.addEventListener('click', stopTones)");
+    expect(main).toContain('tonePlaybackGeneration');
   });
 
   it('integrates autocorrelation as a third independent estimator', () => {
