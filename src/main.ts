@@ -1700,6 +1700,8 @@ function typicalPitchSampleIntervalMs(
     : intervals[middle]!;
 }
 
+const CONTOUR_GAP_FACTOR = 3;
+
 const CONTOUR_CHART = {
   width: 720,
   height: 240,
@@ -1718,7 +1720,7 @@ function renderPitchContourComponents(points: ReturnType<PitchTraceRecorder['get
     return;
   }
 
-  const analysis = analyzePitchContourComponents(points);
+  const analysis = analyzePitchContourComponents(points, { maxGapFactor: CONTOUR_GAP_FACTOR });
   pitchContourResults.hidden = false;
   pitchContourStatus.textContent =
     analysis.constantPitchNotes.length + " стабільних ділянок · " +
@@ -1726,7 +1728,9 @@ function renderPitchContourComponents(points: ReturnType<PitchTraceRecorder['get
     analysis.gaps.length + " довгих пропусків · " +
     analysis.segmentCount + " неперервних сегментів.";
 
-  const typicalIntervalMs = typicalPitchSampleIntervalMs(points);
+  const gapTransitions = new Set(
+    analysis.gaps.map((gap) => `${gap.startTimeMs}:${gap.endTimeMs}`),
+  );
   const startTimeMs = points[0]!.timeMs;
   const endTimeMs = points[points.length - 1]!.timeMs;
   const timeSpanMs = Math.max(1, endTimeMs - startTimeMs);
@@ -1810,7 +1814,7 @@ function renderPitchContourComponents(points: ReturnType<PitchTraceRecorder['get
   points.forEach((point, index) => {
     const previous = points[index - 1];
     const beginsSegment = previous === undefined ||
-      point.timeMs - previous.timeMs > typicalIntervalMs * 3;
+      gapTransitions.has(`${previous.timeMs}:${point.timeMs}`);
     pathData += (beginsSegment ? "M " : "L ") +
       xForTime(point.timeMs).toFixed(2) + " " +
       yForFrequency(point.frequencyHz).toFixed(2) + " ";
@@ -1969,7 +1973,7 @@ function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints
   }
 
   const analysis = analyzeOrnamentTrace(points, {
-    maxInterpolationGapMs: typicalPitchSampleIntervalMs(points) * 3,
+    maxInterpolationGapMs: typicalPitchSampleIntervalMs(points) * CONTOUR_GAP_FACTOR,
   });
   renderPitchContourComponents(points);
   ornamentResults.hidden = false;
