@@ -164,6 +164,8 @@ describe('analyzeOrnamentTrace', () => {
     expect(result.phases.filter((phase) => phase.kind === 'gap')).toHaveLength(1);
     expect(result.phases.some((phase) => phase.kind === 'glide')).toBe(false);
     expect(result.pauseCount).toBe(0);
+    expect(result.modulationRateHz).toBeNull();
+    expect(result.modulationDepthCents).toBeNull();
 
     const gap = result.phases.find((phase) => phase.kind === 'gap')!;
     expect(gap.startTimeMs).toBe(90);
