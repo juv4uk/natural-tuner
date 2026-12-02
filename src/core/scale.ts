@@ -7,7 +7,7 @@ export interface ProfileNoteDefinition {
   degree: string;
   label: string;
   octave: number;
-  /** Ratio to the tonic of the profile. */
+  /** Ratio to the profile base note (often a tonic, but sometimes only a table origin). */
   ratio: RationalRatio;
   context?: string;
   isAlternative?: boolean;
@@ -17,10 +17,11 @@ export interface ProfileDefinition {
   id: string;
   name: string;
   description: string;
+  /** V1 compatibility field: label of the base note / ratio origin, not necessarily a musical tonic. */
   tonicLabel: string;
   /**
-   * Ratio of the A4 reference note to the tonic of this profile.
-   * `5/3` means A4 sits a pure major sixth above C4.
+   * Ratio of the A4 reference note to the profile base note.
+   * `5/3` means A4 sits a pure major sixth above a C4 base note.
    */
   anchor: RationalRatio;
   /** Where the ratio table comes from, so a project choice is never mistaken for a standard. */
@@ -30,7 +31,7 @@ export interface ProfileDefinition {
 
 export interface TuningNote extends ProfileNoteDefinition {
   frequencyHz: number;
-  /** Interval size above the tonic, in cents. */
+  /** Interval size above the profile base note, in cents (legacy property name). */
   centsFromTonic: number;
   /** How far this degree lands from the nearest 12-TET step. */
   twelveTetDeviationCents: number;
@@ -41,7 +42,9 @@ export interface TuningProfile {
   name: string;
   description: string;
   source: string;
+  /** V1 compatibility field: label of the ratio origin / base note. */
   tonicLabel: string;
+  /** Frequency of the ratio origin / base note (legacy property name). */
   tonicFrequencyHz: number;
   referenceLabel: string;
   referenceFrequencyHz: number;
@@ -62,13 +65,13 @@ export function buildProfile(
   if (!Number.isFinite(referenceA4Hz) || referenceA4Hz <= 0) {
     throw new RangeError('Reference frequency must be a positive finite number.');
   }
-  const tonicFrequencyHz = ratioToFrequency(referenceA4Hz, {
+  const baseFrequencyHz = ratioToFrequency(referenceA4Hz, {
     numerator: definition.anchor.denominator,
     denominator: definition.anchor.numerator,
   });
   const notes = definition.notes.map<TuningNote>((note) => ({
     ...note,
-    frequencyHz: ratioToFrequency(tonicFrequencyHz, note.ratio),
+    frequencyHz: ratioToFrequency(baseFrequencyHz, note.ratio),
     centsFromTonic: ratioToCents(note.ratio),
     twelveTetDeviationCents: deviationFromTwelveTet(note.ratio),
   }));
@@ -78,7 +81,7 @@ export function buildProfile(
     description: definition.description,
     source: definition.source,
     tonicLabel: definition.tonicLabel,
-    tonicFrequencyHz,
+    tonicFrequencyHz: baseFrequencyHz,
     referenceLabel: 'A4',
     referenceFrequencyHz: referenceA4Hz,
     anchor: definition.anchor,
