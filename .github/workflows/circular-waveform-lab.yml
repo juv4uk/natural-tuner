@@ -1,0 +1,29 @@
+name: Circular waveform lab
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lab-smoke:
+    if: ${{ github.head_ref == 'research/circular-waveform-single-source-2026-12-03' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lab:smoke
+      - name: Зберегти скриншоти кругової осцилограми
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: circular-waveform-lab
+          path: .lab-smoke/
+          include-hidden-files: true
+          if-no-files-found: warn
