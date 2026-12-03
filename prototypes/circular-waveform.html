@@ -291,6 +291,18 @@ function draw() {
     // them all the same way would make the mode selector a lie whenever the microphone
     // is on — and that is exactly the case a musician uses.
     const buffer = micBuffer.slice(-DISPLAY_SAMPLES);
+    let level = 0;
+    for (const value of buffer) level = Math.max(level, Math.abs(value));
+    if (level < 0.01) {
+      drawBlank(cx, cy, R);
+      document.getElementById('motion').textContent = '—';
+      document.getElementById('spread').textContent = '—';
+      document.getElementById('f0').textContent = 'немає сигналу';
+      lastTrace = null;
+      document.getElementById('fps').textContent = fps.toFixed(0);
+      requestAnimationFrame(draw);
+      return;
+    }
     let points;
     if (modeSelect.value === 'portrait') {
       const delay = Math.max(1, Math.round(captureRate / (4 * estimateFundamental(buffer))));
@@ -325,6 +337,17 @@ function draw() {
     document.getElementById('spread').textContent = radiusSpread(points).toFixed(3);
   } else {
     const t0 = frozen ? started : (now - started) / 1000;
+    // The 'pause' preset stands in for a detector that reports nothing.
+    if (signalSelect.value === 'pause' && (t0 % 2) >= 1.2) {
+      drawBlank(cx, cy, R);
+      document.getElementById('motion').textContent = '—';
+      document.getElementById('spread').textContent = '—';
+      document.getElementById('f0').textContent = 'немає сигналу';
+      lastTrace = null;
+      document.getElementById('fps').textContent = fps.toFixed(0);
+      requestAnimationFrame(draw);
+      return;
+    }
     const points = buildTrace(signalSelect.value, t0, DISPLAY_SAMPLES);
     if (!frozen) {
       document.getElementById('motion').textContent = traceDistance(lastTrace, points).toFixed(3);
@@ -337,6 +360,16 @@ function draw() {
 
   document.getElementById('fps').textContent = fps.toFixed(0);
   requestAnimationFrame(draw);
+}
+
+// No reading, no picture. Drawing a still circle for silence would tell the player
+// "you are steady" at the exact moment there is nothing to be steady about.
+function drawBlank(cx, cy, R) {
+  ctx.fillStyle = 'rgba(143,163,176,0.85)';
+  ctx.font = '15px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('немає сигналу', cx, cy - R * 0.55);
+  ctx.textAlign = 'start';
 }
 
 function render(points, cx, cy, R) {
