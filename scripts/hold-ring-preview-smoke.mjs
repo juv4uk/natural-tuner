@@ -203,4 +203,4 @@ if (failures.length) {
   for (const failure of failures) console.error('  - ' + failure);
   process.exit(1);
 }
-console.log('\nHold-ring preview smoke passed for all five viewport widths.');
+console.log('\nHold-ring preview smoke passed for all six viewport widths.');
