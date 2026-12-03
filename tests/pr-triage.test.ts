@@ -22,7 +22,7 @@ function facts(overrides: Partial<PullRequestFacts> = {}): PullRequestFacts {
 }
 
 describe('pull request triage', () => {
-  it('does NOT call a PR superseded just because its files exist in the base branch', () => {
+  it('does NOT call a PR superseded just because its files exist in main', () => {
     // A fix touches existing files by definition. The first version of this rule
     // flagged twelve of twenty-two open PRs, including plainly unfinished work -
     // a green-looking report that proved nothing.
@@ -34,7 +34,7 @@ describe('pull request triage', () => {
     expect(verdict.newFilesInMain).toBe(0);
   });
 
-  it('counts the files a PR actually adds', () => {
+  it('counts the files a PR adds relative to main', () => {
     const verdict = triagePullRequest(
       facts({ files: ['a.ts', 'b.ts'], filesPresentInMain: ['a.ts'] }),
       { nowMs: NOW },
