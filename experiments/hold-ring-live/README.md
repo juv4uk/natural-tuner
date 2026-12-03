@@ -5,7 +5,7 @@
 ## Що підключено
 
 - Висоту визначає наявний YIN-детектор Natural Tuner з src/audio/yin.ts; другого pitch detector немає.
-- Октave-стабілізація використовує correctOctaveError, а назва ноти — nearestEqualTemperedPitch із src/core/notes.ts.
+- Октавна стабілізація використовує correctOctaveError, а назва ноти — nearestEqualTemperedPitch із src/core/notes.ts.
 - HoldRingSession перетворює прийняті виміри frequencyHz + targetFrequencyHz + confidence + performance.now() у PitchSample. Він не аналізує PCM і не оцінює висоту.
 - holdRingState, holdRingGeometry та holdRingArcPath повторно використовуються з src/core/visual-modes.ts (#262).
 - Дуга малюється першою, нотові точки й підписи — поверх неї. У центрі лишаються нота, частота й центи.
