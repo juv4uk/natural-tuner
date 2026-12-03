@@ -17,6 +17,7 @@ const VIEWPORTS = [
   { name: '320', width: 320, height: 720, deviceScaleFactor: 2 },
   { name: '360', width: 360, height: 780, deviceScaleFactor: 2 },
   { name: '390', width: 390, height: 844, deviceScaleFactor: 2 },
+  { name: '430', width: 430, height: 932, deviceScaleFactor: 2 },
   { name: '768', width: 768, height: 900, deviceScaleFactor: 1 },
   { name: '1280', width: 1280, height: 900, deviceScaleFactor: 1 },
 ];
