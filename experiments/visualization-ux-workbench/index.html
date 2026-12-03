@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Natural Tuner — лабораторія режимів візуалізації</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0a1018; --panel: #111c29; --panel2: #162536; --line: #2d4054;
+      --ink: #edf4fa; --muted: #a6b7c8; --soft: #71869b;
+      --good: #61d6ad; --near: #f5c66c; --off: #ff887f; --accent: #8fc8ff;
+      --focus: #f9da83; --radius: 18px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: radial-gradient(circle at 50% -10%, #1b3148, var(--bg) 48%); color: var(--ink); }
+    button, select, input { font: inherit; }
+    .shell { width: min(1160px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 42px; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:22px; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .brand-mark { width:40px; height:40px; border:1px solid #50708e; border-radius:50%; display:grid; place-items:center; color:var(--accent); font-weight:800; }
+    h1 { font-size:20px; margin:0; letter-spacing:.01em; }
+    .eyebrow { color:var(--muted); text-transform:uppercase; font-size:11px; letter-spacing:.12em; font-weight:750; }
+    .experiment { border:1px solid #496887; color:#b9dcff; background:#1c3146; border-radius:999px; padding:8px 12px; font-size:11px; font-weight:800; letter-spacing:.08em; }
+    .intro { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin:0 0 18px; }
+    .intro h2 { font-size:clamp(23px, 4vw, 34px); margin:5px 0 6px; }
+    .intro p { margin:0; max-width:660px; color:var(--muted); line-height:1.5; font-size:14px; }
+    .signal-state { border:1px solid var(--line); padding:10px 12px; border-radius:12px; color:var(--muted); font-size:12px; white-space:nowrap; }
+    .signal-state strong { color:var(--near); }
+    .layout { display:grid; grid-template-columns:minmax(0, 1.4fr) minmax(280px, .8fr); gap:16px; align-items:start; }
+    .card { background:linear-gradient(160deg, rgba(22,37,54,.97), rgba(13,23,35,.98)); border:1px solid var(--line); border-radius:var(--radius); box-shadow:0 16px 42px rgba(0,0,0,.22); }
+    .visual-card { padding:20px; min-width:0; }
+    .side-card { padding:18px; }
+    .visual-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+    .visual-head h3 { margin:5px 0 4px; font-size:22px; }
+    .visual-head p { color:var(--muted); margin:0; font-size:13px; line-height:1.45; max-width:530px; }
+    .mode-tag { background:#1b3045; color:#b9dcff; padding:7px 10px; border-radius:10px; font-size:11px; white-space:nowrap; }
+    fieldset { border:0; padding:0; margin:0; min-width:0; }
+    legend { color:var(--muted); font-size:12px; font-weight:750; margin-bottom:9px; }
+    .mode-field { margin-top:20px; }
+    .mode-picker { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:7px; }
+    .mode-option { min-width:0; position:relative; display:block; cursor:pointer; }
+    .mode-option input { position:absolute; opacity:0; width:1px; height:1px; }
+    .mode-option span { min-height:48px; height:100%; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:4px; border:1px solid var(--line); border-radius:12px; padding:7px 5px; color:var(--muted); background:#101c29; font-size:12px; font-weight:700; line-height:1.2; transition:background .12s ease, border-color .12s ease, color .12s ease; }
+    .mode-option b { font-size:16px; color:var(--accent); }
+    .mode-option input:checked + span { background:#20384f; border-color:#78b6e8; color:var(--ink); box-shadow:inset 0 0 0 1px #78b6e8; }
+    .mode-option input:focus-visible + span { outline:3px solid var(--focus); outline-offset:3px; }
+    .stage { margin:18px auto 10px; width:min(100%, 500px); border:1px solid #2b4055; border-radius:18px; background:radial-gradient(circle, #17283b 0, #0d1825 68%); padding:10px; }
+    svg { display:block; width:100%; height:auto; overflow:visible; }
+    .caption-row { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; color:var(--muted); font-size:12px; margin-top:10px; }
+    .metric-row { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:16px; }
+    .metric { background:#0d1926; border:1px solid #26394c; border-radius:12px; padding:11px; min-width:0; }
+    .metric small { display:block; color:var(--soft); font-size:10px; text-transform:uppercase; letter-spacing:.1em; margin-bottom:5px; }
+    .metric strong { font-size:18px; overflow-wrap:anywhere; }
+    .metric span { color:var(--muted); font-size:11px; margin-left:3px; }
+    .legend { display:flex; gap:14px; align-items:center; flex-wrap:wrap; border-top:1px solid #26394c; padding-top:14px; margin-top:14px; color:var(--muted); font-size:12px; }
+    .legend-item { display:flex; gap:7px; align-items:center; }
+    .swatch { width:20px; height:4px; border-radius:4px; display:inline-block; }
+    .swatch.good { background:var(--good); } .swatch.near { background:var(--near); } .swatch.off { background:var(--off); }
+    .shape-dot { width:9px; height:9px; border-radius:50%; border:2px solid currentColor; display:inline-block; }
+    .side-card h3 { margin:0 0 4px; font-size:18px; }
+    .side-card .lead { margin:0 0 18px; color:var(--muted); font-size:12px; line-height:1.45; }
+    .control { margin:14px 0; }
+    .control label, .control .control-label { display:block; margin-bottom:7px; color:var(--muted); font-size:12px; font-weight:700; }
+    select, input[type="range"] { width:100%; }
+    select { min-height:46px; border:1px solid #3a5068; border-radius:11px; background:#0d1926; color:var(--ink); padding:0 12px; }
+    select:focus-visible, input:focus-visible, button:focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .checkline { display:flex; align-items:center; gap:10px; min-height:44px; color:var(--muted); font-size:12px; cursor:pointer; }
+    .checkline input { width:18px; height:18px; accent-color:#8fc8ff; }
+    .range-head { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+    .range-head output { color:var(--ink); font-variant-numeric:tabular-nums; }
+    input[type="range"] { accent-color:#8fc8ff; }
+    .rule { height:1px; background:#26394c; margin:16px 0; }
+    .hint { border:1px solid #314960; background:#122336; color:#c6d8e8; padding:12px; border-radius:12px; font-size:12px; line-height:1.5; margin-top:14px; }
+    .hint strong { color:var(--accent); }
+    .foot { color:var(--soft); font-size:11px; line-height:1.5; margin-top:18px; }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    body.high-contrast { --good:#65f4c0; --near:#ffe080; --off:#ff8fbc; --accent:#c0e5ff; --line:#6f879f; }
+    body.high-contrast .swatch.near { background:repeating-linear-gradient(90deg,var(--near) 0 4px,transparent 4px 7px); }
+    @media (max-width:850px) { .layout { grid-template-columns:1fr; } .side-card { display:grid; grid-template-columns:1fr 1fr; gap:0 16px; } .side-card h3,.side-card .lead,.side-card .rule,.side-card .hint { grid-column:1/-1; } }
+    @media (max-width:620px) {
+      .shell { width:calc(100% - 20px); padding-top:16px; }
+      header { margin-bottom:16px; } .brand-mark { width:34px; height:34px; }
+      .intro { display:block; } .signal-state { display:inline-block; margin-top:12px; white-space:normal; }
+      .visual-card { padding:13px; } .side-card { display:block; padding:14px; }
+      .mode-picker { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .mode-option:last-child { grid-column:1/-1; }
+      .mode-option span { flex-direction:row; justify-content:flex-start; gap:9px; padding:8px 12px; text-align:left; }
+      .mode-option b { width:22px; }
+      .metric-row { gap:6px; } .metric { padding:9px 7px; } .metric strong { font-size:16px; }
+      .visual-head { display:block; } .mode-tag { display:inline-block; margin-top:10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior:auto !important; transition:none !important; animation:none !important; }
+    }
+    @media (prefers-contrast: more) {
+      :root { --line:#7891aa; --muted:#d0dbe5; }
+      .mode-option span, select { border-width:2px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">NT</div>
+        <div><div class="eyebrow">Natural Tuner</div><h1>Лабораторія візуалізацій</h1></div>
+      </div>
+      <span class="experiment">UX PROTOTYPE · AGENT 4</span>
+    </header>
+
+    <section class="intro" aria-labelledby="pageTitle">
+      <div>
+        <div class="eyebrow">Незалежні режими · один вимірювальний сеанс</div>
+        <h2 id="pageTitle">Як показувати звук музикантові</h2>
+        <p>Перемикайтеся між висотою, формою хвилі та аналітичними поданнями. Це окремі способи читання даних, а не один графік із різними назвами.</p>
+      </div>
+      <div class="signal-state" id="signalState"><strong>ДЕМО:</strong> синтетичний сигнал · мікрофон вимкнено</div>
+    </section>
+
+    <div class="layout">
+      <main class="card visual-card">
+        <div class="visual-head">
+          <div>
+            <div class="eyebrow">Поточний режим</div>
+            <h3 id="modeTitle">Історія висоти</h3>
+            <p id="modeDescription">Кут — абсолютна висота на чинному циферблаті; радіус — вік вимірювання. Нова точка зовні, стара рухається до центра.</p>
+          </div>
+          <span class="mode-tag" id="modeTag">РЕЖИМ A · PITCH</span>
+        </div>
+
+        <fieldset class="mode-field">
+          <legend>Оберіть спосіб візуалізації</legend>
+          <div class="mode-picker" role="radiogroup" aria-label="Режими візуалізації">
+            <label class="mode-option"><input type="radio" name="mode" value="pitch" checked><span><b aria-hidden="true">◎</b>Історія висоти</span></label>
+            <label class="mode-option"><input type="radio" name="mode" value="wave"><span><b aria-hidden="true">∿</b>Форма хвилі</span></label>
+            <label class="mode-option"><input type="radio" name="mode" value="hold"><span><b aria-hidden="true">◷</b>Утримання</span></label>
+            <label class="mode-option"><input type="radio" name="mode" value="vibrato"><span><b aria-hidden="true">≈</b>Вібрато</span></label>
+            <label class="mode-option"><input type="radio" name="mode" value="spectrum"><span><b aria-hidden="true">✳</b>Спектр</span></label>
+          </div>
+        </fieldset>
+
+        <div class="stage">
+          <svg id="scene" viewBox="0 0 360 360" role="img" aria-label="Кругова візуалізація синтетичного сигналу">
+            <g id="sceneContent"></g>
+          </svg>
+          <div class="caption-row">
+            <span id="sceneCaption">Коло висоти · 5 секунд · відлік 440 Гц</span>
+            <span id="sceneState">Синтетичні дані</span>
+          </div>
+        </div>
+
+        <div class="metric-row" aria-label="Поточні показники">
+          <div class="metric"><small id="metricOneLabel">Частота</small><strong id="metricOne">440.0</strong><span id="metricOneUnit">Гц</span></div>
+          <div class="metric"><small id="metricTwoLabel">Відхилення</small><strong id="metricTwo">0.0</strong><span id="metricTwoUnit">¢</span></div>
+          <div class="metric"><small id="metricThreeLabel">Історія</small><strong id="metricThree">5.0</strong><span id="metricThreeUnit">с</span></div>
+        </div>
+
+        <div class="legend" id="legend" aria-label="Легенда">
+          <span class="legend-item"><i class="swatch good"></i>У межах допуску</span>
+          <span class="legend-item"><i class="swatch near"></i>Поблизу межі</span>
+          <span class="legend-item"><i class="swatch off"></i>Поза допуском</span>
+        </div>
+      </main>
+
+      <aside class="card side-card" aria-labelledby="settingsTitle">
+        <h3 id="settingsTitle">Налаштування перегляду</h3>
+        <p class="lead">Параметри стосуються відображення. Вони не змінюють визначення основної частоти.</p>
+
+        <div class="control">
+          <label for="scenario">Тестовий сценарій</label>
+          <select id="scenario">
+            <option value="stable">1 · Стабільний синус 440 Гц</option>
+            <option value="plus5">2 · Стабільна нота +5 cents</option>
+            <option value="drift">3 · Повільний дрейф інтонації</option>
+            <option value="vibrato">4 · Вібрато 5 Гц, ±18 cents</option>
+            <option value="slowVibrato">5 · Повільне вібрато 3 Гц, ±9 cents</option>
+            <option value="glissando">6 · Плавний перехід ноти</option>
+            <option value="octave">7 · Стрибок на октаву</option>
+            <option value="attack">8 · Різка атака</option>
+            <option value="pause">9 · Пауза / втрата сигналу</option>
+            <option value="harmonics">10 · Багато гармонік, основна 440 Гц</option>
+            <option value="noise">11 · Шум і нестабільне вимірювання</option>
+          </select>
+        </div>
+
+        <div class="control two-col" id="timeControl">
+          <div><label for="timeWindow">Історія</label><select id="timeWindow"><option value="3">3 с</option><option value="5" selected>5 с</option><option value="6">6 с</option></select></div>
+          <div><label for="variant">Стиль сліду</label><select id="variant"><option value="line">Лінія</option><option value="dots">Точки</option><option value="ribbon">Градієнтна стрічка</option></select></div>
+        </div>
+
+        <div class="control two-col" id="waveControl" hidden>
+          <div><label for="waveStyle">Геометрія хвилі</label><select id="waveStyle"><option value="polar">Polar waveform</option><option value="locked">Phase-locked</option><option value="portrait">Phase portrait</option></select></div>
+          <div><label for="waveWindow">Часове вікно</label><select id="waveWindow"><option value="10">10 мс</option><option value="20" selected>20 мс</option><option value="40">40 мс</option></select></div>
+        </div>
+
+        <div class="control" id="gainControl" hidden>
+          <div class="range-head"><label for="gain">Масштаб амплітуди</label><output id="gainOutput">1.0×</output></div>
+          <input id="gain" type="range" min="0.5" max="2" step="0.1" value="1">
+        </div>
+
+        <div class="control" id="toleranceControl" hidden>
+          <label for="tolerance">Допуск утримання ноти</label>
+          <select id="tolerance"><option value="5">±5 cents</option><option value="12" selected>±12 cents</option><option value="25">±25 cents</option></select>
+        </div>
+
+        <div class="control" id="vibratoControl" hidden>
+          <span class="control-label">Шкала глибини</span>
+          <select id="vibratoScale"><option value="20">±20 cents</option><option value="40" selected>±40 cents</option><option value="60">±60 cents</option></select>
+        </div>
+
+        <div class="control" id="spectrumControl" hidden>
+          <label for="spectrumScale">Шкала амплітуди</label>
+          <select id="spectrumScale"><option value="linear" selected>Лінійна</option><option value="db">Децибели (dB)</option></select>
+        </div>
+
+        <div class="rule"></div>
+        <label class="checkline"><input id="highContrast" type="checkbox"> Підвищений контраст і форми маркерів</label>
+        <label class="checkline"><input id="reduceMotion" type="checkbox"> Вимкнути декоративні переходи</label>
+
+        <div class="hint" id="modeHint"><strong>Розділення даних.</strong> Це історія оцінених частот, а не осцилограма. Форма хвилі — окремий режим і потребує сирих аудіосемплів.</div>
+        <p class="foot">Це інтерактивний UX-макет із синтетичними даними. Доступу до мікрофона немає; жоден DSP-алгоритм Natural Tuner тут не запускається.</p>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+      const NS = "http://www.w3.org/2000/svg";
+      const REF_HZ = 261.625565;
+      const TARGET_HZ = 440;
+      const STEP_MS = 25;
+      const modeInfo = {
+        pitch: { title: "Історія висоти", tag: "РЕЖИМ A · PITCH", desc: "Кут — абсолютна висота на чинному циферблаті; радіус — вік вимірювання. Нова точка зовні, стара рухається до центра.", hint: "<strong>Режим A.</strong> Стабільна нота має утворювати майже пряму радіальну лінію. Вібрато хвилює кут; глісандо повертає слід. Це не осцилограма." },
+        wave: { title: "Кругова осцилограма", tag: "РЕЖИМ B · RAW AUDIO", desc: "Відображає форму сигналу з аудіосемплів. Перемикайте часову полярну хвилю, один фазово синхронізований цикл або фазовий портрет.", hint: "<strong>Сирі семпли.</strong> Гармоніки змінюють контур хвилі навіть за незмінної основної частоти. Цей режим не бере форму хвилі з результату YIN." },
+        hold: { title: "Утримання ноти", tag: "АНАЛІЗ · HOLD", desc: "Частка всього часового вікна, протягом якої частота лишалася в заданому допуску. Пропуски сигналу не зараховуються як успішне утримання.", hint: "<strong>Показник утримання.</strong> Дуга відображає частку часу в межах допуску; числовий відсоток потрібен, бо сама довжина дуги не дає точного значення." },
+        vibrato: { title: "Вібрато", tag: "АНАЛІЗ · VIBRATO", desc: "Кут кодує час циклу історії, радіальне відхилення — cents від цільової ноти. Глибину й швидкість слід показувати окремими числами.", hint: "<strong>Не плутати з дрейфом.</strong> Для реальної оцінки потрібне відокремлення повільного тренду від періодичного коливання; макет показує форму відхилення, а не доводить оцінку вібрато." },
+        spectrum: { title: "Круговий спектр", tag: "АНАЛІЗ · TIMBRE", desc: "Кут кожного променя відповідає номеру гармоніки, довжина — її відносній амплітуді. Це карта тембру, не карта висоти.", hint: "<strong>Тембр окремо від висоти.</strong> Основну частоту треба підписувати незалежно; не можна читати номер гармоніки як ноту на циферблаті." }
+      };
+      const state = { mode: "pitch", scenario: "stable", duration: 5, variant: "line", waveStyle: "polar", waveWindow: 20, gain: 1, tolerance: 12, vibratoScale: 40, spectrumScale: "linear", highContrast: false };
+      const $ = (id) => document.getElementById(id);
+      const svg = $("scene");
+      const root = $("sceneContent");
+      const colors = { good: "#61d6ad", near: "#f5c66c", off: "#ff887f", accent: "#8fc8ff", muted: "#8298ad", grid: "#334a60" };
+
+      function el(name, attrs, parent) {
+        const node = document.createElementNS(NS, name);
+        Object.keys(attrs || {}).forEach((key) => node.setAttribute(key, String(attrs[key])));
+        (parent || root).appendChild(node);
+        return node;
+      }
+      function textNode(x, y, value, fill, size, anchor) {
+        const n = el("text", {x:x,y:y,fill:fill || colors.muted,"font-size":size || 10,"text-anchor":anchor || "middle","font-family":"system-ui, sans-serif"});
+        n.textContent = value;
+        return n;
+      }
+      function clear() { while (root.firstChild) root.removeChild(root.firstChild); }
+      function polar(cx, cy, radius, angle) {
+        const rad = (angle - 90) * Math.PI / 180;
+        return { x: cx + Math.cos(rad) * radius, y: cy + Math.sin(rad) * radius };
+      }
+      function pathFrom(points) {
+        return points.map((p, i) => (i ? "L" : "M") + p.x.toFixed(2) + "," + p.y.toFixed(2)).join(" ");
+      }
+      function drawRings(radii, labels) {
+        radii.forEach((r) => el("circle", {cx:180,cy:180,r:r,fill:"none",stroke:colors.grid,"stroke-width":1,"stroke-dasharray":r === 140 ? "2 5" : "none"}));
+        for (let a = 0; a < 360; a += 30) {
+          const p1 = polar(180,180,34,a), p2 = polar(180,180,146,a);
+          el("line",{x1:p1.x,y1:p1.y,x2:p2.x,y2:p2.y,stroke:colors.grid,"stroke-width":.7,opacity:.55});
+        }
+        (labels || []).forEach((item) => {
+          const p = polar(180,180,158,item.angle);
+          textNode(p.x,p.y,item.label,colors.muted,9);
+        });
+      }
+      function freqAt(t, duration, index) {
+        const p = t / duration;
+        if (state.scenario === "attack" && p < .08) return null;
+        if (state.scenario === "pause" && p > .42 && p < .70) return null;
+        if (state.scenario === "plus5") return TARGET_HZ * Math.pow(2,5/1200);
+        if (state.scenario === "drift") return TARGET_HZ * Math.pow(2,(-18 + 36*p)/1200);
+        if (state.scenario === "vibrato") return TARGET_HZ * Math.pow(2,(18*Math.sin(2*Math.PI*5*t))/1200);
+        if (state.scenario === "slowVibrato") return TARGET_HZ * Math.pow(2,(9*Math.sin(2*Math.PI*3*t))/1200);
+        if (state.scenario === "glissando") {
+          const q = Math.max(0,Math.min(1,(p-.12)/.76));
+          const eased = q*q*(3-2*q);
+          return TARGET_HZ * Math.pow(523.251/ TARGET_HZ,eased);
+        }
+        if (state.scenario === "octave" && p > .65) return TARGET_HZ * 2;
+        if (state.scenario === "noise") {
+          const cents = 17*Math.sin(index*12.9898) + 8*Math.sin(index*4.123);
+          return TARGET_HZ * Math.pow(2,cents/1200);
+        }
+        return TARGET_HZ;
+      }
+      function series(duration) {
+        const count = Math.floor(duration * 1000 / STEP_MS);
+        const out = [];
+        for (let i = 0; i <= count; i++) {
+          const tMs = i * STEP_MS;
+          const f = freqAt(tMs/1000,duration,i);
+          out.push({timeMs:tMs, frequencyHz:f, valid:Number.isFinite(f) && f > 0});
+        }
+        return out;
+      }
+      function cents(f) { return f && f > 0 ? 1200*Math.log2(f/TARGET_HZ) : null; }
+      function quality(dev) {
+        if (dev === null || !Number.isFinite(dev)) return "off";
+        if (Math.abs(dev) <= state.tolerance) return "good";
+        if (Math.abs(dev) <= state.tolerance*2) return "near";
+        return "off";
+      }
+      function qualityColor(q) { return colors[q]; }
+      function buildPitchPoints(data,duration) {
+        const points = [];
+        data.forEach((sample) => {
+          if (!sample.valid) { points.push(null); return; }
+          const age = 1 - sample.timeMs/(duration*1000);
+          const radius = 148 - age*53;
+          const octave = Math.floor(Math.log2(sample.frequencyHz/REF_HZ));
+          const centsOffset = 1200*Math.log2(sample.frequencyHz/REF_HZ);
+          const angle = ((centsOffset%1200)+1200)%1200*.3;
+          const p = polar(180,180,radius,angle);
+          points.push({x:p.x,y:p.y,frequencyHz:sample.frequencyHz,timeMs:sample.timeMs,octave:octave,q:quality(cents(sample.frequencyHz))});
+        });
+        return points;
+      }
+      function drawPitch() {
+        const duration = state.duration;
+        const data = series(duration);
+        const points = buildPitchPoints(data,duration);
+        drawRings([95,121,148],[{angle:0,label:"C4"},{angle:90,label:"E4"},{angle:180,label:"G4"},{angle:270,label:"B4"}]);
+        const segments = [];
+        let current = [];
+        let previous = null;
+        points.forEach((point) => {
+          if (!point) {
+            if (current.length) segments.push(current);
+            current = []; previous = null; return;
+          }
+          const gap = previous ? point.timeMs-previous.timeMs : 0;
+          const broken = previous && (gap > 180 || point.octave !== previous.octave);
+          if (broken && current.length) { segments.push(current); current = []; }
+          current.push(point);
+          previous = point;
+        });
+        if (current.length) segments.push(current);
+        segments.forEach((segment) => {
+          if (state.variant === "dots") {
+            segment.forEach((point,index) => {
+              if (index % 2 === 0 || index === segment.length-1) {
+                el("circle",{cx:point.x,cy:point.y,r:index === segment.length-1 ? 4.2 : 2.8,fill:qualityColor(point.q),stroke:"#0b1520","stroke-width":1});
+              }
+            });
+          } else {
+            const avg = segment.reduce((sum,p)=>sum + Math.abs(cents(p.frequencyHz)),0)/segment.length;
+            const q = quality(avg);
+            const d = pathFrom(segment);
+            if (state.variant === "ribbon") {
+              el("path",{d:d,fill:"none",stroke:qualityColor(q),"stroke-width":13,"stroke-linecap":"round","stroke-linejoin":"round",opacity:.19});
+            }
+            el("path",{d:d,fill:"none",stroke:qualityColor(q),"stroke-width":state.variant === "ribbon" ? 2.5 : 3,"stroke-linecap":"round","stroke-linejoin":"round", "stroke-dasharray":q === "near" ? "6 4" : q === "off" ? "2 4" : "none"});
+          }
+        });
+        if (points.filter(Boolean).length === 0) textNode(180,184,"Немає сигналу",colors.muted,14);
+        const latest = points.filter(Boolean).slice(-1)[0];
+        if (latest) el("circle",{cx:latest.x,cy:latest.y,r:6,fill:colors.accent,stroke:"#07111b","stroke-width":2});
+        updateMetrics(latest ? latest.frequencyHz : null,latest ? cents(latest.frequencyHz) : null,duration.toFixed(1),"с");
+        $("sceneCaption").textContent = "Кут = frequencyToDialAngle · радіус = вік · " + duration + " с";
+        $("sceneState").textContent = segments.length > 1 ? "Розриви збережено" : (latest ? "Траєкторія без розриву" : "Сигнал відсутній");
+      }
+      function harmonicsFor(scenario) {
+        if (scenario === "harmonics") return [1,.52,.31,.18,.11,.07,.04,.02];
+        if (scenario === "noise") return [1,.22,.17,.15,.13,.11,.1,.09];
+        return [1,.015,.008,.004,.003,.002,.001,.001];
+      }
+      function waveValue(phase, scenario) {
+        const h = harmonicsFor(scenario);
+        let y = Math.sin(phase);
+        for (let i=1;i<h.length;i++) y += h[i]*Math.sin(phase*(i+1)+i*.17);
+        if (scenario === "noise") y += .12*Math.sin(phase*17.73)+.07*Math.sin(phase*31.2);
+        const norm = h.reduce((a,b)=>a+b,0) + (scenario === "noise" ? .2 : 0);
+        return Math.max(-1,Math.min(1,y/norm));
+      }
+      function drawWave() {
+        const style = state.waveStyle;
+        const data = [];
+        const frequency = state.scenario === "plus5" ? TARGET_HZ*Math.pow(2,5/1200) : (state.scenario === "octave" ? 880 : TARGET_HZ);
+        const windowSec = state.waveWindow/1000;
+        const gain = state.gain;
+        if (style === "portrait") {
+          drawRings([46,92,138],[]);
+          el("line",{x1:38,y1:180,x2:322,y2:180,stroke:colors.grid});
+          el("line",{x1:180,y1:38,x2:180,y2:322,stroke:colors.grid});
+          const lagPhase = 2*Math.PI*frequency*(1/(4*TARGET_HZ));
+          for(let i=0;i<720;i++){
+            const phase = i/720*2*Math.PI*frequency*windowSec*3;
+            const x = 180 + waveValue(phase,state.scenario)*105*gain;
+            const y = 180 - waveValue(phase+lagPhase,state.scenario)*105*gain;
+            data.push({x:x,y:y});
+          }
+          el("path",{d:pathFrom(data),fill:"none",stroke:colors.accent,"stroke-width":2.4,"stroke-linecap":"round","stroke-linejoin":"round"});
+          textNode(180,339,"x = s[n] · y = s[n + k] · фіксована затримка",colors.muted,9);
+          $("sceneCaption").textContent = "Фазовий портрет · лаг ¼ періоду еталона 440 Гц";
+        } else {
+          drawRings([72,112,150],[]);
+          const n=720;
+          for(let i=0;i<n;i++){
+            const p=i/(n-1);
+            const phase = style === "locked" ? p*2*Math.PI : p*2*Math.PI*frequency*windowSec;
+            const value = waveValue(phase,state.scenario);
+            const theta = p*360;
+            const radius = 111 + value*34*gain;
+            data.push(polar(180,180,radius,theta));
+          }
+          el("path",{d:pathFrom(data),fill:"none",stroke:colors.accent,"stroke-width":2.5,"stroke-linejoin":"round","stroke-linecap":"round"});
+          if(style === "locked") {
+            $("sceneCaption").textContent = "Один цикл = 360° · фаза прив'язана до основної частоти";
+          } else {
+            $("sceneCaption").textContent = "Часове вікно " + state.waveWindow + " мс · кут = час семпла";
+          }
+        }
+        updateMetrics(frequency.toFixed(1),state.scenario === "plus5" ? 5 : 0,style === "locked" ? "1" : state.waveWindow.toString(),style === "locked" ? "цикл" : "мс");
+        $("sceneState").textContent = state.scenario === "harmonics" ? "Змінено гармоніки, не f₀" : "Сирі семпли · демо";
+      }
+      function arcPath(cx,cy,r,fraction) {
+        const end = Math.max(0,Math.min(.9999,fraction))*Math.PI*2;
+        const p1 = {x:cx,y:cy-r}, p2 = {x:cx+Math.sin(end)*r,y:cy-Math.cos(end)*r};
+        const large = end > Math.PI ? 1 : 0;
+        return "M"+p1.x+","+p1.y+" A"+r+","+r+" 0 "+large+" 1 "+p2.x+","+p2.y;
+      }
+      function drawHold() {
+        const data=series(state.duration);
+        let held=0, total=0, valid=0;
+        data.forEach((s,i)=>{
+          if(i===0) return;
+          total += STEP_MS;
+          if(s.valid) { valid++; if(Math.abs(cents(s.frequencyHz))<=state.tolerance) held+=STEP_MS; }
+        });
+        const fraction=total ? held/total : 0;
+        drawRings([93,126,148],[]);
+        el("circle",{cx:180,cy:180,r:112,fill:"none",stroke:colors.grid,"stroke-width":15});
+        el("path",{d:arcPath(180,180,112,fraction),fill:"none",stroke:fraction>.85?colors.good:(fraction>.5?colors.near:colors.off),"stroke-width":15,"stroke-linecap":"round"});
+        textNode(180,174,Math.round(fraction*100)+"%",colors.ink,32);
+        textNode(180,197,"у допуску",colors.muted,11);
+        textNode(180,238,"±"+state.tolerance+" cents",colors.accent,12);
+        updateMetrics(Math.round(fraction*100),"±"+state.tolerance,valid+"/"+(data.length-1),"відліків");
+        $("sceneCaption").textContent = "Частка часу в допуску · вікно " + state.duration + " с";
+        $("sceneState").textContent = valid < data.length-1 ? "Пропуски включені як невтримання" : "Сигнал без пропусків";
+      }
+      function drawVibrato() {
+        const data=series(state.duration);
+        const scale=state.vibratoScale;
+        drawRings([100,124,148],[]);
+        [0,scale/2,-scale/2].forEach((v)=>{
+          const radius=100+(v/scale)*35;
+          el("circle",{cx:180,cy:180,r:radius,fill:"none",stroke:colors.grid,"stroke-width":v===0?1.7:1,"stroke-dasharray":v===0?"none":"3 5"});
+        });
+        const pts=[];
+        data.forEach((s)=>{
+          if(!s.valid) return;
+          const angle=s.timeMs/(state.duration*1000)*360;
+          const dev=cents(s.frequencyHz);
+          const r=100+Math.max(-scale,Math.min(scale,dev))/scale*35;
+          pts.push(polar(180,180,r,angle));
+        });
+        if(pts.length>1) el("path",{d:pathFrom(pts),fill:"none",stroke:colors.accent,"stroke-width":2.5,"stroke-linecap":"round"});
+        const rate=state.scenario==="vibrato"?"5.0":(state.scenario==="slowVibrato"?"3.0":"—");
+        const depth=state.scenario==="vibrato"?"±18":(state.scenario==="slowVibrato"?"±9":"—");
+        updateMetrics(rate,depth,scale.toString(),"¢ шкала");
+        $("sceneCaption").textContent = "Кут = час · радіус = відхилення в cents · центр = 0¢";
+        $("sceneState").textContent = pts.length ? "Відхилення від 440 Гц" : "Сигнал відсутній";
+      }
+      function drawSpectrum() {
+        const h=harmonicsFor(state.scenario);
+        drawRings([50,95,140],[]);
+        for(let i=0;i<h.length;i++){
+          const angle=i*360/h.length;
+          const amp=h[i];
+          const shown=state.spectrumScale==="db" ? (amp===0?0:Math.max(0,(20*Math.log10(amp)+60)/60)) : amp;
+          const inner=32, outer=inner+shown*111;
+          const a=polar(180,180,inner,angle), b=polar(180,180,outer,angle);
+          el("line",{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:i===0?colors.accent:colors.near,"stroke-width":i===0?8:5,"stroke-linecap":"round",opacity:.95});
+          const label=polar(180,180,outer+15,angle);
+          textNode(label.x,label.y,"H"+(i+1),colors.muted,9);
+        }
+        updateMetrics(state.scenario==="plus5"?"441.3":"440.0",state.scenario==="harmonics"?"тембр":"синус","8","гармонік");
+        $("sceneCaption").textContent = "Кут = номер гармоніки · довжина = відносна амплітуда ("+state.spectrumScale+")";
+        $("sceneState").textContent = "f₀ підписано окремо: спектр не є шкалою висоти";
+      }
+      function updateMetrics(one,two,three,unit) {
+        $("metricOne").textContent = one===null ? "—" : one;
+        $("metricTwo").textContent = two===null ? "—" : two;
+        $("metricThree").textContent = three;
+        $("metricThreeUnit").textContent = unit;
+      }
+      function configureControls() {
+        const mode=state.mode;
+        $("timeControl").hidden = !(mode==="pitch");
+        $("waveControl").hidden = mode!=="wave";
+        $("gainControl").hidden = mode!=="wave";
+        $("toleranceControl").hidden = mode!=="hold";
+        $("vibratoControl").hidden = mode!=="vibrato";
+        $("spectrumControl").hidden = mode!=="spectrum";
+        $("variant").value=state.variant;
+        $("waveStyle").value=state.waveStyle;
+        $("timeWindow").value=String(state.duration);
+        $("waveWindow").value=String(state.waveWindow);
+        $("gain").value=String(state.gain);
+        $("gainOutput").textContent=state.gain.toFixed(1)+"×";
+        $("tolerance").value=String(state.tolerance);
+        $("vibratoScale").value=String(state.vibratoScale);
+        $("spectrumScale").value=state.spectrumScale;
+      }
+      function render(announce) {
+        const info=modeInfo[state.mode];
+        $("modeTitle").textContent=info.title;
+        $("modeTag").textContent=info.tag;
+        $("modeDescription").textContent=info.desc;
+        $("modeHint").innerHTML=info.hint;
+        $("scene").setAttribute("aria-label",info.title+" — синтетичний сценарій "+$("scenario").selectedOptions[0].textContent);
+        $("sceneState").textContent="Синтетичні дані";
+        clear();
+        configureControls();
+        if(state.mode==="pitch") drawPitch();
+        if(state.mode==="wave") drawWave();
+        if(state.mode==="hold") drawHold();
+        if(state.mode==="vibrato") drawVibrato();
+        if(state.mode==="spectrum") drawSpectrum();
+        if(announce) $("signalState").innerHTML="<strong>ДЕМО:</strong> "+info.title+" · мікрофон вимкнено";
+      }
+      document.querySelectorAll('input[name="mode"]').forEach((input)=>{
+        input.addEventListener("change",()=>{state.mode=input.value;render(true);});
+      });
+      $("scenario").addEventListener("change",()=>{state.scenario=$("scenario").value;render(false);});
+      $("timeWindow").addEventListener("change",()=>{state.duration=Number($("timeWindow").value);render(false);});
+      $("variant").addEventListener("change",()=>{state.variant=$("variant").value;render(false);});
+      $("waveStyle").addEventListener("change",()=>{state.waveStyle=$("waveStyle").value;render(false);});
+      $("waveWindow").addEventListener("change",()=>{state.waveWindow=Number($("waveWindow").value);render(false);});
+      $("gain").addEventListener("input",()=>{state.gain=Number($("gain").value);$("gainOutput").textContent=state.gain.toFixed(1)+"×";render(false);});
+      $("tolerance").addEventListener("change",()=>{state.tolerance=Number($("tolerance").value);render(false);});
+      $("vibratoScale").addEventListener("change",()=>{state.vibratoScale=Number($("vibratoScale").value);render(false);});
+      $("spectrumScale").addEventListener("change",()=>{state.spectrumScale=$("spectrumScale").value;render(false);});
+      $("highContrast").addEventListener("change",()=>{document.body.classList.toggle("high-contrast",$("highContrast").checked);});
+      $("reduceMotion").checked=window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      $("reduceMotion").addEventListener("change",()=>{document.body.classList.toggle("no-motion",$("reduceMotion").checked);});
+      document.querySelectorAll('input[name="mode"]').forEach((input)=>{if(input.value==="pitch") input.checked=true;});
+      render(false);
+    })();
+  </script>
+</body>
+</html>
