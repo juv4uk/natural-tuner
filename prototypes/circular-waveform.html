@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Кругова осцилограма — прототип</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1418; --panel:#16222b; --line:#24333d; --text:#e8eef2; --muted:#8fa3b0; --accent:#5eead4; --warn:#f0a35e; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, sans-serif; }
+  h1 { font-size:1.05rem; margin:0 0 4px; }
+  .lede { color:var(--muted); font-size:.82rem; margin:0 0 14px; max-width:60ch; }
+  .wrap { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-start; }
+  canvas { width:min(92vw,520px); height:auto; aspect-ratio:1; background:#0a1015; border:1px solid var(--line); border-radius:14px; }
+  .panel { display:grid; gap:10px; min-width:220px; flex:1 1 220px; }
+  label { display:grid; gap:4px; color:var(--muted); font-size:.78rem; }
+  select, button { min-height:38px; padding:0 10px; border-radius:10px; border:1px solid var(--line); background:#101a22; color:var(--text); font:inherit; }
+  button { cursor:pointer; }
+  button[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .readout { font-variant-numeric:tabular-nums; color:var(--muted); font-size:.78rem; display:grid; gap:2px; }
+  .readout b { color:var(--text); font-weight:600; }
+  .note { color:var(--muted); font-size:.72rem; }
+</style>
+</head>
+<body>
+<h1>Кругова осцилограма — три способи показати форму хвилі</h1>
+<p class="lede">Це не історія висоти. Тут показано <b>саму хвилю</b>: гармоніки змінюють форму, не змінюючи висоту. Перемикайте режим і сигнал — і дивіться, що рухається, а що стоїть.</p>
+
+<div class="wrap">
+  <canvas id="scope" width="520" height="520" role="img" aria-label="Кругова осцилограма"></canvas>
+  <div class="panel">
+    <label>Режим
+      <select id="mode">
+        <option value="polar">Polar waveform — час по колу, амплітуда в радіус</option>
+        <option value="locked" selected>Phase-locked — один період на 360°</option>
+        <option value="portrait">Phase portrait — семпл проти семпла</option>
+      </select>
+    </label>
+    <label>Сигнал
+      <select id="signal">
+        <option value="steady" selected>1 · стабільний синус 440 Гц</option>
+        <option value="sharp">2 · стабільна нота +5 центів</option>
+        <option value="drift">3 · повільне відхилення інтонації</option>
+        <option value="vibrato">4 · вібрато 5 Гц, 40 центів</option>
+        <option value="glide">5 · плавний перехід між нотами</option>
+        <option value="octave">6 · стрибок на октаву</option>
+        <option value="attack">7 · коротка атака</option>
+        <option value="pause">8 · пауза / втрата сигналу</option>
+        <option value="wind">9 · багатий обертонами звук</option>
+        <option value="noise">10 · шумне виконання</option>
+      </select>
+    </label>
+    <div class="row">
+      <button id="mic" type="button" aria-pressed="false">Мікрофон</button>
+      <button id="freeze" type="button" aria-pressed="false">Пауза</button>
+    </div>
+    <div class="readout">
+      <span>Основа: <b id="f0">—</b></span>
+      <span>Рух сліду: <b id="motion">—</b></span>
+      <span>Розкид радіуса: <b id="spread">—</b></span>
+      <span>Кадрів/с: <b id="fps">—</b></span>
+    </div>
+    <p class="note">«Рух сліду» — наскільки слід змістився між кадрами. Для стабільної ноти в locked-режимі він має бути близький до нуля: інакше показ рухається сам, а не через гру.</p>
+  </div>
+</div>
+
+<script>
+const RATE = 48000;
+const WINDOW_SECONDS = 0.02;      // 20 ms: enough for a full period at low notes
+const DISPLAY_SAMPLES = 480;      // what we actually draw
+const canvas = document.getElementById('scope');
+const ctx = canvas.getContext('2d');
+const modeSelect = document.getElementById('mode');
+const signalSelect = document.getElementById('signal');
+const micButton = document.getElementById('mic');
+const freezeButton = document.getElementById('freeze');
+
+let started = 0;
+let frozen = false;
+let lastTrace = null;
+let lastFrameTime = 0;
+let fps = 0;
+let micStream = null;
+let micBuffer = null;
+
+// ---------- signals ----------
+function makeSignal(kind, t) {
+  const twoPi = Math.PI * 2;
+  switch (kind) {
+    case 'steady': return Math.sin(twoPi * 440 * t);
+    case 'sharp': return Math.sin(twoPi * 440 * Math.pow(2, 5 / 1200) * t);
+    case 'drift': {
+      const cents = 12 * Math.sin(twoPi * 0.25 * t);
+      return Math.sin(twoPi * 440 * Math.pow(2, cents / 1200) * t);
+    }
+    case 'vibrato': {
+      const cents = 40 * Math.sin(twoPi * 5 * t);
+      return Math.sin(twoPi * 440 * Math.pow(2, cents / 1200) * t);
+    }
+    case 'glide': {
+      const f = 440 + 60 * Math.sin(twoPi * 0.4 * t);
+      return Math.sin(twoPi * f * t);
+    }
+    case 'octave': {
+      const phase = (t % 2) < 1 ? 440 : 880;
+      return Math.sin(twoPi * phase * t);
+    }
+    case 'attack': {
+      const envelope = Math.min(1, (t % 1.5) / 0.08);
+      return envelope * Math.sin(twoPi * 440 * t);
+    }
+    case 'pause': {
+      const gate = (t % 2) < 1.2 ? 1 : 0;
+      return gate * Math.sin(twoPi * 440 * t);
+    }
+    case 'wind': {
+      let v = 0;
+      const amps = [1, 0.7, 0.5, 0.3, 0.2, 0.12];
+      for (let n = 0; n < amps.length; n += 1) v += amps[n] * Math.sin(twoPi * 440 * (n + 1) * t);
+      return v / 2.1;
+    }
+    case 'noise': {
+      let v = Math.sin(twoPi * 440 * t);
+      v += 0.35 * Math.sin(twoPi * 613 * t) + 0.25 * (Math.random() * 2 - 1);
+      return v / 1.6;
+    }
+    default: return 0;
+  }
+}
+
+function fundamentalFor(kind, t) {
+  if (kind === 'octave') return (t % 2) < 1 ? 440 : 880;
+  return 440;
+}
+
+// ---------- geometry (mirrors src/prototypes/circular-waveform.ts) ----------
+const BASELINE = 0.75, SWING = 0.25;
+function pointAt(angle, value) {
+  const r = BASELINE + SWING * Math.max(-1, Math.min(1, value));
+  return [r * Math.cos(angle), r * Math.sin(angle)];
+}
+
+function buildTrace(kind, t0, count) {
+  const points = [];
+  const step = WINDOW_SECONDS / count;
+  if (modeSelect.value === 'polar') {
+    for (let i = 0; i < count; i += 1) {
+      const t = t0 + i * step;
+      const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
+      points.push(pointAt(angle, makeSignal(kind, t)));
+    }
+    return points;
+  }
+  if (modeSelect.value === 'locked') {
+    const f0 = fundamentalFor(kind, t0);
+    const period = 1 / f0;
+    for (let i = 0; i < count; i += 1) {
+      const t = t0 + (i / count) * period;
+      // The angle must come from the ABSOLUTE phase of the fundamental, not from the
+      // sample index. With an index-based angle the window slides and the picture rotates
+      // even for a perfectly steady note — the display then reports its own drift.
+      const turns = (t / period) % 1;
+      const angle = turns * Math.PI * 2 - Math.PI / 2;
+      points.push(pointAt(angle, makeSignal(kind, t)));
+    }
+    return points;
+  }
+  // phase portrait: sample against the sample a quarter period earlier
+  const f0 = fundamentalFor(kind, t0);
+  const delay = Math.max(1, Math.round(RATE / (4 * f0)));
+  for (let i = 0; i < count; i += 1) {
+    const t = t0 + i * step;
+    points.push([Math.max(-1, Math.min(1, makeSignal(kind, t))),
+                 Math.max(-1, Math.min(1, makeSignal(kind, t - delay / RATE)))]);
+  }
+  return points;
+}
+
+// Set-wise distance: average distance from each point to the nearest point of the other
+// trace, both ways. A closed curve traced from a different start is the same curve, and an
+// index-wise comparison would report a change that is not there.
+function traceDistance(a, b, stride = 4) {
+  if (!a || !b) return 0;
+  const sample = (points) => points.filter((_, index) => index % stride === 0);
+  const sa = sample(a), sb = sample(b);
+  if (sa.length === 0 || sb.length === 0) return 0;
+  const meanNearest = (from, to) => {
+    let total = 0;
+    for (const [x, y] of from) {
+      let best = Infinity;
+      for (const [x2, y2] of to) {
+        const d = Math.hypot(x - x2, y - y2);
+        if (d < best) best = d;
+      }
+      total += best;
+    }
+    return total / from.length;
+  };
+  return (meanNearest(sa, sb) + meanNearest(sb, sa)) / 2;
+}
+
+function radiusSpread(points) {
+  let min = Infinity, max = -Infinity;
+  for (const [x, y] of points) { const r = Math.hypot(x, y); if (r < min) min = r; if (r > max) max = r; }
+  return max - min;
+}
+
+// ---------- drawing ----------
+function draw() {
+  const now = performance.now();
+  if (lastFrameTime) fps = fps * 0.9 + (1000 / Math.max(1, now - lastFrameTime)) * 0.1;
+  lastFrameTime = now;
+
+  const w = canvas.width, h = canvas.height, cx = w / 2, cy = h / 2, R = w * 0.44;
+  ctx.clearRect(0, 0, w, h);
+
+  // dial rings
+  ctx.strokeStyle = '#24333d'; ctx.lineWidth = 1;
+  for (const frac of [0.25, 0.5, 0.75, 1]) {
+    ctx.beginPath(); ctx.arc(cx, cy, R * frac, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy);
+  ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R); ctx.stroke();
+
+  if (micStream && micBuffer && !frozen) {
+    // Live samples, drawn with the same geometry as the synthetic ones.
+    const points = [];
+    const count = Math.min(DISPLAY_SAMPLES, micBuffer.length);
+    for (let i = 0; i < count; i += 1) {
+      const value = micBuffer[micBuffer.length - count + i];
+      const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
+      points.push(pointAt(angle, value));
+    }
+    render(points, cx, cy, R);
+  } else {
+    const t0 = frozen ? started : (now - started) / 1000;
+    const points = buildTrace(signalSelect.value, t0, DISPLAY_SAMPLES);
+    if (!frozen) {
+      document.getElementById('motion').textContent = traceDistance(lastTrace, points).toFixed(3);
+      lastTrace = points;
+    }
+    render(points, cx, cy, R);
+    document.getElementById('f0').textContent = fundamentalFor(signalSelect.value, t0).toFixed(1) + ' Гц';
+    document.getElementById('spread').textContent = radiusSpread(points).toFixed(3);
+  }
+
+  document.getElementById('fps').textContent = fps.toFixed(0);
+  requestAnimationFrame(draw);
+}
+
+function render(points, cx, cy, R) {
+  if (points.length === 0) return;
+  ctx.strokeStyle = '#5eead4'; ctx.lineWidth = 1.6; ctx.beginPath();
+  points.forEach(([x, y], index) => {
+    const px = cx + x * R, py = cy + y * R;
+    if (index === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  });
+  ctx.stroke();
+  // The newest sample is marked, so "where is now" is never a guess.
+  const last = points[points.length - 1];
+  ctx.fillStyle = '#f0a35e';
+  ctx.beginPath(); ctx.arc(cx + last[0] * R, cy + last[1] * R, 3.5, 0, Math.PI * 2); ctx.fill();
+}
+
+// ---------- controls ----------
+started = performance.now();
+freezeButton.addEventListener('click', () => {
+  frozen = !frozen;
+  freezeButton.setAttribute('aria-pressed', String(frozen));
+  freezeButton.textContent = frozen ? 'Продовжити' : 'Пауза';
+});
+
+micButton.addEventListener('click', async () => {
+  if (micStream) {
+    micStream.getTracks().forEach((track) => track.stop());
+    micStream = null; micBuffer = null;
+    micButton.setAttribute('aria-pressed', 'false');
+    return;
+  }
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
+    const audio = new AudioContext();
+    const source = audio.createMediaStreamSource(micStream);
+    const analyser = audio.createAnalyser();
+    analyser.fftSize = 2048;
+    source.connect(analyser);
+    const buffer = new Float32Array(analyser.fftSize);
+    const pump = () => {
+      analyser.getFloatTimeDomainData(buffer);
+      micBuffer = Array.from(buffer);
+      if (micStream) requestAnimationFrame(pump);
+    };
+    pump();
+    micButton.setAttribute('aria-pressed', 'true');
+  } catch (error) {
+    document.getElementById('motion').textContent = 'мікрофон недоступний';
+  }
+});
+
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
