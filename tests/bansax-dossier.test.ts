@@ -44,8 +44,9 @@ describe('Bansax instrument dossier', () => {
       'обидва великі пальці — опори',
       '1 нижній',
       'окрема гіпотеза',
-      'ще не просвердлен',
-      'BANSAX_THUMBHOLE_RESEARCH.md',
+      'ще не просвердлений',
+      'один верхній thumb-hole',
+      'BANSAX_THUMB_HOLES_RESEARCH.md',
       'Паннала́ла Ґоша',
     ]) {
       expect(html).toContain(fact);
