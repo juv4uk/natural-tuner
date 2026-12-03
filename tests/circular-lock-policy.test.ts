@@ -70,3 +70,54 @@ describe('Lock policy', () => {
     expect(() => maxWindowSecondsForSmear(F0, F0, 0)).toThrow(RangeError);
   });
 });
+
+
+describe('DC-safe fold consistency', () => {
+  it('returns zero for silence and a constant non-zero DC line', () => {
+    expect(foldConsistency(new Float32Array(24_000), F0, SAMPLE_RATE)).toBe(0);
+    expect(foldConsistency(new Float32Array(24_000).fill(0.3), F0, SAMPLE_RATE)).toBe(0);
+  });
+
+  it('keeps the same score when the same sine has a DC offset', () => {
+    const pure = tone(F0, 0.5);
+    const offset = new Float32Array(pure.length);
+    for (let index = 0; index < pure.length; index += 1) {
+      offset[index] = pure[index]! + 0.5;
+    }
+    expect(foldConsistency(offset, F0, SAMPLE_RATE)).toBeCloseTo(
+      foldConsistency(pure, F0, SAMPLE_RATE),
+      2,
+    );
+  });
+
+  it('returns zero for an AC waveform below the minimum RMS gate', () => {
+    const quiet = tone(F0, 0.5);
+    for (let index = 0; index < quiet.length; index += 1) {
+      quiet[index] *= 1e-5;
+    }
+    expect(foldConsistency(quiet, F0, SAMPLE_RATE)).toBe(0);
+  });
+
+  it('rejects non-finite PCM instead of returning a plausible score', () => {
+    const invalid = tone(F0, 0.5);
+    invalid[100] = Number.NaN;
+    expect(() => foldConsistency(invalid, F0, SAMPLE_RATE)).toThrow(RangeError);
+    invalid[100] = Number.POSITIVE_INFINITY;
+    expect(() => foldConsistency(invalid, F0, SAMPLE_RATE)).toThrow(RangeError);
+  });
+});
+
+describe('phase-smear argument validation', () => {
+  it('requires positive finite measured/reference frequencies and a finite window', () => {
+    for (const value of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => foldSmearCycles(value, F0, 0.5)).toThrow(RangeError);
+      expect(() => foldSmearCycles(F0, value, 0.5)).toThrow(RangeError);
+      expect(() => maxWindowSecondsForSmear(value, F0)).toThrow(RangeError);
+      expect(() => maxWindowSecondsForSmear(F0, value)).toThrow(RangeError);
+    }
+    for (const value of [0, -0.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => foldSmearCycles(F0, F0 + 1, value)).toThrow(RangeError);
+      expect(() => maxWindowSecondsForSmear(F0, F0 + 1, value)).toThrow(RangeError);
+    }
+  });
+});
