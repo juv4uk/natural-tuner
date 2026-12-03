@@ -63,6 +63,8 @@
 
 | Дослідження Бансакса та індійської традиції + перевірка посилань у документації | `docs/INDIAN_BANSURI_HYBRID_RESEARCH.md`, `tests/docs-links.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
 | Бансакс: базова аплікатура 6 передніх / 0 задніх thumb-hole; нижній отвір і регістровий вентиль — окремі гіпотези | `docs/BANSAX_THUMB_HOLES_RESEARCH.md`, `docs/BANSAX.md`, `docs/BANSAX_FIELD_STUDY.md`, `docs/BANSAX_RESEARCH.md`, `docs/INDIAN_BANSURI_HYBRID_RESEARCH.md`, `index.html`, `tests/bansax-dossier.test.ts` | PR [#234](https://github.com/juv4uk/natural-tuner/pull/234) · `docs/bansax-six-front-zero-rear-20261203` | CI + overlap success; 6 передніх / 0 задніх у базі; обидва великі пальці — опори; нічого не свердлити; нижній отвір і register vent не затверджені · 2026-12-03 |
+| Регістровий злам: автоперелік ступенів, які тримають дванадцяту | `src/core/register-sweep.ts`, `src/main.ts`, `index.html`, `tests/register-sweep.test.ts` | агент WASI-лінії | у роботі · 2026-12-03 |
+| Задні отвори під великі пальці: перевірити зв'язок із бансурі, роль підтримки та можливу користь для простоти | `docs/BANSAX_THUMB_HOLES_RESEARCH.md`, `docs/BANSAX.md` | поточна сесія | триває дослідження; задні отвори відкладені, не свердлити без доведеної переваги · 2026-12-03 |
 | Інваріанти таблиць раґ: порядок ступенів, відстань альтернатив, схема тхату | `tests/raga-structure.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
 
 | Метадані раґ (ароха/авароха, ваді/самваді, пакад, час) + панель; дослідження Бансакса | `src/core/scale.ts`, `src/data/ragas.ts`, `src/main.ts`, `index.html`, `tests/raga-metadata.test.ts`, `docs/BANSAX_RESEARCH.md`, `docs/BANSAX.md` | агент (поточна сесія) | готово · 229 тестів · 2026-12-02 |
