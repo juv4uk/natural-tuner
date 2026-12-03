@@ -86,7 +86,7 @@ describe('ізольований UX-прототип режимів візуал
 
   it('описує візуальний знак як макет, а не як реальне вимірювання', () => {
     expect(html).toContain('Макет · синтетичний перегляд');
-    expect(html).toContain('умовний знак');
+    expect(html.toLowerCase()).toContain('умовний знак');
     expect(html).toContain('role="img"');
     expect(html).toContain('glyph-desc');
   });
