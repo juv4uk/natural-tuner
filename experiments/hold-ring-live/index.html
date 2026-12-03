@@ -245,6 +245,7 @@
       marker.setAttribute('cx', geometry.marker.x.toFixed(2));
       marker.setAttribute('cy', geometry.marker.y.toFixed(2));
       marker.style.opacity = state.arcDeg > 0 ? '1' : '0';
+      streakRing.setAttribute('r', geometry.streak.radius.toFixed(2));
       streakRing.setAttribute('stroke-width', state.verdict === 'silent' ? '0' : geometry.streak.strokeWidth.toFixed(2));
       if (state.verdict === 'silent') {
         noteValue.textContent = '—';
