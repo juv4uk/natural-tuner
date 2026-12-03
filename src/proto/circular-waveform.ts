@@ -252,24 +252,25 @@ export function polarWaveformPoints(
   centerY: number,
   baseRadius: number,
   amplitudeScale: number,
+  target: WaveformPoint[] = [],
 ): WaveformPoint[] {
   if (samples.length < 2) return [];
   if (![centerX, centerY, baseRadius, amplitudeScale].every(Number.isFinite) || baseRadius <= 0) {
     throw new RangeError('Polar waveform geometry must be finite and the base radius positive.');
   }
 
-  const points = new Array<WaveformPoint>(samples.length);
+  target.length = samples.length;
   for (let index = 0; index < samples.length; index += 1) {
     const theta = (2 * Math.PI * index) / samples.length - Math.PI / 2;
     const amplitude = samples[index]!;
     const radius = baseRadius + amplitude * amplitudeScale;
-    points[index] = {
-      x: centerX + Math.cos(theta) * radius,
-      y: centerY + Math.sin(theta) * radius,
-      amplitude,
-    };
+    const point = target[index] ?? { x: 0, y: 0, amplitude: 0 };
+    point.x = centerX + Math.cos(theta) * radius;
+    point.y = centerY + Math.sin(theta) * radius;
+    point.amplitude = amplitude;
+    target[index] = point;
   }
-  return points;
+  return target;
 }
 
 /**
@@ -289,7 +290,7 @@ export function findRisingZeroCrossingCycle(
   const minCrossingSlope = options.minCrossingSlope ?? 1e-6;
   const minPeriodSamples = options.minPeriodSamples ?? 8;
   const maxPeriodSamples = options.maxPeriodSamples ?? samples.length / 2;
-  const tolerance = options.expectedPeriodTolerance ?? 0.25;
+  const tolerance = options.expectedPeriodTolerance ?? 0.08;
 
   if (rootMeanSquare(samples) < minRms) return null;
 
@@ -347,6 +348,7 @@ export function phaseLockedWaveformPoints(
   baseRadius: number,
   amplitudeScale: number,
   pointCount = 256,
+  target: WaveformPoint[] = [],
 ): WaveformPoint[] {
   if (!Number.isSafeInteger(pointCount) || pointCount < 8) {
     throw new RangeError('At least eight phase-locked points are required.');
@@ -356,20 +358,20 @@ export function phaseLockedWaveformPoints(
     throw new RangeError('Cycle bounds are outside the sample buffer.');
   }
 
-  const points = new Array<WaveformPoint>(pointCount);
+  target.length = pointCount;
   for (let index = 0; index < pointCount; index += 1) {
     const phase = index / pointCount;
     const position = cycle.startSample + phase * cycle.periodSamples;
     const amplitude = interpolateSample(samples, position);
     const theta = 2 * Math.PI * phase - Math.PI / 2;
     const radius = baseRadius + amplitude * amplitudeScale;
-    points[index] = {
-      x: centerX + Math.cos(theta) * radius,
-      y: centerY + Math.sin(theta) * radius,
-      amplitude,
-    };
+    const point = target[index] ?? { x: 0, y: 0, amplitude: 0 };
+    point.x = centerX + Math.cos(theta) * radius;
+    point.y = centerY + Math.sin(theta) * radius;
+    point.amplitude = amplitude;
+    target[index] = point;
   }
-  return points;
+  return target;
 }
 
 /** Time-delay phase portrait: X=x[n], Y=x[n+lag]. */
@@ -379,6 +381,7 @@ export function phasePortraitPoints(
   centerX: number,
   centerY: number,
   scale: number,
+  target: WaveformPoint[] = [],
 ): WaveformPoint[] {
   if (!Number.isSafeInteger(lagSamples) || lagSamples < 1 || lagSamples >= samples.length) {
     throw new RangeError('Lag must be an integer inside the sample buffer.');
@@ -387,15 +390,16 @@ export function phasePortraitPoints(
     throw new RangeError('Phase portrait geometry must be finite and scale positive.');
   }
 
-  const points = new Array<WaveformPoint>(samples.length - lagSamples);
-  for (let index = 0; index < points.length; index += 1) {
+  const pointCount = samples.length - lagSamples;
+  target.length = pointCount;
+  for (let index = 0; index < pointCount; index += 1) {
     const xValue = samples[index]!;
     const yValue = samples[index + lagSamples]!;
-    points[index] = {
-      x: centerX + xValue * scale,
-      y: centerY - yValue * scale,
-      amplitude: Math.hypot(xValue, yValue) / Math.SQRT2,
-    };
+    const point = target[index] ?? { x: 0, y: 0, amplitude: 0 };
+    point.x = centerX + xValue * scale;
+    point.y = centerY - yValue * scale;
+    point.amplitude = Math.hypot(xValue, yValue) / Math.SQRT2;
+    target[index] = point;
   }
-  return points;
+  return target;
 }
