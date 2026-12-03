@@ -3,42 +3,44 @@
 Кілька агентів і людей можуть працювати в цьому репозиторії одночасно. Цей файл — спільна дошка, щоб не переписувати чуже.
 
 
-## Поточний checkpoint візуалізацій · 2026-12-03 22:06 UTC
+## Поточний checkpoint візуалізацій · 2026-12-04
 
-Цей блок — актуальний стан на час оновлення; нижчі аудити та таблиці — історичний контекст, а не автоматично активні блокування.
+Цей блок — актуальний стан канонічних напрямів. Нижчі аудити й таблиці — історичний контекст; старі згадки PR не є активними блокуваннями без перевірки відкритого diff.
 
 | PR | Канонічна роль | Поточний стан |
 |---|---|---|
-| [#262](https://github.com/juv4uk/natural-tuner/pull/262) | Hold/vibrato/harmonic core | злитий; time-weighted hold-ring state, 11 канонічних сценаріїв |
-| [#282](https://github.com/juv4uk/natural-tuner/pull/282) | Hold-ring presentation + responsive acceptance | злитий `51b97b9`; 6 viewport, mixed-cadence 20/50 Гц, synthetic screenshots |
+| [#262](https://github.com/juv4uk/natural-tuner/pull/262) | Hold/vibrato/harmonic core | злитий; time-weighted hold-ring state, 11 сценаріїв |
+| [#282](https://github.com/juv4uk/natural-tuner/pull/282) | Hold-ring presentation + responsive acceptance | злитий `51b97b9`; 6 viewport, mixed-cadence 20/50 Гц, synthetic preview |
 | [#289](https://github.com/juv4uk/natural-tuner/pull/289) | Radial pitch-history core + readout-safe preview | злитий `9af2f88`; 9 сценаріїв, gaps/octave/dropout, 6 viewport |
-| [#292](https://github.com/juv4uk/natural-tuner/pull/292) | UX navigation «сімейство → режим» | злитий `4a5db2c`; 3 сімейства, 7 режимів, responsive native select, keyboard and Chromium acceptance |
-| [#291](https://github.com/juv4uk/natural-tuner/pull/291) | Ізольований YIN microphone spike + `HoldRingSession` | Draft; свіжий head `7d5d8c0` синхронізований із main. Запущено 8 перевірок, включно з Chromium fake-mic smoke. Попередній head довів YIN-path synthetic smoke; фізичний мікрофон/інструмент і Android mic ще не перевірені |
-| [#297](https://github.com/juv4uk/natural-tuner/pull/297) | Канонічна circular PCM research lab | Draft; head `40ec233`, 8/8 автоматичних перевірок успішні (verify, UI, journey, dial, bansax, overlap, lab-smoke, Android debug). 3 режими × 11 сценаріїв; manual instrument/device acceptance лишається |
-| [#261](https://github.com/juv4uk/natural-tuner/pull/261) | Pitch-history styles line/dots/ribbon | дослідницький Draft; не production UI, не друга інтеграція |
-| [#266](https://github.com/juv4uk/natural-tuner/pull/266) | Старий UX family→mode preview | закритий як superseded #292 |
-| [#260](https://github.com/juv4uk/natural-tuner/pull/260) | Старий circular waveform branch | закритий як duplicate #297 |
+| [#292](https://github.com/juv4uk/natural-tuner/pull/292) | UX navigation «сімейство → режим» | злитий `4a5db2c`; 3 сімейства, 7 режимів, responsive native select, keyboard/Chromium acceptance |
+| [#291](https://github.com/juv4uk/natural-tuner/pull/291) | Ізольований YIN microphone spike + `HoldRingSession` | Draft; head `7d5d8c0`, 8/8 автоматичних перевірок success: verify/UI/journey/dial/bansax/overlap/fake-mic Chromium/Android debug. Fake WAV, не фізичний інструмент чи Android mic |
+| [#303](https://github.com/juv4uk/natural-tuner/pull/303) | Єдина PCM lab на canonical circular renderer | Draft; head `4a9c321`, 7/8 jobs success, Android debug ще виконується. Chromium lab-smoke: 93 результати, 0 failures; PNG 320/1280 оглянуті. Використовує `src/prototypes/circular-waveform.ts` + окремий PCM layer, без дубльованої геометрії |
+| [#298](https://github.com/juv4uk/natural-tuner/pull/298) | Fail-closed `check-already-done` tooling guard | злитий `6ef95f3`; тепер перевіряє лише `origin/main`, відсутнє джерело дає exit 3; fake-git тести ізолюють CI refs |
+| [#299](https://github.com/juv4uk/natural-tuner/pull/299) | PR triage queue | злитий `edd9b1c`; корисний огляд черги. Follow-up: метрики зараз порівнюють із main, не з довільною base PR; `truncated` tree треба перевіряти |
+| [#301](https://github.com/juv4uk/natural-tuner/pull/301) | Hygiene координаційної дошки | злитий `0fe631e`; 19 застарілих статусів виправлено, додано `tests/coordination-board.test.ts` |
+| [#261](https://github.com/juv4uk/natural-tuner/pull/261) | Pitch-history styles line/dots/ribbon | дослідницький Draft; не production UI й не друга інтеграція |
+| [#297](https://github.com/juv4uk/natural-tuner/pull/297) / [#260](https://github.com/juv4uk/natural-tuner/pull/260) | Старі circular PCM-гілки | закриті як superseded/duplicate #303; дослідницькі документи перенесені в canonical гілку |
+| [#266](https://github.com/juv4uk/natural-tuner/pull/266) / [#294](https://github.com/juv4uk/natural-tuner/pull/294) | Старі family→mode UX previews | закриті як superseded/duplicate #292 |
 | [#286](https://github.com/juv4uk/natural-tuner/pull/286) / [#285](https://github.com/juv4uk/natural-tuner/pull/285) | Старі live YIN spikes | закриті як superseded/duplicate #291 |
 | [#280](https://github.com/juv4uk/natural-tuner/pull/280) / [#283](https://github.com/juv4uk/natural-tuner/pull/283) | Старі radial/hold-ring previews | закриті як superseded/duplicate #289/#282 |
 
 ### Поточна основна гілка
 
-`main = 99ef73c3cd0e0af26a8634f6e42c70f9a11d58f1`. Після тимчасового винесення трьох waveform research docs за прямими GitHub-посиланнями з `docs/README.md` main CI знову зелений: verify, build, ui-smoke, journey, dial, bansax і Pages deploy — success. Локальні відносні посилання повернемо, коли waveform research files увійдуть до main.
+`main = 6ef95f370e8b7bad0a43f3653bae1f4e0c9e7579`. Перед цим commit `ec49781` мав зелені verify/build/UI/journey/dial/bansax і Pages deploy; post-merge CI після #298 ще перевіряється. `docs/README.md` тимчасово посилається на три waveform research reports напряму в canonical Draft #303; після їх прийняття та злиття ці посилання можна повернути на локальні відносні шляхи.
 
 ### Production межа
 
-Жоден із #282/#289/#292 не змінював production `index.html`, `src/main.ts`, `src/styles.css`, YIN/MPM/AC чи live audio pipeline. Це merged preview/core/navigation, **не production UI release**.
+Жоден із #282/#289/#292/#291/#303 не є production audio/UI release. Preview/core/navigation PR не змінювали production root `index.html`, `src/main.ts`, `src/styles.css` або чинний DSP. #291 — окремий lab YIN capture loop, #303 — bounded PCM visual lab; не переносити другий pitch detector у production.
 
-#291 — окремий lab capture loop, який напряму викликає спільний `detectPitchYin()`; це не інтеграція з прийнятим кадром production tracker. У production потрібні вже stabilized observation із чинного `main.ts` потоку, active-profile target, confidence та монотонний timestamp. Не переносити другий `AudioContext`/YIN loop.
-
-#297 — bounded PCM research lab; phase-locked mode у production має отримувати впевнений `trackedF0Hz`, окремо від `targetF0Hz`, або показувати `unlocked/no-signal`. Не підміняти tracked pitch цільовою частотою чи ручною лабораторною опорою.
+Для production фазового lock потрібен уже прийнятий/stabilized `trackedF0Hz` із чинного tracker, окремо від `targetF0Hz`; за відсутності впевненої опори має бути `unlocked/no-signal`. Часові мітки мають бути монотонні, а audio source не дублювати.
 
 ### Наступні дії
 
-1. Дочекатися повного CI на свіжому #291 head `7d5d8c0`; перевірити окремий fake-microphone smoke. Draft лишається до ручного інструментального та фізичного Android mic test.
-2. #297 тримати Draft попри зелені 8/8 CI: synthetic lab smoke не доводить реальну інструментальну поведінку, latency/FPS або physical microphone path.
-3. Після ручного acceptance обох data paths відкрити один вузький production UI PR, але лише після актуального аудиту ownership для `index.html`, `src/main.ts`, `src/styles.css`. Старі PR з цими файлами не трактувати як довічний lock: звірити їхній актуальний diff і погодити передачу з авторами.
-4. Не створювати нові дубльовані UX/waveform/live-mic PR: #292, #297 і #291 — єдині канонічні гілки своїх шарів.
+1. Завершити Android debug для #303; після зеленого CI лишити Draft до фізичного інструментального PCM/mic запису й реального device latency/FPS acceptance.
+2. #291 уже має 8/8 автоматичних перевірок, але перед production reuse потрібні фізичний мікрофон/інструмент і Android mic lifecycle, target change, octave transition, stale/no-signal.
+3. Після physical acceptance відкрити один вузький production integration PR, лише після аудиту ownership для `index.html`, `src/main.ts`, `src/styles.css`; production адаптер споживає чинний tracker frame, а не запускає другий YIN loop.
+4. Для #299 зробити follow-up: або метрики PR triage рахують справжню PR base, або називаються `...Main`; обов'язково fail closed на `truncated` Git tree.
+5. Не створювати дубльовані UX/waveform/live-mic PR: #292, #303 і #291 — єдині канонічні гілки своїх шарів.
 
 ## Правила
 
