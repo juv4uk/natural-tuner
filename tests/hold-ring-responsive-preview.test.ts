@@ -59,11 +59,10 @@ describe('hold-ring responsive preview contract', () => {
   });
 
   it('uses time-weighted geometry instead of sample-count scaling', () => {
-    const shallow = scenario('slow-drift');
     const build = (stepMs: number) => {
       const out = [];
       for (let t = 0; t <= 3000; t += stepMs) {
-        out.push({ tMs: t, centsOffTarget: shallow.centsAt(t) });
+        out.push({ tMs: t, centsOffTarget: t < 1500 ? 0 : 20 });
       }
       return out;
     };
