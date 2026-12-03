@@ -208,13 +208,13 @@
 
 | Напрям | PR | Поточний стан перевірок на перевіреному head |
 | --- | --- | --- |
-| Історія висоти | [#261](https://github.com/juv4uk/natural-tuner/pull/261) | CI + PR overlap успішні після виправлення тесту октавного переходу |
+| Історія висоти | [#261](https://github.com/juv4uk/natural-tuner/pull/261) | усі CI jobs + PR overlap успішні на head `0595501` |
 | Осцилограма — PCM та три форми | [#260](https://github.com/juv4uk/natural-tuner/pull/260) | CI + PR overlap + Android debug успішні |
 | Осцилограма — DC/normalization/trace metrics і mic | [#267](https://github.com/juv4uk/natural-tuner/pull/267) | CI + PR overlap + Android debug успішні на head `936a8e7` |
-| Доповнення phase-smear | [#268](https://github.com/juv4uk/natural-tuner/pull/268) | PR overlap успішний; base — гілка #267 на попередньому SHA, потрібна звірка з актуальним #267 і повторний CI |
-| Альтернативна аналітика | [#262](https://github.com/juv4uk/natural-tuner/pull/262) | CI + PR overlap успішні; Android debug ще виконувався під час останньої перевірки |
+| Доповнення phase-smear | [#268](https://github.com/juv4uk/natural-tuner/pull/268) | PR overlap успішний; branch має 2 коміти вперед і 1 позаду актуального #267; потрібна синхронізація й повний CI |
+| Альтернативна аналітика | [#262](https://github.com/juv4uk/natural-tuner/pull/262) | CI + PR overlap + Android debug успішні на head `a95a966` |
 | UX family → mode | [#266](https://github.com/juv4uk/natural-tuner/pull/266) | CI + PR overlap успішні |
-| UX flat selector baseline | [#265](https://github.com/juv4uk/natural-tuner/pull/265) | CI + PR overlap успішні, включно з новими контрактними тестами |
+| UX flat selector baseline | [#265](https://github.com/juv4uk/natural-tuner/pull/265) | усі 5 CI jobs + PR overlap успішні на head `9629990` |
 
 Це статуси GitHub Actions на відповідних head, а не результати фізичного тесту на смартфоні.
 
