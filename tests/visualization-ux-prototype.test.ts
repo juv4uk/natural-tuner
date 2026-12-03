@@ -76,6 +76,16 @@ describe('ізольований UX-прототип режимів візуал
     expect(html).toContain('matchMedia(\'(prefers-reduced-motion: reduce)\')');
   });
 
+  it('на вузькому екрані використовує синхронізований нативний список режимів', () => {
+    expect(html).toContain('id="mobile-mode-select"');
+    expect(html).toContain('for="mobile-mode-select"');
+    expect(html).toContain('.mode-select-wrap { display: none;');
+    expect(html).toContain('.mode-list { display: none; }');
+    expect(html).toContain('.mode-select-wrap { display: block; }');
+    expect(html).toContain("mobileModeSelect.addEventListener('change'");
+    expect(html).toContain('mobileModeSelect.value = activeMode;');
+  });
+
   it('не відкриває мікрофон і не створює власний аудіоаналізатор', () => {
     expect(html).not.toContain('getUserMedia');
     expect(html).not.toContain('AudioContext');
