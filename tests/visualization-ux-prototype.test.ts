@@ -43,7 +43,7 @@ describe('ізольований UX-прототип режимів візуал
   it('має клавіатурне перемикання сімейств і режимів', () => {
     expect(html).toContain("['ArrowLeft', 'ArrowRight', 'Home', 'End']");
     expect(html).toContain('aria-pressed');
-    expect(html).toContain('aria-label="Сімейства візуалізацій"');
+    expect(html).toContain('aria-label="Сімейства візуалізації"');
     expect(html).toContain('aria-label="Режими активного сімейства"');
     expect(html).not.toContain('role="tablist"');
   });
