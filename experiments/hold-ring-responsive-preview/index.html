@@ -198,6 +198,7 @@
   const ARC_RADIUS = 148;
   const STREAK_RADIUS = 96;
   const GAP_MS = 250;
+  document.querySelector('.readout-boundary').setAttribute('r', String(READOUT_RADIUS - 2));
   const scenarioSelect = document.getElementById('scenario');
   const timeInput = document.getElementById('time');
   const toleranceInput = document.getElementById('tolerance');
@@ -301,7 +302,6 @@
     status.dataset.verdict = state.verdict;
     status.textContent = verdictLabels[state.verdict];
     timeOutput.textContent = (nowMs / 1000).toFixed(2) + ' с';
-    const maxTime = Number(timeInput.max);
     timeInput.setAttribute('aria-valuetext', (nowMs / 1000).toFixed(2) + ' секунд');
 
     if (state.verdict === 'warming') {
