@@ -1,111 +1,47 @@
-# Агент 2 — порівняльний технічний аудит кругових осцилограм
+# Агент 2 — технічний аудит єдиної PCM-осцилограми
 
 Дата: 2026-12-03  
-Координація: [Issue #253](https://github.com/juv4uk/natural-tuner/issues/253)  
-Радіальна історія висоти: [PR #256](https://github.com/juv4uk/natural-tuner/pull/256)
+Координація: [Issue #253](https://github.com/juv4uk/natural-tuner/issues/253)
 
-Цей файл доповнює ізольований прототип [PR #260](https://github.com/juv4uk/natural-tuner/pull/260) і не замінює матеріали інших агентів.
+## Єдине джерело геометрії
 
-## Межі задач
+У `main` уже існує `src/prototypes/circular-waveform.ts`. Цей модуль є **єдиним canonical renderer API** для трьох подань:
 
-Режим A (PR #256) отримує оцінки висоти з часом. Осцилограма B отримує самі аудіосемпли. Висота, тембр, амплітуда та phase error — різні величини. Не можна подавати складність форми як помилку інтонації або робити висновок про октаву лише з нормалізованого циклу.
+- `polarWaveform` — багатоперіодне часове PCM-вікно;
+- `phaseLockedWaveform` — відображення за переданою опорною F0;
+- `phasePortrait` — затриманий портрет `x[n]` проти `x[n+L]`.
 
-## Порівняння кандидатів
+У цьому PR не створюється друга реалізація цих трьох renderer-ів. Їхні вихідні точки й метрики (`traceMotion`, `radiusSpread`, `traceDistance`) залишаються в цьому canonical модулі.
 
-| PR | Основна сильна сторона | Що ще потрібно врахувати |
-|---|---|---|
-| [#260](https://github.com/juv4uk/natural-tuner/pull/260) | `AnalyserNode.getFloatTimeDomainData()` для live PCM; усі три режими використовують один і той самий аудіобуфер; тестовий генератор має інтеграл миттєвої частоти та тести похідної фази | Phase-lock через zero-crossing знаходить один період і показує його форму; це не вимірювання накопиченого phase error за тривале вікно. F0 поки задається вручну в лабораторії |
-| [#263](https://github.com/juv4uk/natural-tuner/pull/263) | 14 screenshot-доказів, три геометричні варіанти, вимірювання часу обчислення | Лабораторія синтетична без мікрофона. Твердження «85 мс × 440 Гц = 44 цикли» арифметично неточне: це 37.4 циклу. Вікно в один період корисне як окремий режим, але не повинно заміняти часовий polar window |
-| [#264](https://github.com/juv4uk/natural-tuner/pull/264) | Згортка багатьох періодів у фазовий цикл і consistency metric; мікрофонні семпли передаються в усі три режими; детерміновані 10 сценаріїв | `createScriptProcessor()` deprecated і замінений AudioWorklet; нульова consistency при +5¢ від номінальної цілі — phase slip від еталона, а не обов'язково нестабільний тембр. Octave test signal слід перевірити на неперервність фази |
-| [#267](https://github.com/juv4uk/natural-tuner/pull/267) (закрито) | Важливі внески в канонічну гілку: `traceDistance`, DC-removal, peak-normalisation, `AnalyserNode` live-mic, captureRate з AudioContext і fake-device WAV перевірка | Базову PR-гілку закрито на користь #260. Інтерактивний HTML-генератор у цій спробі мав неінтегровану формулу для частотно-модульованих сигналів; цей harness не є джерелом канонічного test signal generator |
+## PCM та signal-processing шар
 
-Координаційне рішення в Issue #253 змінилося після порівняння гілок: **#260 — канонічна гілка PCM-осцилограми**. PR #267/#268 закриті; #269 (виміряні доповнення документації) та #270 (phase-smear gate) перенесені в #260 і закриті як залежні PR. #260 не зливається окремо в main; лишається Draft до проходження повного CI та явного продуктового рішення. Fake getUserMedia WAV перевірка з #267 тестувала браузерний capture path, але не живий інструмент у кімнаті. Фізичний FPS на телефоні лишається недоведеним.
+Новий `src/prototypes/circular-waveform-signals.ts` має іншу відповідальність і не повертає геометричні точки:
 
-## Критично важлива відмінність: tracked F0 проти target F0
+- детерміновані synthetic PCM сценарії;
+- математично інтегрована фаза `φ(t)=2π∫f(τ)dτ`;
+- reusable `Float32Array` frame generation;
+- raw RMS, DC removal, AC RMS та peak normalisation;
+- display-only rising-zero-crossing cycle extraction;
+- DC-safe `foldConsistency`, `foldSmearCycles`, `maxWindowSecondsForSmear`.
 
-Нехай аудіосигнал має фактичну основну частоту (f_a), а фазовий кут розраховується з опорою (f_r):
+Отже сигнал/conditioner і геометричний renderer мають окремі, однозначні контракти.
 
-[
-\theta(t)=2\pi\operatorname{frac}(f_r t)
-]
+## Що робить лабораторія
 
-Якщо (f_r) — актуальна впевнена оцінка F0 з наявного tracker, стабільна нота дає нерухому фазово-замкнену форму. Це доречно для читання форми/тембру.
+`docs/prototypes/circular-waveform-lab.html` використовує один PCM snapshot для трьох режимів і викликає геометрію з canonical `src/prototypes/circular-waveform.ts`. Signal helpers беруться з `circular-waveform-signals.ts`.
 
-Якщо (f_r) — незмінна target frequency, а сигнал має стабільні +5 cents, виникає фазовий набіг:
+Мікрофонний шлях — один bounded `AnalyserNode.getFloatTimeDomainData()` buffer. У лабораторії ручна опорна частота для phase-lock явно позначена як laboratory reference, а не як виміряний `trackedF0Hz`. Немає другого pitch detector. Для production майбутній frame contract розділяє `trackedF0Hz` і `targetF0Hz`; перша синхронізує реальну форму, друга служить лише для окремого відхилення від цілі.
 
-[
-\Delta N=(f_a-f_r)T
-]
+Silence/low AC gate відпрацьовує перед малюванням: no-signal не перетворюється на «ідеальну ноту». Ненадійна або відсутня опора для locked/portrait дає unlocked, без fallback на A4=440.
 
-Для 440 Гц і +5 cents фактична частота приблизно 441.27 Гц. За 0.5 с накопичується приблизно 0.64 циклу. Це детюнінг відносно цілі, не нестабільність виконання й не зміна тембру.
+## Технічні межі
 
-Тому не ховати обидва поняття в параметрі `fundamentalHz`:
-- `trackedF0Hz` — для відтворення одного фактичного циклу та форми;
-- `targetF0Hz` — лише для окремого фазового індикатора відхилення від цілі.
+- Нормалізований цикл не показує абсолютну ноту чи октаву; числовий readout та Mode A залишаються потрібними.
+- `foldConsistency` — повторюваність PCM після згортки за наданою F0, не tuning verdict і не pitch detector.
+- `traceDistance` є set-wise мірою для замкнених контурів; index-wise `traceMotion` не слід трактувати як загальну стабільність форми.
+- Усі сценарні/Chromium перевірки синтетичні. Вони не є фізичним інструментальним записом, Android/iOS FPS/latency або accessibility acceptance.
+- PR не змінює `index.html`, `src/main.ts`, `src/styles.css`, загальний `ci.yml`, YIN/MPM/AC чи production audio pipeline.
 
-За недостатньої впевненості оцінки F0 показувати `unlocked`, а не вигадувати цикл.
+## Перевірки
 
-## Математична умова тестових сигналів
-
-Для заданої миттєвої частоти (f(t)) фаза має бути:
-
-[
-\phi(t)=2\pi\int_0^t f(\tau)d\tau
-]
-
-Вираз `sin(2π f(t) t)` не є загальним способом створити сигнал із миттєвою частотою (f(t)). Для дрейфу, вібрато й глісандо слід інтегрувати частоту (аналітично або накопиченням (2πf[n]/f_s)). Для октавного стрибка треба зберегти фазу на межі та змінити похідну фази, а не заново множити нову частоту на абсолютний час.
-
-У гілці #260 це перевіряється чисельно: скінченна різниця `phaseCyclesAt(t)` порівнюється з `instantaneousFrequencyHz(t)`. Тестовий шум також детермінований, щоб результати повторювалися. У закритій #267 unit-тести використовували покрокове накопичення для вібрато та глісандо, але її інтерактивний HTML-генератор мав `sin(2π f(t)t)` у сценаріях із частотною модуляцією. Канонічний генератор у #260 правильно інтегрує миттєву частоту; тести перевіряють похідну фази.
-
-## Polar: time window та один період — два різні масштаби
-
-Для повного часового вікна:
-
-[
-\theta_n=2\pi\frac{t_n-t_0}{T},\qquad r_n=R+kx[n]
-]
-
-Довге вікно закономірно покаже багато коливань — це не помилка і не pitch instability. Воно корисне для хвильової щільності, огинаючої атаки та паузи.
-
-Для читання одного циклу можна окремо вирізати ділянку тривалістю приблизно (1/f_0) і нормалізувати її фазу на (0...2π). Це вже інший масштаб, який потребує впевненої F0 та явної легенди. Не перемикати ці два масштаби непомітно.
-
-## Рекомендований контракт аудіокадру
-
-Майбутня інтеграція має передавати візуалізаторам дані, які вже існують у тюнері, не запускаючи другого детектора:
-
-```ts
-interface WaveformFrame {
-  samples: Float32Array;
-  sampleRateHz: number;
-  firstSampleTimeSeconds: number; // монотонний аудіочас, не Date.now()
-  trackedF0Hz: number | null;
-  targetF0Hz: number | null;
-  signalPresent: boolean;
-}
-```
-
-- Polar: бере PCM та часову тривалість вікна; не потребує F0.
-- Phase-locked shape: бере PCM та `trackedF0Hz`; якщо оцінка ненадійна — unlocked.
-- Phase error (за потреби окремо): використовує `targetF0Hz`, але не називається тембром.
-- Phase portrait: бере PCM та затримку `L≈sampleRateHz/(4·trackedF0Hz)`; це портрет форми/гармонік, не висота.
-- Mode A / числова нота завжди лишається видимою, бо нормалізована осцилограма не розрізняє октави.
-
-Для тиші показувати чіткий стан «немає сигналу». Не малювати незрозуміле чисте кільце без пояснення: його легко прочитати як ідеальний тон. У #267 тепер мікрофон проходить у всі три режими, але в draw path ще потрібно перевірити окремий RMS/signal-presence gate: нульові семпли самі собою перетворюються на baseline circle або точку, якщо не відсіяти їх до рендерингу.
-
-## Мікрофон і мобільність
-
-У #260 використано `AnalyserNode.getFloatTimeDomainData()` з повторно використовуваним `Float32Array`; той самий PCM-буфер надходить у всі три режими. Після перенесення #269/#270 у канонічному модулі є DC-safe fold consistency та phase-smear gate; silence, DC-only і слабкий AC більше не можуть дати хибну високу оцінку. У закритій #264 використовувався `ScriptProcessorNode`, який MDN позначає deprecated і вказує AudioWorklet як заміну. В інтегрованому Natural Tuner найкраще повторно використати вже відкритий audio stream/буфер програми, а не відкривати окремий `getUserMedia()` для кожного графіка.
-
-Порівняльну модель на тих самих 11 сценаріях з PR #262 наведено в [CIRCULAR_WAVEFORM_CANONICAL_MATRIX.md](./CIRCULAR_WAVEFORM_CANONICAL_MATRIX.md). Це модельний розрахунок із правильним інтегруванням фази, не фізичний benchmark. Початкову неузгодженість VISUAL_SCENARIOS виправлено агентом 3 у #262: dropout тепер має durationMs=1600 і dropoutAtMs=1200, тому канонічне PCM-вікно включає фактичну паузу. Фізичний Android/iOS FPS, батарея, затримка, TalkBack та акустичний запис у кімнаті ще не підтверджені.
-
-### Джерела
-
-- MDN: [AnalyserNode.getFloatTimeDomainData](https://developer.mozilla.org/en-US/docs/Web/API/AnalyserNode/getFloatTimeDomainData)
-- MDN: [ScriptProcessorNode — deprecated, replaced by AudioWorklets](https://developer.mozilla.org/en-US/docs/Web/API/ScriptProcessorNode)
-- MDN: [Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API)
-- W3C: [Web Audio API specification](https://www.w3.org/TR/webaudio/)
-
-
-## Поточний стан моєї альтернативної гілки
-
-PR #260 є канонічною Draft-гілкою, а не альтернативою до іншої відкритої реалізації. PR #267/#268 закриті; доповнення #269/#270 уже перенесені сюди. У цій гілці з'явились DC removal, peak normalisation, DC-safe `foldConsistency`, phase-smear budget та тести для silence/DC-only/invalid PCM. На head до цих виправлень CI мав один failure через локальні посилання в переміщеному звіті; посилання виправлено, а після поточного виправлення fold/DC gate потрібен новий повний прогін CI та Android debug. Див. [канонічну матрицю](./CIRCULAR_WAVEFORM_CANONICAL_MATRIX.md) та [повний звіт агента 2](./CIRCULAR_WAVEFORM_AGENT2_RESEARCH.md).
+На попередньому single-source predecessor #297 усі перевірки проходили: CI 5/5, browser lab smoke, PR overlap і Android debug APK. Цей consolidation PR повторно запускає ті самі перевірки після переходу на canonical renderer API; до їх завершення PR залишається Draft.
