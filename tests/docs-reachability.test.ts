@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -11,15 +12,35 @@ const root = fileURLToPath(new URL('..', import.meta.url));
  * його не знайде. Це вже траплялося двічі — з дослідженням шруті й із кадрами
  * FaaR, які лежали в репозиторії, але не були пов'язані ні з чим.
  */
-describe('Every document is reachable', () => {
-  const documents = readdirSync(`${root}/docs`)
-    .filter((name) => name.endsWith('.md'))
-    .map((name) => name);
+/**
+ * Збирає всі документи **рекурсивно**.
+ *
+ * Перша версія дивилася лише в `docs/*.md` — і пропустила цілу підтеку
+ * `docs/research/`, яка з'явилася пізніше. Документ у підтеці не стає
+ * досяжним лише тому, що він лежить на рівень глибше.
+ */
+function collectMarkdown(directory: string): string[] {
+  const found: string[] = [];
+  for (const entry of readdirSync(directory)) {
+    const full = join(directory, entry);
+    if (statSync(full).isDirectory()) {
+      found.push(...collectMarkdown(full));
+    } else if (entry.endsWith('.md')) {
+      found.push(full);
+    }
+  }
+  return found;
+}
 
-  const linked = readdirSync(`${root}/docs`)
-    .filter((name) => name.endsWith('.md'))
-    .map((name) => readFileSync(`${root}/docs/${name}`, 'utf8'))
-    .join('\n') + readFileSync(`${root}/README.md`, 'utf8');
+describe('Every document is reachable', () => {
+  // `docs/superpowers/plans/` — робочі плани агентів, а не документація: вони
+  // описують, що збиралися зробити, і навмисно старіють. Тримати їх у покажчику
+  // означало б обіцяти читачеві актуальність, якої вони не мають.
+  const paths = collectMarkdown(`${root}/docs`)
+    .filter((path) => !path.includes('/superpowers/'));
+  const documents = paths.map((path) => path.slice(path.lastIndexOf('/') + 1));
+  const linked = paths.map((path) => readFileSync(path, 'utf8')).join('\n') +
+    readFileSync(`${root}/README.md`, 'utf8');
 
   it('has a documents index', () => {
     expect(documents).toContain('README.md');
