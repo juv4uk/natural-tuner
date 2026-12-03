@@ -191,6 +191,22 @@ try {
         stable.waveformPixels >= 8,
         viewport.width + 'px / ' + mode + ': stable reference waveform was not drawn',
       );
+      const canvasHandle = await page.$('#scope');
+      check(Boolean(canvasHandle), viewport.width + 'px / ' + mode + ': canvas handle missing for screenshot');
+      if (canvasHandle) {
+        // ElementHandle.screenshot scrolls the canvas into view and captures
+        // the actual painted bitmap without fullPage's temporary viewport resize.
+        await canvasHandle.screenshot({
+          path: join(OUT, viewport.width + '-' + mode + '-canvas.png'),
+        });
+      }
+      results.push({
+        viewport: viewport.width,
+        mode,
+        scenario: 'stable-screenshot',
+        status: stable.status,
+        waveformPixels: stable.waveformPixels,
+      });
       await page.screenshot({
         path: join(OUT, viewport.width + '-' + mode + '.png'),
         fullPage: true,
