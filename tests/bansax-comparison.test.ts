@@ -3,6 +3,7 @@ import {
   addBansaxTrial,
   createBansaxSession,
   summarizeBansaxTrials,
+  updateBansaxSession,
   type BansaxCaptureProvenance,
   type BansaxTrial,
 } from '../src/core/bansax-experiment';
@@ -134,6 +135,42 @@ describe('comparison of Bansax factor groups', () => {
     expect(comparison?.baselineCandidateCount).toBe(2);
     expect(comparison?.baseline).toBeNull();
     expect(comparison?.deltaHz).toBeNull();
+  });
+
+  it('does not compare changed repeats against a baseline recorded under different physical conditions', () => {
+    let session = createBansaxSession({ id: 'different-conditions', now: '2026-12-02T18:00:00.000Z' });
+    session = updateBansaxSession(session, {
+      geometry: { ...session.geometry, straightBodyLengthMm: 440 },
+    });
+    session = addBansaxTrial(session, trial('base-440', 'low', 'baseline', '', 1, 177.5));
+
+    session = updateBansaxSession(session, {
+      geometry: { ...session.geometry, straightBodyLengthMm: 452 },
+    });
+    session = addBansaxTrial(session, trial('pressure-452', 'low', 'air-pressure', 'сильніше', 1, 181));
+
+    const [comparison] = compareBansaxFactorGroups(session.trials);
+    expect(comparison?.status).toBe('no-baseline');
+    expect(comparison?.baselineCandidateCount).toBe(0);
+    expect(comparison?.baseline).toBeNull();
+    expect(comparison?.deltaHz).toBeNull();
+    expect(comparison?.deltaCents).toBeNull();
+  });
+
+  it('does not assume two legacy groups without condition snapshots are comparable', () => {
+    const baseline = trial('legacy-base', 'low', 'baseline', '', 1, 177.5);
+    const changed = trial('legacy-pressure', 'low', 'air-pressure', 'сильніше', 1, 181);
+    baseline.captureProvenance = null;
+    changed.captureProvenance = null;
+    baseline.conditionsSnapshot = null;
+    changed.conditionsSnapshot = null;
+
+    const [comparison] = compareBansaxFactorGroups([baseline, changed]);
+    expect(comparison?.status).toBe('no-baseline');
+    expect(comparison?.baselineCandidateCount).toBe(0);
+    expect(comparison?.baseline).toBeNull();
+    expect(comparison?.deltaHz).toBeNull();
+    expect(comparison?.deltaCents).toBeNull();
   });
 
   it('does not invent a pitch when a group has only one estimator reading', () => {
