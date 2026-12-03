@@ -73,7 +73,7 @@ describe('RadialPitchHistory', () => {
     history.add(0, 440, 440);
     history.add(1_000, 441, 440);
 
-    const geometry = history.getGeometry(6_001, 440);
+    const geometry = history.getGeometry(5_999, 440);
 
     expect(geometry.points).toHaveLength(1);
     expect(geometry.points[0]!.timeMs).toBe(1_000);
