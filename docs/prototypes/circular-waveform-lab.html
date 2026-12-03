@@ -132,9 +132,13 @@ let previousDraw = 0;
 const frameInterval = window.matchMedia('(max-width: 620px)').matches ? 1000 / 30 : 1000 / 60;
 
 function expectedFrequency(frame) {
+  // Synthetic scenarios have a known generated F0. For the microphone this is
+  // only an explicitly entered manual lab reference, never a trackedF0 estimate.
+  if (frame.frequencyHz !== null) return frame.frequencyHz;
   const userValue = Number($('reference-frequency').value);
-  const validUserValue = Number.isFinite(userValue) && userValue >= 30 && userValue <= 2000;
-  return frame.frequencyHz ?? (validUserValue ? userValue : 440);
+  return Number.isFinite(userValue) && userValue >= 30 && userValue <= 2000
+    ? userValue
+    : null;
 }
 
 function readFrame(now) {
@@ -198,43 +202,52 @@ function drawMode(frame) {
   const { data, sampleRateHz } = frame;
   const mode = $('mode').value;
   const referenceHz = expectedFrequency(frame);
-  drawReferenceCircle(220);
 
-  // Do not normalise silence or weak noise into a convincing-looking cycle.
+  // Keep raw level separate from shape normalisation. DC-only input and silence
+  // have no waveform to display, even though raw RMS could be non-zero.
   const rawRms = rootMeanSquare(data);
-  if (rawRms < 1e-5) {
-    $('status').textContent = 'Немає сигналу: RMS сирого PCM нижче порога захоплення.';
+  const dcOffset = removeDcOffset(data, conditionedBuffer);
+  const acRms = rootMeanSquare(conditionedBuffer);
+  if (!Number.isFinite(acRms) || acRms < 1e-5) {
+    $('status').textContent = 'Немає сигналу: після видалення DC-зміщення AC RMS нижче порога.';
     return;
   }
-  // Shape conditioning is display-only; the RMS readout remains based on raw PCM.
-  removeDcOffset(data, conditionedBuffer);
-  const rawPeakAfterDc = normalizePeak(conditionedBuffer, conditionedBuffer);
-  if (rawPeakAfterDc < 1e-6) {
-    $('status').textContent = 'Немає періодичної форми: після видалення DC-зміщення залишився лише сталий рівень.';
+
+  const rawAcPeak = normalizePeak(conditionedBuffer, conditionedBuffer);
+  if (!Number.isFinite(rawAcPeak) || rawAcPeak < 1e-6) {
+    $('status').textContent = 'Немає періодичної форми: AC-сигнал нижче порога захоплення.';
     return;
   }
-  const waveData = conditionedBuffer;
+
+  if (mode !== 'polar' && referenceHz === null) {
+    $('status').textContent = 'Unlocked: введи ручну опорну частоту для лабораторного перегляду. Це не trackedF0 Natural Tuner.';
+    return;
+  }
+
+  drawReferenceCircle(220);
 
   if (mode === 'polar') {
     const points = polarWaveformPoints(
-      waveData, 360, 360, 220, amplitudeScaleFor(waveData, 115), reusablePoints.polar,
+      conditionedBuffer, 360, 360, 220, amplitudeScaleFor(conditionedBuffer, 115), reusablePoints.polar,
     );
     drawPath(points, false);
-    $('status').textContent = 'Polar waveform: показано часові семпли у вікні; кінець вікна навмисно не з’єднано з початком.';
+    $('status').textContent = 'Polar waveform: часове PCM-вікно після видалення DC; його тривалість не дорівнює одному періоду.';
     return;
   }
 
   if (mode === 'locked') {
-    const cycle = findRisingZeroCrossingCycle(waveData, sampleRateHz, referenceHz);
+    const cycle = findRisingZeroCrossingCycle(conditionedBuffer, sampleRateHz, referenceHz);
     if (!cycle) {
-      $('status').textContent = 'Цикл не захоплено: немає достатньо чистої пари перетинів поблизу опорної частоти.';
+      $('status').textContent = 'Unlocked: немає достатньо чистої пари перетинів поблизу ручної опори.';
       return;
     }
     const points = phaseLockedWaveformPoints(
-      waveData, cycle, 360, 360, 220, amplitudeScaleFor(waveData, 115), 256, reusablePoints.locked,
+      conditionedBuffer, cycle, 360, 360, 220, amplitudeScaleFor(conditionedBuffer, 115), 256, reusablePoints.locked,
     );
     drawPath(points, true);
-    $('status').textContent = 'Захоплений цикл: приблизно ' + cycle.frequencyHz.toFixed(1) + ' Hz; ручна опора ' + referenceHz.toFixed(1) + ' Hz. Це лабораторний reference, не F0 від трекера Natural Tuner.';
+    $('status').textContent = 'Один захоплений цикл: ' + cycle.frequencyHz.toFixed(1) +
+      ' Hz; ручна лабораторна опора ' + referenceHz.toFixed(1) +
+      ' Hz. Це не F0 від трекера Natural Tuner.';
     return;
   }
 
@@ -244,10 +257,12 @@ function drawMode(frame) {
     return;
   }
   const points = phasePortraitPoints(
-    waveData, lag, 360, 360, amplitudeScaleFor(waveData, 205), reusablePoints.portrait,
+    conditionedBuffer, lag, 360, 360, amplitudeScaleFor(conditionedBuffer, 205), reusablePoints.portrait,
   );
   drawPath(points, false);
-  $('status').textContent = 'Phase portrait: L = ' + lag + ' samples; опорна частота ' + referenceHz.toFixed(1) + ' Hz.';
+  $('status').textContent = 'Phase portrait: L = ' + lag + ' samples; ручна лабораторна опора ' +
+    referenceHz.toFixed(1) + ' Hz. AC RMS=' + acRms.toFixed(4) + '; raw RMS=' + rawRms.toFixed(4) +
+    '; DC=' + dcOffset.toFixed(4) + '.';
 }
 
 function stopMicrophone() {
@@ -269,10 +284,10 @@ function render(now) {
   const frame = readFrame(now);
   drawMode(frame);
 
-  const rms = rootMeanSquare(frame.data);
+  const rms = rootMeanSquare(frame.data);\n  const dc = frame.data.length > 0 ? frame.data.reduce((sum, value) => sum + value, 0) / frame.data.length : 0;\n  const acRms = rootMeanSquare(conditionedBuffer);
   $('source').textContent = micEnabled ? 'Мікрофон' : 'Синтетичний сигнал';
   $('freq').textContent = frame.frequencyHz === null ? '— (мікрофон)' : frame.frequencyHz.toFixed(2) + ' Hz';
-  $('rms').textContent = rms.toFixed(4);
+  $('rms').textContent = rms.toFixed(4) + ' (raw)';\n  $('dc').textContent = dc.toFixed(4);\n  $('ac-rms').textContent = acRms.toFixed(4);
   $('window').textContent = (1000 * frame.data.length / frame.sampleRateHz).toFixed(1) + ' ms';
   $('count').textContent = String(frame.data.length);
 
