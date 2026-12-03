@@ -102,3 +102,45 @@ describe('the thumb-hole decision is recorded, not remembered', () => {
     expect(passport).toContain('BANSAX_THUMB_HOLES_RESEARCH.md');
   });
 });
+
+describe('one question, one canonical answer', () => {
+  /**
+   * Three agents independently wrote about rear thumb holes on the same day and
+   * each wrote its own document. All three agreed, so nothing was wrong — but a
+   * reader had three places to look and no way to know which one counted.
+   *
+   * This guard does not forbid sources; it forbids a *fourth* unmarked document
+   * on the same question. A new document must either point at the canonical one
+   * or become it deliberately.
+   */
+  const CANONICAL = 'docs/THUMB_HOLES.md';
+
+  it('has exactly one unmarked document about rear thumb holes', () => {
+    const docs = readdirSync(resolve(process.cwd(), 'docs')).filter((name) => name.endsWith('.md'));
+    const about = docs.filter((name) => /thumb|пальц/i.test(name));
+    expect(about.length).toBeGreaterThan(0);
+
+    const unmarked = about.filter((name) => {
+      const body = readFileSync(resolve(process.cwd(), 'docs', name), 'utf8');
+      return !body.includes('Канонічне рішення') && `docs/${name}` !== CANONICAL;
+    });
+    expect(unmarked, `mark these as sources or point them at ${CANONICAL}`).toEqual([]);
+  });
+
+  it('sends every source document to the canonical one', () => {
+    for (const name of readdirSync(resolve(process.cwd(), 'docs'))) {
+      if (!/thumb|пальц/i.test(name) || !name.endsWith('.md')) continue;
+      const body = readFileSync(resolve(process.cwd(), 'docs', name), 'utf8');
+      if (`docs/${name}` === CANONICAL) continue;
+      expect(body, name).toContain('THUMB_HOLES.md');
+    }
+  });
+
+  it('keeps the same verdict in every one of them', () => {
+    for (const name of readdirSync(resolve(process.cwd(), 'docs'))) {
+      if (!/thumb|пальц/i.test(name) || !name.endsWith('.md')) continue;
+      const body = readFileSync(resolve(process.cwd(), 'docs', name), 'utf8');
+      expect(/не свердлити|нуль задніх отворів|не свердлимо/i.test(body), name).toBe(true);
+    }
+  });
+});
