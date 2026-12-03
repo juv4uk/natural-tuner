@@ -9,6 +9,11 @@ on:
         default: "0.5.2"
         type: string
   push:
+    # A deliberate change to .release-trigger on main requests a full release.
+    branches:
+      - main
+    paths:
+      - ".release-trigger"
     tags:
       - "v*"
 
@@ -66,8 +71,14 @@ jobs:
           set -euo pipefail
           if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
             version="${RELEASE_VERSION_INPUT}"
-          else
+          elif [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
             version="${GITHUB_REF_NAME#v}"
+          else
+            if [[ "${GITHUB_REF_NAME}" != "main" ]]; then
+              echo "Release marker pushes are only allowed on main." >&2
+              exit 1
+            fi
+            version="$(tr -d '[:space:]' < .release-trigger)"
           fi
           if [[ ! "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "Invalid release version: ${version}" >&2
