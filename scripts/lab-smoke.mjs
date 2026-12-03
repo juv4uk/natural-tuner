@@ -7,6 +7,7 @@
  * dashed reference circle. Pause is separately checked after its 2.6 s dropout.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
@@ -29,6 +30,7 @@ const EXPECTED_SCENARIOS = [
 ];
 const failures = [];
 const results = [];
+const microphoneResults = [];
 
 function findChromium() {
   const candidates = [
@@ -53,6 +55,30 @@ function findChromium() {
 
 function check(condition, message) {
   if (!condition) failures.push(message);
+}
+
+function createSineWaveWav(frequencyHz = 440, sampleRateHz = 48_000, durationSeconds = 2) {
+  const sampleCount = Math.round(sampleRateHz * durationSeconds);
+  const dataBytes = sampleCount * 2;
+  const wav = Buffer.alloc(44 + dataBytes);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(36 + dataBytes, 4);
+  wav.write('WAVE', 8);
+  wav.write('fmt ', 12);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20); // PCM
+  wav.writeUInt16LE(1, 22); // mono
+  wav.writeUInt32LE(sampleRateHz, 24);
+  wav.writeUInt32LE(sampleRateHz * 2, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(dataBytes, 40);
+  for (let index = 0; index < sampleCount; index += 1) {
+    const value = Math.round(Math.sin(2 * Math.PI * frequencyHz * index / sampleRateHz) * 0.32 * 32767);
+    wav.writeInt16LE(value, 44 + index * 2);
+  }
+  return wav;
 }
 
 async function inspectFrame(page) {
@@ -101,6 +127,8 @@ let browser;
 
 try {
   mkdirSync(OUT, { recursive: true });
+  const fakeMicPath = join(OUT, 'fake-mic-440.wav');
+  writeFileSync(fakeMicPath, createSineWaveWav());
   await vite.listen();
   const address = vite.httpServer?.address();
   if (!address || typeof address === 'string') {
@@ -111,7 +139,13 @@ try {
   browser = await puppeteer.launch({
     executablePath: findChromium(),
     headless: true,
-    args: ['--no-sandbox', '--disable-dev-shm-usage'],
+    args: [
+      '--no-sandbox',
+      '--disable-dev-shm-usage',
+      '--use-fake-device-for-media-stream',
+      '--use-fake-ui-for-media-stream',
+      '--use-file-for-fake-audio-capture=' + fakeMicPath,
+    ],
   });
 
   for (const viewport of VIEWPORTS) {
@@ -246,6 +280,85 @@ try {
     }
     await page.close();
   }
+
+  // Exercise the real getUserMedia → AudioContext → AnalyserNode PCM path with
+  // a deterministic 440 Hz WAV. This is browser fake-capture acceptance, not
+  // a physical microphone or instrument test.
+  for (const viewport of [
+    { width: 320, height: 720 },
+    { width: 1280, height: 900 },
+  ]) {
+    const page = await browser.newPage();
+    await page.setViewport(viewport);
+    const pageErrors = [];
+    page.on('pageerror', (error) => pageErrors.push(String(error)));
+    page.on('console', (message) => {
+      if (message.type() === 'error') pageErrors.push(message.text());
+    });
+    await page.goto(origin + PAGE, { waitUntil: 'networkidle0', timeout: 60000 });
+    await page.click('#mic');
+    try {
+      await page.waitForFunction(() => {
+        const source = document.querySelector('#source')?.textContent?.trim();
+        const acRms = Number.parseFloat(document.querySelector('#ac-rms')?.textContent ?? '0');
+        return source === 'Мікрофон' && Number.isFinite(acRms) && acRms > 0.1;
+      }, { timeout: 8000 });
+    } catch {
+      const state = await page.evaluate(() => ({
+        source: document.querySelector('#source')?.textContent,
+        rawRms: document.querySelector('#rms')?.textContent,
+        acRms: document.querySelector('#ac-rms')?.textContent,
+        status: document.querySelector('#status')?.textContent,
+      }));
+      failures.push(viewport.width + 'px: fake microphone did not deliver PCM: ' + JSON.stringify(state));
+    }
+
+    for (const mode of EXPECTED_MODES) {
+      await page.select('#mode', mode);
+      await sleep(150);
+      const frame = await inspectFrame(page);
+      const source = await page.$eval('#source', (node) => node.textContent?.trim() ?? '');
+      const rawRms = Number.parseFloat(await page.$eval('#rms', (node) => node.textContent ?? '0'));
+      const acRms = Number.parseFloat(await page.$eval('#ac-rms', (node) => node.textContent ?? '0'));
+      check(source === 'Мікрофон',
+        viewport.width + 'px / ' + mode + ': source did not remain on microphone');
+      check(rawRms > 0.1 && acRms > 0.1,
+        viewport.width + 'px / ' + mode + ': microphone RMS below the expected fake WAV level');
+      check(frame.waveformPixels >= 8,
+        viewport.width + 'px / ' + mode + ': live PCM waveform not rendered; status=' + frame.status);
+      if (mode === 'locked') {
+        check(frame.status.includes('Один захоплений цикл'),
+          viewport.width + 'px: live phase-lock did not capture the 440 Hz waveform');
+      }
+      microphoneResults.push({
+        viewport: viewport.width,
+        mode,
+        source,
+        rawRms,
+        acRms,
+        status: frame.status,
+        waveformPixels: frame.waveformPixels,
+      });
+      await page.screenshot({
+        path: join(OUT, viewport.width + '-fake-mic-' + mode + '.png'),
+        fullPage: true,
+      });
+    }
+
+    await page.click('#mic');
+    try {
+      await page.waitForFunction(() =>
+        document.querySelector('#source')?.textContent?.trim() === 'Синтетичний сигнал'
+        && document.querySelector('#mic')?.textContent?.trim() === 'Увімкнути мікрофон',
+      { timeout: 5000 });
+    } catch {
+      failures.push(viewport.width + 'px: microphone Stop did not return to the synthetic source state');
+    }
+    if (pageErrors.length) {
+      failures.push(viewport.width + 'px fake microphone: browser errors: ' + pageErrors.join(' | '));
+    }
+    await page.close();
+  }
 } finally {
   if (browser) await browser.close();
   await vite.close();
@@ -253,14 +366,14 @@ try {
 
 writeFileSync(
   join(OUT, 'result.json'),
-  JSON.stringify({ results, failures }, null, 2) + '\n',
+  JSON.stringify({ results, microphoneResults, failures }, null, 2) + '\n',
   'utf8',
 );
 
-console.log(JSON.stringify({ testedFrames: results.length, failures }, null, 2));
+console.log(JSON.stringify({ testedFrames: results.length, microphoneFrames: microphoneResults.length, failures }, null, 2));
 if (failures.length) {
   console.error('\nCircular waveform lab smoke failed:');
   for (const failure of failures) console.error('  - ' + failure);
   process.exit(1);
 }
-console.log('\nCircular waveform lab smoke passed: 3 modes × 11 scenarios at 3 viewport widths.');
+console.log('\nCircular waveform lab smoke passed: 3 modes × 11 scenarios at 3 viewport widths plus fake-microphone capture on desktop and 320px.');
