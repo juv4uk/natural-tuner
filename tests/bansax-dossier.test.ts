@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const html = readFileSync(`${root}/index.html`, 'utf8');
 const css = readFileSync(`${root}/src/styles.css`, 'utf8');
+const passport = readFileSync(`${root}/docs/BANSAX.md`, 'utf8');
 
 describe('Bansax instrument dossier', () => {
   it('provides a native collapsed disclosure section before the tuner', () => {
@@ -119,6 +120,19 @@ describe('Bansax instrument dossier', () => {
     ]) {
       expect(html).toContain(fact);
     }
+  });
+
+  it('does not assign the open-open half-length octave rule to the closed reed bore', () => {
+    const sectionStart = passport.indexOf('### Октава і дванадцята — різні отвори');
+    const sectionEnd = passport.indexOf('## План аплікатури', sectionStart);
+    const section = passport.slice(sectionStart, sectionEnd);
+    expect(
+      sectionStart >= 0 &&
+      sectionEnd > sectionStart &&
+      !/\|\s*октава\s*\|\s*≈ половина робочої довжини/.test(section) &&
+      /першої та третьої мод однакові/.test(section) &&
+      /не є чистим засобом перемикання на октаву/.test(section),
+    ).toBe(true);
   });
 
   it('shows a clear expand/collapse affordance on mobile and desktop', () => {
