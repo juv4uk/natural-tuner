@@ -7,6 +7,8 @@ import {
   phaseLockedWaveformPoints,
   phasePortraitPoints,
   polarWaveformPoints,
+  normalizePeak,
+  removeDcOffset,
   rootMeanSquare,
   syntheticSampleAt,
 } from '../src/proto/circular-waveform';
@@ -161,5 +163,63 @@ describe('circular waveform geometry', () => {
     expect(points[0]!.y).toBeCloseTo(90, 8);
     expect(points[1]!.x).toBeCloseTo(110, 8);
     expect(points[1]!.y).toBeCloseTo(100, 8);
+  });
+});
+
+
+describe('live PCM conditioning', () => {
+  it('removes DC offset without changing the caller-owned output buffer', () => {
+    const samples = new Float32Array([0.7, 0.9, 0.7, 0.5, 0.7]);
+    const output = new Float32Array(samples.length);
+    const mean = removeDcOffset(samples, output);
+    const outputMean = output.reduce((sum, value) => sum + value, 0) / output.length;
+
+    expect(mean).toBeCloseTo(0.7, 6);
+    expect(outputMean).toBeCloseTo(0, 6);
+    expect(output[1]).toBeCloseTo(0.2, 6);
+    expect(samples[1]).toBeCloseTo(0.9, 6);
+  });
+
+  it('supports in-place DC removal and rejects a mismatched output buffer', () => {
+    const samples = new Float32Array([1, 2, 3]);
+    const mean = removeDcOffset(samples, samples);
+    expect(mean).toBe(2);
+    expect(Array.from(samples)).toEqual([-1, 0, 1]);
+    expect(() => removeDcOffset(samples, new Float32Array(2))).toThrow(/match/u);
+  });
+
+  it('normalises quiet and loud waveforms to the same shape while returning their raw peaks', () => {
+    const shape = [0, 0.5, 1, 0.5, 0, -0.5, -1, -0.5];
+    const quiet = new Float32Array(shape.map((value) => value * 0.1));
+    const loud = new Float32Array(shape.map((value) => value * 0.8));
+    const quietOutput = new Float32Array(shape.length);
+    const loudOutput = new Float32Array(shape.length);
+    const quietRmsBefore = rootMeanSquare(quiet);
+    const loudRmsBefore = rootMeanSquare(loud);
+
+    const quietPeak = normalizePeak(quiet, quietOutput);
+    const loudPeak = normalizePeak(loud, loudOutput);
+
+    expect(quietPeak).toBeCloseTo(0.1, 6);
+    expect(loudPeak).toBeCloseTo(0.8, 6);
+    expect(Array.from(quietOutput)).toEqual(Array.from(loudOutput));
+    expect(rootMeanSquare(quietOutput)).toBeCloseTo(rootMeanSquare(loudOutput), 7);
+    expect(loudRmsBefore).toBeGreaterThan(quietRmsBefore * 7);
+  });
+
+  it('keeps silence finite and unchanged during peak normalisation', () => {
+    const silence = new Float32Array(16);
+    const output = new Float32Array(16).fill(99);
+    expect(normalizePeak(silence, output)).toBe(0);
+    expect(Array.from(output)).toEqual(Array.from(silence));
+    expect(Array.from(output).every(Number.isFinite)).toBe(true);
+  });
+
+  it('supports in-place peak normalisation and rejects a mismatched output buffer', () => {
+    const samples = new Float32Array([0.25, -0.5, 1, -0.5]);
+    const peak = normalizePeak(samples, samples);
+    expect(peak).toBe(1);
+    expect(Array.from(samples)).toEqual([0.25, -0.5, 1, -0.5]);
+    expect(() => normalizePeak(samples, new Float32Array(2))).toThrow(/match/u);
   });
 });
