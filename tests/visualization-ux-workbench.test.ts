@@ -42,7 +42,7 @@ describe('ізольований UX-workbench режимів Natural Tuner', () 
   it('не змішує pitch estimates, PCM waveform та spectrum', () => {
     expect(html).toContain('Кут — абсолютна висота');
     expect(html).toContain('сирих аудіосемплів');
-    expect(html).toContain('кут = номер гармоніки');
+    expect(html).toContain('Кут = номер гармоніки');
     expect(html).toContain('Це не осцилограма.');
         expect(script).not.toMatch(/getUserMedia|AudioContext|AnalyserNode|createMediaStreamSource/u);
   });
