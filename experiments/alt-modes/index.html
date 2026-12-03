@@ -146,40 +146,70 @@
         if (!list.length) {
           return { inTuneFraction: 0, arcDeg: 0, streakMs: 0, bestStreakMs: 0, sampleCount: 0, meanCents: 0, verdict: 'silent' };
         }
-        const newest = list[list.length - 1].tMs;
-        const inWindow = list.filter((s) => newest - s.tMs <= windowMs);
-        let inTune = 0, sum = 0;
-        for (const s of inWindow) {
-          sum += s.centsOffTarget;
-          if (Math.abs(s.centsOffTarget) <= tolerance) inTune += 1;
+
+        const eligible = list.filter((sample) => sample.tMs <= nowMs);
+        if (!eligible.length) {
+          return { inTuneFraction: 0, arcDeg: 0, streakMs: 0, bestStreakMs: 0, sampleCount: 0, meanCents: 0, verdict: 'silent' };
         }
-        let streakMs = 0, bestStreakMs = 0, runStart = null, prev = null;
-        for (const s of inWindow) {
-          const good = Math.abs(s.centsOffTarget) <= tolerance;
-          const brokeByGap = prev !== null && s.tMs - prev > gapMs;
-          if (!good || brokeByGap) runStart = good ? s.tMs : null;
-          else if (runStart === null) runStart = s.tMs;
-          if (runStart !== null && good) {
-            const run = s.tMs - runStart;
-            bestStreakMs = Math.max(bestStreakMs, run);
-            streakMs = run;
+
+        const windowStartMs = nowMs - windowMs;
+        const firstAtOrAfter = eligible.findIndex((sample) => sample.tMs >= windowStartMs);
+        const timelineStart = firstAtOrAfter < 0
+          ? Math.max(0, eligible.length - 1)
+          : Math.max(0, firstAtOrAfter - 1);
+        const timeline = eligible.slice(timelineStart);
+        const sampleCount = eligible.filter((sample) => sample.tMs >= windowStartMs).length;
+
+        let validDurationMs = 0;
+        let inTuneDurationMs = 0;
+        let weightedCents = 0;
+        let streakMs = 0;
+        let bestStreakMs = 0;
+        let streakEndMs = null;
+
+        for (let index = 0; index < timeline.length; index += 1) {
+          const sample = timeline[index];
+          const nextTime = timeline[index + 1]?.tMs ?? nowMs;
+          const intervalStart = Math.max(sample.tMs, windowStartMs);
+          const intervalEnd = Math.min(nextTime, sample.tMs + gapMs, nowMs);
+          const duration = Math.max(0, intervalEnd - intervalStart);
+          if (duration <= 0) continue;
+
+          validDurationMs += duration;
+          weightedCents += sample.centsOffTarget * duration;
+          const good = Math.abs(sample.centsOffTarget) <= tolerance;
+
+          if (streakEndMs === null || intervalStart > streakEndMs + 1e-6) streakMs = 0;
+          if (good) {
+            inTuneDurationMs += duration;
+            streakMs += duration;
+            bestStreakMs = Math.max(bestStreakMs, streakMs);
+          } else {
+            streakMs = 0;
           }
-          prev = s.tMs;
+          streakEndMs = intervalEnd;
         }
-        if (Math.abs(inWindow[inWindow.length - 1].centsOffTarget) > tolerance) streakMs = 0;
-        const fraction = inTune / inWindow.length;
-        const silenceMs = nowMs - inWindow[inWindow.length - 1].tMs;
+
+        const last = eligible[eligible.length - 1];
+        const silenceMs = nowMs - last.tMs;
+        const latestGood = Math.abs(last.centsOffTarget) <= tolerance;
+        const intervalReachesNow = streakEndMs !== null && Math.abs(streakEndMs - nowMs) <= 1e-6;
+        if (!latestGood || silenceMs > gapMs || !intervalReachesNow) streakMs = 0;
+
+        const fraction = Math.min(1, Math.max(0, inTuneDurationMs / windowMs));
         let verdict = 'off';
-        if (silenceMs > gapMs) { verdict = 'silent'; streakMs = 0; }
+        if (silenceMs > gapMs) verdict = 'silent';
+        else if (validDurationMs <= 0 || eligible[0].tMs > windowStartMs) verdict = 'warming';
         else if (fraction >= 0.85) verdict = 'holding';
         else if (fraction >= 0.3) verdict = 'wobbling';
+
         return {
           inTuneFraction: fraction,
           arcDeg: fraction * 360,
           streakMs,
           bestStreakMs,
-          sampleCount: inWindow.length,
-          meanCents: sum / inWindow.length,
+          sampleCount,
+          meanCents: validDurationMs > 0 ? weightedCents / validDurationMs : 0,
           verdict,
         };
       }
@@ -310,7 +340,7 @@
       function drawHold(ctx, size, state) {
         const { c, r } = dialBase(ctx, size, 'тримайте ноту в межах ±10 центів');
         const colour = state.verdict === 'holding' ? '#3fb950'
-          : state.verdict === 'wobbling' ? '#d29922'
+          : (state.verdict === 'wobbling' || state.verdict === 'warming') ? '#d29922'
           : state.verdict === 'silent' ? '#8b949e' : '#f85149';
         // Дуга від 12 години за годинниковою стрілкою.
         ctx.strokeStyle = colour;
@@ -429,7 +459,7 @@
         drawHarmonics(g.ctx, g.size, ring);
         lastFrameCost = performance.now() - t0;
 
-        const cls = hold.verdict === 'holding' ? 'good' : hold.verdict === 'wobbling' ? 'warn' : 'bad';
+        const cls = hold.verdict === 'holding' ? 'good' : (hold.verdict === 'wobbling' || hold.verdict === 'warming') ? 'warn' : hold.verdict === 'silent' ? 'muted' : 'bad';
         outs.hold.innerHTML =
           `<span class="verdict ${cls}">${hold.verdict}</span> · ` +
           `у строю <b>${(hold.inTuneFraction * 100).toFixed(0)}%</b> · ` +
