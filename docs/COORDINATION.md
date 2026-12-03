@@ -111,11 +111,12 @@
 
 
 | Український хроматичний UI, фільтрація альтернатив у звичайному виборі, окремі Stop для опорного тону/інтервалу/акорду | `src/main.ts`, `index.html`, `src/core/tuner-selection.ts`, `src/audio/tone.ts`, `tests/tone-player.test.ts`, `tests/tuner-selection.test.ts`, `tests/ui-contract.test.ts` | PR #84 | готово · PR #84 злитий `4e46ee0`; 12 півтонів за замовчуванням, усі позиції 22 шруті збережені; повторні PR #64/#86/#87 закриті як застарілі · 2026-12-03 |
+| Android keep-screen-on: не гасити дисплей, поки тюнер відкритий | `android/app/src/main/java/com/juv4uk/naturaltuner/MainActivity.java`, `tests/android-keep-screen-on.test.ts`, `android/app/build.gradle` | поточна сесія | реалізовано у `fix/android-keep-screen-on-0.5.2`; Android CI попереду |
 
 ## Поточний стан
 
 - Версія: `0.5.2`.
-- Поточний `main`: `d466975` (PR #220 — порівняння експериментів лише за однакових умов; PR #241 — виправлення правила октавного отвору для закритого тростиною корпуса). Передрелізний CI та Android build виконуються в PR #248 merged; Android keep-screen-on hotfix 0.5.2 in progress.
+- Базовий `main` для 0.5.2: `eaef146` (PR #248 merged; release v0.5.1 published). Android keep-screen-on hotfix готується в окремій гілці.
 - CI на `main`: успішні `npm ci`, `npm test`, `npm run build`, `npm run build:pages`.
 - Блоки 1–2 (ядро строю, хроматика, FFT-гармоніки, MPM, біття) готові.
 - Блок 3: історія/експорт вимірювань і профілів JSON готові; довільний CSV-імпорт ще відкритий.
