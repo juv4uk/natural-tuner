@@ -200,12 +200,12 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 
 .dial-note-label {
   fill: var(--text);
-  font-size: 11px;
-  font-weight: 750;
+  font-size: 16px;
+  font-weight: 800;
   letter-spacing: .015em;
   paint-order: stroke;
   stroke: var(--bg);
-  stroke-width: 2.4px;
+  stroke-width: 3px;
   stroke-linejoin: round;
 }
 
@@ -311,7 +311,7 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) {
   .meter-wrap { padding-top: 4px; }
   .dial-stage { width: min(100%, 410px); }
-  .dial-note-label { font-size: 10px; }
+  .dial-note-label { font-size: 14px; }
   .dial-center { width: 72%; }
 }
 
