@@ -134,10 +134,12 @@ describe('pitch trace visualisation experiments', () => {
     expect(result.segments.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('does not draw estimates before the 150 ms attack becomes measurable', () => {
+  it('keeps a 150 ms attack burst short and adds no pitch estimates after it ends', () => {
     const samples = samplesForScenario('transient-attack', 1_000);
-    expect(samples[0]!.timeMs).toBe(150);
-    expect(samples.some((item) => item.timeMs < 150)).toBe(false);
+    expect(samples[0]!.timeMs).toBe(0);
+    expect(samples.at(-1)!.timeMs).toBe(150);
+    expect(samples).toHaveLength(7);
+    expect(samples.some((item) => item.timeMs > 150)).toBe(false);
   });
 
   it('breaks the trail across a 500 ms pause or loss of signal', () => {
