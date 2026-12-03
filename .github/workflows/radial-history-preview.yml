@@ -1,0 +1,37 @@
+name: Radial history preview
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/radial-history-preview.yml'
+      - 'docs/RADIAL_PITCH_HISTORY.md'
+      - 'experiments/radial-pitch-history-preview/**'
+      - 'scripts/radial-history-preview-smoke.mjs'
+      - 'src/core/dial.ts'
+      - 'src/core/radial-pitch-history.ts'
+      - 'tests/radial-pitch-history.test.ts'
+      - 'tests/radial-history-preview.test.ts'
+
+permissions:
+  contents: read
+
+jobs:
+  radial-history-preview:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'research/radial-history-preview-current-main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: node scripts/radial-history-preview-smoke.mjs
+      - name: Зберегти responsive screenshots радіальної історії
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: radial-history-preview
+          path: .radial-history-preview/
+          include-hidden-files: true
+          if-no-files-found: warn
