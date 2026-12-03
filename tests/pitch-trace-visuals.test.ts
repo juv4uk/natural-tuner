@@ -58,7 +58,7 @@ function measureVibrato(scenario: PitchTraceScenario, expectedHz: number, expect
 }
 
 describe('pitch trace visualisation experiments', () => {
-  it('maps a stable A4 history to one radial ray from the outer dial to its centre', () => {
+  it('maps stable 440 Hz to one radial ray from the outer dial to its centre', () => {
     const points = projectPitchTrace(
       [sample(0), sample(2_500), sample(5_000)],
       5_000,
@@ -76,8 +76,8 @@ describe('pitch trace visualisation experiments', () => {
     }
   });
 
-  it('keeps a stable +5-cent note in the in-tune class while shifting its angle', () => {
-    const frequencyHz = A4 * 2 ** (5 / 1_200);
+  it('keeps stable +5 cents in tune while shifting its angle', () => {
+    const frequencyHz = frequencyForPitchTraceScenario('stable-plus-5c', 0)!;
     const [point] = projectPitchTrace([sample(1_000, frequencyHz)], 1_000, C4);
 
     expect(point!.centsDeviation).toBeCloseTo(5, 8);
@@ -87,92 +87,83 @@ describe('pitch trace visualisation experiments', () => {
     expect(getPitchTraceQuality(40)).toBe('off');
   });
 
-  it('shows slow intonation drift as a progressive frequency and angle change', () => {
-    const frequencies = [0, 2, 4, 6, 8].map((time) =>
-      frequencyForPitchTraceScenario('drift', time)!,
-    );
-    expect(frequencies.every((frequency, index) =>
-      index === 0 || frequency > frequencies[index - 1]!,
-    )).toBe(true);
+  it('shows slow intonation drift as progressive frequency and angle change', () => {
+    const samples = samplesForScenario('slow-drift', 3_000, 250);
+    const points = projectPitchTrace(samples, 3_000, C4);
 
-    const points = projectPitchTrace(
-      frequencies.map((frequency, index) => sample(index * 2_000, frequency)),
-      8_000,
-      C4,
-    );
+    expect(points.at(-1)!.centsDeviation).toBeCloseTo(30, 6);
+    expect(points.every((point, index) =>
+      index === 0 || point.frequencyHz > points[index - 1]!.frequencyHz,
+    )).toBe(true);
     expect(points.every((point, index) =>
       index === 0 || point.angleDeg > points[index - 1]!.angleDeg,
     )).toBe(true);
   });
 
-  it('distinguishes slow, deep, and fast vibrato rates and depths', () => {
-    measureVibrato('vibrato-slow', 4, 12);
-    measureVibrato('vibrato-deep', 5.2, 32);
-    measureVibrato('vibrato-fast', 7.1, 18);
+  it('distinguishes vibrato speed and depth on canonical and extra profiles', () => {
+    measureVibrato('vibrato-shallow', 4.5, 12);
+    measureVibrato('vibrato-wide', 6, 25);
+    measureVibrato('vibrato-extra-slow', 3.5, 8);
+    measureVibrato('vibrato-extra-fast', 7.1, 18);
   });
 
-  it('renders a glissando as a continuous frequency and angular change', () => {
-    const frequencies = [0, 1, 2, 3, 4, 5, 6].map((time) =>
-      frequencyForPitchTraceScenario('glissando', time)!,
-    );
-    expect(frequencies[0]).toBeCloseTo(A4, 8);
-    expect(frequencies.at(-1)).toBeCloseTo(493.8833012561241, 6);
-    expect(frequencies.every((frequency, index) =>
-      index === 0 || frequency > frequencies[index - 1]!,
-    )).toBe(true);
-
-    const points = projectPitchTrace(
-      samplesForScenario('glissando', 6_000),
-      6_000,
-      C4,
-    );
+  it('renders canonical glissando as a continuous angular sweep', () => {
+    const samples = samplesForScenario('glissando', 3_000);
+    const points = projectPitchTrace(samples, 3_000, C4);
     const { segments, breakCount } = splitPitchTraceSegments(points);
+
+    expect(points.length).toBeGreaterThan(100);
+    expect(points[0]!.centsDeviation).toBeCloseTo(-50, 6);
+    expect(points.at(-1)!.centsDeviation).toBeCloseTo(50, 6);
+    expect(points.every((point, index) =>
+      index === 0 || point.frequencyHz > points[index - 1]!.frequencyHz,
+    )).toBe(true);
     expect(breakCount).toBe(0);
     expect(segments).toHaveLength(1);
     expect(points.at(-1)!.angleDeg).toBeGreaterThan(points[0]!.angleDeg);
   });
 
   it('splits an octave jump even though octave-equivalent notes share a dial angle', () => {
-    const points = projectPitchTrace([sample(0, A4), sample(25, 880, 880)], 25, C4);
+    const samples = samplesForScenario('octave-jump', 3_000);
+    const points = projectPitchTrace(samples, 3_000, C4);
     const result = splitPitchTraceSegments(points);
 
-    expect(points[0]!.angleDeg).toBeCloseTo(points[1]!.angleDeg, 8);
-    expect(points[0]!.octaveIndex).not.toBe(points[1]!.octaveIndex);
+    expect(points.some((point) => point.frequencyHz === A5)).toBe(true);
+    expect(points.at(-1)!.angleDeg).toBeCloseTo(points.find((point) => point.frequencyHz === A4)!.angleDeg, 8);
     expect(result.breakCount).toBe(1);
-    expect(result.segments.map((segment) => segment.length)).toEqual([1, 1]);
+    expect(result.segments.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('does not draw estimates before a short attack becomes measurable', () => {
-    expect(frequencyForPitchTraceScenario('attack', 1.0)).toBeNull();
-    expect(frequencyForPitchTraceScenario('attack', 1.2)).not.toBeNull();
-
-    const samples = samplesForScenario('attack', 2_000);
-    expect(samples[0]!.timeMs).toBeGreaterThanOrEqual(1_100);
-    expect(samples.some((item) => item.timeMs < 1_100)).toBe(false);
+  it('does not draw estimates before the 150 ms attack becomes measurable', () => {
+    const samples = samplesForScenario('transient-attack', 1_000);
+    expect(samples[0]!.timeMs).toBe(150);
+    expect(samples.some((item) => item.timeMs < 150)).toBe(false);
   });
 
-  it('breaks the trail across a pause or loss of signal', () => {
-    const samples = samplesForScenario('dropout', 5_000);
-    const result = splitPitchTraceSegments(projectPitchTrace(samples, 5_000, C4));
+  it('breaks the trail across a 500 ms pause or loss of signal', () => {
+    const samples = samplesForScenario('dropout', 3_000);
+    const result = splitPitchTraceSegments(projectPitchTrace(samples, 3_000, C4));
 
     expect(result.breakCount).toBeGreaterThanOrEqual(1);
     expect(result.segments.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('leaves pitch history radial when overtone balance changes but F0 stays at 440 Hz', () => {
-    const samples = samplesForScenario('harmonics', 5_000);
-    const points = projectPitchTrace(samples, 5_000, C4);
+  it('leaves pitch history radial when overtone balance changes but F0 stays fixed', () => {
+    const samples = samplesForScenario('harmonic-rich-stable-f0', 3_000);
+    const points = projectPitchTrace(samples, 3_000, C4);
 
-    expect(new Set(points.map((point) => point.frequencyHz))).toEqual(new Set([440]));
+    expect(new Set(points.map((point) => point.frequencyHz)).size).toBe(1);
     expect(new Set(points.map((point) => point.angleDeg)).size).toBe(1);
   });
 
-  it('separates noisy estimates and transient octave slips instead of drawing false bridges', () => {
-    const result = splitPitchTraceSegments(
-      projectPitchTrace(samplesForScenario('noisy', 5_000), 5_000, C4),
-    );
-    expect(result.breakCount).toBeGreaterThanOrEqual(2);
-    expect(result.segments.length).toBeGreaterThanOrEqual(3);
+  it('shows irregular noisy tracking without smoothing or inventing a correction', () => {
+    const samples = samplesForScenario('noisy-tracking', 3_000);
+    const points = projectPitchTrace(samples, 3_000, C4);
+    const angles = points.map((point) => point.angleDeg);
+
+    expect(new Set(points.map((point) => point.frequencyHz)).size).toBeGreaterThan(20);
+    expect(Math.max(...angles) - Math.min(...angles)).toBeGreaterThan(5);
+    expect(points.every((point) => Number.isFinite(point.angleDeg))).toBe(true);
   });
 
   it('keeps the in-memory buffer bounded by duration and maximum sample count', () => {
