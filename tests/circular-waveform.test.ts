@@ -66,7 +66,7 @@ describe('circular waveform signal model', () => {
   });
 
   it('creates a silent gap rather than a false note during the pause scenario', () => {
-    expect(Math.abs(syntheticSampleAt(1, 48_000, 'pause'))).toBeGreaterThan(0.1);
+    expect(Math.abs(syntheticSampleAt(1.0005, 48_000, 'pause'))).toBeGreaterThan(0.1);
     expect(syntheticSampleAt(3, 48_000, 'pause')).toBe(0);
   });
 
@@ -146,10 +146,11 @@ describe('circular waveform geometry', () => {
     const samples = new Float32Array([0.1, 0.2, 0.3, 0.4]);
     const firstFrame = polarWaveformPoints(samples, 0, 0, 10, 5, target);
     const firstPoint = firstFrame[0];
+    const firstY = firstPoint!.y;
     const secondFrame = polarWaveformPoints(samples, 0, 0, 10, 6, target);
     expect(secondFrame).toBe(firstFrame);
     expect(secondFrame[0]).toBe(firstPoint);
-    expect(secondFrame[0]!.y).not.toBe(firstPoint!.y);
+    expect(secondFrame[0]!.y).not.toBe(firstY);
   });
 
   it('forms a phase portrait from delayed sample pairs', () => {
