@@ -145,3 +145,70 @@ export function octaveToneHoleFromReedMm(lengthMm: number): number {
   assertPositive(lengthMm, 'Ефективна довжина');
   return lengthMm / 2;
 }
+
+/**
+ * Octave hole: a large tone hole at half the effective length.
+ *
+ * This is a different device from the register vent above, and confusing the two is the
+ * usual mistake. A vent is small: it releases pressure at a node of the third mode so the
+ * tube can speak a twelfth. An octave hole is large: it ends the air column half way
+ * along, so the sounding length becomes L/2 and the note rises an octave. Same tube, same
+ * position family, opposite means.
+ *
+ * Owner's decision (2026-12-04): the bansax gets an octave hole under the left thumb. The
+ * warning in `docs/BANSAX.md` — "do not drill an octave hole at half length" — is about a
+ * SMALL hole, which does perturb the first and third modes equally and gives neither. A
+ * large one works by shortening, not by mode selection, which is why the size decides
+ * whether this is a good idea at all.
+ */
+export interface OctaveHoleGeometry extends VentGeometry {
+  /** Diameter of the front tone holes, mm, for comparison with the bore. */
+  frontHoleDiameterMm?: number;
+}
+
+export interface OctaveHoleResult {
+  /** Distance from the reed tip to the hole, mm. */
+  fromReedMm: number;
+  /** Fraction of the effective length. */
+  fractionOfLength: number;
+  /** Smallest diameter that still vents most of the way, mm. */
+  minimumDiameterMm: number;
+  /** Diameter past which the hole behaves as a plain open end, mm. */
+  fullVentDiameterMm: number;
+  /** The same as a fraction of the bore. */
+  minimumFractionOfBore: number;
+  /** Note this hole produces when the front holes are all closed, Hz. */
+  octaveFrequencyHz: number;
+  /** True when the front holes are already in the useful size range. */
+  frontHolesAreComparable: boolean;
+}
+
+export function octaveHoleGeometry(geometry: OctaveHoleGeometry): OctaveHoleResult {
+  const { boreDiameterMm, effectiveLengthMm } = geometry;
+  assertPositive(boreDiameterMm, 'Діаметр каналу');
+  assertPositive(effectiveLengthMm, 'Ефективна довжина');
+
+  // A tone hole starts to behave as an open end when its diameter reaches roughly half the
+  // bore; below that it only bends the pitch part of the way, and the note lands between
+  // the octave and the twelfth, which is the worst outcome — it looks like it works and
+  // is out of tune. Above the bore diameter it cannot vent any more than an open end.
+  const minimumFractionOfBore = 0.5;
+  const minimumDiameterMm = boreDiameterMm * minimumFractionOfBore;
+  const fullVentDiameterMm = boreDiameterMm;
+
+  const frontHoleDiameterMm = geometry.frontHoleDiameterMm;
+  const frontHolesAreComparable =
+    frontHoleDiameterMm === undefined
+      ? false
+      : frontHoleDiameterMm >= minimumDiameterMm && frontHoleDiameterMm <= fullVentDiameterMm;
+
+  return {
+    fromReedMm: effectiveLengthMm / 2,
+    fractionOfLength: 0.5,
+    minimumDiameterMm,
+    fullVentDiameterMm,
+    minimumFractionOfBore,
+    octaveFrequencyHz: SPEED_OF_SOUND_MM_PER_S / (4 * (effectiveLengthMm / 2)),
+    frontHolesAreComparable,
+  };
+}
