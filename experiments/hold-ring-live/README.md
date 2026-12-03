@@ -30,3 +30,11 @@
 ## Межі доказу
 
 Unit tests перевіряють адаптер часу/частоти та відмовостійкість. Сам HTML є Vite browser prototype; цей PR не змінює index.html, src/main.ts, src/styles.css і не переносить UI в production. Фізичний Android/iOS FPS, мікрофонний тракт конкретного пристрою та TalkBack/VoiceOver потребують окремої перевірки.
+
+## Координація після злиття layout preview
+
+Станом на 2026-12-03 responsive layout/screenshot harness із #282 уже злитий у `main` комітом `51b97b918cd5559599c1d02157b8b9c78b5e28b0`. Отже зовнішня геометрія, доступний текстовий статус, cadence regression і шість responsive viewport тепер доступні в основній гілці.
+
+Цей PR лишається **окремим mic/YIN лабораторним spike**. Його незалежний `AudioContext`/`AnalyserNode` потрібен тільки для експерименту з реальним входом у цій лабораторній сторінці; цей шлях не слід переносити в production. Майбутній production renderer має споживати вже прийнятий та octave-stabilized результат чинного tracker із `main.ts`, ціль активного профілю, confidence і monotonic timestamp, передаючи їх у `HoldRingSession`. Не створювати другий YIN/median/octave pipeline.
+
+Злиття #282 не звільняє автоматично production ownership для `index.html`, `src/main.ts`, `src/styles.css`. До production PR потрібна окрема узгоджена передача цих файлів і ручне microphone/device acceptance.
