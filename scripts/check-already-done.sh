@@ -16,7 +16,7 @@
 #   scripts/check-already-done.sh отвір палець
 #   scripts/check-already-done.sh --days 14 "непарн частков"
 #
-# Коди виходу: 0 — нічого не знайдено; 1 — знайдено (лише з --strict).
+# Коди виходу: 0 — джерела перевірені, збігів немає; 1 — знайдено (лише з --strict); 2 — помилка аргументів/залежності; 3 — частину джерел не перевірено.
 
 set -uo pipefail
 
@@ -43,11 +43,23 @@ if ! command -v gh >/dev/null 2>&1; then
 fi
 
 found=0
+# A source that could not be queried is NOT the same as a source that had nothing.
+# Reporting "тема вільна" after a failed API call is the worst answer this script can
+# give: it tells you to start work that may already be finished.
+unavailable=()
 pattern=$(IFS='|'; echo "${terms[*]}")
 
 echo "== Злито в main за останні $days днів"
-merged=$(git log --since="${days} days ago" --pretty='%h %s' origin/main 2>/dev/null \
-  | grep -Ei "$pattern" || true)
+# Search the actual remote main only. Falling back to local main or HEAD can
+# silently inspect the PR branch itself and falsely label the topic as free.
+if ! git rev-parse --verify --quiet origin/main >/dev/null 2>&1; then
+  unavailable+=("злиті коміти (origin/main недоступний; виконайте git fetch origin main)")
+  merged=""
+elif ! merged=$(git log --since="${days} days ago" --pretty='%h %s' origin/main 2>/dev/null); then
+  unavailable+=("злиті коміти (git log origin/main)")
+  merged=""
+fi
+merged=$(printf '%s\n' "$merged" | grep -Ei "$pattern" || true)
 if [ -n "$merged" ]; then
   found=1
   echo "$merged" | sed 's/^/   /'
@@ -57,9 +69,14 @@ fi
 
 echo
 echo "== Відкриті PR"
-prs=$(gh pr list --state open --limit 60 --json number,title,headRefName \
-  --jq '.[] | "#\(.number) \(.title)"' 2>/dev/null | grep -Ei "$pattern" || true)
-if [ -n "$prs" ]; then
+if ! prs_raw=$(gh pr list --state open --limit 60 --json number,title,headRefName \
+  --jq '.[] | "#\(.number) \(.title)"' 2>/dev/null); then
+  unavailable+=("відкриті PR (gh)")
+  prs=""
+else
+  prs=$(printf '%s\n' "$prs_raw" | grep -Ei "$pattern" || true)
+fi
+if [ -n "${prs:-}" ]; then
   found=1
   echo "$prs" | sed 's/^/   /'
 else
@@ -68,9 +85,14 @@ fi
 
 echo
 echo "== Відкриті задачі"
-issues=$(gh issue list --state open --limit 60 --json number,title \
-  --jq '.[] | "#\(.number) \(.title)"' 2>/dev/null | grep -Ei "$pattern" || true)
-if [ -n "$issues" ]; then
+if ! issues_raw=$(gh issue list --state open --limit 60 --json number,title \
+  --jq '.[] | "#\(.number) \(.title)"' 2>/dev/null); then
+  unavailable+=("відкриті задачі (gh)")
+  issues=""
+else
+  issues=$(printf '%s\n' "$issues_raw" | grep -Ei "$pattern" || true)
+fi
+if [ -n "${issues:-}" ]; then
   found=1
   echo "$issues" | sed 's/^/   /'
 else
@@ -114,6 +136,18 @@ else
 fi
 
 echo
+if [ ${#unavailable[@]} -gt 0 ]; then
+  echo "УВАГА: частину джерел не вдалося перевірити:"
+  for source in "${unavailable[@]}"; do
+    echo "   - $source"
+  done
+  echo
+  echo "Це НЕ означає, що тема вільна. Політика виходу, ліміт API або мережа"
+  echo "можуть ховати вже зроблену роботу. Повторіть пізніше або перевірте вручну."
+  [ "$found" -eq 1 ] && echo "Те, що вдалося знайти, — вище."
+  exit 3
+fi
+
 if [ "$found" -eq 1 ]; then
   echo "Щось уже є. Прочитайте це перед тим, як писати своє."
   [ "$strict" -eq 1 ] && exit 1
