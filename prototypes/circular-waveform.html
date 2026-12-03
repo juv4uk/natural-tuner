@@ -152,6 +152,7 @@ let analyser = null;
 let microphoneStream = null;
 let microphoneBuffer = null;
 let rafId = 0;
+let lastRenderAt = 0;
 
 const descriptions = {
   polar: 'Часове вікно розгорнуте на 360°. Кут = позиція PCM-семпла в часі; відхилення радіуса від базового кільця = знак і відносна амплітуда. Фаза циклу не фіксується: слід може обертатися між кадрами.',
@@ -303,8 +304,10 @@ function showStatus(message, kind = 'ok') {
   status.dataset.kind = kind;
 }
 
-function render() {
+function render(timestamp) {
   rafId = requestAnimationFrame(render);
+  if (timestamp - lastRenderAt < 1000 / 30) return;
+  lastRenderAt = timestamp;
   const frame = microphoneStream && analyser
     ? (analyser.getFloatTimeDomainData(microphoneBuffer), {
         samples: microphoneBuffer,
@@ -426,7 +429,7 @@ window.addEventListener('pagehide', () => {
 
 simulation = createSimulation(signalInput.value);
 help.textContent = descriptions[modeInput.value];
-render();
+rafId = requestAnimationFrame(render);
 </script>
 </body>
 </html>
