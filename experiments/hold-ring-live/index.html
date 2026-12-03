@@ -371,6 +371,10 @@
     targetInput.addEventListener('change', () => {
       session.reset();
       recentFrequencies = [];
+      noteValue.textContent = '—';
+      frequencyValue.textContent = '— Hz';
+      centsValue.textContent = '— ¢';
+      confidenceValue.textContent = '—';
       renderState(performance.now());
     });
     toleranceInput.addEventListener('change', () => renderState(performance.now()));
