@@ -50,7 +50,16 @@ unavailable=()
 pattern=$(IFS='|'; echo "${terms[*]}")
 
 echo "== Злито в main за останні $days днів"
-if ! merged=$(git log --since="${days} days ago" --pretty='%h %s' origin/main 2>/dev/null); then
+# A fresh CI checkout often has no `origin/main` — a shallow clone, or a detached HEAD.
+# Falling back keeps the guard useful there instead of declaring the source unavailable.
+base=""
+for candidate in origin/main main HEAD; do
+  if git rev-parse --verify --quiet "$candidate" >/dev/null 2>&1; then base="$candidate"; break; fi
+done
+if [ -z "$base" ]; then
+  unavailable+=("злиті коміти (git log: немає жодної гілки)")
+  merged=""
+elif ! merged=$(git log --since="${days} days ago" --pretty='%h %s' "$base" 2>/dev/null); then
   unavailable+=("злиті коміти (git log)")
   merged=""
 fi
