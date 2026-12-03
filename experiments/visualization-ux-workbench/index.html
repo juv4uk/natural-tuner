@@ -288,7 +288,7 @@
         if (state.scenario === "glissando") {
           const q = Math.max(0,Math.min(1,(p-.12)/.76));
           const eased = q*q*(3-2*q);
-          return TARGET_HZ * Math.pow(523.251/ TARGET_HZ,eased);
+          return TARGET_HZ * Math.pow(493.883/ TARGET_HZ,eased);
         }
         if (state.scenario === "octave" && p > .65) return TARGET_HZ * 2;
         if (state.scenario === "noise") {
@@ -492,11 +492,12 @@
         $("sceneCaption").textContent = "Кут = номер гармоніки · довжина = відносна амплітуда ("+state.spectrumScale+")";
         $("sceneState").textContent = "f₀ підписано окремо: спектр не є шкалою висоти";
       }
-      function updateMetrics(one,two,three,unit) {
+      function updateMetrics(one,two,three,unit,unitTwo) {
         $("metricOne").textContent = one===null ? "—" : one;
         $("metricTwo").textContent = two===null ? "—" : two;
         $("metricThree").textContent = three;
         $("metricThreeUnit").textContent = unit;
+        $("metricTwoUnit").textContent = unitTwo === undefined ? "¢" : unitTwo;
       }
       function configureControls() {
         const mode=state.mode;
@@ -518,6 +519,18 @@
       }
       function render(announce) {
         const info=modeInfo[state.mode];
+        const labels = {
+          pitch:["Частота","Відхилення","Історія","Гц","¢"],
+          wave:["Основна частота","Відхилення","Вікно","Гц","¢"],
+          hold:["Час у допуску","Допуск","Валідні відліки","%","",""],
+          vibrato:["Швидкість","Глибина","Шкала","Гц","¢"],
+          spectrum:["Основна частота","Спектр","Гармоніки","Гц","",""]
+        }[state.mode];
+        $("metricOneLabel").textContent=labels[0];
+        $("metricTwoLabel").textContent=labels[1];
+        $("metricThreeLabel").textContent=labels[2];
+        $("metricOneUnit").textContent=labels[3];
+        $("metricTwoUnit").textContent=labels[4];
         $("modeTitle").textContent=info.title;
         $("modeTag").textContent=info.tag;
         $("modeDescription").textContent=info.desc;
