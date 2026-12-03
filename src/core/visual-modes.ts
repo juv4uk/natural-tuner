@@ -152,10 +152,10 @@ export function holdRingState(
     : 0;
 
   let verdict: HoldVerdict;
-  if (silenceMs > gapMs || validDurationMs <= 0) {
+  if (silenceMs > gapMs) {
     verdict = 'silent';
     streakMs = 0;
-  } else if (eligible[0]!.tMs > windowStartMs) {
+  } else if (validDurationMs <= 0 || eligible[0]!.tMs > windowStartMs) {
     // The full rolling window has not elapsed yet. Show the partial arc, but
     // do not label a short, still-in-tune attack as an out-of-tune performance.
     verdict = 'warming';
