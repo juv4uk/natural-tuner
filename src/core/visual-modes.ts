@@ -32,7 +32,7 @@ export interface HoldRingOptions {
   nowMs?: number;
 }
 
-export type HoldVerdict = 'silent' | 'off' | 'wobbling' | 'holding';
+export type HoldVerdict = 'silent' | 'warming' | 'off' | 'wobbling' | 'holding';
 
 export interface HoldRingState {
   /** Fraction of the window spent inside the tolerance band, 0..1. */
@@ -155,6 +155,10 @@ export function holdRingState(
   if (silenceMs > gapMs || validDurationMs <= 0) {
     verdict = 'silent';
     streakMs = 0;
+  } else if (eligible[0]!.tMs > windowStartMs) {
+    // The full rolling window has not elapsed yet. Show the partial arc, but
+    // do not label a short, still-in-tune attack as an out-of-tune performance.
+    verdict = 'warming';
   } else if (inTuneFraction >= 0.85) verdict = 'holding';
   else if (inTuneFraction >= 0.3) verdict = 'wobbling';
   else verdict = 'off';
