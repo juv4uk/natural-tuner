@@ -1,76 +1,112 @@
 #!/usr/bin/env node
 /**
- * Browser smoke for the circular-waveform lab.
+ * Browser acceptance for the circular-waveform lab.
  *
- * It exercises every mode × every signal at mobile and desktop viewport widths.
- * The assertion checks the actual waveform stroke colour (#7dd3c7), not merely
- * non-transparent canvas pixels: the dashed reference circle is not a waveform.
+ * Checks all 3 renderers × 11 PCM scenarios at 320, 390 and 1280 CSS pixels.
+ * The pixel assertion looks for the actual waveform stroke (#7dd3c7), not the
+ * dashed reference circle. Pause is separately checked after its 2.6 s dropout.
  */
-import { spawn, execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { createServer } from 'node:net';
+import { execFileSync } from 'node:child_process';
+import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { createServer as createViteServer } from 'vite';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
 const PAGE = '/docs/prototypes/circular-waveform-lab.html';
+const OUT = resolve('.lab-smoke');
 const VIEWPORTS = [
   { width: 320, height: 568 },
   { width: 390, height: 844 },
   { width: 1280, height: 900 },
 ];
+const EXPECTED_MODES = ['polar', 'locked', 'portrait'];
+const EXPECTED_SCENARIOS = [
+  'steady', 'plus5', 'drift', 'vibratoSlow', 'vibratoFast',
+  'glide', 'octave', 'pluck', 'pause', 'harmonics', 'noise',
+];
 const failures = [];
-
-async function findFreePort() {
-  const server = createServer();
-  await new Promise((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', resolve);
-  });
-  const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('Не вдалося визначити вільний порт.');
-  const port = address.port;
-  await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
-  return port;
-}
+const results = [];
 
 function findChromium() {
-  for (const candidate of [
+  const candidates = [
     process.env.CHROMIUM_PATH,
     '/usr/bin/google-chrome',
     '/usr/bin/google-chrome-stable',
     '/usr/local/bin/chromium',
     '/usr/bin/chromium',
-  ].filter(Boolean)) {
+    '/usr/bin/chromium-browser',
+  ].filter(Boolean);
+
+  for (const candidate of candidates) {
     try {
       execFileSync(candidate, ['--version'], { stdio: 'ignore' });
       return candidate;
     } catch {
-      // Try the next candidate.
+      // Try the next installed browser.
     }
   }
-  throw new Error('Не знайдено Chromium. Вкажіть CHROMIUM_PATH.');
+  throw new Error('Chromium не знайдено. Вкажіть CHROMIUM_PATH.');
 }
 
-const port = await findFreePort();
-const vite = spawn('npx', ['vite', '--port', String(port), '--strictPort'], {
-  stdio: ['ignore', 'pipe', 'pipe'],
-  detached: process.platform !== 'win32',
+function check(condition, message) {
+  if (!condition) failures.push(message);
+}
+
+async function inspectFrame(page) {
+  return page.evaluate(() => {
+    const status = document.querySelector('#status')?.textContent?.trim() ?? '';
+    const canvas = document.querySelector('#scope');
+    if (!(canvas instanceof HTMLCanvasElement)) {
+      return { status, waveformPixels: 0, canvasPresent: false };
+    }
+
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) return { status, waveformPixels: 0, canvasPresent: true };
+
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+    let waveformPixels = 0;
+    // Sample a 2px grid. The waveform is 2.8 CSS px wide; the reference ring
+    // is muted grey and cannot satisfy this green/cyan colour predicate.
+    for (let y = 0; y < pixels.height; y += 2) {
+      for (let x = 0; x < pixels.width; x += 2) {
+        const index = (y * pixels.width + x) * 4;
+        const red = pixels.data[index];
+        const green = pixels.data[index + 1];
+        const blue = pixels.data[index + 2];
+        if (green > 145 && blue > 135 && green > red + 30 && blue > red + 20) {
+          waveformPixels += 1;
+        }
+      }
+    }
+
+    return {
+      status,
+      waveformPixels,
+      canvasPresent: true,
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    };
+  });
+}
+
+const vite = await createViteServer({
+  configFile: resolve('vite.config.ts'),
+  logLevel: 'error',
+  server: { host: '127.0.0.1', port: 0, strictPort: false },
 });
 let browser;
 
 try {
-  let ready = false;
-  for (let attempt = 0; attempt < 50 && !ready; attempt += 1) {
-    await sleep(200);
-    try {
-      const response = await fetch(`http://127.0.0.1:${port}${PAGE}`);
-      ready = response.ok;
-    } catch {
-      // Vite is not ready yet.
-    }
+  mkdirSync(OUT, { recursive: true });
+  await vite.listen();
+  const address = vite.httpServer?.address();
+  if (!address || typeof address === 'string') {
+    throw new Error('Не вдалося визначити порт лабораторії Vite.');
   }
-  if (!ready) throw new Error('Vite не піднявся за 10 секунд.');
+  const origin = 'http://127.0.0.1:' + address.port;
 
   browser = await puppeteer.launch({
     executablePath: findChromium(),
@@ -78,146 +114,139 @@ try {
     args: ['--no-sandbox', '--disable-dev-shm-usage'],
   });
 
-  const page = await browser.newPage();
-  const pageErrors = [];
-  page.on('pageerror', (error) => pageErrors.push(String(error)));
-  page.on('console', (message) => {
-    if (message.type() === 'error') pageErrors.push(message.text());
-  });
-
-  // Controls do not exist until the lab document has loaded.
-  await page.setViewport(VIEWPORTS[0]);
-  await page.goto(`http://127.0.0.1:${port}${PAGE}`, {
-    waitUntil: 'networkidle0',
-    timeout: 60_000,
-  });
-
-  const modes = await page.$$eval('#mode option', (options) =>
-    options.map((option) => option.value));
-  const signals = await page.$$eval('#scenario option', (options) =>
-    options.map((option) => option.value));
-
-  if (modes.length !== 3) failures.push(`очікували 3 режими, знайшли ${modes.length}`);
-  if (signals.length < 10) failures.push(`очікували ≥10 сигналів, знайшли ${signals.length}`);
-
   for (const viewport of VIEWPORTS) {
+    const page = await browser.newPage();
     await page.setViewport(viewport);
-    await page.goto(`http://127.0.0.1:${port}${PAGE}`, {
-      waitUntil: 'networkidle0',
-      timeout: 60_000,
+    const pageErrors = [];
+    page.on('pageerror', (error) => pageErrors.push(String(error)));
+    page.on('console', (message) => {
+      if (message.type() === 'error') pageErrors.push(message.text());
     });
+
+    await page.goto(origin + PAGE, { waitUntil: 'networkidle0', timeout: 60000 });
+
+    const controls = await page.evaluate(() => ({
+      modes: [...document.querySelectorAll('#mode option')].map((node) => node.value),
+      scenarios: [...document.querySelectorAll('#scenario option')].map((node) => node.value),
+    }));
+    check(
+      JSON.stringify(controls.modes) === JSON.stringify(EXPECTED_MODES),
+      viewport.width + 'px: unexpected mode list: ' + JSON.stringify(controls.modes),
+    );
+    check(
+      JSON.stringify(controls.scenarios) === JSON.stringify(EXPECTED_SCENARIOS),
+      viewport.width + 'px: unexpected scenario list: ' + JSON.stringify(controls.scenarios),
+    );
 
     const layout = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       clientWidth: document.documentElement.clientWidth,
     }));
-    if (layout.scrollWidth > layout.clientWidth) {
-      const offenders = await page.evaluate(() => [...document.querySelectorAll('body *')]
-        .map((element) => {
-          const rect = element.getBoundingClientRect();
-          return {
-            tag: element.tagName.toLowerCase(),
-            id: element.id,
-            className: typeof element.className === 'string' ? element.className : '',
-            text: (element.textContent ?? '').trim().slice(0, 60),
-            left: Math.round(rect.left),
-            right: Math.round(rect.right),
-            width: Math.round(rect.width),
-          };
-        })
-        .filter((element) => element.right > window.innerWidth + 1 || element.left < -1)
-        .sort((a, b) => b.right - a.right)
-        .slice(0, 8));
-      failures.push(`горизонтальний overflow при ${viewport.width}px: ${layout.scrollWidth}px > ${layout.clientWidth}px; елементи: ${JSON.stringify(offenders)}`);
-    }
+    check(
+      layout.scrollWidth <= layout.clientWidth,
+      viewport.width + 'px: horizontal overflow ' + layout.scrollWidth + ' > ' + layout.clientWidth,
+    );
 
-    for (const mode of modes) {
+    for (const mode of EXPECTED_MODES) {
       await page.select('#mode', mode);
-      for (const signal of signals) {
-        await page.select('#scenario', signal);
-        if (signal === 'pause' && viewport.width === 320) {
-          // The scenario change resets sessionStart. Wait into its silent segment
-          // so this matrix proves that no-signal is rendered, not just the voiced part.
-          await page.click('#reset');
-          await page.waitForFunction(
-            () => document.querySelector('#status')?.textContent?.includes('Немає сигналу'),
-            { timeout: 5_000 },
+      for (const scenario of EXPECTED_SCENARIOS.filter((value) => value !== 'pause')) {
+        await page.select('#scenario', scenario);
+        await sleep(100);
+        const frame = await inspectFrame(page);
+        check(frame.canvasPresent, viewport.width + 'px / ' + mode + ' / ' + scenario + ': canvas missing');
+
+        const unlocked = /^Unlocked:/i.test(frame.status);
+        const noSignal = frame.status.includes('Немає сигналу');
+        if (noSignal) {
+          failures.push(viewport.width + 'px / ' + mode + ' / ' + scenario + ': unexpected no-signal status');
+        } else if (unlocked) {
+          check(
+            mode === 'locked',
+            viewport.width + 'px / ' + mode + ' / ' + scenario + ': unexpected unlocked status: ' + frame.status,
+          );
+          check(
+            frame.waveformPixels === 0,
+            viewport.width + 'px / ' + mode + ' / ' + scenario + ': unlocked mode drew a waveform',
           );
         } else {
-          await page.evaluate(() => new Promise((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(resolve))));
-          await sleep(100);
+          check(
+            frame.waveformPixels >= 8,
+            viewport.width + 'px / ' + mode + ' / ' + scenario + ': waveform stroke not found; status=' + frame.status,
+          );
         }
-
-        const result = await page.evaluate(() => {
-          const canvas = document.querySelector('#scope');
-          const status = document.querySelector('#status')?.textContent ?? '';
-          if (!canvas) return { waveformPixels: 0, status, missingCanvas: true };
-
-          const context = canvas.getContext('2d', { willReadFrequently: true });
-          const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-          let waveformPixels = 0;
-
-          // The actual waveform stroke is #7dd3c7. The reference ring is #48606d
-          // and deliberately does not pass this predicate.
-          for (let index = 0; index < pixels.length; index += 4) {
-            const red = pixels[index];
-            const green = pixels[index + 1];
-            const blue = pixels[index + 2];
-            const alpha = pixels[index + 3];
-            if (alpha > 100 && green > 170 && blue > 150 && green > red * 1.15) {
-              waveformPixels += 1;
-            }
-          }
-          return { waveformPixels, status, missingCanvas: false };
+        results.push({
+          viewport: viewport.width,
+          mode,
+          scenario,
+          status: frame.status,
+          waveformPixels: frame.waveformPixels,
         });
+      }
 
-        if (result.missingCanvas) {
-          failures.push(`${viewport.width}px / ${mode} / ${signal}: canvas відсутній`);
-          continue;
-        }
+      // Capture a stable reference frame for visual inspection at each width.
+      await page.select('#scenario', 'steady');
+      await sleep(100);
+      const stable = await inspectFrame(page);
+      check(
+        stable.waveformPixels >= 8,
+        viewport.width + 'px / ' + mode + ': stable reference waveform was not drawn',
+      );
+      await page.screenshot({
+        path: join(OUT, viewport.width + '-' + mode + '.png'),
+        fullPage: true,
+      });
+    }
 
-        const silenceCase = signal === 'pause' && viewport.width === 320;
-        if (silenceCase) {
-          if (!/Немає сигналу/.test(result.status)) {
-            failures.push(`${viewport.width}px / ${mode} / pause: не отримано стан «Немає сигналу» (status: ${result.status})`);
-          }
-          if (result.waveformPixels !== 0) {
-            failures.push(`${viewport.width}px / ${mode} / pause: у тиші намальовано хвилю (${result.waveformPixels}px)`);
-          }
-          continue;
+    // A pause is real only after the synthetic generator reaches 2.6 seconds.
+    // Reset before each renderer so every mode must prove its own no-signal gate.
+    if (viewport.width === 320) {
+      for (const mode of EXPECTED_MODES) {
+        await page.select('#mode', mode);
+        await page.select('#scenario', 'pause');
+        await page.click('#reset');
+        try {
+          await page.waitForFunction(
+            () => document.querySelector('#status')?.textContent?.includes('Немає сигналу'),
+            { timeout: 5000 },
+          );
+        } catch {
+          failures.push(mode + ': pause did not reach the explicit no-signal state');
         }
-
-        const explicitlyUnlocked =
-          /^Unlocked\b/i.test(result.status) ||
-          /Немає сигналу|Немає періодичної форми/.test(result.status);
-        if (explicitlyUnlocked) {
-          if (result.waveformPixels !== 0) {
-            failures.push(`${viewport.width}px / ${mode} / ${signal}: статус unlocked, але хвиля намальована (${result.waveformPixels}px)`);
-          }
-        } else if (result.waveformPixels < 4) {
-          failures.push(`${viewport.width}px / ${mode} / ${signal}: немає пікселів хвильової кривої (status: ${result.status})`);
-        }
+        const silent = await inspectFrame(page);
+        check(
+          silent.waveformPixels === 0,
+          mode + ': pause retained waveform pixels after signal dropout',
+        );
+        results.push({
+          viewport: viewport.width,
+          mode,
+          scenario: 'pause-after-2.6s',
+          status: silent.status,
+          waveformPixels: silent.waveformPixels,
+        });
       }
     }
-  }
 
-  if (pageErrors.length) {
-    failures.push(`помилки браузера: ${pageErrors.slice(0, 5).join(' | ')}`);
+    if (pageErrors.length) {
+      failures.push(viewport.width + 'px: browser errors: ' + pageErrors.join(' | '));
+    }
+    await page.close();
   }
 } finally {
-  await browser?.close();
-  try {
-    if (vite.pid && process.platform !== 'win32') process.kill(-vite.pid, 'SIGTERM');
-    else vite.kill('SIGTERM');
-  } catch {
-    // The server already exited.
-  }
+  if (browser) await browser.close();
+  await vite.close();
 }
 
+writeFileSync(
+  join(OUT, 'result.json'),
+  JSON.stringify({ results, failures }, null, 2) + '\n',
+  'utf8',
+);
+
+console.log(JSON.stringify({ testedFrames: results.length, failures }, null, 2));
 if (failures.length) {
-  console.error('Lab smoke failed:');
-  for (const failure of failures) console.error(`  - ${failure}`);
+  console.error('\nCircular waveform lab smoke failed:');
+  for (const failure of failures) console.error('  - ' + failure);
   process.exit(1);
 }
-console.log(`Lab smoke passed: ${VIEWPORTS.length} viewports × 3 modes × all signals; waveform pixels verified.`);
+console.log('\nCircular waveform lab smoke passed: 3 modes × 11 scenarios at 3 viewport widths.');
