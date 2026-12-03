@@ -1,0 +1,39 @@
+name: Prototype verify
+
+# `ci.yml` runs only for pull requests into `main`. Every research direction in
+# this repository works on its own long-lived branch (`research/**`, `proto/**`,
+# `add/**`, `feat/**`, `docs/**`) and merges there first, so those pull requests
+# used to get `pr-overlap` and nothing else: the status read `UNKNOWN`, which is
+# neither red nor green but *absent*.
+#
+# That is the same trap that once put conflict markers into `main` while every
+# test stayed green. This workflow closes it for prototype branches with the two
+# checks that actually catch a broken branch — type check and unit tests — and
+# deliberately skips the browser and Android jobs, which cost minutes and would
+# be wasted on every prototype commit.
+on:
+  pull_request:
+    branches:
+      - 'research/**'
+      - 'proto/**'
+      - 'add/**'
+      - 'feat/**'
+      - 'docs/**'
+      - 'ci/**'
+      - 'verify/**'
+      - 'fix/**'
+      - 'refactor/**'
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx tsc -b
+      - run: npm test
+      - run: npm run build:pages
