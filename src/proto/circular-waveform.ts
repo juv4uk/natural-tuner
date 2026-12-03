@@ -503,3 +503,81 @@ export function maxWindowSecondsForSmear(
   if (difference === 0) return Number.POSITIVE_INFINITY;
   return budgetCycles / difference;
 }
+
+/**
+ * Знімає постійну складову.
+ *
+ * Мікрофон і звукова карта додають до сигналу зсув: середнє не нуль. Для
+ * осцилограми це не дрібниця — центр фігури з'їжджає, і «нуль» виявляється не
+ * там, де музикант його шукає. Форма при цьому не змінюється, а читається вже
+ * неправильно.
+ */
+export function removeDc(samples: Float32Array): Float32Array {
+  if (samples.length === 0) return new Float32Array(0);
+  let sum = 0;
+  for (let index = 0; index < samples.length; index += 1) sum += samples[index]!;
+  const mean = sum / samples.length;
+  const out = new Float32Array(samples.length);
+  for (let index = 0; index < samples.length; index += 1) out[index] = samples[index]! - mean;
+  return out;
+}
+
+/**
+ * Нормалізує пік до одиниці.
+ *
+ * Без цього форму не порівняти між тихою й гучною нотою: та сама хвиля на
+ * половині гучності виглядає вдвічі меншою, і око читає це як зміну тембру.
+ */
+export function normalisePeak(samples: Float32Array): Float32Array {
+  let peak = 0;
+  for (let index = 0; index < samples.length; index += 1) {
+    const value = Math.abs(samples[index]!);
+    if (value > peak) peak = value;
+  }
+  const out = new Float32Array(samples.length);
+  if (peak === 0) {
+    out.set(samples);
+    return out;
+  }
+  for (let index = 0; index < samples.length; index += 1) out[index] = samples[index]! / peak;
+  return out;
+}
+
+/**
+ * Середній зсув точок між двома кадрами, у частках радіуса.
+ *
+ * Це числова відповідь на питання «чи обертається кільце». На сталій ноті з
+ * точним еталоном фігура стоїть, і число близьке до нуля; коли еталон хибний або
+ * нота повзе — росте. Око бачить обертання, але не може сказати, наскільки воно
+ * велике.
+ */
+export function traceMotion(
+  before: readonly WaveformPoint[],
+  after: readonly WaveformPoint[],
+): number {
+  const count = Math.min(before.length, after.length);
+  if (count === 0) return 0;
+  let total = 0;
+  for (let index = 0; index < count; index += 1) {
+    total += Math.hypot(after[index]!.x - before[index]!.x, after[index]!.y - before[index]!.y);
+  }
+  return total / count;
+}
+
+/**
+ * Розкид радіусів готових точок: максимум мінус мінімум.
+ *
+ * Для phase portrait це різниця між колом і розеткою: у кола розкид малий, у
+ * розетки великий. Для polar — наскільки глибока модуляція.
+ */
+export function radiusSpread(points: readonly WaveformPoint[]): number {
+  if (points.length === 0) return 0;
+  let min = Number.POSITIVE_INFINITY;
+  let max = Number.NEGATIVE_INFINITY;
+  for (const point of points) {
+    const radius = Math.hypot(point.x, point.y);
+    if (radius < min) min = radius;
+    if (radius > max) max = radius;
+  }
+  return max - min;
+}
