@@ -1,40 +1,42 @@
 export type PitchTraceScenario =
-  | 'stable'
-  | 'offset'
-  | 'drift'
-  | 'vibrato-slow'
-  | 'vibrato-deep'
-  | 'vibrato-fast'
+  | 'stable-440'
+  | 'stable-plus-5c'
+  | 'slow-drift'
+  | 'vibrato-shallow'
+  | 'vibrato-wide'
+  | 'vibrato-extra-slow'
+  | 'vibrato-extra-fast'
   | 'glissando'
-  | 'octave'
-  | 'attack'
+  | 'octave-jump'
+  | 'transient-attack'
   | 'dropout'
-  | 'harmonics'
-  | 'noisy';
+  | 'harmonic-rich-stable-f0'
+  | 'noisy-tracking';
 
 export interface PitchTraceScenarioDefinition {
   value: PitchTraceScenario;
   label: string;
   note: string;
+  durationMs: number;
 }
 
 export const PITCH_TRACE_SCENARIOS: PitchTraceScenarioDefinition[] = [
-  { value: 'stable', label: 'Стабільна A4 · 440 Гц', note: 'Незмінна висота має дати одну радіальну лінію.' },
-  { value: 'offset', label: 'Стабільна A4 · +5 cents', note: 'Той самий промінь, трохи зміщений від цільової мітки.' },
-  { value: 'drift', label: 'Повільний дрейф інтонації', note: 'Висота повільно зростає від −18 до +18 cents.' },
-  { value: 'vibrato-slow', label: 'Повільне вібрато · 4 Гц / ±12¢', note: 'Невелика хвилястість навколо середньої висоти.' },
-  { value: 'vibrato-deep', label: 'Глибоке вібрато · 5,2 Гц / ±32¢', note: 'Більша ширина сліду; центр коливання лишається біля A4.' },
-  { value: 'vibrato-fast', label: 'Швидке вібрато · 7,1 Гц / ±18¢', note: 'Частіші кутові коливання з меншою глибиною.' },
-  { value: 'glissando', label: 'Глісандо · A4 → B4', note: 'Плавне переміщення кута без зміни октавного індексу.' },
-  { value: 'octave', label: 'Стрибок октави · A4 → A5', note: 'Однаковий кут, інший octave index; слід має розірватися.' },
-  { value: 'attack', label: 'Коротка атака', note: 'До стабілізації оцінки немає; історія починається лише з валідних вимірів.' },
-  { value: 'dropout', label: 'Пауза / втрата сигналу', note: 'Після паузи не можна домальовувати міст через пропущені виміри.' },
-  { value: 'harmonics', label: 'Багаті гармоніки · F₀ = 440 Гц', note: 'За правильної оцінки F₀ зміна обертонів не повинна рухати слід висоти.' },
-  { value: 'noisy', label: 'Шум + короткий octave-slip', note: 'Імітація нестабільної оцінки; коротка помилка октави має створити розриви.' },
+  { value: 'stable-440', label: 'Стабільна A4 · 440 Гц', note: 'Незмінна висота має дати одну радіальну лінію.', durationMs: 3_000 },
+  { value: 'stable-plus-5c', label: 'Стабільна нота · +5 cents', note: 'Той самий промінь, трохи зміщений від цільової мітки.', durationMs: 3_000 },
+  { value: 'slow-drift', label: 'Повільний дрейф · +10¢/с', note: 'Невеликий монотонний рух строю, який не слід плутати з вібрато.', durationMs: 3_000 },
+  { value: 'vibrato-shallow', label: 'Вібрато · 4,5 Гц / ±12¢', note: 'Неглибока хвилястість навколо середньої висоти.', durationMs: 4_000 },
+  { value: 'vibrato-wide', label: 'Вібрато · 6 Гц / ±25¢', note: 'Глибше та швидше вібрато з ширшим кутовим слідом.', durationMs: 3_000 },
+  { value: 'vibrato-extra-slow', label: 'Додатково · 3,5 Гц / ±8¢', note: 'Повільне й неглибоке вібрато для порівняння чутливості.', durationMs: 3_000 },
+  { value: 'vibrato-extra-fast', label: 'Додатково · 7,1 Гц / ±18¢', note: 'Швидше вібрато середньої глибини; перевіряє злиття точок.', durationMs: 3_000 },
+  { value: 'glissando', label: 'Глісандо · −50 → +50¢', note: 'Плавне кутове переміщення на 100 cents навколо A4.', durationMs: 3_000 },
+  { value: 'octave-jump', label: 'Стрибок октави · A4 → A5', note: 'Однаковий кут, інший octave index; слід має розірватися.', durationMs: 3_000 },
+  { value: 'transient-attack', label: 'Коротка атака · 150 мс', note: 'До завершення атаки немає валідного pitch estimate.', durationMs: 3_000 },
+  { value: 'dropout', label: 'Пауза / втрата сигналу', note: 'Півсекунди тиші створює розрив, а не намальований міст.', durationMs: 3_000 },
+  { value: 'harmonic-rich-stable-f0', label: 'Багатий тембр · стала F0', note: 'Спектральний баланс не має змінювати слід, якщо F0 лишається сталою.', durationMs: 3_000 },
+  { value: 'noisy-tracking', label: 'Шумний оцінювач', note: 'Нерегулярна інтонаційна оцінка має давати нерівну траєкторію, не маскуючись.', durationMs: 3_000 },
 ];
 
 const A4 = 440;
-const B4 = 493.8833012561241;
 const A5 = 880;
 
 function fromCents(cents: number): number {
@@ -45,44 +47,49 @@ function clamp(value: number, minimum: number, maximum: number): number {
   return Math.min(maximum, Math.max(minimum, value));
 }
 
+/**
+ * Deterministic pitch-only signal definitions aligned with the canonical
+ * scenario contract proposed in issue #253 and implemented by Agent 3.
+ * A null value means that no valid pitch estimate is available at that time.
+ */
 export function frequencyForPitchTraceScenario(
   scenario: PitchTraceScenario,
   timeSeconds: number,
 ): number | null {
   const t = Math.max(0, timeSeconds);
+  const tMs = t * 1_000;
+
   switch (scenario) {
-    case 'stable':
+    case 'stable-440':
       return A4;
-    case 'offset':
+    case 'stable-plus-5c':
       return fromCents(5);
-    case 'drift':
-      return fromCents(-18 + 36 * clamp(t / 8, 0, 1));
-    case 'vibrato-slow':
-      return fromCents(12 * Math.sin(2 * Math.PI * 4 * t));
-    case 'vibrato-deep':
-      return fromCents(32 * Math.sin(2 * Math.PI * 5.2 * t));
-    case 'vibrato-fast':
+    case 'slow-drift':
+      return fromCents((tMs / 1_000) * 10);
+    case 'vibrato-shallow':
+      return fromCents(12 * Math.sin((2 * Math.PI * 4.5 * tMs) / 1_000));
+    case 'vibrato-wide':
+      return fromCents(25 * Math.sin((2 * Math.PI * 6 * tMs) / 1_000));
+    case 'vibrato-extra-slow':
+      return fromCents(8 * Math.sin(2 * Math.PI * 3.5 * t));
+    case 'vibrato-extra-fast':
       return fromCents(18 * Math.sin(2 * Math.PI * 7.1 * t));
     case 'glissando':
-      return A4 * (B4 / A4) ** clamp(t / 6, 0, 1);
-    case 'octave':
-      return t < 2.5 ? A4 : A5;
-    case 'attack':
-      if (t < 1.1) return null;
-      if (t < 1.35) return fromCents(24 * (1 - (t - 1.1) / 0.25));
-      return A4;
-    case 'dropout': {
-      const phase = t % 7;
-      return phase > 2.1 && phase < 2.55 ? null : A4;
-    }
-    case 'harmonics':
-      // The overtone balance is deliberately not encoded in a pitch-only history.
-      return A4;
-    case 'noisy': {
-      const cents = 9 * Math.sin(2 * Math.PI * 2.9 * t) +
-        6 * Math.sin(2 * Math.PI * 11.3 * t + 0.7);
-      const octaveSlip = t % 6 > 3 && t % 6 < 3.24;
-      return fromCents(cents) * (octaveSlip ? 2 : 1);
+      return fromCents(-50 + 100 * clamp(tMs / 3_000, 0, 1));
+    case 'octave-jump':
+      return tMs < 1_500 ? A4 : A5;
+    case 'transient-attack':
+      return tMs < 150 ? null : A4;
+    case 'dropout':
+      return tMs >= 1_200 && tMs < 1_700 ? null : A4;
+    case 'harmonic-rich-stable-f0':
+      // The fundamental remains fixed (2 cents above target); only the
+      // overtone balance would change in the separate PCM/spectrum experiment.
+      return fromCents(2);
+    case 'noisy-tracking': {
+      const pseudoRandom = Math.sin(tMs * 12.9898) * 43_758.5453;
+      const unit = pseudoRandom - Math.floor(pseudoRandom);
+      return fromCents(unit * 70 - 35);
     }
   }
 }
