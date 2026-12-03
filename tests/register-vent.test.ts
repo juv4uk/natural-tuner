@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  VENT_DISAGREEMENT_TOLERANCE_MM,
   effectiveLengthForFrequency,
   octaveToneHoleFromReedMm,
   secondRegisterFrequency,
@@ -7,6 +8,7 @@ import {
   tubeFundamentalFrequency,
   ventGeometry,
   ventPositions,
+  ventReadiness,
 } from '../src/core/register-vent';
 
 const ours = { boreDiameterMm: 20, wallThicknessMm: 6, effectiveLengthMm: 550 };
@@ -124,3 +126,43 @@ describe('tone hole versus register vent', () => {
   });
 });
 
+
+/**
+ * Готовність до свердління: чи згодні дві основи для позиції вентиля.
+ * Доповнення до наявних тестів `ventPositions`, а не заміна.
+ */
+describe('Vent readiness', () => {
+  const instrument = { physicalLengthMm: 550, boreRadiusMm: 12.5 };
+
+  it('refuses to name a position until the sounding note is measured', () => {
+    const result = ventReadiness(instrument);
+    expect(result.ready).toBe(false);
+    expect(result.fromGeometryMm).toBeCloseTo(186, 0);
+    expect(result.sentence).toContain('Спершу виміряйте');
+  });
+
+  it('flags the twenty-five millimetre gap as a reason not to drill', () => {
+    // 177.5 Hz against the geometry of a 550 mm tube: a quarter tone apart.
+    const result = ventReadiness({ ...instrument, measuredFundamentalHz: 177.5 });
+    expect(result.ready).toBe(false);
+    expect(result.fromMeasurementMm).toBeCloseTo(161, 0);
+    expect(result.disagreementMm).toBeCloseTo(25, 0);
+    expect(result.sentence).toContain('не свердлити');
+  });
+
+  it('is ready when the two bases agree', () => {
+    const result = ventReadiness({ ...instrument, measuredFundamentalHz: 153.9 });
+    expect(result.ready).toBe(true);
+    expect(result.sentence).toContain('сходяться');
+  });
+
+  it('treats a gap under ten millimetres as workable', () => {
+    const result = ventReadiness({ ...instrument, measuredFundamentalHz: 150 });
+    expect(result.disagreementMm).toBeLessThan(VENT_DISAGREEMENT_TOLERANCE_MM + 5);
+  });
+
+  it('rejects nonsense instead of returning a plausible number', () => {
+    expect(() => ventReadiness({ physicalLengthMm: 0, boreRadiusMm: 12.5 })).toThrow(RangeError);
+    expect(() => ventReadiness({ ...instrument, measuredFundamentalHz: -1 })).toThrow(RangeError);
+  });
+});
