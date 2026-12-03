@@ -6,7 +6,7 @@ on:
       version:
         description: "SemVer version without the v prefix (must match package.json)"
         required: true
-        default: "0.5.2"
+        default: "0.5.3"
         type: string
   push:
     # A deliberate change to .release-trigger on main requests a full release.
