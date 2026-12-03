@@ -294,3 +294,75 @@
 - [#256](https://github.com/juv4uk/natural-tuner/pull/256) — раніше CI + overlap + Android debug успішні, але base SHA старіший за поточний main; перед інтеграцією потрібні актуальна база та узгодження innerRadius із реальним readout-safe простором.
 
 **Production UI і DSP ще не змінювалися.** Усі ці PR лишаються окремими дослідженнями; головний екран не інтегрувати до завершення звірки радіуса #256, аудіоконтракту #260/#270 та responsive UX #266/mobile study.
+
+
+## 15. Узгоджене оновлення після останньої перевірки всіх агентів
+
+Цей розділ **замінює всі попередні проміжні статуси** в розділах 12–14 там, де вони конфліктують з актуальним станом.
+
+### Актуальна матриця PR
+
+| Напрям | PR / перевірений head | Стан |
+| --- | --- | --- |
+| Історія висоти — ядро | [#271](https://github.com/juv4uk/natural-tuner/pull/271), `08932ea` | відкритий draft; CI, overlap та Android debug — success |
+| Історія висоти — line/dots/ribbon | [#261](https://github.com/juv4uk/natural-tuner/pull/261), `9f911ee` | відкритий draft; CI та overlap — success |
+| Осцилограма | [#260](https://github.com/juv4uk/natural-tuner/pull/260), актуальний head `69048d1` | відкритий draft; overlap — success, CI та Android debug — in progress на момент останньої перевірки |
+| Hold / vibrato / harmonic ring | [#262](https://github.com/juv4uk/natural-tuner/pull/262), `1683f51` | відкритий PR; CI, overlap і Android debug — success |
+| UX hierarchy | [#266](https://github.com/juv4uk/natural-tuner/pull/266), `602c09e` | відкритий draft; CI та overlap — success |
+| UX flat baseline | [#265](https://github.com/juv4uk/natural-tuner/pull/265), `418f60c` | відкритий draft; CI та overlap — success |
+| Сценарний UX-стенд іншого Agent 4 | [#272](https://github.com/juv4uk/natural-tuner/pull/272) | закритий без merge як дубль; автор повідомив про 24/24 браузерні перевірки |
+| Стара історія висоти | [#256](https://github.com/juv4uk/natural-tuner/pull/256) | закритий без merge; замінений #271 |
+| Старий дубль waveform | [#267](https://github.com/juv4uk/natural-tuner/pull/267) | закритий без merge |
+| Старе phase-smear доповнення | [#268](https://github.com/juv4uk/natural-tuner/pull/268) | закритий без merge |
+| Дослідницькі доповнення до waveform | [#269](https://github.com/juv4uk/natural-tuner/pull/269) та [#270](https://github.com/juv4uk/natural-tuner/pull/270) | merged **у гілку #260**, не в `main` |
+
+Перевірений `main` під час останньої звірки: `4f678eb5ecf0cef438218e338446db6293e70a25`. Експериментальні PR не злиті в main; три спільні UI-файли не змінювались.
+
+### Остаточна UX-модель
+
+Найкраща навігаційна база — **#266: сімейство → режим**. На desktop другий рівень — компактні tabs; на ширині 320–560 CSS px — підписаний native select. #265 лишається простим flat-контрольним варіантом, #272 не створює третьої production-навігації.
+
+Сімейства:
+- **Висота:** радіальна історія, утримання, вібрато.
+- **Форма хвилі:** polar waveform, phase-locked cycle, phase portrait.
+- **Аналіз / тембр:** гармонійне кільце та спектральне подання.
+
+Один активний renderer за раз. Поточна нота, target, фактична F0 та ключове cents-відхилення мають бути доступними незалежно від графіка. Легенда коротка й постійно видима; розширені контроли можна згортати.
+
+### Канонічний аудіоконтракт і межі
+
+Поточний #260 має три PCM renderer-и й синтетичну фазу, обчислену як інтеграл миттєвої частоти. У live lab застосовано DC removal, peak normalization та raw-RMS gate; рівень сирого сигналу лишається окремим readout. Fold consistency тепер видаляє середнє, має мінімальний AC-RMS gate і відхиляє нечислові семпли. Для smear/window helpers додані перевірки додатних скінченних частот, вікна й бюджету.
+
+**Важлива межа:** lab мікрофонний кадр ще не бере F0 з Natural Tuner; у ньому ручний reference явно позначений як не pitch-tracker вимір. Production contract має передавати один спільний кадр:
+`{ samples, sampleRateHz, firstSampleTimeSeconds, trackedF0Hz, targetF0Hz, signalPresent }`.
+Фазове захоплення використовує тільки надійну `trackedF0Hz`; `targetF0Hz` — окрема фазова/інтонаційна діагностика. Немає F0 або слабкий сигнал — `unlocked`, не fallback на 440 Hz. Не запускати другий YIN/MPM/AC.
+
+З #267 у канонічний PCM-шлях перенесені DC removal і peak normalization. `traceMotion` не слід переносити як загальну міру зміни замкненого контуру: результат залежить від початкового індексу. Set-wise `traceDistance` можна перевіряти окремо; `radiusSpread` не дублює fold consistency, але потребує самостійного UI-запитання та тестів на синус, гармоніки, шум і тишу.
+
+### Спільні тестові сценарії
+
+Канонічний набір належить #262: `stable-440`, `stable-plus-5c`, `slow-drift`, `vibrato-shallow`, `vibrato-wide`, `glissando`, `octave-jump`, `transient-attack`, `dropout`, `harmonic-rich-stable-f0`, `noisy-tracking`. У нашому standalone UX-стенді сценарії мають демонстраційні локальні назви; під час інтеграції їх треба зіставляти з цими ID, а не створювати другий авторитетний генератор.
+
+Поточний `slow-drift` у спільному генераторі — **10 cents/с**. Канонічний `dropout` триває 1600 мс, з втратою pitch-вимірів від 1200 мс; спільний тест перевіряє, що hold стає silent. Для PCM waveform адаптер повинен давати тишу у цьому ж інтервалі, а не заповнювати відсутні pitch-оцінки.
+
+### Readout-safe геометрія — найважливіша UI-залежність
+
+Попередня порада використовувати `innerRadius=36` як готовий UI-радіус була помилковою. При нинішньому `.dial-center` 70% діаметра (72% на вузьких екранах) центральний відлік має радіус близько 126–130 одиниць у viewBox 360. За outerRadius 131 залишається лише 1–5 одиниць вільної смуги; майже весь слід перекривається.
+
+Робоча гіпотеза з останнього виправлення агента 1:
+- у режимі історії зменшити центральний readout приблизно до 40% ширини діаметра (радіус readout близько 72);
+- визначати `innerRadius = readoutRadius + 4` (приблизно 76), а не задавати його незалежно;
+- залишити note/F0/target readout видимим і перевірити розмір шрифту на 320/360/390/430 px;
+- зробити screenshot acceptance desktop/mobile: лінія від marker до readout boundary має бути видима й не проходити під текстом.
+
+Це лише **ізольована UI-гіпотеза**, не дозвіл редагувати `index.html`, `src/main.ts` або `src/styles.css`. Альтернатива — винести числовий readout із центрального кола й дозволити променю йти глибше до центра; порівняння цих двох композицій має відбутися перед production PR.
+
+### Запропонований порядок інтеграції після завершення досліджень
+
+1. Почати з **hold ring (#262)** як найменш залежного від центрального readout: він лежить біля краю циферблата, не зачіпає історію висоти й має green CI/Android.
+2. Додати **UX-shell (#266)** із family → mode; на вузькому mobile — native select. Не вмикати режими, renderer-и яких ще не мають підтверджених контрактів.
+3. Інтегрувати **історію (#271 + стилі #261)** лише разом із readout-safe композицією та screenshot acceptance.
+4. Додати **waveform (#260)** після передачі trackedF0 із поточного tracker, no-signal/unlocked станів і повного CI/Android на свіжому head.
+5. Після кожного кроку перевірити browser, 320–430 px, keyboard/contrast/reduced motion і Android; фізичний FPS та latency залишити окремими вимірюваннями.
+
+Це послідовність робіт, а не остаточний вибір одного виду візуалізації. Кругова історія висоти, осцилограма й спектрально-аналітичні режими відповідають на різні питання й мають лишитися доступними як незалежні режими.
