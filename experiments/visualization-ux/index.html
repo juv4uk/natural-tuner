@@ -42,7 +42,7 @@
       color: var(--text);
     }
     button { cursor: pointer; }
-    button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible {
+    button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible {
       outline: 3px solid var(--focus);
       outline-offset: 3px;
     }
@@ -101,6 +101,11 @@
     .legend-item { border: 1px solid var(--line); border-radius: 10px; padding: 9px; color: var(--muted); font-size: .82rem; }
     .legend-item b { display: block; color: var(--text); font-weight: 650; margin-bottom: 2px; }
     .side-column .card { padding: 16px; }
+    .settings-disclosure > summary { display: flex; align-items: center; gap: 12px; min-height: var(--target); cursor: pointer; list-style: none; font-size: 1rem; font-weight: 700; }
+    .settings-disclosure > summary::-webkit-details-marker { display: none; }
+    .settings-disclosure > summary::after { content: "Розгорнути"; margin-left: auto; color: var(--muted); font-size: .78rem; font-weight: 500; }
+    .settings-disclosure[open] > summary::after { content: "Згорнути"; }
+    .settings-content { padding-top: 14px; }
     .setting { display: grid; gap: 6px; margin: 0 0 14px; }
     .setting:last-child { margin-bottom: 0; }
     .setting label, .setting legend { font-size: .9rem; font-weight: 620; }
@@ -243,8 +248,10 @@
       </section>
 
       <aside class="side-column" aria-label="Налаштування та довідка">
-        <section class="card" aria-labelledby="settings-title">
-          <h2 id="settings-title">Налаштування відображення</h2>
+        <section class="card">
+          <details class="settings-disclosure" id="settings-disclosure" open>
+            <summary><span id="settings-title" role="heading" aria-level="2">Налаштування відображення</span></summary>
+            <div class="settings-content">
           <div class="setting" id="window-setting">
             <label for="window-scale" id="window-label">Часова історія</label>
             <select id="window-scale">
@@ -289,6 +296,8 @@
             </div>
           </div>
           <p class="mode-note" id="settings-feedback">Параметри цього режиму ще не підʼєднані до аудіоданих; зміни керують лише UX-макетом.</p>
+            </div>
+          </details>
         </section>
 
         <section class="card research-card">
@@ -403,6 +412,7 @@
     const familyButtons = Array.from(document.querySelectorAll('[data-family]'));
     const modeList = document.getElementById('mode-list');
     const mobileModeSelect = document.getElementById('mobile-mode-select');
+    const settingsDisclosure = document.getElementById('settings-disclosure');
     const modeCount = document.getElementById('mode-count');
     const stage = document.getElementById('stage');
     const glyph = document.getElementById('mode-glyph');
@@ -418,6 +428,11 @@
     const windowHelp = document.getElementById('window-help');
     const stageFamilyLabel = document.getElementById('mode-family-label');
     const activeModeTag = document.getElementById('active-mode-tag');
+
+    // Secondary controls start collapsed on narrow viewports; users can always expand them.
+    if (window.matchMedia('(max-width: 560px)').matches) {
+      settingsDisclosure.open = false;
+    }
 
     function currentMode() {
       return families[activeFamily].modes.find((mode) => mode.id === activeMode);
