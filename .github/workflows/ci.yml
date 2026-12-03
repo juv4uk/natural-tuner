@@ -34,6 +34,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run ui:smoke
+      - run: npm run lab:smoke
       - name: Keep the smoke screenshot
         if: always()
         uses: actions/upload-artifact@v4
