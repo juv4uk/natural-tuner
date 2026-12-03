@@ -191,11 +191,20 @@ try {
         stable.waveformPixels >= 8,
         viewport.width + 'px / ' + mode + ': stable reference waveform was not drawn',
       );
-      // Let the browser paint the stable frame before capturing the full page.
-      // Canvas pixel assertions above remain the source of truth for waveform presence.
+      // Let the browser paint the stable frame, then export the canvas bitmap
+      // directly. This avoids Chromium's intermittent blank-canvas fullPage clip.
       await page.evaluate(() => new Promise((resolve) => {
         requestAnimationFrame(() => requestAnimationFrame(resolve));
       }));
+      const canvasDataUrl = await page.$eval('#scope', (canvas) => canvas.toDataURL('image/png'));
+      const canvasMatch = /^data:image\/png;base64,(.+)$/.exec(canvasDataUrl);
+      check(Boolean(canvasMatch), viewport.width + 'px / ' + mode + ': canvas PNG export failed');
+      if (canvasMatch) {
+        writeFileSync(
+          join(OUT, viewport.width + '-' + mode + '-canvas.png'),
+          Buffer.from(canvasMatch[1], 'base64'),
+        );
+      }
       await page.screenshot({
         path: join(OUT, viewport.width + '-' + mode + '.png'),
         fullPage: true,
