@@ -173,3 +173,14 @@
 - Dolmetsch Online, Recorder Method, Lesson 17 — https://www.dolmetsch.com/tlesson17.htm
 - fujara.sk, «Fingering technique» — https://www.fujara.sk/play/fingering_technique.htm
 - Rick Wilson, oldflutes.com, «Rim-blown flutes» — http://www.oldflutes.com/world/rim.htm
+
+## Джерела на ту саму тему
+
+Цей файл — рішення. Деталі лежать окремо, і кожен із них варто читати, коли потрібне саме те, що в ньому:
+
+| Файл | Що в ньому |
+| --- | --- |
+| [THUMB-HOLES-ACOUSTICS.md](THUMB-HOLES-ACOUSTICS.md) | акустичний розрахунок із числами й межами точності |
+| [BANSAX_THUMB_HOLES_RESEARCH.md](BANSAX_THUMB_HOLES_RESEARCH.md) | акустика з поправкою на діаметр отвору і дані ксафуна |
+| [THUMB-HOLES-ORGANOLOGY.md](THUMB-HOLES-ORGANOLOGY.md) | порівняння інструментів |
+| [BANSAX_THUMB_HOLES.md](BANSAX_THUMB_HOLES.md) | перша редакція відповіді власнику |
