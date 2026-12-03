@@ -159,7 +159,7 @@ function amplitudeScaleFor(samples, baseScale) {
   return (baseScale * Number($('gain').value)) / Math.max(0.08, peak);
 }
 
-function drawReferenceCircle(radius) {
+function resizeCanvas() {\n  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);\n  canvas.width = Math.round(720 * pixelRatio);\n  canvas.height = Math.round(720 * pixelRatio);\n  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);\n}\n\nfunction drawReferenceCircle(radius) {
   context.beginPath();
   context.arc(360, 360, radius, 0, Math.PI * 2);
   context.setLineDash([5, 8]);
@@ -299,9 +299,7 @@ document.addEventListener('visibilitychange', () => {
     animationFrame = requestAnimationFrame(render);
   }
 });
-window.addEventListener('beforeunload', stopMicrophone);
-
-animationFrame = requestAnimationFrame(render);
+window.addEventListener('beforeunload', stopMicrophone);\nwindow.addEventListener('resize', resizeCanvas);\nresizeCanvas();\n\nanimationFrame = requestAnimationFrame(render);
 </script>
 </body>
 </html>
