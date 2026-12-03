@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   orderForReview,
+  pathsFromCompleteGitTree,
   triagePullRequest,
   type PullRequestFacts,
 } from '../src/core/pr-triage';
@@ -15,7 +16,7 @@ function facts(overrides: Partial<PullRequestFacts> = {}): PullRequestFacts {
     mergeable: 'MERGEABLE',
     isDraft: false,
     files: ['src/main.ts'],
-    filesPresentInBase: [],
+    filesPresentInMain: [],
     ...overrides,
   };
 }
@@ -26,20 +27,38 @@ describe('pull request triage', () => {
     // flagged twelve of twenty-two open PRs, including plainly unfinished work -
     // a green-looking report that proved nothing.
     const verdict = triagePullRequest(
-      facts({ files: ['a.ts', 'b.ts'], filesPresentInBase: ['a.ts', 'b.ts'] }),
+      facts({ files: ['a.ts', 'b.ts'], filesPresentInMain: ['a.ts', 'b.ts'] }),
       { nowMs: NOW },
     );
     expect(verdict.label).toBe('active');
-    expect(verdict.newFiles).toBe(0);
+    expect(verdict.newFilesInMain).toBe(0);
   });
 
   it('counts the files a PR actually adds', () => {
     const verdict = triagePullRequest(
-      facts({ files: ['a.ts', 'b.ts'], filesPresentInBase: ['a.ts'] }),
+      facts({ files: ['a.ts', 'b.ts'], filesPresentInMain: ['a.ts'] }),
       { nowMs: NOW },
     );
-    expect(verdict.newFiles).toBe(1);
-    expect(verdict.overlapWithBase).toBe(0.5);
+    expect(verdict.newFilesInMain).toBe(1);
+    expect(verdict.overlapWithMain).toBe(0.5);
+  });
+
+  it('rejects a truncated Git tree instead of trusting partial file inventory', () => {
+    expect(() => pathsFromCompleteGitTree({
+      truncated: true,
+      tree: [{ path: 'src/main.ts' }],
+    })).toThrow(/truncated/i);
+  });
+
+  it('rejects a malformed Git tree response without a tree array', () => {
+    expect(() => pathsFromCompleteGitTree({ truncated: false })).toThrow(/tree array/i);
+  });
+
+  it('extracts paths from a complete Git tree', () => {
+    expect(pathsFromCompleteGitTree({
+      truncated: false,
+      tree: [{ path: 'src/main.ts' }, {}, { path: 'README.md' }],
+    })).toEqual(['src/main.ts', 'README.md']);
   });
 
   it('flags a PR that conflicts and has gone quiet as abandoned', () => {
@@ -87,7 +106,7 @@ describe('pull request triage', () => {
 
   it('handles a PR with no files without dividing by zero', () => {
     const verdict = triagePullRequest(facts({ files: [] }), { nowMs: NOW });
-    expect(verdict.overlapWithBase).toBe(0);
+    expect(verdict.overlapWithMain).toBe(0);
     expect(verdict.label).toBe('active');
   });
 
