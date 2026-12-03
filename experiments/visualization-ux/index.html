@@ -72,6 +72,27 @@
     .stage-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
     .stage-head h2 { margin: 0; }
     .stage-meta { color: var(--muted); font-size: .84rem; }
+    .tuning-readout {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 0 0 12px;
+    }
+    .readout-value {
+      min-width: 0;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel-2);
+    }
+    .readout-value strong {
+      display: block;
+      overflow-wrap: anywhere;
+      font-size: clamp(.95rem, 2.4vw, 1.18rem);
+      font-variant-numeric: tabular-nums;
+    }
+    .readout-value span { color: var(--muted); font-size: .76rem; }
+    .readout-caption { grid-column: 1 / -1; margin: -3px 0 0; color: var(--muted); font-size: .74rem; }
     .stage {
       display: grid;
       grid-template-columns: minmax(220px, 1fr) minmax(180px, .72fr);
@@ -232,6 +253,12 @@
             </div>
           </div>
 
+          <section class="tuning-readout" id="tuning-readout" aria-label="Числовий відлік, демонстраційні значення">
+            <div class="readout-value"><strong id="readout-note">A4</strong><span>Нота</span></div>
+            <div class="readout-value"><strong id="readout-frequency">440.00 Hz</strong><span>F0</span></div>
+            <div class="readout-value"><strong id="readout-cents">+0.0 ¢</strong><span>Відхилення</span></div>
+            <p class="readout-caption">Демо-відлік · статичні прикладові значення, не live-вимірювання</p>
+          </section>
           <section class="legend" id="legend" aria-labelledby="legend-title">
             <h3 id="legend-title">Легенда активного режиму</h3>
             <div class="legend-list" id="legend-list">
