@@ -16,7 +16,7 @@ describe('Visualization mode UX prototype', () => {
     }
     expect(html).toContain('Кругова історія висоти');
     expect(html).toContain('Кругова осцилограма');
-    expect(html).toContain('фазовий');
+    expect(html).toContain('Phase portrait');
     expect(html).toContain('Гармоніки');
   });
 
