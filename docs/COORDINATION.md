@@ -13,8 +13,8 @@
 | [#282](https://github.com/juv4uk/natural-tuner/pull/282) | Hold-ring presentation + responsive acceptance | злитий `51b97b9`; 6 viewport, mixed-cadence 20/50 Гц, synthetic preview |
 | [#289](https://github.com/juv4uk/natural-tuner/pull/289) | Radial pitch-history core + readout-safe preview | злитий `9af2f88`; 9 сценаріїв, gaps/octave/dropout, 6 viewport |
 | [#292](https://github.com/juv4uk/natural-tuner/pull/292) | UX navigation «сімейство → режим» | злитий `4a5db2c`; 3 сімейства, 7 режимів, responsive native select, keyboard/Chromium acceptance |
-| [#291](https://github.com/juv4uk/natural-tuner/pull/291) | Ізольований YIN microphone spike + `HoldRingSession` | Draft; head `7d5d8c0`, 8/8 автоматичних перевірок success: verify/UI/journey/dial/bansax/overlap/fake-mic Chromium/Android debug. Fake WAV, не фізичний інструмент чи Android mic |
-| [#303](https://github.com/juv4uk/natural-tuner/pull/303) | Єдина PCM lab на canonical circular renderer | Draft; head `4a9c321`, 7/8 jobs success, Android debug ще виконується. Chromium lab-smoke: 93 результати, 0 failures; PNG 320/1280 оглянуті. Використовує `src/prototypes/circular-waveform.ts` + окремий PCM layer, без дубльованої геометрії |
+| [#291](https://github.com/juv4uk/natural-tuner/pull/291) | Ізольований YIN microphone spike + `HoldRingSession` | Draft; head `0d3e93c`, 8/8 автоматичних перевірок success на main `0be18f7`: verify/UI/journey/dial/bansax/overlap/fake-mic Chromium/Android debug. Fake WAV, не фізичний інструмент чи Android mic |
+| [#303](https://github.com/juv4uk/natural-tuner/pull/303) | Єдина PCM lab на canonical circular renderer | Draft; head `621b9d0`, 8/8 jobs success на main `0be18f7`. Chromium lab-smoke: 93 результати, 0 failures; PNG 320/390/1280 оглянуті. Використовує `src/prototypes/circular-waveform.ts` + окремий PCM layer, без дубльованої геометрії |
 | [#298](https://github.com/juv4uk/natural-tuner/pull/298) | Fail-closed `check-already-done` tooling guard | злитий `6ef95f3`; тепер перевіряє лише `origin/main`, відсутнє джерело дає exit 3; fake-git тести ізолюють CI refs |
 | [#299](https://github.com/juv4uk/natural-tuner/pull/299) | PR triage queue | злитий `edd9b1c`; корисний огляд черги. Follow-up: метрики зараз порівнюють із main, не з довільною base PR; `truncated` tree треба перевіряти |
 | [#301](https://github.com/juv4uk/natural-tuner/pull/301) | Hygiene координаційної дошки | злитий `0fe631e`; 19 застарілих статусів виправлено, додано `tests/coordination-board.test.ts` |
@@ -36,8 +36,8 @@
 
 ### Наступні дії
 
-1. Завершити Android debug для #303; після зеленого CI лишити Draft до фізичного інструментального PCM/mic запису й реального device latency/FPS acceptance.
-2. #291 уже має 8/8 автоматичних перевірок, але перед production reuse потрібні фізичний мікрофон/інструмент і Android mic lifecycle, target change, octave transition, stale/no-signal.
+1. Провести ручний фізичний PCM/mic acceptance для #291 і #303: реальний інструмент, мікрофон, Android lifecycle, target change, octave transition, no-signal та device latency/FPS.
+2. Автоматичні 8/8 для #291 і #303 — необхідна, але не достатня умова; не позначати жодну лабораторію production-ready до ручного апаратного тесту.
 3. Після physical acceptance відкрити один вузький production integration PR, лише після аудиту ownership для `index.html`, `src/main.ts`, `src/styles.css`; production адаптер споживає чинний tracker frame, а не запускає другий YIN loop.
 4. Для #299 зробити follow-up: або метрики PR triage рахують справжню PR base, або називаються `...Main`; обов'язково fail closed на `truncated` Git tree.
 5. Не створювати дубльовані UX/waveform/live-mic PR: #292, #303 і #291 — єдині канонічні гілки своїх шарів.
