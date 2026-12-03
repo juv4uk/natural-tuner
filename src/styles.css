@@ -1161,3 +1161,25 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   .ornament-phase-item { grid-template-columns: 1fr; gap: 3px; }
   .pitch-contour-components { grid-template-columns: 1fr; }
 }
+
+/* Перелік зламу: згорнутий, бо це разове вимірювання, а не щоденний екран. */
+.register-sweep {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: .85rem;
+}
+
+.register-sweep summary {
+  cursor: pointer;
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+.register-sweep-intro { margin: 10px 0; color: var(--muted); line-height: 1.5; }
+.register-sweep-summary { margin: 10px 0 0; color: var(--muted); line-height: 1.5; }
+.register-sweep-summary[data-conclusive='true'] { color: var(--accent-strong); }
+
+.ornament-table tr[data-verdict='sustained'] td:last-child { color: var(--accent-strong); }
+.ornament-table tr[data-verdict='fell-back'] td:last-child { color: #d9534f; }
