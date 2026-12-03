@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  type Point,
-  type Sample,
+  foldConsistency,
+  foldSmearCycles,
+  maxWindowSecondsForSmear,
   normalisePeak,
   phaseLockedWaveform,
   phasePortrait,
@@ -11,6 +12,8 @@ import {
   removeDc,
   traceDistance,
   traceMotion,
+  type Point,
+  type Sample,
 } from '../src/prototypes/circular-waveform';
 
 const RATE = 48_000;
@@ -316,5 +319,61 @@ describe('measuring movement of a closed trace', () => {
     const points = phaseLockedWaveform(head(sine(440, 0.01)), 440);
     expect(traceDistance(points, points)).toBe(0);
     expect(traceDistance([], points)).toBe(0);
+  });
+});
+
+describe('Fold consistency and the smear rule', () => {
+  const sampleRate = 48_000;
+  const f0 = 440;
+
+  function tone(frequencyHz: number, seconds: number): Array<{ t: number; value: number }> {
+    const length = Math.round(sampleRate * seconds);
+    return Array.from({ length }, (_, index) => ({
+      t: index / sampleRate,
+      value: 0.8 * Math.sin(2 * Math.PI * frequencyHz * (index / sampleRate)),
+    }));
+  }
+
+  it('reports a stable sine as consistent', () => {
+    expect(foldConsistency(tone(f0, 0.5), f0)).toBeGreaterThan(0.9);
+  });
+
+  it('collapses when the reference is five cents off the signal', () => {
+    // The whole mode depends on this: folding at the nominal 440 a note that is
+    // five cents high smears the shape, because the phase slips 0.64 of a cycle.
+    const measured = f0 * 2 ** (5 / 1200);
+    const samples = tone(measured, 0.5);
+    const atNominal = foldConsistency(samples, f0);
+    const atMeasured = foldConsistency(samples, measured);
+    // Measured, not guessed: 0.40 at the wrong reference against 0.99 at the right
+    // one. The exact number depends on the normalisation, the contrast does not.
+    expect(atNominal).toBeLessThan(0.5);
+    expect(atMeasured).toBeGreaterThan(0.9);
+    expect(atMeasured / atNominal).toBeGreaterThan(2);
+  });
+
+  it('states the smear in cycles, so the failure is predictable', () => {
+    const measured = f0 * 2 ** (5 / 1200);
+    expect(foldSmearCycles(measured, f0, 0.5)).toBeCloseTo(0.64, 1);
+    // Shorter window, less smear: the same error is harmless at 50 ms.
+    expect(foldSmearCycles(measured, f0, 0.05)).toBeCloseTo(0.064, 2);
+  });
+
+  it('picks a window that keeps the smear inside a budget', () => {
+    const measured = f0 * 2 ** (5 / 1200);
+    const window = maxWindowSecondsForSmear(measured, f0, 0.05);
+    expect(window).toBeGreaterThan(0.02);
+    expect(window).toBeLessThan(0.1);
+    expect(foldSmearCycles(measured, f0, window)).toBeCloseTo(0.05, 2);
+  });
+
+  it('returns an unlimited window when the reference is exact', () => {
+    expect(maxWindowSecondsForSmear(f0, f0)).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it('refuses nonsense instead of returning a plausible number', () => {
+    expect(() => foldConsistency(tone(f0, 0.1), 0)).toThrow(RangeError);
+    expect(() => foldSmearCycles(f0, f0, 0)).toThrow(RangeError);
+    expect(() => maxWindowSecondsForSmear(f0, f0, 0)).toThrow(RangeError);
   });
 });

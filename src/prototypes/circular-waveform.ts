@@ -206,3 +206,100 @@ export function traceDistance(
 
   return (meanNearest(a, b) + meanNearest(b, a)) / 2;
 }
+
+/**
+ * Наскільки форма повторюється від періоду до періоду, 0…1.
+ *
+ * Розкид точок (який тут уже є) показує нестабільність **на око**: тремтіння
+ * потовщує смугу. Ця функція дає те саме **числом**, і саме число потрібно,
+ * коли треба вирішити автоматично: малювати чи ні, і чи не збреше картинка.
+ *
+ * Рахується як одиниця мінус середня абсолютна різниця між кожним періодом і
+ * усередненою формою, нормована на подвійний пік.
+ */
+export function foldConsistency(
+  samples: readonly Sample[],
+  fundamentalHz: number,
+  bins = 128,
+): number {
+  if (!Number.isFinite(fundamentalHz) || fundamentalHz <= 0) {
+    throw new RangeError('Основна частота мусить бути додатним числом.');
+  }
+  if (samples.length === 0) return 0;
+
+  const period = 1 / fundamentalHz;
+  const start = samples[0]!.t;
+  const end = samples[samples.length - 1]!.t;
+  const cycles = Math.floor((end - start) / period);
+  if (cycles < 1) return 0;
+
+  const sums = new Float64Array(bins);
+  const counts = new Uint32Array(bins);
+  const binOf = (phase: number): number => {
+    const wrapped = phase - Math.floor(phase);
+    return Math.min(bins - 1, Math.floor(wrapped * bins));
+  };
+
+  for (const sample of samples) {
+    const bin = binOf((sample.t - start) / period);
+    sums[bin] += sample.value;
+    counts[bin] += 1;
+  }
+
+  let peak = 0;
+  for (let bin = 0; bin < bins; bin += 1) {
+    if (counts[bin] > 0) sums[bin] /= counts[bin];
+    peak = Math.max(peak, Math.abs(sums[bin]));
+  }
+  if (peak < 1e-6) return 0;
+
+  let deviation = 0;
+  let compared = 0;
+  for (const sample of samples) {
+    const expected = sums[binOf((sample.t - start) / period)]!;
+    deviation += Math.abs(sample.value - expected);
+    compared += 1;
+  }
+  return Math.max(0, 1 - deviation / compared / (peak * 2));
+}
+
+/**
+ * Скільки циклів «змастить» фазове захоплення за вікно.
+ *
+ * **Це головна умова режиму, і її легко проґавити.** Якщо еталон не збігається
+ * з сигналом, кожен наступний період лягає зі зсувом, і усереднення розмазує
+ * форму:
+ *
+ *     smear = |f − f_еталон| · T   [циклів]
+ *
+ * При 440 Гц, похибці 5 центів і вікні 0.5 с це 0.64 циклу — форма зникає.
+ * Тому еталон береться з трекера, а вікно коротшає, коли нота рухається.
+ */
+export function foldSmearCycles(
+  measuredHz: number,
+  referenceHz: number,
+  windowSeconds: number,
+): number {
+  if (!Number.isFinite(measuredHz) || !Number.isFinite(referenceHz)) {
+    throw new RangeError('Частоти мусять бути скінченними.');
+  }
+  if (!(windowSeconds > 0)) throw new RangeError('Вікно мусить бути додатним.');
+  return Math.abs(measuredHz - referenceHz) * windowSeconds;
+}
+
+/**
+ * Найдовше вікно, за якого розмазування лишається в межах бюджету.
+ *
+ * Повертає нуль, якщо частота зовсім не та: тоді фазове захоплення не має сенсу
+ * взагалі, і краще показати порожньо, ніж вигадану форму.
+ */
+export function maxWindowSecondsForSmear(
+  measuredHz: number,
+  referenceHz: number,
+  budgetCycles = 0.05,
+): number {
+  if (!(budgetCycles > 0)) throw new RangeError('Бюджет мусить бути додатним.');
+  const difference = Math.abs(measuredHz - referenceHz);
+  if (difference === 0) return Number.POSITIVE_INFINITY;
+  return budgetCycles / difference;
+}
