@@ -143,8 +143,14 @@
       .side-column .research-card { grid-column: auto; }
       .mode-button { min-height: 46px; }
     }
+    @keyframes mark-glow {
+      from { opacity: .35; stroke-width: 5; }
+      to { opacity: 1; stroke-width: 3.2; }
+    }
+    .motion-on .glyph .main-mark { animation: mark-glow 420ms ease-out; }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+      .motion-on .glyph .main-mark { animation: none; }
     }
   </style>
 </head>
@@ -525,7 +531,9 @@
 
     familyButtons.forEach((button, index) => {
       button.addEventListener('click', () => {
-        activeFamily = button.dataset.family;
+        const nextFamily = button.dataset.family;
+        if (nextFamily === activeFamily) return;
+        activeFamily = nextFamily;
         activeMode = families[activeFamily].modes[0].id;
         renderMode(true);
       });
@@ -570,8 +578,11 @@
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (event.target.checked && reduced) {
         event.target.checked = false;
+        document.body.classList.remove('motion-on');
         modeAnnouncement.textContent = 'Анімацію вимкнено налаштуванням reduced motion операційної системи.';
+        return;
       }
+      document.body.classList.toggle('motion-on', event.target.checked);
     });
     windowScale.addEventListener('change', (event) => {
       modeAnnouncement.textContent = 'Масштаб вікна: ' + event.target.selectedOptions[0].textContent;
