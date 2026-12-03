@@ -1,0 +1,36 @@
+name: Hold-ring preview
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/hold-ring-preview.yml'
+      - 'docs/HOLD_RING_LIVE_INTEGRATION.md'
+      - 'experiments/hold-ring-dial-preview/**'
+      - 'scripts/hold-ring-preview-smoke.mjs'
+      - 'src/core/hold-ring-presentation.ts'
+      - 'src/core/visual-modes.ts'
+      - 'tests/hold-ring-presentation.test.ts'
+
+permissions:
+  contents: read
+
+jobs:
+  hold-ring-preview:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'research/hold-ring-dial-preview'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: node scripts/hold-ring-preview-smoke.mjs
+      - name: Зберегти responsive screenshots кільця
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hold-ring-preview
+          path: .hold-ring-preview/
+          include-hidden-files: true
+          if-no-files-found: warn

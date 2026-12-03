@@ -2,6 +2,46 @@
 
 Кілька агентів і людей можуть працювати в цьому репозиторії одночасно. Цей файл — спільна дошка, щоб не переписувати чуже.
 
+
+## Поточний checkpoint візуалізацій · 2026-12-04
+
+Цей блок — актуальний стан канонічних напрямів. Нижчі аудити й таблиці — історичний контекст; старі згадки PR не є активними блокуваннями без перевірки відкритого diff.
+
+| PR | Канонічна роль | Поточний стан |
+|---|---|---|
+| [#262](https://github.com/juv4uk/natural-tuner/pull/262) | Hold/vibrato/harmonic core | злитий; time-weighted hold-ring state, 11 сценаріїв |
+| [#282](https://github.com/juv4uk/natural-tuner/pull/282) | Hold-ring presentation + responsive acceptance | злитий `51b97b9`; 6 viewport, mixed-cadence 20/50 Гц, synthetic preview |
+| [#289](https://github.com/juv4uk/natural-tuner/pull/289) | Radial pitch-history core + readout-safe preview | злитий `9af2f88`; 9 сценаріїв, gaps/octave/dropout, 6 viewport |
+| [#292](https://github.com/juv4uk/natural-tuner/pull/292) | UX navigation «сімейство → режим» | злитий `4a5db2c`; 3 сімейства, 7 режимів, responsive native select, keyboard/Chromium acceptance |
+| [#291](https://github.com/juv4uk/natural-tuner/pull/291) | Ізольований YIN microphone spike + `HoldRingSession` | Draft; head `0d3e93c`, 8/8 автоматичних перевірок success на main `0be18f7`: verify/UI/journey/dial/bansax/overlap/fake-mic Chromium/Android debug. Fake WAV, не фізичний інструмент чи Android mic |
+| [#303](https://github.com/juv4uk/natural-tuner/pull/303) | Єдина PCM lab на canonical circular renderer | Draft; head `621b9d0`, 8/8 jobs success на main `0be18f7`. Chromium lab-smoke: 93 результати, 0 failures; PNG 320/390/1280 оглянуті. Використовує `src/prototypes/circular-waveform.ts` + окремий PCM layer, без дубльованої геометрії |
+| [#298](https://github.com/juv4uk/natural-tuner/pull/298) | Fail-closed `check-already-done` tooling guard | злитий `6ef95f3`; тепер перевіряє лише `origin/main`, відсутнє джерело дає exit 3; fake-git тести ізолюють CI refs |
+| [#299](https://github.com/juv4uk/natural-tuner/pull/299) | PR triage queue | злитий `edd9b1c`; корисний огляд черги. Follow-up: метрики зараз порівнюють із main, не з довільною base PR; `truncated` tree треба перевіряти |
+| [#301](https://github.com/juv4uk/natural-tuner/pull/301) | Hygiene координаційної дошки | злитий `0fe631e`; 19 застарілих статусів виправлено, додано `tests/coordination-board.test.ts` |
+| [#261](https://github.com/juv4uk/natural-tuner/pull/261) | Pitch-history styles line/dots/ribbon | дослідницький Draft; не production UI й не друга інтеграція |
+| [#297](https://github.com/juv4uk/natural-tuner/pull/297) / [#260](https://github.com/juv4uk/natural-tuner/pull/260) | Старі circular PCM-гілки | закриті як superseded/duplicate #303; дослідницькі документи перенесені в canonical гілку |
+| [#266](https://github.com/juv4uk/natural-tuner/pull/266) / [#294](https://github.com/juv4uk/natural-tuner/pull/294) | Старі family→mode UX previews | закриті як superseded/duplicate #292 |
+| [#286](https://github.com/juv4uk/natural-tuner/pull/286) / [#285](https://github.com/juv4uk/natural-tuner/pull/285) | Старі live YIN spikes | закриті як superseded/duplicate #291 |
+| [#280](https://github.com/juv4uk/natural-tuner/pull/280) / [#283](https://github.com/juv4uk/natural-tuner/pull/283) | Старі radial/hold-ring previews | закриті як superseded/duplicate #289/#282 |
+
+### Поточна основна гілка
+
+`main = 6ef95f370e8b7bad0a43f3653bae1f4e0c9e7579`. Перед цим commit `ec49781` мав зелені verify/build/UI/journey/dial/bansax і Pages deploy; post-merge CI після #298 ще перевіряється. `docs/README.md` тимчасово посилається на три waveform research reports напряму в canonical Draft #303; після їх прийняття та злиття ці посилання можна повернути на локальні відносні шляхи.
+
+### Production межа
+
+Жоден із #282/#289/#292/#291/#303 не є production audio/UI release. Preview/core/navigation PR не змінювали production root `index.html`, `src/main.ts`, `src/styles.css` або чинний DSP. #291 — окремий lab YIN capture loop, #303 — bounded PCM visual lab; не переносити другий pitch detector у production.
+
+Для production фазового lock потрібен уже прийнятий/stabilized `trackedF0Hz` із чинного tracker, окремо від `targetF0Hz`; за відсутності впевненої опори має бути `unlocked/no-signal`. Часові мітки мають бути монотонні, а audio source не дублювати.
+
+### Наступні дії
+
+1. Провести ручний фізичний PCM/mic acceptance для #291 і #303: реальний інструмент, мікрофон, Android lifecycle, target change, octave transition, no-signal та device latency/FPS.
+2. Автоматичні 8/8 для #291 і #303 — необхідна, але не достатня умова; не позначати жодну лабораторію production-ready до ручного апаратного тесту.
+3. Після physical acceptance відкрити один вузький production integration PR, лише після аудиту ownership для `index.html`, `src/main.ts`, `src/styles.css`; production адаптер споживає чинний tracker frame, а не запускає другий YIN loop.
+4. Для #299 зробити follow-up: або метрики PR triage рахують справжню PR base, або називаються `...Main`; обов'язково fail closed на `truncated` Git tree.
+5. Не створювати дубльовані UX/waveform/live-mic PR: #292, #303 і #291 — єдині канонічні гілки своїх шарів.
+
 ## Правила
 
 1. **Перед початком** — `git pull --rebase origin main`, потім перевір цей файл.
@@ -29,6 +69,8 @@
 
 | Область | Файли | Хто | Статус |
 |---|---|---|---|
+| Октавний отвір під великий палець лівої руки: числа й протокол оборотного досвіду | `docs/BANSAX_OCTAVE_HOLE.md`, `docs/BANSAX.md`, `scripts/octave-hole-report.ts` | агент «акустика Бансакса» | **готово**: 242 мм від тростини (483 мм) або 275 мм (550 мм), діаметр 4–6 мм, стеля 10 мм; корпус не свердлити до вимірювання · 2026-12-04 |
+| Панель інтервалів: показувати биття партикул замість різниці основ | `src/main.ts`, `index.html`, `tests/ui-contract.test.ts` | агент «біття/вовки» (PR [#277](https://github.com/juv4uk/natural-tuner/pull/277) злитий) | **заявка, production UI не розпочато**: #282/#289/#292 уже злиті як ізольовані preview; #291/#297 лишаються Draft laboratory/data-path. Перед редагуванням перевірити legacy claims (#203/#145/#135/#114/#97/#89/#85/#72/#68/#61/#54) і погодити ownership shared files. Ядро готове: `intervalBeatingDisplay()` повертає справжню швидкість биття окремо від різниці основ · 2026-12-04 |
 | Android toolchain: Capacitor 9, npm lockfile, native debug build та artifact (issue #193) | `package.json`, `package-lock.json`, `scripts/android-debug.mjs`, `tests/android-tooling.test.ts`, `.github/workflows/android.yml`, `README.md`, `docs/PWA.md` | PR [#208](https://github.com/juv4uk/natural-tuner/pull/208) · `fix/android-capacitor9-tooling` | готово · злитий `5be767b`; PR Android #8/#19 та post-merge Android #20 success (artifact `15667012351`, 4,237,640 bytes); main CI #586 і Pages #158 success; issue #193 відкритий лише для фізичної інсталяції/мікрофона/offline smoke перед Release · 2026-12-03 |
 | Захоплення WAV у фоновому аудіопотоці: AudioWorklet, ScriptProcessor fallback, очікування фінального блоку й офлайн-кеш | `src/audio/pcm-recorder.ts`, `public/worklets/pcm-capture-processor.js`, `public/service-worker.js`, `src/main.ts`, `tests/pcm-recorder.test.ts`, `tests/pwa.test.ts`, `docs/INDIAN_ORNAMENT_CAPTURE.md` | ChatGPT session | готово · PR #171 злитий · 646 тестів · post-merge CI + Pages deploy успішні · 2026-12-02 |
 | Практика раґ: передавання Sa та provenance, індикатор джерела й офлайн-посилання з query | `src/raga-practice.ts`, `raga-practice.html`, `public/service-worker.js`, `tests/pwa.test.ts`, `scripts/ui-smoke.mjs`, `docs/RAGA_PRACTICE.md` | ChatGPT session | PR #125 злитий · `npm test`, build, Pages build, ui-smoke, shots:verify — успішні · Pages deploy успішний · 2026-12-02 |
@@ -54,51 +96,51 @@
 | Паспорт Бансакса в UI та Markdown | `index.html`, `src/styles.css`, `docs/BANSAX.md`, `tests/bansax-dossier.test.ts` | ChatGPT session | готово · PR #5 злитий · 111 тестів · CI + Pages deploy успішні · 2026-12-02 |
 | Акустична модель, контрольні розрахунки та протокол вимірювань Бансакса | `index.html`, `docs/BANSAX.md`, `docs/BANSAX_ACOUSTIC_METHOD.md`, `tests/bansax-dossier.test.ts` | ChatGPT session | готово · PR #9 злитий · PR CI run 46909937619 success · 2026-12-02 |
 | Індійська традиція, sargam/Sa, стиль Pannalal Ghosh, виконавські прийоми й адаптація до тростинного гібрида | `docs/INDIAN_BANSURI_HYBRID_RESEARCH.md`, `docs/BANSAX.md` | ChatGPT session | готово · PR #27 злитий у main · CI run 46915833423 успішно виконав npm ci, npm test, build і build:pages; `index.html` не змінювали через активну роботу над доступністю |
-| Клавіатурна навігація циферблатом: один tab-stop, стрілки, Home/End | `src/main.ts`, `tests/dial-keyboard.test.ts`, `tests/ui-contract.test.ts` | агент WASI-лінії | у роботі · 2026-12-02 |
-| Індійський стрій: профіль 22 шруті та 12-ступеневий раґа-набір | `src/data/indian.ts`, `src/data/profiles.ts`, `tests/indian-profile.test.ts`, `docs/INDIAN_TUNING.md` | агент WASI-лінії | у роботі · 2026-12-02 |
-| Калькулятор положень отворів для циліндричного тростинного корпуса | `src/core/bore.ts`, `tests/bore.test.ts`, `docs/BORE_CALCULATOR.md` | агент WASI-лінії | у роботі · 2026-12-02 |
+| Клавіатурна навігація циферблатом: один tab-stop, стрілки, Home/End | `src/main.ts`, `tests/dial-keyboard.test.ts`, `tests/ui-contract.test.ts` | агент WASI-лінії | готово · PR #20, чистий модуль #199 · 2026-12-03 |
+| Індійський стрій: профіль 22 шруті та 12-ступеневий раґа-набір | `src/data/indian.ts`, `src/data/profiles.ts`, `tests/indian-profile.test.ts`, `docs/INDIAN_TUNING.md` | агент WASI-лінії | готово · PR #41, довідник #149 · 2026-12-03 |
+| Калькулятор положень отворів для циліндричного тростинного корпуса | `src/core/bore.ts`, `tests/bore.test.ts`, `docs/BORE_CALCULATOR.md` | агент WASI-лінії | готово · PR #50, #55, вердикт довжин #144 · 2026-12-03 |
 | Android APK packaging / wrapper integration | `capacitor.config.ts`, `android/`, `package.json`, `README.md`, `docs/PWA.md` | локальний агент | готово · debug APK у [release v0.4.0](https://github.com/juv4uk/natural-tuner/releases/tag/v0.4.0) · handoff у issue #6 |
-| Доступність: озвучення висоти замість щокадрового aria-live, стан мікрофона, контрактні тести | `src/core/announce.ts`, `tests/announce.test.ts`, `index.html`, `src/styles.css`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
+| Доступність: озвучення висоти замість щокадрового aria-live, стан мікрофона, контрактні тести | `src/core/announce.ts`, `tests/announce.test.ts`, `index.html`, `src/styles.css`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-02) | готово · злито · 2026-12-03 |
 | Цілі строю Бансакса в активному профілі: перевірка 180/194,4 Гц і відношення 27/25 | `tests/bansax-targets.test.ts`, `docs/BANSAX.md` | агент-помічник (сесія 2026-12-02) | готово · цілі зафіксовані окремими тестами |
 
 | Скриншоти desktop/mobile, перевірка циферблата в CI | `scripts/screenshots.mjs`, `tests/screenshots-contract.test.ts`, `docs/SCREENSHOTS.md`, `docs/screenshots/*`, `package.json`, `.github/workflows/ci.yml` | агент (поточна сесія) | готово · 182 тести · job `dial-acceptance` · 2026-12-02 |
 
-| Дослідження Бансакса та індійської традиції + перевірка посилань у документації | `docs/INDIAN_BANSURI_HYBRID_RESEARCH.md`, `tests/docs-links.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
+| Дослідження Бансакса та індійської традиції + перевірка посилань у документації | `docs/INDIAN_BANSURI_HYBRID_RESEARCH.md`, `tests/docs-links.test.ts` | агент-помічник (сесія 2026-12-02) | готово · PR #149, docs-reachability #290 · 2026-12-04 |
 | Бансакс: базова аплікатура 6 передніх / 0 задніх thumb-hole; нижній отвір і регістровий вентиль — окремі гіпотези | `docs/BANSAX_THUMB_HOLES_RESEARCH.md`, `docs/BANSAX.md`, `docs/BANSAX_FIELD_STUDY.md`, `docs/BANSAX_RESEARCH.md`, `docs/INDIAN_BANSURI_HYBRID_RESEARCH.md`, `index.html`, `tests/bansax-dossier.test.ts` | PR [#234](https://github.com/juv4uk/natural-tuner/pull/234) · `docs/bansax-six-front-zero-rear-20261203` | CI + overlap success; 6 передніх / 0 задніх у базі; обидва великі пальці — опори; нічого не свердлити; нижній отвір і register vent не затверджені · 2026-12-03 |
-| Стробо-показ: принцип із тюнера у відео Nicolas Bras, чи відтворюємо | `docs/STROBE.md`, `src/core/strobe.ts`, `tests/strobe.test.ts` | агент WASI-лінії | у роботі · 2026-12-04 |
-| План отворів: скільки й яких діаметрів треба, щоб керувати до заданої ноти | `src/core/hole-plan.ts`, `index.html`, `src/main.ts`, `tests/hole-plan.test.ts` | агент WASI-лінії | у роботі · 2026-12-03 |
-| Регістровий злам: автоперелік ступенів, які тримають дванадцяту | `src/core/register-sweep.ts`, `src/main.ts`, `index.html`, `tests/register-sweep.test.ts` | агент WASI-лінії | у роботі · 2026-12-03 |
+| Стробо-показ: принцип із тюнера у відео Nicolas Bras, чи відтворюємо | `docs/STROBE.md`, `src/core/strobe.ts`, `tests/strobe.test.ts` | агент WASI-лінії | готово · PR #254 · 2026-12-04 |
+| План отворів: скільки й яких діаметрів треба, щоб керувати до заданої ноти | `src/core/hole-plan.ts`, `index.html`, `src/main.ts`, `tests/hole-plan.test.ts` | агент WASI-лінії | готово · PR #247 · 2026-12-04 |
+| Регістровий злам: автоперелік ступенів, які тримають дванадцяту | `src/core/register-sweep.ts`, `src/main.ts`, `index.html`, `tests/register-sweep.test.ts` | агент WASI-лінії | готово · PR #237 · 2026-12-04 |
 | Задні отвори під великі пальці: перевірити зв'язок із бансурі, роль підтримки та можливу користь для простоти | `docs/BANSAX_THUMB_HOLES_RESEARCH.md`, `docs/BANSAX.md` | поточна сесія | триває дослідження; задні отвори відкладені, не свердлити без доведеної переваги · 2026-12-03 |
-| Інваріанти таблиць раґ: порядок ступенів, відстань альтернатив, схема тхату | `tests/raga-structure.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
+| Інваріанти таблиць раґ: порядок ступенів, відстань альтернатив, схема тхату | `tests/raga-structure.test.ts` | агент-помічник (сесія 2026-12-02) | готово · злито · 2026-12-03 |
 
 | Метадані раґ (ароха/авароха, ваді/самваді, пакад, час) + панель; дослідження Бансакса | `src/core/scale.ts`, `src/data/ragas.ts`, `src/main.ts`, `index.html`, `tests/raga-metadata.test.ts`, `docs/BANSAX_RESEARCH.md`, `docs/BANSAX.md` | агент (поточна сесія) | готово · 229 тестів · 2026-12-02 |
-| Перевірка всієї реконструкції 22 шруті як набору: усі 22 проміжки, а не три приклади | `tests/shruti-set.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
+| Перевірка всієї реконструкції 22 шруті як набору: усі 22 проміжки, а не три приклади | `tests/shruti-set.test.ts` | агент-помічник (сесія 2026-12-02) | готово · docs/SHRUTI-22-REFERENCE.md · 2026-12-03 |
 
 | Незалежна Sa, Гц (issue #35) | `src/core/scale.ts`, `src/core/sa.ts`, `src/data/profiles.ts`, `src/main.ts`, `index.html`, `tests/sa.test.ts`, `docs/SA.md` | агент (поточна сесія) | готово · 311 тестів · 2026-12-02 |
 | UI smoke: завантаження застосунку в браузері, усі раґи, рухома Sa, приховування Sa для західних профілів | `scripts/ui-smoke.mjs`, `tests/ui-smoke-contract.test.ts`, `package.json`, `.github/workflows/ci.yml` | агент (поточна сесія) | готово · 344 тести · job `ui-smoke` · 2026-12-02 |
-| Акустика повідомлених режимів: що випливає з 177,5 / 480 / 705,5 Гц при 55 см і 25,2 мм | `src/core/bore.ts` (три додані функції), `tests/bore-acoustics.test.ts`, `docs/BANSAX.md` | агент-помічник (сесія 2026-12-02) | у роботі |
-| Свара-відлік у тюнері: ступінь і регістр відносно Са | `src/core/swara.ts`, `tests/swara.test.ts`, `index.html`, `src/main.ts`, `src/styles.css`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-02) | у роботі |
+| Акустика повідомлених режимів: що випливає з 177,5 / 480 / 705,5 Гц при 55 см і 25,2 мм | `src/core/bore.ts` (три додані функції), `tests/bore-acoustics.test.ts`, `docs/BANSAX.md` | агент-помічник (сесія 2026-12-02) | готово · docs/THUMB-HOLES-ACOUSTICS.md · 2026-12-04 |
+| Свара-відлік у тюнері: ступінь і регістр відносно Са | `src/core/swara.ts`, `tests/swara.test.ts`, `index.html`, `src/main.ts`, `src/styles.css`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-02) | готово · злито · 2026-12-03 |
 
 | Канонічне найменування інструмента: Бансакс / Bansax у файлах, HTML, CSS, тестах і посиланнях | `index.html`, `src/styles.css`, `README.md`, `docs/BANSAX*.md`, `docs/superpowers/*bansax*`, `tests/bansax-*.test.ts`, `tests/bansax-naming.test.ts` | поточна сесія | готово · PR #196 злитий `3701484`; PR CI 46986721607 success (verify, ui-smoke, dial-acceptance, bansax-analysis-smoke); post-merge CI 46986940091 та Pages deploy 46986940116 — перевіряються · 2026-12-03 |
-| Частота відсікання отворів у калькуляторі — межа керованості висоти | `src/core/bore.ts`, `tests/bore-cutoff.test.ts`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-03) | у роботі |
-| Попередження про регістровий злам (дванадцятий, не октава) | `src/core/register-break.ts`, `tests/register-break.test.ts`, `src/main.ts`, `index.html`, `src/styles.css` | агент-помічник (сесія 2026-12-03) | у роботі |
+| Частота відсікання отворів у калькуляторі — межа керованості висоти | `src/core/bore.ts`, `tests/bore-cutoff.test.ts`, `src/main.ts`, `tests/ui-contract.test.ts` | агент-помічник (сесія 2026-12-03) | готово · PR #247 · 2026-12-04 |
+| Попередження про регістровий злам (дванадцятий, не октава) | `src/core/register-break.ts`, `tests/register-break.test.ts`, `src/main.ts`, `index.html`, `src/styles.css` | агент-помічник (сесія 2026-12-03) | готово · PR #237 · 2026-12-04 |
 | Реліз 0.5.0: версія в усіх місцях, CHANGELOG, тег і GitHub Release | `package.json`, `index.html`, `android/app/build.gradle`, `CHANGELOG.md`, `docs/COORDINATION.md`, `docs/ROADMAP.md` | агент-помічник (сесія 2026-12-03) | готово · [release v0.5.0](https://github.com/juv4uk/natural-tuner/releases/tag/v0.5.0) · CI 46972591308 success · Pages deploy 46972591308 success |
 | Накладання FFT-піків на непарну серію — чи це один звук, чи три режими | `src/core/resonance-fit.ts`, `tests/resonance-fit.test.ts`, `src/bansax-lab.ts`, `bansax-lab.html` | агент-помічник (сесія 2026-12-03) | готово · PR #172 merged `45b3545`; PR CI 46980763737 success; post-merge CI 46981182297 success; Pages deploy 46981182444 success · 2026-12-03 |
-| Дослідження відео FaaR: кадри, перевірка тверджень, історія 432/440 | `docs/FAAR_VIDEO_FRAMES.md`, `docs/FAAR_VIDEO_ANALYSIS.md`, `docs/screenshots/faar/*`, `tests/faar-onscreen-table.test.ts` | агент-помічник (сесія 2026-12-03) | у роботі |
+| Дослідження відео FaaR: кадри, перевірка тверджень, історія 432/440 | `docs/FAAR_VIDEO_FRAMES.md`, `docs/FAAR_VIDEO_ANALYSIS.md`, `docs/screenshots/faar/*`, `tests/faar-onscreen-table.test.ts` | агент-помічник (сесія 2026-12-03) | готово · PR #158, #164, вердикт · 2026-12-03 |
 | Ранжування неоднозначного F₀: 3f/5f проти субгармоніки 9f/15f | `src/core/resonance-fit.ts`, `tests/resonance-fit.test.ts`, `docs/BANSAX_ACOUSTIC_METHOD.md` | поточна сесія | готово · PR #181 merged `e0c2d07`; PR CI 46982862457 success (658 tests); post-merge CI 46983158298 success; Pages deploy 46983158297 success · 2026-12-03 |
 | Загальне дослідження thumb-hole на духових інструментах | `docs/THUMB_HOLES.md`, `docs/THUMB-HOLES-ORGANOLOGY.md`, `docs/THUMB-HOLES-ACOUSTICS.md` | агент WASI-лінії | дослідження зведено в main: PR #222 і #230; посилання на нестворений `docs/data/thumb-hole-positions.csv` прибрано · 2026-12-03 |
-| Клавіатура циферблата: винести рішення з обробника в чистий модуль, прибрати тести-на-рядки | `src/core/dial-keyboard.ts`, `src/main.ts`, `tests/dial-keyboard.test.ts` | агент WASI-лінії | у роботі · 2026-12-03 |
+| Клавіатура циферблата: винести рішення з обробника в чистий модуль, прибрати тести-на-рядки | `src/core/dial-keyboard.ts`, `src/main.ts`, `tests/dial-keyboard.test.ts` | агент WASI-лінії | готово · PR #199 · 2026-12-03 |
 | Польова сесія: протокол першої гри й питання, на які застосунок не відповідає сам | `docs/FIELD-SESSION-PROTOCOL.md`, `index.html`, `src/styles.css`, `tests/field-session.test.ts`, `tests/core-modules-covered.test.ts` | поточна сесія | готово · PR #189 злитий `031a6f4`; PR CI 46986085221 success; post-merge CI 46986242028 success; Pages deploy 46986242025 success · 2026-12-03 |
 | Знімок умов на момент кожного повтору Бансакса (геометрія, тростина, середовище; старі записи без вигаданих значень) | `src/core/bansax-experiment.ts`, `src/bansax-lab.ts`, `src/bansax-lab.css`, `tests/bansax-trial-snapshot.test.ts`, `docs/BANSAX_TRIAL_SNAPSHOTS.md`, `scripts/ui-smoke.mjs` | PR #188 | готово · злитий `a8e9d20`; PR CI 46985647320, post-merge CI 46985847139 і Pages deploy 46985847097 успішні · 2026-12-03 |
 | Групування повторів Бансакса за повним знімком умов; повторний номер починається з 1 у новій групі; завершеність за трьома придатними частотами | `src/core/bansax-experiment.ts`, `src/bansax-lab.ts`, `src/bansax-lab.css`, `tests/bansax-experiment.test.ts`, `scripts/ui-smoke.mjs`, `scripts/bansax-analysis-smoke.mjs`, `docs/BANSAX_TRIAL_SNAPSHOTS.md` | PR [#218](https://github.com/juv4uk/natural-tuner/pull/218) | готово · merge `8d93f50`; CI #583: 739 tests / 76 files, усі 5 jobs success; Android #19 success; post-merge CI #585 і Pages #157 success · 2026-12-03 |
 | Експорт підсумку практики в CSV разом із походженням і активними фільтрами | `src/core/practice-summary.ts`, `src/main.ts`, `index.html`, `tests/practice-summary.test.ts`, `tests/ui-contract.test.ts` | PR #187 | готово · злитий `3457455`; PR CI 46985084749 успішний; фінальний main CI 46986242028 і Pages deploy 46986242025 успішні · 2026-12-03 |
-| Протокол вимірювання повітряного стовпа + перевірка дублікатів PR | `docs/AIR_COLUMN_MEASUREMENT.md`, `scripts/check-duplicate-prs.sh` | агент-помічник (сесія 2026-12-03) | у роботі |
+| Протокол вимірювання повітряного стовпа + перевірка дублікатів PR | `docs/AIR_COLUMN_MEASUREMENT.md`, `scripts/check-duplicate-prs.sh` | агент-помічник (сесія 2026-12-03) | готово · PR #192 · 2026-12-03 |
 | Відновити CI після PR #201: перевести вибір супутньої ноти дрону з текстових перевірок у browser smoke та зменшити ratchet | `tests/ui-contract.test.ts`, `scripts/ui-smoke.mjs`, `tests/source-text-ratchet.test.ts`, `docs/TESTING.md` | поточна сесія | готово · commit `c40e86e`; CI 46991852815 success (720 tests); Pages deploy 46991852729 success · 2026-12-03 |
 
 | CPN/STA на графіку орнаментики: фактичні P05/P95 межі, точки повороту та спільне обчислення | `src/core/pitch-contour-components.ts`, `src/core/trace-chart.ts`, `src/main.ts`, `index.html`, `src/styles.css`, `tests/pitch-contour-components.test.ts`, `tests/trace-chart.test.ts`, `tests/ornament-panel.test.ts` | готово · PR #210 злитий `8c26b32`; PR CI 46992955756 success; post-merge CI 46993137369 success (verify, ui-smoke, dial-acceptance, bansax-analysis-smoke); Pages deploy 46993137416 success · 2026-12-03 |
 | UI-пояснення Indian Ornament Lab: метрики проміжних утримань/пікової швидкості, розгортні фази й список CPN/STA | `src/main.ts`, `index.html`, `src/styles.css`, `tests/ornament-ui-structure.test.ts`, `docs/INDIAN_ORNAMENT_LAB.md` | поточна сесія | готово · PR #214 злитий `904db9d`; PR CI 46994099531 success; post-merge CI 46994328628 success; latest main CI 46994472404 success; Pages deploy 46994472415 success · 2026-12-03 |
-| Зниження храповика текстових перевірок: `ui-contract` 148 → 144 | `tests/ui-contract.test.ts`, `tests/source-text-ratchet.test.ts` | агент-помічник (сесія 2026-12-03) | у роботі |
-| Дослідження задніх отворів під великі пальці: чи потрібні | `docs/THUMB_HOLES.md` | агент-помічник (сесія 2026-12-03) | у роботі |
+| Зниження храповика текстових перевірок: `ui-contract` 148 → 144 | `tests/ui-contract.test.ts`, `tests/source-text-ratchet.test.ts` | агент-помічник (сесія 2026-12-03) | готово · PR #199, structure-ids · 2026-12-03 |
+| Дослідження задніх отворів під великі пальці: чи потрібні | `docs/THUMB_HOLES.md` | агент-помічник (сесія 2026-12-03) | готово · PR #222, #230 · 2026-12-04 |
 | Калькулятор регістрового вентиля: кнопка в панелі Бансакса | `index.html`, `src/main.ts`, `src/styles.css`, `tests/ui-contract.test.ts` | агент (сесія 2026-12-03) | **заявка** · модуль `src/core/register-vent.ts` уже в `main`; UI не чіпаю, бо `index.html` тримають три активні заявки — чекаю звільнення або згоди в коментарі |
 | Один канонічний документ на питання + `check-already-done.sh` | `scripts/check-already-done.sh`, `tests/docs-links.test.ts`, три документи про задні отвори | агент (поточна сесія) | готово · 745 тестів · 2026-12-03 |
 | Деплой / CI | `.github/workflows/*`, `.nvmrc`, `package.json` | — | вільно; Pages активовано |
