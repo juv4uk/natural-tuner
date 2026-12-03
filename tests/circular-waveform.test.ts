@@ -169,11 +169,15 @@ describe('raw PCM circular waveform geometries', () => {
     const noisyGeometry = buildPhaseLockedWaveform(frame(noisy), 440);
     const noReference = buildPhaseLockedWaveform(frame(noisy), null);
     const noPortraitReference = buildPhasePortrait(frame(noisy), null);
+    const wrongReference = buildPhaseLockedWaveform(frame(clean), 455);
+    const wrongPortrait = buildPhasePortrait(frame(clean), 455);
 
     expect(noisyGeometry.status).toBe('ok');
     expect(noisyGeometry.phaseCoherence).toBeLessThan(cleanGeometry.phaseCoherence);
     expect(noReference.status).toBe('missing-f0');
     expect(noPortraitReference.status).toBe('missing-f0');
+    expect(wrongReference.phaseCoherence).toBeLessThan(0.5);
+    expect(radiusSpread(wrongPortrait.points)).toBeGreaterThan(0.15);
   });
 
   it('does not claim a phase-locked waveform when the capture contains too few cycles', () => {
