@@ -128,7 +128,7 @@ describe('pitch trace visualisation experiments', () => {
     const points = projectPitchTrace(samples, 3_000, C4);
     const result = splitPitchTraceSegments(points);
 
-    expect(points.some((point) => point.frequencyHz === A5)).toBe(true);
+    expect(points.some((point) => point.frequencyHz === 880)).toBe(true);
     expect(points.at(-1)!.angleDeg).toBeCloseTo(points.find((point) => point.frequencyHz === A4)!.angleDeg, 8);
     expect(result.breakCount).toBe(1);
     expect(result.segments.length).toBeGreaterThanOrEqual(2);
