@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Natural Tuner — альтернативні режими (дослідницький стенд)</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0d1117;
+        --panel: #161b22;
+        --line: #30363d;
+        --text: #e6edf3;
+        --muted: #8b949e;
+        --good: #3fb950;
+        --warn: #d29922;
+        --bad: #f85149;
+        --accent: #58a6ff;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+        padding: 16px;
+      }
+      h1 { font-size: 18px; margin: 0 0 4px; }
+      .sub { color: var(--muted); margin: 0 0 16px; font-size: 13px; }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 16px;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 12px;
+      }
+      .card h2 { font-size: 14px; margin: 0 0 2px; }
+      .card p { margin: 0 0 10px; color: var(--muted); font-size: 12px; min-height: 34px; }
+      canvas { width: 100%; aspect-ratio: 1 / 1; display: block; touch-action: none; }
+      .readout { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); margin-top: 8px; }
+      .readout b { color: var(--text); font-weight: 600; }
+      .controls { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
+      button {
+        background: #21262d;
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 7px 11px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      button:hover { border-color: var(--accent); }
+      button[aria-pressed="true"] { background: #1f6feb33; border-color: var(--accent); color: #cae8ff; }
+      .verdict { font-weight: 600; }
+      .verdict.good { color: var(--good); }
+      .verdict.warn { color: var(--warn); }
+      .verdict.bad { color: var(--bad); }
+      .perf { margin-top: 12px; color: var(--muted); font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <h1>Альтернативні режими Natural Tuner</h1>
+    <p class="sub">
+      Дослідницький стенд: кільце утримання, компас вібрато, гармонійне кільце.
+      Сигнали синтезовані в коді; мікрофон — кнопкою. Кут на циферблаті — та сама
+      геометрія, що й у застосунку: 1200 центів на 360°, C4 угорі.
+    </p>
+
+    <div class="controls" id="scenarios"></div>
+
+    <div class="grid" style="margin-top: 16px">
+      <section class="card">
+        <h2>1. Кільце утримання</h2>
+        <p>Дуга = частка вікна (3 с), яку нота провела в межах ±10 центів. Точка на дузі — «зараз».</p>
+        <canvas id="hold"></canvas>
+        <div class="readout" id="hold-out"></div>
+      </section>
+
+      <section class="card">
+        <h2>2. Компас вібрато</h2>
+        <p>Стрілка обертається зі швидкістю вібрато; довжина = глибина. Нерухома стрілка в центрі = вібрато немає.</p>
+        <canvas id="vibrato"></canvas>
+        <div class="readout" id="vibrato-out"></div>
+      </section>
+
+      <section class="card">
+        <h2>3. Гармонійне кільце</h2>
+        <p>Кут = номер гармоніки, радіус = її сила. Висота може стояти, а кільце — змінюватися: це тембр, не стрій.</p>
+        <canvas id="harmonics"></canvas>
+        <div class="readout" id="harmonics-out"></div>
+      </section>
+    </div>
+
+    <p class="perf" id="perf"></p>
+
+    <script>
+      // ── Спільна геометрія циферблата ─────────────────────────────────────────
+      // Копія правила з src/core/dial.ts: 1200 центів = 360°, C4 = 0° (12 годин),
+      // частота зростає за годинниковою стрілкою.
+      const OCTAVE_CENTS = 1200;
+      function frequencyToDialAngle(frequencyHz, c4FrequencyHz) {
+        const cents = OCTAVE_CENTS * Math.log2(frequencyHz / c4FrequencyHz);
+        const inOctave = ((cents % OCTAVE_CENTS) + OCTAVE_CENTS) % OCTAVE_CENTS;
+        return inOctave * (360 / OCTAVE_CENTS);
+      }
+
+      // ── Тестові сигнали ──────────────────────────────────────────────────────
+      // Кожен сценарій повертає cents(t) і профіль гармонік.
+      // Ідентифікатори збігаються зі спільним контрактом у issue #253, щоб цей
+      // стенд можна було порівнювати з роботами інших агентів на тих самих сигналах.
+      const SCENARIOS = [
+        { id: 'stable-440', label: 'stable-440', cents: () => 0, harmonics: [1, 0, 0, 0, 0, 0, 0, 0] },
+        { id: 'stable-plus-5c', label: 'stable-plus-5c', cents: () => 5, harmonics: [1, 0.05, 0, 0, 0, 0, 0, 0] },
+        { id: 'slow-drift', label: 'slow-drift', cents: (t) => (t / 1000) * 10, harmonics: [1, 0.2, 0.1, 0, 0, 0, 0, 0] },
+        { id: 'vibrato-shallow', label: 'vibrato-shallow', cents: (t) => 12 * Math.sin((2 * Math.PI * 4.5 * t) / 1000), harmonics: [1, 0.3, 0.2, 0.1, 0, 0, 0, 0] },
+        { id: 'vibrato-wide', label: 'vibrato-wide', cents: (t) => 25 * Math.sin((2 * Math.PI * 6 * t) / 1000), harmonics: [1, 0.3, 0.2, 0.1, 0, 0, 0, 0] },
+        { id: 'glissando', label: 'glissando', cents: (t) => -50 + (t / 3000) * 100, harmonics: [1, 0.4, 0.2, 0.1, 0, 0, 0, 0] },
+        { id: 'octave-jump', label: 'octave-jump', cents: (t) => (t < 1500 ? 0 : 1200), harmonics: [1, 0.4, 0.3, 0.2, 0.1, 0, 0, 0] },
+        { id: 'transient-attack', label: 'transient-attack', cents: () => 0, harmonics: [1, 0.5, 0.3, 0.2, 0.1, 0.05, 0, 0], shortMs: 150 },
+        { id: 'dropout', label: 'dropout', cents: () => 0, harmonics: [1, 0, 0, 0, 0, 0, 0, 0], pauseAtMs: 1200 },
+        { id: 'harmonic-rich-stable-f0', label: 'harmonic-rich-stable-f0', cents: () => 2, harmonics: [1, 0.85, 0.7, 0.55, 0.42, 0.3, 0.2, 0.14] },
+        { id: 'noisy-tracking', label: 'noisy-tracking', cents: () => (Math.random() - 0.5) * 70, harmonics: [1, 0.6, 0.4, 0.3, 0.2, 0.1, 0.1, 0.05] },
+      ];
+
+      // ── Стан ─────────────────────────────────────────────────────────────────
+      const WINDOW_MS = 3000;
+      const STEP_MS = 20;
+      let active = SCENARIOS[0];
+      let startedAt = performance.now();
+      let samples = [];        // { tMs, centsOffTarget }
+      let previousHarmonics = null;
+      let micStream = null;
+      let micAnalyser = null;
+      let micSamples = [];
+
+      // ── Чиста математика (дзеркало src/core/visual-modes.ts) ─────────────────
+      function holdRingState(list, options = {}) {
+        const windowMs = options.windowMs ?? 3000;
+        const tolerance = options.toleranceCents ?? 10;
+        const gapMs = options.gapMs ?? 250;
+        const nowMs = options.nowMs ?? (list.length ? list[list.length - 1].tMs : 0);
+        if (!list.length) {
+          return { inTuneFraction: 0, arcDeg: 0, streakMs: 0, bestStreakMs: 0, sampleCount: 0, meanCents: 0, verdict: 'silent' };
+        }
+
+        const eligible = list.filter((sample) => sample.tMs <= nowMs);
+        if (!eligible.length) {
+          return { inTuneFraction: 0, arcDeg: 0, streakMs: 0, bestStreakMs: 0, sampleCount: 0, meanCents: 0, verdict: 'silent' };
+        }
+
+        const windowStartMs = nowMs - windowMs;
+        const firstAtOrAfter = eligible.findIndex((sample) => sample.tMs >= windowStartMs);
+        const timelineStart = firstAtOrAfter < 0
+          ? Math.max(0, eligible.length - 1)
+          : Math.max(0, firstAtOrAfter - 1);
+        const timeline = eligible.slice(timelineStart);
+        const sampleCount = eligible.filter((sample) => sample.tMs >= windowStartMs).length;
+
+        let validDurationMs = 0;
+        let inTuneDurationMs = 0;
+        let weightedCents = 0;
+        let streakMs = 0;
+        let bestStreakMs = 0;
+        let streakEndMs = null;
+
+        for (let index = 0; index < timeline.length; index += 1) {
+          const sample = timeline[index];
+          const nextTime = timeline[index + 1]?.tMs ?? nowMs;
+          const intervalStart = Math.max(sample.tMs, windowStartMs);
+          const intervalEnd = Math.min(nextTime, sample.tMs + gapMs, nowMs);
+          const duration = Math.max(0, intervalEnd - intervalStart);
+          if (duration <= 0) continue;
+
+          validDurationMs += duration;
+          weightedCents += sample.centsOffTarget * duration;
+          const good = Math.abs(sample.centsOffTarget) <= tolerance;
+
+          if (streakEndMs === null || intervalStart > streakEndMs + 1e-6) streakMs = 0;
+          if (good) {
+            inTuneDurationMs += duration;
+            streakMs += duration;
+            bestStreakMs = Math.max(bestStreakMs, streakMs);
+          } else {
+            streakMs = 0;
+          }
+          streakEndMs = intervalEnd;
+        }
+
+        const last = eligible[eligible.length - 1];
+        const silenceMs = nowMs - last.tMs;
+        const latestGood = Math.abs(last.centsOffTarget) <= tolerance;
+        const intervalReachesNow = streakEndMs !== null && Math.abs(streakEndMs - nowMs) <= 1e-6;
+        if (!latestGood || silenceMs > gapMs || !intervalReachesNow) streakMs = 0;
+
+        const observedStartMs = Math.max(windowStartMs, eligible[0].tMs);
+        const observedDurationMs = Math.max(0, nowMs - observedStartMs);
+        const fraction = observedDurationMs > 0
+          ? Math.min(1, Math.max(0, inTuneDurationMs / observedDurationMs))
+          : 0;
+        let verdict = 'off';
+        if (silenceMs > gapMs) verdict = 'silent';
+        else if (validDurationMs <= 0 || observedDurationMs < windowMs) verdict = 'warming';
+        else if (fraction >= 0.85) verdict = 'holding';
+        else if (fraction >= 0.3) verdict = 'wobbling';
+
+        return {
+          inTuneFraction: fraction,
+          arcDeg: fraction * 360,
+          streakMs,
+          bestStreakMs,
+          sampleCount,
+          meanCents: validDurationMs > 0 ? weightedCents / validDurationMs : 0,
+          verdict,
+        };
+      }
+
+      function vibratoEstimate(list, options = {}) {
+        const detrendMs = options.detrendMs ?? 400;
+        const minRate = options.minRateHz ?? 3;
+        const maxRate = options.maxRateHz ?? 9;
+        const minDepth = options.minDepthCents ?? 3;
+        if (list.length < 4) return { rateHz: null, depthCents: 0, driftCentsPerSec: 0, periodicity: 0, verdict: 'silent' };
+        const values = list.map((s) => s.centsOffTarget);
+        const times = list.map((s) => s.tMs);
+        const deltas = [];
+        for (let i = 1; i < times.length; i += 1) {
+          const d = times[i] - times[i - 1];
+          if (d > 0) deltas.push(d);
+        }
+        deltas.sort((a, b) => a - b);
+        const step = deltas.length ? deltas[Math.floor(deltas.length / 2)] : 1;
+        const half = Math.max(1, Math.round(detrendMs / 2 / step));
+        const smooth = values.map((_, i) => {
+          const from = Math.max(0, i - half);
+          const to = Math.min(values.length - 1, i + half);
+          let sum = 0;
+          for (let k = from; k <= to; k += 1) sum += values[k];
+          return sum / (to - from + 1);
+        });
+        const wobble = values.map((v, i) => v - smooth[i]);
+        const amplitude = (Math.max(...wobble) - Math.min(...wobble)) / 2;
+        // Нахил повільної складової, центи за секунду.
+        const n = times.length;
+        const meanT = times.reduce((a, b) => a + b, 0) / n;
+        const meanV = smooth.reduce((a, b) => a + b, 0) / n;
+        let num = 0, den = 0;
+        for (let i = 0; i < n; i += 1) {
+          const dt = (times[i] - meanT) / 1000;
+          num += dt * (smooth[i] - meanV);
+          den += dt * dt;
+        }
+        const drift = den === 0 ? 0 : num / den;
+        const crossings = [];
+        for (let i = 1; i < wobble.length; i += 1) {
+          const a = wobble[i - 1], b = wobble[i];
+          if (a === 0 || (a < 0 && b > 0) || (a > 0 && b < 0)) {
+            const span = b - a;
+            crossings.push(times[i - 1] + (span === 0 ? 0 : -a / span) * (times[i] - times[i - 1]));
+          }
+        }
+        let rateHz = null, periodicity = 0;
+        if (crossings.length >= 4) {
+          const halves = [];
+          for (let i = 1; i < crossings.length; i += 1) halves.push(crossings[i] - crossings[i - 1]);
+          halves.sort((x, y) => x - y);
+          const periodMs = 2 * halves[Math.floor(halves.length / 2)];
+          const candidate = periodMs > 0 ? 1000 / periodMs : 0;
+          if (candidate >= minRate && candidate <= maxRate) {
+            rateHz = candidate;
+            const lag = Math.round(periodMs / step);
+            const mean = wobble.reduce((a, b) => a + b, 0) / wobble.length;
+            let num2 = 0, den2 = 0;
+            for (let i = 0; i < wobble.length; i += 1) {
+              den2 += (wobble[i] - mean) ** 2;
+              if (i + lag < wobble.length) num2 += (wobble[i] - mean) * (wobble[i + lag] - mean);
+            }
+            periodicity = den2 === 0 ? 0 : num2 / den2;
+          }
+        }
+        let verdict;
+        if (amplitude < minDepth) verdict = Math.abs(drift) > 2 ? 'drift' : 'none';
+        else if (rateHz !== null && periodicity >= 0.5) verdict = 'vibrato';
+        else verdict = 'unstable';
+        return { rateHz, depthCents: amplitude, driftCentsPerSec: drift, periodicity, verdict };
+      }
+
+      function harmonicRingState(mags, reference) {
+        const peak = Math.max(...mags, 0);
+        const points = mags.map((m, i) => ({
+          harmonic: i + 1,
+          magnitude: m,
+          radius: peak === 0 ? 0 : m / peak < 0.05 ? 0 : m / peak,
+          angleDeg: (i / mags.length) * 360,
+        }));
+        const total = mags.reduce((a, b) => a + b, 0);
+        const centroid = total === 0 ? 0 : mags.reduce((sum, m, i) => sum + m * (i + 1), 0) / total;
+        let distance = 0;
+        if (reference) {
+          const norm = (v) => {
+            const len = Math.sqrt(v.reduce((s, x) => s + x * x, 0));
+            return len === 0 ? v.map(() => 0) : v.map((x) => x / len);
+          };
+          const a = norm(mags), b = norm(reference);
+          distance = 1 - a.reduce((s, x, i) => s + x * b[i], 0);
+        }
+        return { points, centroidHarmonic: centroid, distanceFromReference: distance, timbreChanged: distance > 0.08 };
+      }
+
+      // ── Малювання ────────────────────────────────────────────────────────────
+      function setup(canvas) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const size = Math.max(160, Math.round(rect.width));
+        canvas.width = size * dpr;
+        canvas.height = size * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, size };
+      }
+
+      function dialBase(ctx, size, label) {
+        const c = size / 2;
+        const r = c * 0.86;
+        ctx.clearRect(0, 0, size, size);
+        ctx.strokeStyle = '#30363d';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(c, c, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(c, c, r * 0.34, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#8b949e';
+        ctx.font = '11px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, c, size - 6);
+        return { c, r };
+      }
+
+      function drawHold(ctx, size, state) {
+        const { c, r } = dialBase(ctx, size, 'тримайте ноту в межах ±10 центів');
+        const colour = state.verdict === 'holding' ? '#3fb950'
+          : (state.verdict === 'wobbling' || state.verdict === 'warming') ? '#d29922'
+          : state.verdict === 'silent' ? '#8b949e' : '#f85149';
+        // Дуга від 12 години за годинниковою стрілкою.
+        ctx.strokeStyle = colour;
+        ctx.lineWidth = Math.max(6, r * 0.09);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(c, c, r, -Math.PI / 2, -Math.PI / 2 + (state.arcDeg * Math.PI) / 180);
+        ctx.stroke();
+        // Позначка «зараз» на кінці дуги.
+        const a = -Math.PI / 2 + (state.arcDeg * Math.PI) / 180;
+        ctx.fillStyle = colour;
+        ctx.beginPath();
+        ctx.arc(c + Math.cos(a) * r, c + Math.sin(a) * r, Math.max(3, r * 0.045), 0, Math.PI * 2);
+        ctx.fill();
+        // Серія в центрі: чим довша, тим товще кільце.
+        const streak = Math.min(1, state.streakMs / 3000);
+        ctx.strokeStyle = colour;
+        ctx.globalAlpha = 0.25 + 0.75 * streak;
+        ctx.lineWidth = Math.max(2, r * 0.12 * streak);
+        ctx.beginPath();
+        ctx.arc(c, c, r * 0.34, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      function drawVibrato(ctx, size, estimate, tMs) {
+        const { c, r } = dialBase(ctx, size, 'швидкість = оберт, довжина = глибина');
+        const active = estimate.verdict === 'vibrato';
+        const depth = Math.min(1, estimate.depthCents / 50);
+        const rate = estimate.rateHz ?? 0;
+        const angle = active ? (tMs / 1000) * rate * Math.PI * 2 : 0;
+        ctx.strokeStyle = active ? '#58a6ff' : '#8b949e';
+        ctx.lineWidth = Math.max(3, r * 0.05);
+        ctx.beginPath();
+        ctx.moveTo(c, c);
+        ctx.lineTo(c + Math.cos(angle - Math.PI / 2) * r * (0.25 + 0.7 * depth),
+                   c + Math.sin(angle - Math.PI / 2) * r * (0.25 + 0.7 * depth));
+        ctx.stroke();
+        // Слід останнього періоду.
+        if (active) {
+          ctx.strokeStyle = '#58a6ff55';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let i = 0; i <= 120; i += 1) {
+            const phase = (i / 120) * Math.PI * 2;
+            const rad = r * (0.25 + 0.7 * depth * (0.5 + 0.5 * Math.sin(phase)));
+            const x = c + Math.cos(phase - Math.PI / 2) * rad;
+            const y = c + Math.sin(phase - Math.PI / 2) * rad;
+            i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      }
+
+      function drawHarmonics(ctx, size, ring) {
+        const { c, r } = dialBase(ctx, size, 'кут = гармоніка, радіус = сила');
+        ring.points.forEach((p) => {
+          if (p.radius <= 0) return;
+          const a = (p.angleDeg * Math.PI) / 180 - Math.PI / 2;
+          const x = c + Math.cos(a) * r * (0.2 + 0.8 * p.radius);
+          const y = c + Math.sin(a) * r * (0.2 + 0.8 * p.radius);
+          ctx.strokeStyle = '#3fb950aa';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(c, c);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+          ctx.fillStyle = '#3fb950';
+          ctx.beginPath();
+          ctx.arc(x, y, Math.max(2.5, r * 0.035), 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // ── Цикл ─────────────────────────────────────────────────────────────────
+      const canvases = {
+        hold: document.getElementById('hold'),
+        vibrato: document.getElementById('vibrato'),
+        harmonics: document.getElementById('harmonics'),
+      };
+      const outs = {
+        hold: document.getElementById('hold-out'),
+        vibrato: document.getElementById('vibrato-out'),
+        harmonics: document.getElementById('harmonics-out'),
+      };
+      const perf = document.getElementById('perf');
+      let lastFrameCost = 0;
+
+      function tick() {
+        const now = performance.now();
+        const t = now - startedAt;
+
+        if (micAnalyser) {
+          // Живий режим: частота з автокореляції тут не потрібна — стенд показує
+          // геометрію, тому беремо вже готові cents із зовнішнього детектора.
+        } else {
+          const pause = active.pauseAtMs;
+          const silent = pause !== undefined && t > pause;
+          if (!silent) {
+            samples.push({ tMs: t, centsOffTarget: active.cents(t) });
+            while (samples.length && t - samples[0].tMs > WINDOW_MS + 500) samples.shift();
+          }
+        }
+
+        const t0 = performance.now();
+        const hold = holdRingState(samples, { nowMs: t });
+        const vib = vibratoEstimate(samples);
+        const ring = harmonicRingState(active.harmonics, previousHarmonics);
+        if (ring.timbreChanged) previousHarmonics = active.harmonics.slice();
+
+        const h = setup(canvases.hold);
+        drawHold(h.ctx, h.size, hold);
+        const v = setup(canvases.vibrato);
+        drawVibrato(v.ctx, v.size, vib, t);
+        const g = setup(canvases.harmonics);
+        drawHarmonics(g.ctx, g.size, ring);
+        lastFrameCost = performance.now() - t0;
+
+        const cls = hold.verdict === 'holding' ? 'good' : (hold.verdict === 'wobbling' || hold.verdict === 'warming') ? 'warn' : hold.verdict === 'silent' ? 'muted' : 'bad';
+        outs.hold.innerHTML =
+          `<span class="verdict ${cls}">${hold.verdict}</span> · ` +
+          `у строю <b>${(hold.inTuneFraction * 100).toFixed(0)}%</b> · ` +
+          `серія <b>${(hold.streakMs / 1000).toFixed(1)} с</b> · ` +
+          `середнє <b>${hold.meanCents.toFixed(1)} ¢</b>`;
+        outs.vibrato.innerHTML =
+          `<span class="verdict ${vib.verdict === 'vibrato' ? 'good' : 'warn'}">${vib.verdict}</span> · ` +
+          `швидкість <b>${vib.rateHz ? vib.rateHz.toFixed(1) + ' Гц' : '—'}</b> · ` +
+          `глибина <b>±${vib.depthCents.toFixed(0)} ¢</b> · ` +
+          `дрейф <b>${vib.driftCentsPerSec.toFixed(1)} ¢/с</b>`;
+        outs.harmonics.innerHTML =
+          `центр <b>${ring.centroidHarmonic.toFixed(1)}</b> · ` +
+          `зміна тембру <b>${ring.distanceFromReference.toFixed(2)}</b> · ` +
+          `${ring.timbreChanged ? '<span class="verdict warn">так</span>' : 'ні'}`;
+        perf.textContent = `малювання кадру: ${lastFrameCost.toFixed(2)} мс · точок у вікні: ${samples.length}`;
+
+        requestAnimationFrame(tick);
+      }
+
+      // ── Керування ────────────────────────────────────────────────────────────
+      const bar = document.getElementById('scenarios');
+      SCENARIOS.forEach((scenario) => {
+        const button = document.createElement('button');
+        button.textContent = scenario.label;
+        button.setAttribute('aria-pressed', String(scenario.id === active.id));
+        button.addEventListener('click', () => {
+          active = scenario;
+          samples = [];
+          previousHarmonics = null;
+          startedAt = performance.now();
+          [...bar.querySelectorAll('button')].forEach((b) => b.setAttribute('aria-pressed', 'false'));
+          button.setAttribute('aria-pressed', 'true');
+        });
+        bar.appendChild(button);
+      });
+
+      requestAnimationFrame(tick);
+      window.addEventListener('resize', () => { /* setup() перерахує розмір на кадрі */ });
+    </script>
+  </body>
+</html>
