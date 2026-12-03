@@ -1,5 +1,14 @@
 # Задні отвори під великі пальці: чи потрібні вони
 
+<!-- Канонічне рішення: docs/BANSAX_THUMB_HOLES_RESEARCH.md -->
+
+> **Статус: джерело, не рішення.** Станом на 2026-12-03 у репозиторії три документи
+> про задні отвори під великі пальці, і всі три дають ту саму відповідь —
+> **не свердлити в першій збірці**. Канонічний, повний і з акустичним
+> розрахунком — [BANSAX_THUMB_HOLES_RESEARCH.md](BANSAX_THUMB_HOLES_RESEARCH.md).
+> Цей файл лишається як окреме джерело: тут найповніший огляд інструментів-аналогів і правило «вентиль лише у блокфлейти». Рішення беріть із канонічного.
+
+
 Дата: 2026-12-03. Статус: **рекомендація є, рішення за власником**.
 
 ## Де що лежить
@@ -178,3 +187,14 @@
 - Dolmetsch Online, Recorder Method, Lesson 17 — https://www.dolmetsch.com/tlesson17.htm
 - fujara.sk, «Fingering technique» — https://www.fujara.sk/play/fingering_technique.htm
 - Rick Wilson, oldflutes.com, «Rim-blown flutes» — http://www.oldflutes.com/world/rim.htm
+
+## Джерела на ту саму тему
+
+Цей файл — рішення. Деталі лежать окремо, і кожен із них варто читати, коли потрібне саме те, що в ньому:
+
+| Файл | Що в ньому |
+| --- | --- |
+| [THUMB-HOLES-ACOUSTICS.md](THUMB-HOLES-ACOUSTICS.md) | акустичний розрахунок із числами й межами точності |
+| [BANSAX_THUMB_HOLES_RESEARCH.md](BANSAX_THUMB_HOLES_RESEARCH.md) | акустика з поправкою на діаметр отвору і дані ксафуна |
+| [THUMB-HOLES-ORGANOLOGY.md](THUMB-HOLES-ORGANOLOGY.md) | порівняння інструментів |
+| [BANSAX_THUMB_HOLES.md](BANSAX_THUMB_HOLES.md) | перша редакція відповіді власнику |
