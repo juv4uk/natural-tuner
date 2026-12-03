@@ -4,9 +4,8 @@
 
 ## Що підключено
 
-- Це **ізольований мікрофонний spike**, а не підключення до production pitch tracker: сторінка створює власний AudioContext/AnalyserNode і викликає наявну функцію `detectPitchYin` із src/audio/yin.ts; другого алгоритму детекції не реалізовано.
-- Нотна назва є лише демонстраційним 12-TET reference з A4=440 Hz; активний профіль Natural Tuner та production octave-stabilization тут не використовуються. Цільова частота для cents задається вручну.
-- Сирі YIN-оцінки згладжуються медіаною п'яти кадрів; окреме octave-folding навмисно не застосовується, щоб не приховувати реальний стрибок на октаву. Назва ноти береться через nearestEqualTemperedPitch із src/core/notes.ts.
+- Це **ізольований мікрофонний YIN spike**, не підключення до production pitch tracker: сторінка створює окремий `AudioContext`/`AnalyserNode` і викликає наявну функцію `detectPitchYin` із src/audio/yin.ts; другого алгоритму детекції не реалізує.
+- Сирі YIN-оцінки згладжуються медіаною п'яти кадрів; окреме octave-folding навмисно не застосовується, щоб не приховувати реальний стрибок на октаву. Назва ноти береться через nearestEqualTemperedPitch із src/core/notes.ts **з фіксованим лабораторним reference A4=440 Hz (12-TET)**. Це лише демонстраційний note label, не active tuning profile й не production octave-stabilization.
 - HoldRingSession перетворює прийняті виміри frequencyHz + targetFrequencyHz + confidence + performance.now() у PitchSample. Він не аналізує PCM і не оцінює висоту.
 - holdRingState, holdRingGeometry та holdRingArcPath повторно використовуються з src/core/visual-modes.ts (#262).
 - Дуга малюється першою, нотові точки й підписи — поверх неї. У центрі лишаються нота, частота й центи.
