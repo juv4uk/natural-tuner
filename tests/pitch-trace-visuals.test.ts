@@ -122,7 +122,7 @@ describe('pitch trace visualisation experiments', () => {
     )).toBe(true);
 
     const points = projectPitchTrace(
-      frequencies.map((frequency, index) => sample(index * 1_000, frequency)),
+      samplesForScenario('glissando', 6_000),
       6_000,
       C4,
     );
