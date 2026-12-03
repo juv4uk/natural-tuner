@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { HoldRingState, HoldVerdict } from '../src/core/visual-modes';
+import { holdRingState, type HoldRingState, type HoldVerdict, type PitchSample } from '../src/core/visual-modes';
 import { HOLD_RING_RADIUS, holdRingPresentation } from '../src/core/hold-ring-presentation';
 
 function state(verdict: HoldVerdict, inTuneFraction: number): HoldRingState {
@@ -14,7 +14,35 @@ function state(verdict: HoldVerdict, inTuneFraction: number): HoldRingState {
   };
 }
 
+function transitionSamples(stepMs: number): PitchSample[] {
+  const samples: PitchSample[] = [];
+  for (let tMs = 0; tMs <= 3_000; tMs += stepMs) {
+    samples.push({
+      tMs,
+      centsOffTarget: tMs < 1_500 ? 0 : 20,
+      confidence: 1,
+    });
+  }
+  return samples;
+}
+
 describe('holdRingPresentation', () => {
+  it('keeps a 0¢ → +20¢ transition time-weighted at 20 Hz and 50 Hz', () => {
+    const at20Hz = holdRingState(transitionSamples(50), {
+      nowMs: 3_000, windowMs: 3_000, toleranceCents: 10, gapMs: 250,
+    });
+    const at50Hz = holdRingState(transitionSamples(20), {
+      nowMs: 3_000, windowMs: 3_000, toleranceCents: 10, gapMs: 250,
+    });
+
+    expect(at20Hz.inTuneFraction).toBeCloseTo(0.5, 8);
+    expect(at50Hz.inTuneFraction).toBeCloseTo(0.5, 8);
+    expect(at20Hz.arcDeg).toBeCloseTo(180, 8);
+    expect(at50Hz.arcDeg).toBeCloseTo(180, 8);
+    expect(at20Hz.meanCents).toBeCloseTo(10, 8);
+    expect(at50Hz.meanCents).toBeCloseTo(10, 8);
+  });
+
   it('maps each mathematical verdict to explicit Ukrainian text', () => {
     const cases: Array<[HoldVerdict, string]> = [
       ['silent', 'Немає сигналу'],
