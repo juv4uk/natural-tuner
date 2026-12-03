@@ -78,11 +78,11 @@ export function holdRingState(
 ): HoldRingState {
   const { windowMs, toleranceCents, gapMs } = { ...DEFAULT_HOLD, ...options };
   const all = usable(samples);
-  const newest = all.length > 0 ? all[all.length - 1].tMs : 0;
-  const nowMs = options.nowMs ?? newest;
-  const inWindow = all.filter((s) => newest - s.tMs <= windowMs);
+  const nowMs = options.nowMs ?? (all.length > 0 ? all[all.length - 1].tMs : 0);
+  const windowStartMs = nowMs - windowMs;
+  const eligible = all.filter((sample) => sample.tMs <= nowMs);
 
-  if (inWindow.length === 0) {
+  if (eligible.length === 0) {
     return {
       inTuneFraction: 0,
       arcDeg: 0,
@@ -94,65 +94,78 @@ export function holdRingState(
     };
   }
 
-  let inTune = 0;
-  let sum = 0;
-  for (const sample of inWindow) {
-    sum += sample.centsOffTarget;
-    if (Math.abs(sample.centsOffTarget) <= toleranceCents) inTune += 1;
-  }
+  // Keep the last sample before the window as a possible state at windowStart,
+  // but count only observations whose timestamps fall inside the actual window.
+  const firstAtOrAfterWindow = eligible.findIndex((sample) => sample.tMs >= windowStartMs);
+  const timelineStart = firstAtOrAfterWindow < 0
+    ? Math.max(0, eligible.length - 1)
+    : Math.max(0, firstAtOrAfterWindow - 1);
+  const timeline = eligible.slice(timelineStart);
+  const sampleCount = eligible.filter((sample) => sample.tMs >= windowStartMs).length;
 
-  // Streaks are measured in time, not sample counts: a detector that slows down
-  // must not make a held note look shorter.
-  let streakMs = 0;
+  let validDurationMs = 0;
+  let inTuneDurationMs = 0;
+  let weightedCents = 0;
+  let currentStreakMs = 0;
+  let streakEndMs: number | null = null;
   let bestStreakMs = 0;
-  let runStartMs: number | null = null;
-  let previousMs: number | null = null;
 
-  for (const sample of inWindow) {
+  for (let index = 0; index < timeline.length; index += 1) {
+    const sample = timeline[index]!;
+    const nextSampleTime = timeline[index + 1]?.tMs ?? nowMs;
+    const intervalStart = Math.max(sample.tMs, windowStartMs);
+    // A measurement can only represent the signal until the next measurement,
+    // and never beyond gapMs. The uncovered part of a long gap is not "in tune".
+    const intervalEnd = Math.min(nextSampleTime, sample.tMs + gapMs, nowMs);
+    const duration = Math.max(0, intervalEnd - intervalStart);
+    if (duration <= 0) continue;
+
+    validDurationMs += duration;
+    weightedCents += sample.centsOffTarget * duration;
     const good = Math.abs(sample.centsOffTarget) <= toleranceCents;
-    const brokeByGap = previousMs !== null && sample.tMs - previousMs > gapMs;
-    if (!good || brokeByGap) {
-      runStartMs = good ? sample.tMs : null;
-    } else if (runStartMs === null) {
-      runStartMs = sample.tMs;
+
+    if (streakEndMs === null || intervalStart > streakEndMs + 1e-6) {
+      currentStreakMs = 0;
     }
-    if (runStartMs !== null && good) {
-      const run = sample.tMs - runStartMs;
-      bestStreakMs = Math.max(bestStreakMs, run);
-      streakMs = run;
+
+    if (good) {
+      inTuneDurationMs += duration;
+      currentStreakMs += duration;
+      bestStreakMs = Math.max(bestStreakMs, currentStreakMs);
+    } else {
+      currentStreakMs = 0;
     }
-    previousMs = sample.tMs;
+    streakEndMs = intervalEnd;
   }
 
-  // The streak that matters is the one still running: if the newest sample is out
-  // of the band, the streak is over, however good the previous one was.
-  if (Math.abs(inWindow[inWindow.length - 1].centsOffTarget) > toleranceCents) {
-    streakMs = 0;
-  }
-
-  const last = inWindow[inWindow.length - 1];
+  const last = eligible[eligible.length - 1]!;
   const silenceMs = nowMs - last.tMs;
-  const inTuneFraction = inTune / inWindow.length;
+  const latestIsInTune = Math.abs(last.centsOffTarget) <= toleranceCents;
+  const latestIntervalReachesNow = streakEndMs !== null &&
+    Math.abs(streakEndMs - nowMs) <= 1e-6;
+  const inTuneFraction = Math.min(1, Math.max(0, inTuneDurationMs / windowMs));
+
+  // A stale buffer must never report a current streak. Historical good time may
+  // remain visible as a partial arc until it rolls out of the window.
+  let streakMs = latestIsInTune && silenceMs <= gapMs && latestIntervalReachesNow
+    ? currentStreakMs
+    : 0;
 
   let verdict: HoldVerdict;
-  if (silenceMs > gapMs) {
-    // Nothing is being held now: a streak from three seconds ago is not a streak.
+  if (silenceMs > gapMs || validDurationMs <= 0) {
     verdict = 'silent';
     streakMs = 0;
   } else if (inTuneFraction >= 0.85) verdict = 'holding';
   else if (inTuneFraction >= 0.3) verdict = 'wobbling';
   else verdict = 'off';
 
-  if (verdict === 'silent') {
-  }
-
   return {
     inTuneFraction,
     arcDeg: inTuneFraction * 360,
     streakMs,
     bestStreakMs,
-    sampleCount: inWindow.length,
-    meanCents: sum / inWindow.length,
+    sampleCount,
+    meanCents: validDurationMs > 0 ? weightedCents / validDurationMs : 0,
     verdict,
   };
 }
