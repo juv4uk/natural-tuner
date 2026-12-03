@@ -25,6 +25,8 @@
 
 ## Заявки
 
+| Задні отвори під великі пальці: перевірка бансурі, регіональних винятків, акустичної ціни та критеріїв тесту | `docs/BANSAX_THUMB_HOLES_RESEARCH.md`, `docs/BANSAX_FIELD_STUDY.md`, `README.md` | поточна сесія | дослідження оформлено; рішення: 0 задніх thumbholes у базовій геометрії; чекає на огляд у PR · 2026-12-03 |
+
 | Область | Файли | Хто | Статус |
 |---|---|---|---|
 | Android toolchain: Capacitor 9, npm lockfile, native debug build та artifact (issue #193) | `package.json`, `package-lock.json`, `scripts/android-debug.mjs`, `tests/android-tooling.test.ts`, `.github/workflows/android.yml`, `README.md`, `docs/PWA.md` | PR [#208](https://github.com/juv4uk/natural-tuner/pull/208) · `fix/android-capacitor9-tooling` | готово · злитий `5be767b`; PR Android #8/#19 та post-merge Android #20 success (artifact `15667012351`, 4,237,640 bytes); main CI #586 і Pages #158 success; issue #193 відкритий лише для фізичної інсталяції/мікрофона/offline smoke перед Release · 2026-12-03 |
