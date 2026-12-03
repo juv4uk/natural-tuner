@@ -7,7 +7,7 @@
 | Що | Де |
 |---|---|
 | Математика | `src/core/visual-modes.ts` |
-| Тести на 10 обовʼязкових сигналах | `tests/visual-modes.test.ts` (27 тестів) |
+| Тести на 10 обовʼязкових сигналах | `tests/visual-modes.test.ts` (41 тест) |
 | Робочий стенд із живим перемиканням | `experiments/alt-modes/index.html` |
 | Таблиця поведінки | `npx vite-node scripts/alt-modes-report.ts` |
 | Вимірювання швидкості | `npx vite-node scripts/alt-modes-bench.ts` |
