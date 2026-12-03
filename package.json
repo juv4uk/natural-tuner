@@ -22,7 +22,8 @@
     "journey:smoke": "node scripts/journey-smoke.mjs",
     "cap:sync": "npm run build && cap sync android",
     "cap:open": "cap open android",
-    "android:debug": "npm run cap:sync && node scripts/android-debug.mjs"
+    "android:debug": "npm run cap:sync && node scripts/android-debug.mjs",
+    "pitch:accuracy": "node scripts/pitch-accuracy.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
