@@ -40,6 +40,8 @@ describe('Visualization mode UX prototype', () => {
     expect(scriptSource).toContain('1 / trackedF0Hz');
     expect(scriptSource).toContain('state.waveWindow');
     expect(scriptSource).toContain('фігура може обертатися');
+    expect(scriptSource).toContain('360° = один цикл, phase-locked до tracked F0');
+    expect(scriptSource).toContain('Жоден режим B сам по собі не вимірює cents-відхилення від цілі');
   });
 
   it('uses accessible tabs with keyboard navigation and mode-specific panel', () => {
