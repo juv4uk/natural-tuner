@@ -434,8 +434,8 @@
           }
         }
         updateMetrics(signalAvailable ? frequency.toFixed(1) : "—",state.scenario === "plus5" ? 5 : 0,style === "locked" ? "1" : state.waveWindow.toString(),style === "locked" ? "цикл" : "мс");
-        if (!signalAvailable) { textNode(180,184,"Сигнал відсутній",colors.muted,14); $("sceneState").textContent="Пауза · немає аудіосемплів"; }
-        $("sceneState").textContent = state.scenario === "harmonics" ? "Змінено гармоніки, не f₀" : "Сирі семпли · демо";
+        if (!signalAvailable) textNode(180,184,"Сигнал відсутній",colors.muted,14);
+        $("sceneState").textContent = !signalAvailable ? "Пауза · немає аудіосемплів" : (state.scenario === "harmonics" ? "Змінено гармоніки, не f₀" : "Сирі семпли · демо");
       }
       function arcPath(cx,cy,r,fraction) {
         const end = Math.max(0,Math.min(.9999,fraction))*Math.PI*2;
