@@ -12,8 +12,9 @@ describe('live hold-ring integration prototype', () => {
     expect(prototypeHtml).not.toMatch(/function\s+detectPitchYin\s*\(/u);
   });
 
-  it('reuses the existing octave correction and hold-ring geometry', () => {
-    expect(prototypeHtml).toContain("import { correctOctaveError, nearestEqualTemperedPitch } from '../../src/core/notes.ts'");
+  it('uses app note formatting but does not octave-fold the hold-ring input', () => {
+    expect(prototypeHtml).toContain("import { nearestEqualTemperedPitch } from '../../src/core/notes.ts'");
+    expect(prototypeHtml).not.toContain('correctOctaveError');
     expect(prototypeHtml).toContain("import { holdRingArcPath, holdRingGeometry } from '../../src/core/visual-modes.ts'");
   });
 
