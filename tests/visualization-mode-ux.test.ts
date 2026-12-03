@@ -44,6 +44,12 @@ describe('Visualization mode UX prototype', () => {
     expect(scriptSource).toContain('End');
   });
 
+  it('does not bridge a long tracking dropout or an octave jump in the radial history', () => {
+    expect(scriptSource).toContain('gapMs > 180');
+    expect(scriptSource).toContain('sample.octave !== previous.octave');
+    expect(scriptSource).toContain('Simulate a loss of tracking in the middle of the history window');
+  });
+
   it('provides non-colour cues, per-mode legends, and reduced-motion support', () => {
     expect(html).toContain('штрихова');
     expect(html).toContain('крапкова');
