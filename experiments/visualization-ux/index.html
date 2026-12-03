@@ -279,6 +279,7 @@
               <small>Це лише UX-контрол для майбутнього рендерера Агента 1.</small>
             </div>
           </div>
+          <p class="mode-note" id="settings-feedback">Параметри цього режиму ще не підʼєднані до аудіоданих; зміни керують лише UX-макетом.</p>
         </section>
 
         <section class="card research-card">
@@ -504,6 +505,7 @@
 
     function renderMode(announce) {
       const mode = currentMode();
+      document.getElementById('settings-feedback').textContent = 'Параметри цього режиму ще не підʼєднані до аудіоданих; зміни керують лише UX-макетом.';
       familyButtons.forEach((button) => {
         const selected = button.dataset.family === activeFamily;
         button.setAttribute('aria-pressed', String(selected));
@@ -569,10 +571,12 @@
 
     document.getElementById('show-legend').addEventListener('change', () => {
       legend.hidden = !document.getElementById('show-legend').checked;
+      modeAnnouncement.textContent = legend.hidden ? 'Легенду приховано.' : 'Легенду показано.';
     });
     document.getElementById('palette').addEventListener('change', (event) => {
       document.body.classList.remove('palette-high', 'palette-mono', 'palette-safe');
       document.body.classList.add('palette-' + event.target.value);
+      modeAnnouncement.textContent = 'Палітру змінено: ' + event.target.selectedOptions[0].textContent;
     });
     document.getElementById('animate-preview').addEventListener('change', (event) => {
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -584,8 +588,20 @@
       }
       document.body.classList.toggle('motion-on', event.target.checked);
     });
+    modeSettings.addEventListener('change', (event) => {
+      const control = event.target;
+      const group = control.closest('.setting');
+      const label = group && group.querySelector('label') ? group.querySelector('label').textContent.trim() : 'Параметр режиму';
+      const value = control.type === 'checkbox'
+        ? (control.checked ? 'увімкнено' : 'вимкнено')
+        : (control.selectedOptions && control.selectedOptions[0] ? control.selectedOptions[0].textContent : control.value);
+      document.getElementById('settings-feedback').textContent = label + ': ' + value + '. Це локальне значення UX-макета; аудіодані не обробляються.';
+      modeAnnouncement.textContent = label + ': ' + value;
+    });
     windowScale.addEventListener('change', (event) => {
-      modeAnnouncement.textContent = 'Масштаб вікна: ' + event.target.selectedOptions[0].textContent;
+      const value = event.target.selectedOptions[0].textContent;
+      document.getElementById('settings-feedback').textContent = 'Масштаб вікна: ' + value + '. Це UX-параметр, не нове вимірювання.';
+      modeAnnouncement.textContent = 'Масштаб вікна: ' + value;
     });
 
     renderMode(false);
