@@ -137,6 +137,8 @@
     .trace-point.near { fill: var(--near); }
     .trace-point.off { fill: var(--off); }
     .mono .trace-point { fill: #e4edf2; }
+    .mono .wave-line, .mono .spectrum-bar { stroke: #e4edf2; }
+    .mono .hold-ring-progress { stroke: #e4edf2 !important; stroke-dasharray: 8 5; }
     .marker { fill: #0b151e; stroke: #8ca4b1; stroke-width: 1.4; }
     .marker-target { fill: var(--accent); stroke: #f3fffb; stroke-width: 2; }
     .wave-guide { fill: none; stroke: #425867; stroke-width: 1; stroke-dasharray: 3 6; }
@@ -256,7 +258,6 @@
       .control-grid { grid-template-columns: 1fr; }
       .control-span { grid-column: auto; }
     }
-    html[data-reduced-motion="true"] *, html[data-reduced-motion="true"] *::before, html[data-reduced-motion="true"] *::after,
     html[data-reduced-motion="true"] *, html[data-reduced-motion="true"] *::before, html[data-reduced-motion="true"] *::after {
       scroll-behavior: auto !important; animation: none !important; transition: none !important;
     }
@@ -418,7 +419,7 @@
             </div>
           </div>
           <div class="control-actions">
-            <label class="check-row"><input id="color-mode" type="checkbox" checked> Колір + форма лінії</label>
+            <label class="check-row"><input id="color-mode" type="checkbox" checked> Кольорові акценти (де доречно)</label>
             <label class="check-row"><input id="legend-toggle" type="checkbox" checked> Показувати легенду</label>
             <label class="check-row"><input id="reduced-motion" type="checkbox"> Зменшити рух</label>
           </div>
@@ -751,7 +752,7 @@
         const circumference = 2 * Math.PI * r;
         add(svg, 'circle', { cx: 160, cy: 160, r: r, fill: 'none', stroke: '#304452', 'stroke-width': 18 });
         add(svg, 'circle', {
-          cx: 160, cy: 160, r: r, fill: 'none', stroke: ratio >= .9 ? '#79d9b5' : ratio >= .6 ? '#f2c67b' : '#ff9187',
+          cx: 160, cy: 160, r: r, fill: 'none', class: 'hold-ring-progress', stroke: ratio >= .9 ? '#79d9b5' : ratio >= .6 ? '#f2c67b' : '#ff9187',
           'stroke-width': 18, 'stroke-linecap': 'round',
           'stroke-dasharray': (circumference * ratio) + ' ' + circumference,
           transform: 'rotate(-90 160 160)'
@@ -762,9 +763,11 @@
         sub.textContent = 'час у межах ±10 ¢';
         const window = add(svg, 'text', { x: 160, y: 293, 'text-anchor': 'middle', fill: '#a8b8c3', 'font-size': 10 });
         window.textContent = 'вікно ' + state.duration + ' с';
+        const holdFrequency = state.scenario === 'pause' ? null : frequencyAt(1);
+        const holdCents = holdFrequency === null ? null : 1200 * Math.log2(holdFrequency / BASE);
         return {
-          frequency: state.scenario === 'pause' ? null : BASE,
-          cents: state.scenario === 'plus5' ? 5 : 0,
+          frequency: holdFrequency,
+          cents: holdCents,
           state: state.scenario === 'pause' ? 'Немає даних' : ratio >= .9 ? 'Добре' : ratio >= .6 ? 'Змінний' : 'Нестійкий',
           summary: state.scenario === 'pause' ? 'Сигнал відсутній. Утримання не оцінюється.' : 'У межах ±10 cents було ' + Math.round(ratio * 100) + ' відсотків тестового вікна. Це узагальнення, а не заміна траєкторії.'
         };
@@ -772,6 +775,13 @@
       function renderSpectrum() {
         clearSvg();
         titleAndDescription('Кільце гармонік', 'Демонстраційні відносні рівні перших гармонік. Це не реальний FFT-вимір.');
+        if (state.scenario === 'pause') {
+          const empty = add(svg, 'text', { x: 160, y: 154, 'text-anchor': 'middle', fill: '#c5d1d8', 'font-size': 13 });
+          empty.textContent = 'Немає спектра';
+          const sub = add(svg, 'text', { x: 160, y: 173, 'text-anchor': 'middle', fill: '#8799a5', 'font-size': 9 });
+          sub.textContent = 'аудіодані відсутні';
+          return { frequency: null, cents: null, state: 'Немає даних', summary: 'Сигнал відсутній. Спектральні складові не вигадуються.' };
+        }
         const normal = [1, .04, .015, .008, .004, .002, .001, .001];
         const rich = [1, .50, .28, .17, .12, .08, .055, .035];
         const noisy = [1, .58, .37, .42, .27, .34, .21, .29];
@@ -789,21 +799,70 @@
           const text = add(svg, 'text', { x: tag.x, y: tag.y + 3, 'text-anchor': 'middle', fill: '#a8b8c3', 'font-size': 9 });
           text.textContent = 'H' + (index + 1);
         });
+        const spectrumFrequency = frequencyAt(1);
+        const spectrumCents = 1200 * Math.log2(spectrumFrequency / BASE);
         const center = add(svg, 'text', { x: 160, y: 154, 'text-anchor': 'middle', fill: '#edf4f7', 'font-size': 25, 'font-weight': 800 });
-        center.textContent = '440';
+        center.textContent = spectrumFrequency.toFixed(0);
         const unit = add(svg, 'text', { x: 160, y: 174, 'text-anchor': 'middle', fill: '#a8b8c3', 'font-size': 9 });
         unit.textContent = 'Hz · F0';
         return {
-          frequency: BASE, cents: state.scenario === 'plus5' ? 5 : 0,
+          frequency: spectrumFrequency, cents: spectrumCents,
           state: state.scenario === 'harmonics' ? 'Багатий тембр' : 'Рівні гармонік',
           summary: state.scenario === 'harmonics'
             ? 'У цьому прикладі F0 лишається 440 герц, але друга, третя й наступні гармоніки сильніші.'
             : 'Перший компонент домінує. Рівні показані як умовні відношення, не як виміряні dB.'
         };
       }
+      function renderLegend() {
+        legend.replaceChildren();
+        const sets = {
+          history: [
+            ['legend-swatch', 'У межах ±5 ¢ · суцільна'],
+            ['legend-swatch near', '±5–15 ¢ · штрихова'],
+            ['legend-swatch off', 'Понад ±15 ¢ · крапкова'],
+            ['legend-dot', 'Новий відлік']
+          ],
+          wave: [
+            ['legend-swatch', 'Радіус = амплітуда семпла'],
+            ['', 'Polar: кут = часове вікно'],
+            ['', 'Phase portrait: x[n] проти x[n + τ]']
+          ],
+          hold: [
+            ['legend-swatch', 'Дуга = частка часу в межах ±10 ¢'],
+            ['', 'Відсутні дані не зараховуються як стабільність']
+          ],
+          spectrum: [
+            ['legend-swatch', 'H1 = основна складова (F0)'],
+            ['', 'H2…H8 = відносні гармоніки'],
+            ['', 'Умовні рівні, не виміряні dB']
+          ]
+        };
+        (sets[state.mode] || sets.history).forEach(function (item) {
+          const span = document.createElement('span');
+          span.className = 'legend-item';
+          if (item[0]) {
+            const swatch = document.createElement('i');
+            swatch.className = item[0];
+            swatch.setAttribute('aria-hidden', 'true');
+            span.appendChild(swatch);
+          }
+          const text = document.createElement('span');
+          text.textContent = item[1];
+          span.appendChild(text);
+          legend.appendChild(span);
+        });
+      }
+      function noteName(frequency) {
+        const names = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+        const midi = 69 + Math.round(12 * Math.log2(frequency / 440));
+        const index = ((midi % 12) + 12) % 12;
+        const octave = Math.floor(midi / 12) - 1;
+        return names[index] + octave;
+      }
       function render() {
         stage.classList.toggle('mono', !state.color);
         legend.hidden = !state.legend;
+        renderLegend();
         styleControl.hidden = state.mode !== 'history';
         waveControl.hidden = state.mode !== 'wave';
         durationControl.hidden = state.mode !== 'history' && state.mode !== 'hold';
@@ -828,9 +887,9 @@
         document.getElementById('metric-frequency').textContent = frequency === null ? '—' : frequency.toFixed(1) + ' Hz';
         document.getElementById('metric-cents').textContent = result.cents === null ? '—' : (result.cents > 0 ? '+' : '') + result.cents.toFixed(1) + ' ¢';
         document.getElementById('metric-state').textContent = result.state;
-        document.getElementById('readout-note').textContent = frequency === null ? '—' : 'A4';
+        document.getElementById('readout-note').textContent = frequency === null ? '—' : noteName(frequency);
         document.getElementById('readout-cents').textContent = result.cents === null ? '—' : (result.cents > 0 ? '+' : '') + result.cents.toFixed(1) + ' ¢';
-        document.getElementById('readout-context').textContent = frequency === null ? 'немає надійного виміру' : frequency.toFixed(1) + ' Hz · еталон 440 Hz · C4 на 12-й годині';
+        document.getElementById('readout-context').textContent = frequency === null ? 'немає надійного виміру' : frequency.toFixed(1) + ' Hz · еталон 440 Hz · відхилення від A4';
         document.getElementById('chart-summary').textContent = result.summary;
         document.getElementById('chart-desc').textContent = result.summary;
         statusLine.textContent = 'Тест: ' + scenarioLabel(state.scenario) + '. ' + result.summary;
