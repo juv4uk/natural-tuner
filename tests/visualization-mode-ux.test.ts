@@ -22,11 +22,15 @@ describe('Visualization mode UX prototype', () => {
 
   it('keeps the required synthetic scenarios available to the visual selector', () => {
     for (const scenario of [
-      'steady', 'plus5', 'drift', 'vibrato', 'gliss',
-      'octave', 'attack', 'pause', 'harmonics', 'noise',
+      'steady', 'plus5', 'drift', 'vibrato-shallow', 'vibrato-wide',
+      'gliss', 'octave', 'attack', 'pause', 'harmonics', 'noise',
     ]) {
       expect(html).toContain('value="' + scenario + '"');
     }
+    expect(html).toContain('4,5 Hz');
+    expect(html).toContain('6 Hz');
+    expect(html).toContain('±12 cents');
+    expect(html).toContain('±25 cents');
   });
 
   it('uses accessible tabs with keyboard navigation and mode-specific panel', () => {
