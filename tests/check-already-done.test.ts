@@ -40,7 +40,7 @@ function fakeGit(dir: string, hasOriginMain = true): void {
     'if [ "$1" = "log" ] && [ "$4" = "origin/main" ]; then exit ' + exitForMain + '; fi',
     'exit 1',
     ''
-  ].join('\\n');
+  ].join('\n');
   writeFileSync(file, source);
   chmodSync(file, 0o755);
 }
@@ -49,7 +49,7 @@ function fakeGit(dir: string, hasOriginMain = true): void {
 function brokenGh(): string {
   const dir = mkdtempSync(join(tmpdir(), 'broken-gh-'));
   const file = join(dir, 'gh');
-  writeFileSync(file, '#!/usr/bin/env bash\\necho "HTTP 503" >&2\\nexit 1\\n');
+  writeFileSync(file, '#!/usr/bin/env bash\necho "HTTP 503" >&2\nexit 1\n');
   chmodSync(file, 0o755);
   fakeGit(dir);
   return dir;
@@ -59,7 +59,7 @@ function brokenGh(): string {
 function emptyGh(): string {
   const dir = mkdtempSync(join(tmpdir(), 'empty-gh-'));
   const file = join(dir, 'gh');
-  writeFileSync(file, '#!/usr/bin/env bash\\necho "[]"\\n');
+  writeFileSync(file, '#!/usr/bin/env bash\necho "[]"\n');
   chmodSync(file, 0o755);
   fakeGit(dir);
   return dir;
