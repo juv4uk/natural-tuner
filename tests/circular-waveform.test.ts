@@ -133,6 +133,25 @@ describe('circular waveform geometry', () => {
     expect(findRisingZeroCrossingCycle(samples, 48_000, 80)).toBeNull();
   });
 
+  it('phase-locks a rich harmonic waveform to its 440 Hz fundamental', () => {
+    const samples = new Float32Array(2_048);
+    fillSyntheticFrame(samples, 48_000, 1, 'harmonics');
+    const cycle = findRisingZeroCrossingCycle(samples, 48_000, 440);
+    expect(cycle).not.toBeNull();
+    expect(cycle!.frequencyHz).toBeCloseTo(440, 0);
+  });
+
+  it('reuses point objects when a caller supplies a geometry buffer', () => {
+    const target: ReturnType<typeof polarWaveformPoints> = [];
+    const samples = new Float32Array([0.1, 0.2, 0.3, 0.4]);
+    const firstFrame = polarWaveformPoints(samples, 0, 0, 10, 5, target);
+    const firstPoint = firstFrame[0];
+    const secondFrame = polarWaveformPoints(samples, 0, 0, 10, 6, target);
+    expect(secondFrame).toBe(firstFrame);
+    expect(secondFrame[0]).toBe(firstPoint);
+    expect(secondFrame[0]!.y).not.toBe(firstPoint!.y);
+  });
+
   it('forms a phase portrait from delayed sample pairs', () => {
     const samples = new Float32Array([0, 1, 0, -1, 0]);
     const points = phasePortraitPoints(samples, 1, 100, 100, 10);
