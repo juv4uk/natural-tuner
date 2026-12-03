@@ -28,7 +28,9 @@ function run(term: string, path?: string): { code: number; output: string } {
   }
 }
 
-/** A `gh` that always fails, standing in for an API outage or a blocked network. */
+/**
+ * A `gh` that always fails, standing in for an API outage or a blocked network.
+ */
 function brokenGh(): string {
   const dir = mkdtempSync(join(tmpdir(), 'broken-gh-'));
   const file = join(dir, 'gh');
@@ -37,9 +39,22 @@ function brokenGh(): string {
   return dir;
 }
 
+/**
+ * A `gh` that answers, with nothing. Without this the "clean topic" case would depend on
+ * whether CI happens to have an authenticated gh — and it does not, which is how this
+ * test failed the first time it ran on a runner instead of here.
+ */
+function emptyGh(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'empty-gh-'));
+  const file = join(dir, 'gh');
+  writeFileSync(file, '#!/usr/bin/env bash\necho "[]"\n');
+  chmodSync(file, 0o755);
+  return dir;
+}
+
 describe('check-already-done', () => {
   it('says the topic is free only when every source answered', () => {
-    const result = run('цієїтемиточнонемає12345');
+    const result = run('цієїтемиточнонемає12345', emptyGh());
     expect(result.output).toContain('схоже, тема вільна');
     expect(result.code).toBe(0);
   });
