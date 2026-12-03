@@ -97,6 +97,8 @@ try {
       }
       const stageRect = stage.getBoundingClientRect();
       const centerRect = center.getBoundingClientRect();
+      const announcementRect = announcement.getBoundingClientRect();
+      const announcementStyle = getComputedStyle(announcement);
       return {
         complete: true,
         stageWidth: Math.round(stageRect.width),
@@ -107,6 +109,10 @@ try {
         noteLabels: document.querySelectorAll('#dial-markers text').length,
         horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth,
         hasLiveAnnouncement: announcement.getAttribute('aria-live') === 'polite',
+        announcementVisuallyHidden: announcementRect.width <= 1.5
+          && announcementRect.height <= 1.5
+          && announcementStyle.overflow === 'hidden'
+          && announcementStyle.position === 'absolute',
       };
     });
 
@@ -122,6 +128,8 @@ try {
         viewport.name + ': expected 12 note labels, found ' + metrics.noteLabels, failures);
       check(metrics.hasLiveAnnouncement,
         viewport.name + ': verdict-only live announcement region is missing', failures);
+      check(metrics.announcementVisuallyHidden,
+        viewport.name + ': screen-reader announcement is not visually hidden', failures);
     }
 
     for (const scenario of SCENARIOS) {
