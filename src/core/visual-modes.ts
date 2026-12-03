@@ -482,7 +482,7 @@ export const VISUAL_SCENARIOS: VisualScenario[] = [
   { id: 'glissando', label: 'глісандо', durationMs: 3000, centsAt: (t) => -50 + (t / 3000) * 100, harmonics: [1, 0.4, 0.2, 0.1, 0, 0, 0, 0] },
   { id: 'octave-jump', label: 'стрибок на октаву', durationMs: 3000, centsAt: (t) => (t < 1500 ? 0 : 1200), harmonics: [1, 0.4, 0.3, 0.2, 0.1, 0, 0, 0] },
   { id: 'transient-attack', label: 'коротка атака 150 мс', durationMs: 150, centsAt: () => 0, harmonics: [1, 0.5, 0.3, 0.2, 0.1, 0.05, 0, 0] },
-  { id: 'dropout', label: 'пауза', durationMs: 1000, centsAt: () => 0, harmonics: [1, 0, 0, 0, 0, 0, 0, 0], dropoutAtMs: 1200 },
+  { id: 'dropout', label: 'пауза від 1200 мс', durationMs: 1600, centsAt: () => 0, harmonics: [1, 0, 0, 0, 0, 0, 0, 0], dropoutAtMs: 1200 },
   { id: 'harmonic-rich-stable-f0', label: 'багатий тембр, стала F0', durationMs: 3000, centsAt: () => 2, harmonics: [1, 0.85, 0.7, 0.55, 0.42, 0.3, 0.2, 0.14] },
   { id: 'noisy-tracking', label: 'шум і нестабільний оцінювач', durationMs: 3000, centsAt: (t) => ((Math.sin(t * 12.9898) * 43758.5453) % 1) * 70 - 35, harmonics: [1, 0.6, 0.4, 0.3, 0.2, 0.1, 0.1, 0.05] },
 ];
@@ -491,6 +491,8 @@ export const VISUAL_SCENARIOS: VisualScenario[] = [
 export function scenarioSamples(scenario: VisualScenario, stepMs = 20): PitchSample[] {
   const out: PitchSample[] = [];
   for (let t = 0; t <= scenario.durationMs; t += stepMs) {
+    // Once dropout starts, the detector emits no more pitch samples.
+    if (scenario.dropoutAtMs !== undefined && t >= scenario.dropoutAtMs) break;
     out.push({ tMs: t, centsOffTarget: scenario.centsAt(t) });
   }
   return out;
