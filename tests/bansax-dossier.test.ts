@@ -37,15 +37,15 @@ describe('Bansax instrument dossier', () => {
     }
   });
 
-  it('marks the nine-hole layout as a proposal and distinguishes it from Ghosh’s original bansuri', () => {
+  it('uses six front holes as the baseline and defers rear thumbholes until they prove useful', () => {
     for (const fact of [
       '6 передніх',
       '2 задні',
       '1 нижній',
-      '9 запланованих отворів',
-      'ще не просвердлен',
-      'Паннала́ла Ґоша',
-      'не класична семиотворна аплікатура',
+      'Відкладені: не свердлити без доведеної користі',
+      'Затвердженої дев\'ятиотворної схеми немає.',
+      'не утворює пару задніх thumb holes',
+      'Дослідження задніх отворів під великі пальці',
     ]) {
       expect(html).toContain(fact);
     }
