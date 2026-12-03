@@ -3,129 +3,305 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>Natural Tuner — Circular Waveform Lab</title>
 <style>
 :root{color-scheme:dark;font:15px/1.5 system-ui,sans-serif;background:#101820;color:#eef4f7}
-*{box-sizing:border-box}body{margin:0;padding:20px;max-width:1100px;margin-inline:auto}
-h1{font-size:clamp(1.5rem,4vw,2.3rem);margin:.2rem 0}.muted{color:#a9bac4}
+*{box-sizing:border-box}body{margin:0;padding:18px;max-width:1120px;margin-inline:auto}
+h1{font-size:clamp(1.55rem,4vw,2.35rem);margin:.2rem 0}.muted{color:#a9bac4}
 .panel{background:#182630;border:1px solid #30424e;border-radius:16px;padding:16px;margin:14px 0}
 .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
-label{display:grid;gap:4px;color:#b9c9d1;font-size:.85rem}
-select,button{background:#223541;color:#eef4f7;border:1px solid #49606d;border-radius:9px;padding:9px 12px;font:inherit}
+label{display:grid;gap:4px;color:#b9c9d1;font-size:.85rem;min-width:155px}
+select,input,button{background:#223541;color:#eef4f7;border:1px solid #49606d;border-radius:9px;padding:9px 11px;font:inherit;min-height:42px}
+input[type=checkbox]{min-height:auto;width:18px;height:18px}
 button{cursor:pointer}button.primary{background:#176f69;border-color:#26978e}
+.check{display:flex;align-items:center;gap:8px;min-height:42px}
 canvas{display:block;width:min(100%,680px);aspect-ratio:1;margin:auto;touch-action:pan-y}
-.metrics{display:flex;gap:20px;flex-wrap:wrap}.metric strong{display:block;font-size:1.2rem}
+.metrics{display:flex;gap:22px;flex-wrap:wrap}.metric strong{display:block;font-size:1.13rem}
 .legend{display:flex;gap:14px;flex-wrap:wrap;color:#b9c9d1;font-size:.85rem}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#7dd3c7;margin-right:5px}
 .note{border-left:3px solid #7dd3c7;padding-left:12px}
-@media(max-width:520px){body{padding:12px}.panel{padding:12px}.controls>*{flex:1 1 42%}button{min-height:44px}}
+#status{min-height:1.5em;color:#a9d8d1}
+@media(max-width:620px){body{padding:10px}.panel{padding:12px}.controls>*{flex:1 1 44%}label{min-width:0}button{min-height:46px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<header><p class="muted">NATURAL TUNER / ІЗОЛЬОВАНА ДОСЛІДНИЦЬКА ЛАБОРАТОРІЯ</p><h1>Кругова осцилограма</h1><p class="muted">Три способи показати форму аудіосигналу. Це не історія висоти: тут малюються безпосередньо аудіосемпли.</p></header>
+<header>
+<p class="muted">NATURAL TUNER / ІЗОЛЬОВАНА ДОСЛІДНИЦЬКА ЛАБОРАТОРІЯ · АГЕНТ 2</p>
+<h1>Кругова осцилограма</h1>
+<p class="muted">Тут малюються безпосередньо PCM-аудіосемпли з тестового генератора або мікрофона. Це окремо від кругової історії висоти.</p>
+</header>
 <section class="panel controls">
 <label>Режим
-<select id="mode"><option value="polar">A · Polar waveform</option><option value="locked">B · Phase-locked cycle</option><option value="portrait">C · Phase portrait / Lissajous</option></select></label>
+<select id="mode">
+<option value="polar">A · Polar waveform</option>
+<option value="locked">B · Phase-locked cycle</option>
+<option value="portrait">C · Phase portrait / Lissajous</option>
+</select></label>
 <label>Тестовий сигнал
 <select id="scenario">
-<option value="steady">1. Стабільний синус 440 Гц</option><option value="plus5">2. Синус +5 cents</option>
-<option value="drift">3. Повільний дрейф</option><option value="vibratoSlow">4a. Повільне вібрато</option>
-<option value="vibratoFast">4b. Швидке / глибоке вібрато</option><option value="glide">5. Глісандо</option>
-<option value="octave">6. Стрибок на октаву</option><option value="pluck">7. Коротка атака / затухання</option>
-<option value="pause">8. Пауза / втрата сигналу</option><option value="harmonics">9. Багаті гармоніки</option>
-<option value="noise">10. Шум і нестабільність</option></select></label>
-<label>Масштаб амплітуди
+<option value="steady">1. Стабільний синус 440 Гц</option>
+<option value="plus5">2. Синус +5 cents</option>
+<option value="drift">3. Повільний дрейф</option>
+<option value="vibratoSlow">4a. Вібрато 4.5 Гц / ~28 cents</option>
+<option value="vibratoFast">4b. Вібрато 7.5 Гц / ~65 cents</option>
+<option value="glide">5. Глісандо 330→550 Гц</option>
+<option value="octave">6. Стрибок 440→880 Гц</option>
+<option value="pluck">7. Коротка атака / затухання</option>
+<option value="pause">8. Пауза / втрата сигналу</option>
+<option value="harmonics">9. Багаті гармоніки</option>
+<option value="noise">10. Шум / нестабільність</option>
+</select></label>
+<label>Частота для фазового lock, Гц
+<input id="reference-frequency" type="number" min="30" max="2000" step="0.1" value="440"></label>
+<label>Масштаб
 <select id="gain"><option value="0.7">Низький</option><option value="1" selected>Нормальний</option><option value="1.5">Високий</option></select></label>
-<button id="mic" class="primary">Увімкнути мікрофон</button><button id="reset">Перезапустити сигнал</button>
+<label class="check"><input id="auto-scale" type="checkbox" checked> Автомасштаб амплітуди</label>
+<button id="mic" class="primary">Увімкнути мікрофон</button>
+<button id="reset">Перезапустити</button>
 </section>
 <section class="panel">
-<canvas id="scope" width="720" height="720" aria-label="Кругове зображення звукової хвилі"></canvas>
-<div class="legend"><span><i class="dot"></i>Аудіосемпли</span><span>Пунктирне коло — нульова амплітуда</span><span>Кут / фаза → час</span></div>
+<canvas id="scope" width="720" height="720" role="img" aria-label="Кругова візуалізація безпосередніх аудіосемплів"></canvas>
+<div class="legend">
+<span><i class="dot"></i>PCM-семпли</span>
+<span>Пунктирне коло — нульове відхилення</span>
+<span>Полярний кут — час у вікні</span>
+</div>
+<p id="status" role="status" aria-live="polite">Синтетичний сигнал 440 Гц.</p>
 </section>
 <section class="panel metrics">
 <div class="metric"><span class="muted">Джерело</span><strong id="source">Синтетичний сигнал</strong></div>
 <div class="metric"><span class="muted">Частота генератора</span><strong id="freq">440.00 Hz</strong></div>
 <div class="metric"><span class="muted">RMS</span><strong id="rms">—</strong></div>
-<div class="metric"><span class="muted">Семплів у кадрі</span><strong id="count">—</strong></div>
+<div class="metric"><span class="muted">Часове вікно</span><strong id="window">42.7 ms</strong></div>
+<div class="metric"><span class="muted">Семплів</span><strong id="count">2048</strong></div>
 </section>
-<section class="panel note"><strong id="explainTitle">A · Polar waveform</strong><p id="explain">Кут кодує час у фіксованому вікні; радіус відхиляється від базового кільця пропорційно миттєвій амплітуді. Кількість хвиль навколо кола змінюється разом із частотою.</p><p class="muted" id="caution">Обережно: форма залежить від вікна та частоти дискретизації; це не карта висоти нот.</p></section>
-<script>
-(function(){
-const canvas=document.getElementById('scope'),ctx=canvas.getContext('2d');
-const $=id=>document.getElementById(id);
-const explanations={
-polar:['A · Polar waveform','Кут θ = 2πn/N — часова позиція семпла у вікні. Радіус r = R + k·x[n] — базовий радіус плюс миттєва амплітуда. У вікні сталої тривалості частота змінює кількість хвиль.','Фаза не прив’язана до початку періоду: хвиля може обертатися/зсуватися між кадрами. Для стабільного показу потрібне тригерування або усереднення фази.'],
-locked:['B · Phase-locked cycle','Знаходимо висхідний перетин нуля, вирізаємо один період і рівномірно розміщуємо його семпли по куту 0…2π. Радіус кодує амплітуду. Один цикл займає одне коло незалежно від частоти.','Форма циклу читається стабільніше, але потрібна надійна оцінка періоду. Гармоніки можуть створювати кілька перетинів; простий тригер може хибно захопити фазу.'],
-portrait:['C · Phase portrait / Lissajous','Координати точки: X = x[n], Y = x[n+L], де L — фіксована затримка в семплах. Послідовність точок утворює орбіту у фазовій площині; це не полярний графік часу.','Для чистого синуса виходить еліпс або коло залежно від затримки. Гармоніки створюють петлі й складні фігури. Фіксована затримка важлива: адаптивна затримка може приховати зміну частоти.']
+<section class="panel note">
+<strong id="explainTitle">A · Polar waveform</strong>
+<p id="explain">Кут θ = 2πn/N — позиція семпла у часовому вікні. Радіус r = R + k·x[n] — базове кільце плюс миттєва амплітуда. У межах фіксованого вікна кількість хвиль змінюється з частотою.</p>
+<p class="muted" id="caution">Без фазового тригера початкова фаза не фіксована, тому малюнок може обертатися між кадрами. Це не карта нот і не історія pitch.</p>
+</section>
+<script type="module">
+import {
+  fillSyntheticFrame,
+  findRisingZeroCrossingCycle,
+  instantaneousFrequencyHz,
+  phaseLockedWaveformPoints,
+  phasePortraitPoints,
+  polarWaveformPoints,
+  rootMeanSquare,
+} from '/src/proto/circular-waveform.ts';
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('scope');
+const context = canvas.getContext('2d');
+const sampleCount = 2048;
+const syntheticSampleRate = 48000;
+const syntheticBuffer = new Float32Array(sampleCount);
+const micBuffer = new Float32Array(sampleCount);
+const reusablePoints = { polar: [], locked: [], portrait: [] };
+const details = {
+  polar: [
+    'A · Polar waveform',
+    'Кут θ = 2πn/N — позиція семпла у часовому вікні. Радіус r = R + k·x[n] — базове кільце плюс миттєва амплітуда. У межах фіксованого вікна кількість хвиль змінюється з частотою.',
+    'Без фазового тригера початкова фаза не фіксована, тому малюнок може обертатися між кадрами. Це не карта нот і не історія pitch.',
+  ],
+  locked: [
+    'B · Phase-locked circular waveform',
+    'Знаходимо пару висхідних перетинів нуля з періодом, близьким до заданої основної частоти. Один цикл рівномірно розподіляється по колу; радіус кодує амплітуду.',
+    'Це синхронізатор відображення, не pitch detector. Гармоніки або шум можуть додати зайві перетини; коли відповідного циклу немає, графік не підміняє його довільною формою.',
+  ],
+  portrait: [
+    'C · Circular phase portrait / Lissajous',
+    'X = x[n], Y = x[n+L], де L — фіксована затримка, близька до чверті періоду опорної частоти. Це геометрія взаємозалежності семплів, а не графік часу.',
+    'Синус дає еліпс або коло; гармоніки утворюють петлі. Фіксована затримка означає, що при зміні висоти геометрія теж змінюється.',
+  ],
 };
-let audio=null,stream=null,analyser=null,buffer=null,raf=0,start=performance.now(),micOn=false;
-const N=1024,SR=48000;
-function freqAt(t,s){switch(s){
-case'plus5':return 440*Math.pow(2,5/1200);
-case'drift':return 430+25*Math.min(1,t/8);
-case'vibratoSlow':return 440*Math.pow(2,(28*Math.sin(2*Math.PI*4.5*t))/1200);
-case'vibratoFast':return 440*Math.pow(2,(65*Math.sin(2*Math.PI*7.5*t))/1200);
-case'glide':return 330+220*Math.min(1,t/3);
-case'octave':return t<2?440:880;
-case'noise':return 440*Math.pow(2,(18*Math.sin(2*Math.PI*2.7*t)+10*Math.sin(2*Math.PI*9*t))/1200);
-default:return 440;
-}}
-function sampleSignal(t,s){
-if(s==='pause' && (t%5)>2.6)return 0;
-if(s==='pluck'){const env=Math.exp(-Math.max(0,t%3)*2.7);return env*(Math.sin(2*Math.PI*freqAt(t,s)*t)+.22*Math.sin(4*Math.PI*freqAt(t,s)*t));}
-let f=freqAt(t,s),phase=2*Math.PI*(s==='glide'?330*t+(220/6)*t*t: s==='drift'?430*t+(25/16)*t*t/2: s==='octave'?(t<2?440*t:880*t-880):f*t);
-if(s==='harmonics')return .72*Math.sin(phase)+.34*Math.sin(2*phase+.2)+.2*Math.sin(3*phase+.5)+.1*Math.sin(4*phase);
-let v=Math.sin(phase);
-if(s==='noise')v=.78*v+.22*(Math.random()*2-1);
-return v;
+
+let audioContext = null;
+let mediaStream = null;
+let analyser = null;
+let animationFrame = 0;
+let sessionStart = performance.now();
+let micEnabled = false;
+let previousDraw = 0;
+const frameInterval = window.matchMedia('(max-width: 620px)').matches ? 1000 / 30 : 1000 / 60;
+
+function expectedFrequency(frame) {
+  const userValue = Number($('reference-frequency').value);
+  const validUserValue = Number.isFinite(userValue) && userValue >= 30 && userValue <= 2000;
+  return frame.frequencyHz ?? (validUserValue ? userValue : 440);
 }
-function getSamples(now){
-if(micOn&&analyser){analyser.getFloatTimeDomainData(buffer);return {data:buffer,rate:audio.sampleRate,freq:null};}
-const s=$('scenario').value,dt=1/SR,t0=(now-start)/1000,arr=new Float32Array(N);
-for(let i=0;i<N;i++){const t=t0-(N-1-i)*dt;arr[i]=sampleSignal(t,s);}
-return {data:arr,rate:SR,freq:freqAt(t0,s)};
+
+function readFrame(now) {
+  if (micEnabled && analyser && audioContext) {
+    analyser.getFloatTimeDomainData(micBuffer);
+    return { data: micBuffer, sampleRateHz: audioContext.sampleRate, frequencyHz: null };
+  }
+
+  const endTimeSeconds = (now - sessionStart) / 1000;
+  const scenario = $('scenario').value;
+  fillSyntheticFrame(syntheticBuffer, syntheticSampleRate, endTimeSeconds, scenario);
+  return {
+    data: syntheticBuffer,
+    sampleRateHz: syntheticSampleRate,
+    frequencyHz: instantaneousFrequencyHz(endTimeSeconds, scenario),
+  };
 }
-function rms(a){let v=0;for(let i=0;i<a.length;i++)v+=a[i]*a[i];return Math.sqrt(v/a.length);}
-function drawCircle(cx,cy,r){ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.setLineDash([5,8]);ctx.strokeStyle='#48606d';ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([]);}
-function polar(data,phaseLocked){
-const cx=360,cy=360,R=220,amp=125;drawCircle(cx,cy,R);
-let values=data,offset=0,count=data.length;
-if(phaseLocked){
-let crossing=-1;for(let i=2;i<data.length;i++){if(data[i-1]<=0&&data[i]>0){crossing=i;break;}}
-if(crossing>=0){let end=-1;for(let i=crossing+2;i<data.length;i++){if(data[i-1]<=0&&data[i]>0){end=i;break;}}
-if(end>crossing+8){offset=crossing;count=end-crossing;}}
+
+function amplitudeScaleFor(samples, baseScale) {
+  if (!$('auto-scale').checked) return baseScale * Number($('gain').value);
+  let peak = 0;
+  for (let index = 0; index < samples.length; index += 1) {
+    peak = Math.max(peak, Math.abs(samples[index]));
+  }
+  return (baseScale * Number($('gain').value)) / Math.max(0.08, peak);
 }
-ctx.beginPath();
-for(let j=0;j<count;j++){const idx=phaseLocked?offset+j:j;const v=data[idx%data.length];const theta=2*Math.PI*j/count-Math.PI/2;const radius=R+v*amp*Number($('gain').value);const x=cx+Math.cos(theta)*radius,y=cy+Math.sin(theta)*radius;if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
-ctx.closePath();ctx.strokeStyle='#7dd3c7';ctx.lineWidth=3;ctx.stroke();
+
+function drawReferenceCircle(radius) {
+  context.beginPath();
+  context.arc(360, 360, radius, 0, Math.PI * 2);
+  context.setLineDash([5, 8]);
+  context.strokeStyle = '#48606d';
+  context.lineWidth = 1.5;
+  context.stroke();
+  context.setLineDash([]);
 }
-function portrait(data,rate){
-const cx=360,cy=360,scale=230*Number($('gain').value);drawCircle(cx,cy,230);
-const lag=Math.max(1,Math.round(rate/(4*440)));
-ctx.beginPath();for(let i=0;i<data.length-lag;i++){const x=cx+data[i]*scale,y=cy-data[i+lag]*scale;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
-ctx.strokeStyle='#7dd3c7';ctx.lineWidth=2.2;ctx.stroke();
-ctx.fillStyle='#a9bac4';ctx.font='16px system-ui';ctx.fillText('X = x[n]',280,665);ctx.fillText('Y = x[n + L]',280,688);
+
+function drawPath(points, closePath = false) {
+  if (points.length < 2) return;
+  context.beginPath();
+  context.moveTo(points[0].x, points[0].y);
+  for (let index = 1; index < points.length; index += 1) {
+    context.lineTo(points[index].x, points[index].y);
+  }
+  if (closePath) context.closePath();
+  context.strokeStyle = '#7dd3c7';
+  context.lineWidth = 2.8;
+  context.lineJoin = 'round';
+  context.lineCap = 'round';
+  context.stroke();
 }
-function frame(now){
-ctx.clearRect(0,0,720,720);const mode=$('mode').value;const obj=getSamples(now),data=obj.data;
-if(mode==='portrait')portrait(data,obj.rate);else polar(data,mode==='locked');
-const rv=rms(data);$('rms').textContent=rv.toFixed(3);$('count').textContent=String(data.length);
-$('freq').textContent=obj.freq===null?'— (мікрофон)':obj.freq.toFixed(2)+' Hz';
-$('source').textContent=micOn?'Мікрофон': 'Синтетичний сигнал';
-$('explainTitle').textContent=explanations[mode][0];$('explain').textContent=explanations[mode][1];$('caution').textContent=explanations[mode][2];
-raf=requestAnimationFrame(frame);
+
+function drawMode(frame) {
+  const { data, sampleRateHz } = frame;
+  const mode = $('mode').value;
+  const referenceHz = expectedFrequency(frame);
+  drawReferenceCircle(220);
+
+  if (mode === 'polar') {
+    const points = polarWaveformPoints(
+      data, 360, 360, 220, amplitudeScaleFor(data, 115), reusablePoints.polar,
+    );
+    drawPath(points, false);
+    $('status').textContent = 'Polar waveform: показано часові семпли у вікні; кінець вікна навмисно не з’єднано з початком.';
+    return;
+  }
+
+  if (mode === 'locked') {
+    const cycle = findRisingZeroCrossingCycle(data, sampleRateHz, referenceHz);
+    if (!cycle) {
+      $('status').textContent = 'Цикл не захоплено: немає достатньо чистої пари перетинів поблизу опорної частоти.';
+      return;
+    }
+    const points = phaseLockedWaveformPoints(
+      data, cycle, 360, 360, 220, amplitudeScaleFor(data, 115), 256, reusablePoints.locked,
+    );
+    drawPath(points, true);
+    $('status').textContent = 'Захоплений цикл: приблизно ' + cycle.frequencyHz.toFixed(1) + ' Hz; опора ' + referenceHz.toFixed(1) + ' Hz. Це лише синхронізація малюнка.';
+    return;
+  }
+
+  const lag = Math.max(1, Math.round(sampleRateHz / (4 * referenceHz)));
+  if (lag >= data.length) {
+    $('status').textContent = 'Затримка фазового портрета перевищує довжину аудіовікна.';
+    return;
+  }
+  const points = phasePortraitPoints(
+    data, lag, 360, 360, amplitudeScaleFor(data, 205), reusablePoints.portrait,
+  );
+  drawPath(points, false);
+  $('status').textContent = 'Phase portrait: L = ' + lag + ' samples; опорна частота ' + referenceHz.toFixed(1) + ' Hz.';
 }
-function stopMic(){if(stream)stream.getTracks().forEach(t=>t.stop());if(audio)audio.close();stream=null;audio=null;analyser=null;buffer=null;micOn=false;$('mic').textContent='Увімкнути мікрофон';}
-$('mic').addEventListener('click',async()=>{
-if(micOn){stopMic();return;}
-try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});audio=new AudioContext();analyser=audio.createAnalyser();analyser.fftSize=1024;analyser.smoothingTimeConstant=0;audio.createMediaStreamSource(stream).connect(analyser);buffer=new Float32Array(analyser.fftSize);micOn=true;$('mic').textContent='Вимкнути мікрофон';}
-catch(e){alert('Не вдалося отримати мікрофон: '+e.message);}
+
+function stopMicrophone() {
+  if (mediaStream) mediaStream.getTracks().forEach((track) => track.stop());
+  if (audioContext) void audioContext.close();
+  mediaStream = null;
+  audioContext = null;
+  analyser = null;
+  micEnabled = false;
+  $('mic').textContent = 'Увімкнути мікрофон';
+}
+
+function render(now) {
+  animationFrame = requestAnimationFrame(render);
+  if (now - previousDraw < frameInterval) return;
+  previousDraw = now;
+
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  const frame = readFrame(now);
+  drawMode(frame);
+
+  const rms = rootMeanSquare(frame.data);
+  $('source').textContent = micEnabled ? 'Мікрофон' : 'Синтетичний сигнал';
+  $('freq').textContent = frame.frequencyHz === null ? '— (мікрофон)' : frame.frequencyHz.toFixed(2) + ' Hz';
+  $('rms').textContent = rms.toFixed(4);
+  $('window').textContent = (1000 * frame.data.length / frame.sampleRateHz).toFixed(1) + ' ms';
+  $('count').textContent = String(frame.data.length);
+
+  const mode = $('mode').value;
+  $('explainTitle').textContent = details[mode][0];
+  $('explain').textContent = details[mode][1];
+  $('caution').textContent = details[mode][2];
+}
+
+$('mic').addEventListener('click', async () => {
+  if (micEnabled) {
+    stopMicrophone();
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia) {
+    $('status').textContent = 'Мікрофон недоступний: відкрий цю лабораторію через HTTPS або localhost у браузері з підтримкою Web Audio API.';
+    return;
+  }
+  try {
+    mediaStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+    audioContext = new AudioContext();
+    analyser = audioContext.createAnalyser();
+    analyser.fftSize = sampleCount;
+    analyser.smoothingTimeConstant = 0;
+    audioContext.createMediaStreamSource(mediaStream).connect(analyser);
+    micEnabled = true;
+    $('mic').textContent = 'Вимкнути мікрофон';
+    $('status').textContent = 'Мікрофон активний. Опорну частоту для phase-lock введи вручну; аналізатор висоти тут не запускається.';
+  } catch (error) {
+    stopMicrophone();
+    $('status').textContent = 'Не вдалося отримати мікрофон: ' + (error instanceof Error ? error.message : String(error));
+  }
 });
-$('reset').addEventListener('click',()=>{start=performance.now();});
-$('scenario').addEventListener('change',()=>{if(micOn)stopMic();start=performance.now();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else{start=performance.now();raf=requestAnimationFrame(frame);}});
-window.addEventListener('beforeunload',stopMic);
-raf=requestAnimationFrame(frame);
-})();
+
+$('scenario').addEventListener('change', () => {
+  if (micEnabled) stopMicrophone();
+  sessionStart = performance.now();
+});
+$('reset').addEventListener('click', () => {
+  sessionStart = performance.now();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    cancelAnimationFrame(animationFrame);
+  } else {
+    previousDraw = 0;
+    animationFrame = requestAnimationFrame(render);
+  }
+});
+window.addEventListener('beforeunload', stopMicrophone);
+
+animationFrame = requestAnimationFrame(render);
 </script>
-</body></html>
+</body>
+</html>
