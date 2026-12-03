@@ -245,6 +245,51 @@ export function rootMeanSquare(samples: Float32Array): number {
   return Math.sqrt(sumSquares / samples.length);
 }
 
+/**
+ * Remove the mean/DC offset into a caller-owned buffer.
+ * Returns the removed mean. A caller may pass the same buffer for in-place use.
+ */
+export function removeDcOffset(samples: Float32Array, target: Float32Array): number {
+  if (target.length !== samples.length) {
+    throw new RangeError('DC-removal output buffer must match the input length.');
+  }
+  if (samples.length === 0) return 0;
+
+  let sum = 0;
+  for (let index = 0; index < samples.length; index += 1) sum += samples[index]!;
+  const mean = sum / samples.length;
+  for (let index = 0; index < samples.length; index += 1) {
+    target[index] = samples[index]! - mean;
+  }
+  return mean;
+}
+
+/**
+ * Peak-normalise a waveform into a caller-owned buffer.
+ * Returns the raw peak amplitude before normalisation; silence remains silence.
+ * RMS/loudness must be measured from the original samples, not this buffer.
+ */
+export function normalizePeak(samples: Float32Array, target: Float32Array): number {
+  if (target.length !== samples.length) {
+    throw new RangeError('Peak-normalisation output buffer must match the input length.');
+  }
+
+  let peak = 0;
+  for (let index = 0; index < samples.length; index += 1) {
+    peak = Math.max(peak, Math.abs(samples[index]!));
+  }
+
+  if (peak === 0) {
+    target.set(samples);
+    return 0;
+  }
+
+  for (let index = 0; index < samples.length; index += 1) {
+    target[index] = samples[index]! / peak;
+  }
+  return peak;
+}
+
 /** Convert a time-domain window to a polar waveform. Angle is sample time; radius is signed amplitude. */
 export function polarWaveformPoints(
   samples: Float32Array,
