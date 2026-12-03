@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кругова осцилограма — прототип</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 14px/1.5 system-ui, sans-serif; background: #0d1117; color: #e6edf3; }
+  main { display: grid; grid-template-columns: minmax(320px, 1fr) 340px; gap: 24px; padding: 24px; max-width: 1180px; margin: 0 auto; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.lede { margin: 0 0 20px; color: #8b949e; }
+  canvas { width: 100%; height: auto; display: block; background: #0b0f14; border-radius: 12px; }
+  fieldset { border: 1px solid #30363d; border-radius: 10px; margin: 0 0 16px; padding: 12px 14px; }
+  legend { padding: 0 6px; color: #8b949e; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  label { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; cursor: pointer; }
+  label span.hint { color: #6e7681; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td { padding: 3px 0; }
+  td:last-child { text-align: right; font-variant-numeric: tabular-nums; color: #7ee787; }
+  .note { color: #8b949e; font-size: 13px; border-left: 3px solid #30363d; padding-left: 12px; margin: 12px 0 0; }
+  .warn { border-left-color: #d29922; color: #d29922; }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h1>Кругова осцилограма</h1>
+    <p class="lede">Три подання сирої форми хвилі. Прототип, не інтеграція.</p>
+    <canvas id="dial" width="720" height="720" aria-label="Кругова осцилограма"></canvas>
+    <p class="note" id="explain"></p>
+  </section>
+
+  <aside>
+    <fieldset>
+      <legend>Сигнал</legend>
+      <label><input type="radio" name="signal" value="sine" checked> <span>1. Синус 440 Гц</span></label>
+      <label><input type="radio" name="signal" value="sharp5"> <span>2. Нота +5 центів</span></label>
+      <label><input type="radio" name="signal" value="drift"> <span>3. Повільне відхилення</span></label>
+      <label><input type="radio" name="signal" value="vibrato"> <span>4. Вібрато 5 Гц, 30 ¢</span></label>
+      <label><input type="radio" name="signal" value="glide"> <span>5. Плавний перехід</span></label>
+      <label><input type="radio" name="signal" value="octave"> <span>6. Стрибок на октаву</span></label>
+      <label><input type="radio" name="signal" value="attack"> <span>7. Різка атака</span></label>
+      <label><input type="radio" name="signal" value="silence"> <span>8. Пауза</span></label>
+      <label><input type="radio" name="signal" value="rich"> <span>9. Багато гармонік</span></label>
+      <label><input type="radio" name="signal" value="noise"> <span>10. Шум</span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Вікно для полярної хвилі</legend>
+      <label><input type="radio" name="window" value="full" checked> <span>Повний кадр 85 мс<br><span class="hint">44 періоди — крива обертається 44 рази</span></span></label>
+      <label><input type="radio" name="window" value="period"> <span>Рівно один період<br><span class="hint">одне чисте кільце</span></span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Подання</legend>
+      <label><input type="radio" name="mode" value="polar" checked> <span>Полярна хвиля<br><span class="hint">кут = час, радіус = амплітуда</span></span></label>
+      <label><input type="radio" name="mode" value="locked"> <span>Фазово-замкнена<br><span class="hint">один період навколо кола</span></span></label>
+      <label><input type="radio" name="mode" value="portrait"> <span>Фазовий портрет<br><span class="hint">семпл проти зсунутого</span></span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Виміри</legend>
+      <table>
+        <tr><td>Основна</td><td id="m-f0">—</td></tr>
+        <tr><td>Точок</td><td id="m-points">—</td></tr>
+        <tr><td>Розмах радіуса</td><td id="m-spread">—</td></tr>
+        <tr><td>Стабільність форми</td><td id="m-stability">—</td></tr>
+        <tr><td>Час кадру</td><td id="m-time">—</td></tr>
+      </table>
+    </fieldset>
+    <p class="note warn">Форма хвилі показує <strong>тембр</strong>, а не висоту. Зміна форми не означає фальшивої ноти.</p>
+  </aside>
+</main>
+
+<script>
+const SR = 48000;
+const N = 4096;
+const PERIODS = { sine: 440, sharp5: 440 * Math.pow(2, 5/1200), drift: 440, vibrato: 440,
+                  glide: 440, octave: 440, attack: 440, silence: 440, rich: 440, noise: 440 };
+
+let seed = 12345;
+function random() { seed = (seed * 1103515245 + 12345) % 2147483648; return (seed / 2147483648) * 2 - 1; }
+
+function makeSignal(kind) {
+  const out = new Float32Array(N);
+  for (let i = 0; i < N; i += 1) {
+    const t = i / SR;
+    let v = 0;
+    switch (kind) {
+      case 'sine': v = 0.8 * Math.sin(2*Math.PI*440*t); break;
+      case 'sharp5': v = 0.8 * Math.sin(2*Math.PI*(440*Math.pow(2,5/1200))*t); break;
+      case 'drift': {
+        const f = 440 * Math.pow(2, (40 * t / 0.0853) / 1200);
+        v = 0.8 * Math.sin(2*Math.PI*f*t);
+        break;
+      }
+      case 'vibrato': {
+        const f = 440 * Math.pow(2, (30*Math.sin(2*Math.PI*5*t))/1200);
+        v = 0.8 * Math.sin(2*Math.PI*f*t);
+        break;
+      }
+      case 'glide': {
+        const f = 440 * Math.pow(2, (200*t/0.0853)/1200);
+        v = 0.8 * Math.sin(2*Math.PI*f*t);
+        break;
+      }
+      case 'octave': v = 0.8 * Math.sin(2*Math.PI*880*t); break;
+      case 'attack': v = 0.8 * Math.sin(2*Math.PI*440*t) * Math.exp(-t*60); break;
+      case 'silence': v = 0; break;
+      case 'rich': {
+        const w = [1, 0.6, 0.4, 0.25, 0.15, 0.1];
+        w.forEach((a, k) => { v += a * Math.sin(2*Math.PI*440*(k+1)*t); });
+        v *= 0.45;
+        break;
+      }
+      case 'noise': v = 0.5 * random(); break;
+    }
+    out[i] = v;
+  }
+  return out;
+}
+
+const span = 0.35;
+
+function polar(samples, resolution = 360) {
+  let peak = 0, sum = 0;
+  for (const s of samples) { peak = Math.max(peak, Math.abs(s)); sum += s; }
+  if (peak < 1e-4) return [];
+  const centre = sum / samples.length;
+  const pts = [];
+  for (let i = 0; i < resolution; i += 1) {
+    const pos = (i / resolution) * samples.length;
+    const lo = Math.floor(pos), fr = pos - lo;
+    const a = (samples[lo % samples.length] ?? 0) - centre;
+    const b = (samples[(lo + 1) % samples.length] ?? 0) - centre;
+    const v = a + (b - a) * fr;
+    pts.push({ angleDeg: (i / resolution) * 360, radius: 1 - span/2 + (v/peak)*(span/2) });
+  }
+  return pts;
+}
+
+function locked(samples, period, resolution = 360) {
+  if (!(period >= 2) || period > samples.length / 2) return [];
+  let peak = 0, sum = 0;
+  for (const s of samples) { peak = Math.max(peak, Math.abs(s)); sum += s; }
+  if (peak < 1e-4) return [];
+  const centre = sum / samples.length;
+  const c = samples.map((s) => s - centre);
+  let start = -1;
+  for (let i = 1; i < c.length; i += 1) if (c[i-1] <= 0 && c[i] > 0) { start = i; break; }
+  if (start < 0) return [];
+  const pts = [];
+  for (let i = 0; i < resolution; i += 1) {
+    const pos = start + (i / resolution) * period;
+    const lo = Math.floor(pos), fr = pos - lo;
+    const a = c[lo % c.length] ?? 0, b = c[(lo + 1) % c.length] ?? 0;
+    const v = a + (b - a) * fr;
+    pts.push({ angleDeg: (i / resolution) * 360, radius: 1 - span/2 + (v/peak)*(span/2) });
+  }
+  return pts;
+}
+
+function portrait(samples, period, resolution = 360) {
+  let peak = 0, sum = 0;
+  for (const s of samples) { peak = Math.max(peak, Math.abs(s)); sum += s; }
+  if (peak < 1e-4) return [];
+  const centre = sum / samples.length;
+  const delay = Math.max(1, Math.round(period / 4));
+  const count = Math.min(resolution, samples.length - delay);
+  if (count < 8) return [];
+  const pts = [];
+  for (let i = 0; i < count; i += 1) {
+    const x = (samples[i] - centre) / peak;
+    const y = (samples[i + delay] - centre) / peak;
+    pts.push({
+      angleDeg: ((Math.atan2(x, y) * 180) / Math.PI + 360) % 360,
+      radius: 1 - span/2 + Math.min(1, Math.hypot(x, y) / Math.SQRT2) * (span/2),
+    });
+  }
+  return pts;
+}
+
+function stability(a, b) {
+  if (!a.length || !b.length) return 0;
+  const n = Math.min(a.length, b.length);
+  let d = 0;
+  for (let i = 0; i < n; i += 1) d += Math.abs(a[i].radius - b[i].radius);
+  return Math.max(0, Math.min(1, 1 - (d / n) / span));
+}
+
+const NOTES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const canvas = document.getElementById('dial');
+const ctx = canvas.getContext('2d');
+
+function draw(points, colour) {
+  const w = canvas.width, h = canvas.height;
+  const cx = w/2, cy = h/2, R = Math.min(w, h) * 0.42;
+  ctx.clearRect(0, 0, w, h);
+
+  // Зовнішнє кільце й позначки нот — та сама геометрія, що на циферблаті.
+  ctx.strokeStyle = '#21262d'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, R * (1 - span), 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#484f58'; ctx.font = '16px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  NOTES.forEach((name, index) => {
+    const a = (index / 12) * Math.PI * 2;
+    const x = cx + Math.sin(a) * (R + 22), y = cy - Math.cos(a) * (R + 22);
+    ctx.fillText(name, x, y);
+  });
+
+  if (!points.length) {
+    ctx.fillStyle = '#6e7681'; ctx.font = '20px system-ui';
+    ctx.fillText('сигналу немає', cx, cy);
+    return;
+  }
+
+  ctx.strokeStyle = colour; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  points.forEach((p, index) => {
+    const a = (p.angleDeg * Math.PI) / 180;
+    const r = R * p.radius;
+    const x = cx + Math.sin(a) * r, y = cy - Math.cos(a) * r;
+    if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+let previous = [];
+
+function render() {
+  const signal = document.querySelector('input[name=signal]:checked').value;
+  const mode = document.querySelector('input[name=mode]:checked').value;
+  const samples = makeSignal(signal);
+  const f0 = PERIODS[signal];
+  const period = SR / f0;
+
+  const windowMode = document.querySelector('input[name=window]:checked').value;
+  const polarSamples = windowMode === 'period'
+    ? samples.subarray(0, Math.max(8, Math.round(period)))
+    : samples;
+
+  const t0 = performance.now();
+  let points, colour;
+  if (mode === 'polar') { points = polar(polarSamples); colour = '#58a6ff'; }
+  else if (mode === 'locked') { points = locked(samples, period); colour = '#7ee787'; }
+  else { points = portrait(samples, period); colour = '#d2a8ff'; }
+  const elapsed = performance.now() - t0;
+
+  draw(points, colour);
+
+  const radii = points.map((p) => p.radius);
+  document.getElementById('m-f0').textContent = f0.toFixed(2) + ' Гц';
+  document.getElementById('m-points').textContent = points.length;
+  document.getElementById('m-spread').textContent = radii.length
+    ? (Math.max(...radii) - Math.min(...radii)).toFixed(3) : '—';
+  document.getElementById('m-stability').textContent = previous.length
+    ? (stability(previous, points) * 100).toFixed(0) + ' %' : '—';
+  document.getElementById('m-time').textContent = elapsed.toFixed(3) + ' мс';
+  previous = points;
+
+  const text = {
+    polar: windowMode === 'period'
+      ? 'Кут — позиція семпла в часі, радіус — амплітуда. Вікно в один період дає одне чисте кільце: саме так режим і має працювати.'
+      : 'Те саме, але вікно 85 мс при 440 Гц містить 44 періоди: крива обертається навколо центра 44 рази. Це не дефект коду — так поводиться будь-яка полярна хвиля на довгому вікні.',
+    locked: 'Один період, розкладений навколо кола, з вирівнюванням фази. Показує тембр: синус — рівне кільце, багата гармоніками труба — хвилясте. Висоти тут не видно.',
+    portrait: 'Семпл проти того самого сигналу через чверть періоду. Синус — коло, друга гармоніка — вісімка. Фігура залежить від фази початку вікна.',
+  };
+  document.getElementById('explain').textContent = text[mode];
+}
+
+document.querySelectorAll('input[name=signal], input[name=mode], input[name=window]').forEach((input) => {
+  input.addEventListener('change', render);
+});
+render();
+</script>
+</body>
+</html>
