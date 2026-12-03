@@ -38,3 +38,10 @@ Unit tests перевіряють адаптер часу/частоти та в
 Цей PR лишається **окремим mic/YIN лабораторним spike**. Його незалежний `AudioContext`/`AnalyserNode` потрібен тільки для експерименту з реальним входом у цій лабораторній сторінці; цей шлях не слід переносити в production. Майбутній production renderer має споживати вже прийнятий та octave-stabilized результат чинного tracker із `main.ts`, ціль активного профілю, confidence і monotonic timestamp, передаючи їх у `HoldRingSession`. Не створювати другий YIN/median/octave pipeline.
 
 Злиття #282 не звільняє автоматично production ownership для `index.html`, `src/main.ts`, `src/styles.css`. До production PR потрібна окрема узгоджена передача цих файлів і ручне microphone/device acceptance.
+
+
+## Автоматична перевірка synthetic microphone
+
+Окремий GitHub Actions workflow `.github/workflows/hold-ring-live-mic-smoke.yml` подає детермінований 440 Hz PCM/WAV у Chromium через fake-capture device. Він перевіряє відкриття `getUserMedia`, появу впевненої YIN-оцінки, A4 readout, target change (від'ємні cents відносно 445 Hz), stop/silent state та керування мікрофоном на desktop і 320 CSS px. PNG зберігаються в Actions artifact.
+
+Це автоматична перевірка **синтетичного browser input**, не реальний інструмент/мікрофон і не фізичний Android acceptance. Для production readiness усе ще потрібні ручні desktop/device тести з реальним сигналом, перевірка octave transition та TalkBack/VoiceOver.
