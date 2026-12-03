@@ -28,6 +28,7 @@ import {
 } from './core/bore';
 import { analyzeOrnamentTrace } from './core/ornament';
 import { registerCrossing } from './core/register-break';
+import { summariseRegisterSweep, type RegisterObservation } from './core/register-sweep';
 import { comparePitchContoursDtw } from './core/contour-dtw';
 import { buildTraceChart, segmentPath } from './core/trace-chart';
 import { describeReferencePitch } from './core/reference-pitch';
@@ -103,6 +104,8 @@ const ornamentDuration = byId<HTMLElement>('ornament-duration');
 const ornamentSamples = byId<HTMLElement>('ornament-samples');
 const ornamentInterval = byId<HTMLElement>('ornament-interval');
 const ornamentRegisterBreak = byId<HTMLElement>('ornament-register-break');
+const registerSweepRows = byId<HTMLElement>('register-sweep-rows');
+const registerSweepSummary = byId<HTMLElement>('register-sweep-summary');
 const ornamentGlide = byId<HTMLElement>('ornament-glide');
 const ornamentMonotonicity = byId<HTMLElement>('ornament-monotonicity');
 const ornamentTurns = byId<HTMLElement>('ornament-turns');
@@ -269,6 +272,15 @@ let manualSaSource: 'manual' | 'measured' = restoredSaSetting?.source ?? 'manual
 let manualSaSavedAt: string | null = restoredSaSetting?.savedAt ?? null;
 
 let referenceA4Hz = DEFAULT_REFERENCE_A4_HZ;
+
+/**
+ * Перелік регістрового зламу: на яких ступенях дванадцята тримається.
+ *
+ * Заповнюється само, поки тюнер слухає: якщо гравець утримує ноту поблизу
+ * третьої гармоніки ступеня, це і є спроба взяти дванадцяту.
+ */
+const registerObservations = new Map<string, RegisterObservation>();
+let registerHoldCandidate: { degreeId: string; hz: number; sinceMs: number } | null = null;
 const importedProfileDefinitions: ProfileDefinition[] = [];
 
 /**
@@ -877,6 +889,80 @@ function moveDialNeedle(frequencyHz: number | null) {
   dialNeedle.style.transform = `rotate(${angle.toFixed(3)}deg)`;
 }
 
+
+/**
+ * Записує спробу взяти дванадцяту над ступенем.
+ *
+ * Нічого не питає в гравця: якщо нота вже тримається поблизу 3·f₀ ступеня
+ * довше за поріг, це спроба, і її видно з самого сигналу. Гравець просто грає
+ * вгору — а таблиця заповнюється.
+ */
+function noteRegisterAttempt(frequencyHz: number, nowMs: number): void {
+  const profile = activeProfile();
+  let match: { degreeId: string; targetHz: number } | null = null;
+  for (const note of profile.notes) {
+    const targetHz = note.frequencyHz * 3;
+    const cents = Math.abs(1200 * Math.log2(frequencyHz / targetHz));
+    if (cents <= 50) {
+      match = { degreeId: note.id, targetHz };
+      break;
+    }
+  }
+
+  if (match === null) {
+    registerHoldCandidate = null;
+    return;
+  }
+
+  if (registerHoldCandidate === null || registerHoldCandidate.degreeId !== match.degreeId) {
+    registerHoldCandidate = { degreeId: match.degreeId, hz: frequencyHz, sinceMs: nowMs };
+    return;
+  }
+
+  const holdMs = nowMs - registerHoldCandidate.sinceMs;
+  if (holdMs < 300) return;
+
+  const previous = registerObservations.get(match.degreeId);
+  // Тримаємо найдовше втримане значення: короткий спалах не має перекривати
+  // справжню спробу, а повторна спроба — покращувати результат.
+  if (previous === undefined || holdMs > previous.holdMs) {
+    registerObservations.set(match.degreeId, {
+      degreeId: match.degreeId,
+      reachedHz: frequencyHz,
+      holdMs,
+    });
+    renderRegisterSweep();
+  }
+}
+
+function renderRegisterSweep(): void {
+  const sweep = summariseRegisterSweep(activeProfile(), [...registerObservations.values()]);
+  registerSweepSummary.textContent = sweep.sentence;
+  registerSweepSummary.dataset.conclusive = String(sweep.conclusive);
+
+  const rows = sweep.degrees.map((degree) => {
+    const row = document.createElement('tr');
+    row.dataset.verdict = degree.verdict;
+    const label = document.createElement('th');
+    label.scope = 'row';
+    label.textContent = degree.label;
+    const target = document.createElement('td');
+    target.textContent = `${degree.targetHz.toFixed(1)} Hz`;
+    const verdict = document.createElement('td');
+    verdict.textContent = REGISTER_VERDICT_LABEL[degree.verdict];
+    row.append(label, target, verdict);
+    return row;
+  });
+  registerSweepRows.replaceChildren(...rows);
+}
+
+const REGISTER_VERDICT_LABEL: Record<string, string> = {
+  sustained: 'тримається',
+  'fell-back': 'провалилась в основну',
+  between: 'не влучив',
+  'not-attempted': '—',
+};
+
 function renderPitch(frequencyHz: number | null) {
   if (frequencyHz === null) {
     measuredFrequency.innerHTML = '—.— <small>Hz</small>';
@@ -1211,6 +1297,7 @@ function refreshProfiles() {
   const previousId = currentTarget.id;
   profiles = resolveProfiles(referenceA4Hz);
   renderReferenceExplainer();
+renderRegisterSweep();
   const profile = activeProfile();
   currentTarget = selectableNotes(profile).find((item) => item.id === previousId) ?? selectableNotes(profile)[0]!;
   manualTargetId = currentTarget.id;
@@ -1665,6 +1752,7 @@ function tick() {
       if (traceRecorder.state === 'recording') {
         traceRecorder.add(performance.now() - traceStartedAt, smoothed);
       }
+      noteRegisterAttempt(smoothed, now);
       if (traceRecorder.state === 'complete') void stopOrnamentRecording();
       renderPitch(smoothed);
       const match = autoTarget ? nearestDegree(selectableNotes(activeProfile()), smoothed) : null;
