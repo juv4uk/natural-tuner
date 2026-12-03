@@ -118,7 +118,7 @@ raf=requestAnimationFrame(frame);
 function stopMic(){if(stream)stream.getTracks().forEach(t=>t.stop());if(audio)audio.close();stream=null;audio=null;analyser=null;buffer=null;micOn=false;$('mic').textContent='Увімкнути мікрофон';}
 $('mic').addEventListener('click',async()=>{
 if(micOn){stopMic();return;}
-try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});audio=new AudioContext();analyser=audio.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=0;audio.createMediaStreamSource(stream).connect(analyser);buffer=new Float32Array(analyser.fftSize);micOn=true;$('mic').textContent='Вимкнути мікрофон';}
+try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});audio=new AudioContext();analyser=audio.createAnalyser();analyser.fftSize=1024;analyser.smoothingTimeConstant=0;audio.createMediaStreamSource(stream).connect(analyser);buffer=new Float32Array(analyser.fftSize);micOn=true;$('mic').textContent='Вимкнути мікрофон';}
 catch(e){alert('Не вдалося отримати мікрофон: '+e.message);}
 });
 $('reset').addEventListener('click',()=>{start=performance.now();});
