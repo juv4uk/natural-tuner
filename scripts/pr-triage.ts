@@ -8,18 +8,23 @@
  * decision stays with the owner.
  */
 import { execFileSync } from 'node:child_process';
-import { orderForReview, triagePullRequest, type PullRequestFacts } from '../src/core/pr-triage';
+import {
+  orderForReview,
+  pathsFromCompleteGitTree,
+  triagePullRequest,
+  type GitTreeResponse,
+  type PullRequestFacts,
+} from '../src/core/pr-triage';
 
 const gh = (args: string[]): string => execFileSync('gh', args, { encoding: 'utf8' });
 
 // gh api needs the full repository path here: the shorthand resolves only when the
 // working directory already points at the repository.
 const repo = gh(['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner']).trim();
-const mainFiles = new Set(
-  gh(['api', `repos/${repo}/git/trees/main?recursive=1`, '--jq', '.tree[].path'])
-    .split('\n')
-    .filter(Boolean),
-);
+const mainTree = JSON.parse(
+  gh(['api', `repos/${repo}/git/trees/main?recursive=1`]),
+) as GitTreeResponse;
+const mainFiles = new Set(pathsFromCompleteGitTree(mainTree));
 
 const list = JSON.parse(
   gh([
@@ -50,13 +55,13 @@ const facts: PullRequestFacts[] = list.map((pr) => {
     mergeable: pr.mergeable,
     isDraft: pr.isDraft,
     files,
-    filesPresentInBase: files.filter((path) => mainFiles.has(path)),
+    filesPresentInMain: files.filter((path) => mainFiles.has(path)),
   };
 });
 
 const verdicts = orderForReview(facts.map((f) => triagePullRequest(f, { nowMs: Date.now() })));
 
-console.log(`${facts.length} відкритих PR · ${mainFiles.size} файлів у main\n`);
+console.log(`${facts.length} відкритих PR · ${mainFiles.size} файлів у main (метрики порівнюються саме з main)\n`);
 for (const verdict of verdicts) {
   const pr = facts.find((f) => f.number === verdict.number)!;
   console.log(
