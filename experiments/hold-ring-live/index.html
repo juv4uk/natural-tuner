@@ -155,7 +155,7 @@
 
   <script type="module">
     import { detectPitchYin } from '../../src/audio/yin.ts';
-    import { correctOctaveError, nearestEqualTemperedPitch } from '../../src/core/notes.ts';
+    import { nearestEqualTemperedPitch } from '../../src/core/notes.ts';
     import { holdRingArcPath, holdRingGeometry } from '../../src/core/visual-modes.ts';
     import { HoldRingSession } from '../../src/core/hold-ring-session.ts';
 
@@ -192,8 +192,6 @@
     let sampleBuffer = null;
     let animationFrame = 0;
     let lastAnalysisAt = 0;
-    let lastStableFrequency = null;
-    let octaveSuspectFrames = 0;
     let recentFrequencies = [];
     let lastAnnouncedVerdict = '';
 
@@ -223,17 +221,6 @@
       return sorted.length % 2 === 0
         ? (sorted[middle - 1] + sorted[middle]) / 2
         : sorted[middle];
-    }
-
-    function stabilise(frequencyHz) {
-      if (lastStableFrequency === null) return frequencyHz;
-      const folded = correctOctaveError(frequencyHz, lastStableFrequency, 45);
-      if (folded === frequencyHz) {
-        octaveSuspectFrames = 0;
-        return frequencyHz;
-      }
-      octaveSuspectFrames += 1;
-      return octaveSuspectFrames < 3 ? lastStableFrequency : folded;
     }
 
     function renderState(nowMs) {
@@ -306,11 +293,9 @@
         });
 
         if (estimate && estimate.periodicity >= 0.55) {
-          const stabilised = stabilise(estimate.frequencyHz);
-          recentFrequencies.push(stabilised);
+          recentFrequencies.push(estimate.frequencyHz);
           if (recentFrequencies.length > 5) recentFrequencies.shift();
           const smoothed = median(recentFrequencies);
-          lastStableFrequency = smoothed;
           const accepted = session.addMeasurement({
             frequencyHz: smoothed,
             targetFrequencyHz: Number(targetInput.value),
@@ -338,8 +323,6 @@
       audioContext = null;
       startButton.disabled = false;
       stopButton.disabled = true;
-      lastStableFrequency = null;
-      octaveSuspectFrames = 0;
       recentFrequencies = [];
       if (reset) session.reset();
       confidenceValue.textContent = '—';
@@ -374,8 +357,6 @@
         audioContext.createMediaStreamSource(stream).connect(analyser);
         sampleBuffer = new Float32Array(analyser.fftSize);
         session.reset();
-        lastStableFrequency = null;
-        octaveSuspectFrames = 0;
         recentFrequencies = [];
         lastAnalysisAt = 0;
         startButton.disabled = true;
