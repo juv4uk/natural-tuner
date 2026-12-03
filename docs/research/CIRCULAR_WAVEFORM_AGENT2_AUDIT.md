@@ -94,9 +94,9 @@ interface WaveformFrame {
 
 ## Мікрофон і мобільність
 
-У #260 використано `AnalyserNode.getFloatTimeDomainData()` з повторно використовуваним `Float32Array`; той самий PCM-буфер надходить у всі три режими. У закритій #264 використовувався `ScriptProcessorNode`, який MDN позначає deprecated і вказує AudioWorklet як заміну. В інтегрованому Natural Tuner найкраще повторно використати вже відкритий audio stream/буфер програми, а не відкривати окремий `getUserMedia()` для кожного графіка.
+У #260 використано `AnalyserNode.getFloatTimeDomainData()` з повторно використовуваним `Float32Array`; той самий PCM-буфер надходить у всі три режими. Після перенесення #269/#270 у канонічному модулі є DC-safe fold consistency та phase-smear gate; silence, DC-only і слабкий AC більше не можуть дати хибну високу оцінку. У закритій #264 використовувався `ScriptProcessorNode`, який MDN позначає deprecated і вказує AudioWorklet як заміну. В інтегрованому Natural Tuner найкраще повторно використати вже відкритий audio stream/буфер програми, а не відкривати окремий `getUserMedia()` для кожного графіка.
 
-Порівняльну модель на тих самих 11 сценаріях з PR #262 наведено в [CIRCULAR_WAVEFORM_CANONICAL_MATRIX.md](./CIRCULAR_WAVEFORM_CANONICAL_MATRIX.md). Це модельний розрахунок із правильним інтегруванням фази, не фізичний benchmark. У VISUAL_SCENARIOS знайдено контрактну неузгодженість: dropout має durationMs=1000, але dropoutAtMs=1200; сценарій завершується раніше за початок паузи. Потрібно виправити тривалість або час dropout. Фізичний Android/iOS FPS, батарея, затримка, TalkBack та акустичний запис у кімнаті ще не підтверджені.
+Порівняльну модель на тих самих 11 сценаріях з PR #262 наведено в [CIRCULAR_WAVEFORM_CANONICAL_MATRIX.md](./CIRCULAR_WAVEFORM_CANONICAL_MATRIX.md). Це модельний розрахунок із правильним інтегруванням фази, не фізичний benchmark. Початкову неузгодженість VISUAL_SCENARIOS виправлено агентом 3 у #262: dropout тепер має durationMs=1600 і dropoutAtMs=1200, тому канонічне PCM-вікно включає фактичну паузу. Фізичний Android/iOS FPS, батарея, затримка, TalkBack та акустичний запис у кімнаті ще не підтверджені.
 
 ### Джерела
 
