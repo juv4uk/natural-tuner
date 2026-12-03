@@ -17,3 +17,6 @@ coverage/
 
 # Written by scripts/journey-smoke.mjs
 .journey-smoke/
+
+# Written by scripts/pitch-accuracy.mjs
+.pitch-accuracy/
