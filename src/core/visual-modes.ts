@@ -143,7 +143,11 @@ export function holdRingState(
   const latestIsInTune = Math.abs(last.centsOffTarget) <= toleranceCents;
   const latestIntervalReachesNow = streakEndMs !== null &&
     Math.abs(streakEndMs - nowMs) <= 1e-6;
-  const inTuneFraction = Math.min(1, Math.max(0, inTuneDurationMs / windowMs));
+  const observedStartMs = Math.max(windowStartMs, eligible[0]!.tMs);
+  const observedDurationMs = Math.max(0, nowMs - observedStartMs);
+  const inTuneFraction = observedDurationMs > 0
+    ? Math.min(1, Math.max(0, inTuneDurationMs / observedDurationMs))
+    : 0;
 
   // A stale buffer must never report a current streak. Historical good time may
   // remain visible as a partial arc until it rolls out of the window.
@@ -155,7 +159,7 @@ export function holdRingState(
   if (silenceMs > gapMs) {
     verdict = 'silent';
     streakMs = 0;
-  } else if (validDurationMs <= 0 || eligible[0]!.tMs > windowStartMs) {
+  } else if (validDurationMs <= 0 || observedDurationMs < windowMs) {
     // The full rolling window has not elapsed yet. Show the partial arc, but
     // do not label a short, still-in-tune attack as an out-of-tune performance.
     verdict = 'warming';
