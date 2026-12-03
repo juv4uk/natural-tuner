@@ -200,3 +200,54 @@
 - [PR #263 — кругова осцилограма](https://github.com/juv4uk/natural-tuner/pull/263)
 - [PR #266 — двошаровий UX-перемикач](https://github.com/juv4uk/natural-tuner/pull/266)
 - [Mobile UX research README](https://github.com/juv4uk/natural-tuner/blob/research/visualization-mobile-ux/experiments/visualization-ux/README.md)
+
+
+## 13. Повторна координація з агентами 1–3 (оновлено після нових head)
+
+### Поточні перевірки
+
+| Напрям | PR | Поточний стан перевірок на перевіреному head |
+| --- | --- | --- |
+| Історія висоти | [#261](https://github.com/juv4uk/natural-tuner/pull/261) | CI + PR overlap успішні після виправлення тесту октавного переходу |
+| Осцилограма — PCM та три форми | [#260](https://github.com/juv4uk/natural-tuner/pull/260) | CI + PR overlap + Android debug успішні |
+| Осцилограма — DC/normalization/trace metrics і mic | [#267](https://github.com/juv4uk/natural-tuner/pull/267) | CI + PR overlap + Android debug успішні на head `936a8e7` |
+| Доповнення phase-smear | [#268](https://github.com/juv4uk/natural-tuner/pull/268) | PR overlap успішний; base — гілка #267 на попередньому SHA, потрібна звірка з актуальним #267 і повторний CI |
+| Альтернативна аналітика | [#262](https://github.com/juv4uk/natural-tuner/pull/262) | CI + PR overlap успішні; Android debug ще виконувався під час останньої перевірки |
+| UX family → mode | [#266](https://github.com/juv4uk/natural-tuner/pull/266) | CI + PR overlap успішні |
+| UX flat selector baseline | [#265](https://github.com/juv4uk/natural-tuner/pull/265) | CI + PR overlap успішні, включно з новими контрактними тестами |
+
+Це статуси GitHub Actions на відповідних head, а не результати фізичного тесту на смартфоні.
+
+### Уточнення вибору реалізації осцилограми
+
+Після перевірки актуального коду треба оновити попереднє твердження, що тільки #260 має повний live-mic шлях:
+
+- **#260** використовує `AnalyserNode.getFloatTimeDomainData()`, передає той самий PCM-блок у polar / locked / portrait, зберігає `Float32Array` та має математично коректні синтетичні сигнали: фаза обчислюється інтегралом миттєвої частоти. Для live-mic його phase-lock наразі бере вручну введену reference frequency, бо frame повертає `frequencyHz: null`.
+- **#267** на актуальному head також має mic PCM шлях для всіх трьох режимів, підлаштовує розрахунок під фактичний `AudioContext.sampleRate`, а його чисте ядро додає DC removal, peak normalization, trace motion і radius spread. Prototype HTML має окрему demo-оцінку F0 через autocorrelation; це не повинно перейти в основний застосунок як другий pitch tracker.
+- **#267: незакритий науковий дефект у demo playback.** У `makeSignal()` генерація drift/vibrato/glide/octave досі використовує `sin(2π·f(t)·t)`, що не дає заданої миттєвої частоти. До порівняння цих сценаріїв як валідних звукових прикладів потрібна неперервна фаза `φ(t)=2π∫f(τ)dτ`; відповідна реалізація і похідні тести вже є в #260 (`phaseCyclesAt` / `instantaneousFrequencyHz`). Зауваження передано Агенту 2.
+- **#268** додає числову перевірку фазового розмазування `smear = |f − f_ref| · T` і `foldConsistency`, щоб довге phase-fold window не видавало детюнінг за зміну тембру. Це корисне доповнення, але його PR має залишатися синхронізованим із поточним head #267 і повторно пройти CI до інтеграції.
+
+Тому зараз не треба інтегрувати #260 і #267 як дві повні паралельні реалізації. Пропонований координаційний підхід:
+1. Залишити #267 кандидатом основного renderer-ядра для трьох режимів, якщо автор закриє неправильний синтез часу та зафіксує phase-lock contract.
+2. Перенести/адаптувати з #260 **коректний інтеграл фази й derivative tests** як єдиний набір тестових сигналів; не дублювати аудіопотік.
+3. Включити #268 як невелике доповнення phase-smear/consistency лише після синхронізації base із актуальним #267 і зеленого CI.
+4. Для production shell передавати одну спільну аудіорамку `{ samples, sampleRateHz, firstSampleTimeSeconds, trackedF0Hz, targetF0Hz, signalPresent }`. Усі renderer-и читають той самий потік; не відкривають власні мікрофони й не запускають власний pitch tracker.
+5. Для phase-locked форму/тембр замикати по впевненій `trackedF0Hz`; `targetF0Hz` використовувати лише для окремого phase-error/cents діагностичного значення. За браку впевненості — `unlocked`.
+
+### Радіус історії висоти й центр циферблата
+
+У головному SVG циферблаті `viewBox=0 0 360 360`, а note markers лежать приблизно на радіусах 135–153. Це підтримує `outerRadius≈131`. Але центральний HTML readout у поточному CSS займає ширину 70% діаметра контейнера та має майже непрозорий radial background. Тому математичне `innerRadius=36` саме по собі не гарантує видимий слід: така частина може бути накрита центральним блоком.
+
+**Інтеграційне правило:** `innerRadius` визначається фактичною readout-safe boundary у SVG/CSS на desktop і mobile, а не лише бажаною довжиною математичного променя. Якщо центральний блок лишається такого розміру, слід має закінчуватися на його зовнішньому краю; якщо користувач хоче більше видимого променя — readout потрібно стиснути/перекомпонувати окремим UI PR. Критерій приймання: стабільна нота дає видиму пряму радіальну лінію від мітки до краю центрального readout, і текст readout не перекриває графік.
+
+### Рекомендована спільна навігація лишається
+
+- **Висота:** історія висоти (line / dots / ribbon), hold ring, vibrato compass.
+- **Форма хвилі:** polar time-window, phase-locked one-period shape, phase portrait.
+- **Тембр:** harmonic ring / spectrum.
+- Desktop: сімейство → компактні tabs режимів. Mobile 320–560 px: family selector + native select конкретного режиму. Один активний renderer; числовий pitch/target readout лишається постійним; розширені контроли сховані, коротка легенда доступна.
+
+Пов'язані результати:
+- [Порівняння родин від агента 3](https://github.com/juv4uk/natural-tuner/blob/feat/alt-visual-modes/docs/VISUAL_MODES_COMPARISON.md)
+- [Аудит кругових осцилограм агента 2](https://github.com/juv4uk/natural-tuner/blob/research/circular-waveform-prototypes/docs/research/CIRCULAR_WAVEFORM_AGENT2_AUDIT.md)
+- [Оновлений висновок у Issue #253](https://github.com/juv4uk/natural-tuner/issues/253)
