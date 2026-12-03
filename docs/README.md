@@ -90,8 +90,9 @@
 | :--- | :--- |
 | [research/THUMB-HOLES-RESEARCH.md](research/THUMB-HOLES-RESEARCH.md) | задні отвори: зібрана підстава |
 | [research/THUMB-HOLE-ACOUSTICS.md](research/THUMB-HOLE-ACOUSTICS.md) | акустика одного заднього отвору |
-
-Звіти напряму «кругова осцилограма» (`CIRCULAR_WAVEFORM_AGENT2_*`, `CIRCULAR_WAVEFORM_CANONICAL_MATRIX`) приходять разом із PR #260.
+| [research/CIRCULAR_WAVEFORM_AGENT2_AUDIT.md](research/CIRCULAR_WAVEFORM_AGENT2_AUDIT.md) | аудит PCM-обробки та обмежень |
+| [research/CIRCULAR_WAVEFORM_AGENT2_RESEARCH.md](research/CIRCULAR_WAVEFORM_AGENT2_RESEARCH.md) | дослідження трьох кругових режимів |
+| [research/CIRCULAR_WAVEFORM_CANONICAL_MATRIX.md](research/CIRCULAR_WAVEFORM_CANONICAL_MATRIX.md) | матриця канонічних сценаріїв і перевірок |
 
 ## Дані
 
