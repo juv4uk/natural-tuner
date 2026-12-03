@@ -14,7 +14,7 @@
 
 ## Сценарії
 
-Базова матриця відповідає канонічним 11 ідентифікаторам із Issue #253 / PR #262: stable-440, stable-plus-5c, slow-drift, vibrato-shallow, vibrato-wide, glissando, octave-jump, transient-attack, dropout, harmonic-rich-stable-f0 та noisy-tracking. Додано ще два профілі вібрато для порівняння швидкості й глибини.
+Базова матриця відповідає канонічним 11 ідентифікаторам із Issue #253 / PR #262: stable-440, stable-plus-5c, slow-drift, vibrato-shallow, vibrato-wide, glissando, octave-jump, transient-attack, dropout, harmonic-rich-stable-f0 та noisy-tracking. Сценарій transient-attack — це 150мс валідної ноти від різкої атаки, після якої потік вимірювань припиняється. Додано ще два профілі вібрато для порівняння швидкості й глибини.
 
 ## Достовірність і межі
 
