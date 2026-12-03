@@ -43,7 +43,7 @@
     .outer-ring { fill: none; stroke: rgba(125,211,199,.55); stroke-width: 1.8; }
     .inner-ring { fill: none; stroke: rgba(154,171,182,.24); stroke-width: 1; stroke-dasharray: 2 6; }
     .dial-tick { stroke: rgba(154,171,182,.42); stroke-width: 1.1; }
-    .dial-label { fill: var(--text); font-size: 10px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 2px; }
+    .dial-label { fill: var(--text); font-size: 12px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 2px; }
     .hold-ring-track { fill: none; stroke: rgba(154,171,182,.22); stroke-width: 4.5; }
     .hold-ring-arc {
       fill: none;
@@ -117,6 +117,7 @@
     .notes { margin: 18px 0 0; padding-left: 20px; color: var(--muted); line-height: 1.5; font-size: .84rem; }
     .notes li + li { margin-top: 5px; }
     @media (max-width: 560px) {
+      .dial-label { font-size: 16px; }
       body { padding-left: 12px; padding-right: 12px; }
       .controls { grid-template-columns: 1fr; }
       .panel { padding: 10px; }
