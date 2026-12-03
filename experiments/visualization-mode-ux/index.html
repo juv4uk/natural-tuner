@@ -384,13 +384,14 @@
                 <option value="steady">1 · Стабільний синус 440 Hz</option>
                 <option value="plus5">2 · Стабільно +5 cents</option>
                 <option value="drift">3 · Повільний дрейф інтонації</option>
-                <option value="vibrato">4 · Вібрато 5 Hz</option>
-                <option value="gliss">5 · Плавне глісандо</option>
-                <option value="octave">6 · Стрибок на октаву</option>
-                <option value="attack">7 · Коротка різка атака</option>
-                <option value="pause">8 · Пауза / втрачений сигнал</option>
-                <option value="harmonics">9 · Сильні гармоніки, F0 незмінна</option>
-                <option value="noise">10 · Шумний / нестабільний трекінг</option>
+                <option value="vibrato-shallow">4 · Неглибоке вібрато 4,5 Hz · ±12 cents</option>
+                <option value="vibrato-wide">5 · Глибоке вібрато 6 Hz · ±25 cents</option>
+                <option value="gliss">6 · Плавне глісандо</option>
+                <option value="octave">7 · Стрибок на октаву</option>
+                <option value="attack">8 · Коротка різка атака</option>
+                <option value="pause">9 · Пауза / втрачений сигнал</option>
+                <option value="harmonics">10 · Сильні гармоніки, F0 незмінна</option>
+                <option value="noise">11 · Шумний / нестабільний трекінг</option>
               </select>
             </div>
             <div class="control" id="style-control">
@@ -557,7 +558,9 @@
       function scenarioLabel(value) {
         const labels = {
           steady: 'стабільний синус 440 Hz', plus5: 'стабільна висота +5 cents',
-          drift: 'повільний дрейф інтонації', vibrato: 'вібрато 5 Hz',
+          drift: 'повільний дрейф інтонації',
+          'vibrato-shallow': 'неглибоке вібрато 4,5 Hz, ±12 cents',
+          'vibrato-wide': 'глибоке вібрато 6 Hz, ±25 cents',
           gliss: 'плавне глісандо', octave: 'стрибок на октаву',
           attack: 'різка атака й усталення', pause: 'пауза / втрачений сигнал',
           harmonics: 'сильні гармоніки за незмінного F0', noise: 'шумний / нестабільний трекінг'
@@ -571,7 +574,8 @@
           case 'harmonics': return BASE;
           case 'plus5': return BASE * Math.pow(2, 5 / 1200);
           case 'drift': return BASE * Math.pow(2, (progress * 23) / 1200);
-          case 'vibrato': return BASE * Math.pow(2, (17 * Math.sin(2 * Math.PI * 5 * t)) / 1200);
+          case 'vibrato-shallow': return BASE * Math.pow(2, (12 * Math.sin(2 * Math.PI * 4.5 * t)) / 1200);
+          case 'vibrato-wide': return BASE * Math.pow(2, (25 * Math.sin(2 * Math.PI * 6 * t)) / 1200);
           case 'gliss': return BASE * Math.pow(2, (progress * 200) / 1200);
           case 'octave': return progress > 0.72 ? BASE * 2 : BASE;
           case 'attack': return progress < 0.10 ? BASE * 1.08 : BASE * Math.pow(2, (4 * Math.exp(-18 * (progress - 0.10))) / 1200);
@@ -748,7 +752,7 @@
       function renderHold() {
         clearSvg();
         titleAndDescription('Кільце стабільності', 'Частка часу у допуску для синтетичного сигналу. Пауза не зараховується як утримання.');
-        const ratios = { steady: .98, plus5: .99, drift: .73, vibrato: .69, gliss: .34, octave: .79, attack: .62, pause: 0, harmonics: .98, noise: .42 };
+        const ratios = { steady: .98, plus5: .99, drift: .73, 'vibrato-shallow': .82, 'vibrato-wide': .42, gliss: .34, octave: .79, attack: .62, pause: 0, harmonics: .98, noise: .42 };
         const ratio = ratios[state.scenario] ?? .5;
         const r = 106;
         const circumference = 2 * Math.PI * r;
