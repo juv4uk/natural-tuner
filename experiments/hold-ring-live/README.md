@@ -4,7 +4,8 @@
 
 ## Що підключено
 
-- Висоту визначає наявний YIN-детектор Natural Tuner з src/audio/yin.ts; другого pitch detector немає.
+- Це **ізольований мікрофонний spike**, а не підключення до production pitch tracker: сторінка створює власний AudioContext/AnalyserNode і викликає наявну функцію `detectPitchYin` із src/audio/yin.ts; другого алгоритму детекції не реалізовано.
+- Нотна назва є лише демонстраційним 12-TET reference з A4=440 Hz; активний профіль Natural Tuner та production octave-stabilization тут не використовуються. Цільова частота для cents задається вручну.
 - Сирі YIN-оцінки згладжуються медіаною п'яти кадрів; окреме octave-folding навмисно не застосовується, щоб не приховувати реальний стрибок на октаву. Назва ноти береться через nearestEqualTemperedPitch із src/core/notes.ts.
 - HoldRingSession перетворює прийняті виміри frequencyHz + targetFrequencyHz + confidence + performance.now() у PitchSample. Він не аналізує PCM і не оцінює висоту.
 - holdRingState, holdRingGeometry та holdRingArcPath повторно використовуються з src/core/visual-modes.ts (#262).
