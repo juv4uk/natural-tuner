@@ -393,7 +393,7 @@
       function drawWave() {
         const style = state.waveStyle;
         const data = [];
-        const sampleTime = state.scenario === "pause" ? state.duration*.55 : state.duration;
+        const sampleTime = state.scenario === "pause" ? state.duration*.55 : (state.scenario === "attack" ? state.duration*.081 : state.duration);
         const currentFrequency = freqAt(sampleTime,state.duration,999);
         const frequency = currentFrequency || TARGET_HZ;
         const signalAvailable = Number.isFinite(currentFrequency);
@@ -406,8 +406,9 @@
           const lagPhase = 2*Math.PI*frequency*(1/(4*TARGET_HZ));
           for(let i=0;i<720 && signalAvailable;i++){
             const phase = i/720*2*Math.PI*frequency*windowSec*3;
-            const x = 180 + waveValue(phase,state.scenario)*105*gain;
-            const y = 180 - waveValue(phase+lagPhase,state.scenario)*105*gain;
+            const envelope = state.scenario === "attack" ? Math.min(1,(i/720)/.12) : 1;
+            const x = 180 + waveValue(phase,state.scenario)*105*gain*envelope;
+            const y = 180 - waveValue(phase+lagPhase,state.scenario)*105*gain*envelope;
             data.push({x:x,y:y});
           }
           el("path",{d:pathFrom(data),fill:"none",stroke:colors.accent,"stroke-width":2.4,"stroke-linecap":"round","stroke-linejoin":"round"});
@@ -420,8 +421,9 @@
             const p=i/(n-1);
             const phase = style === "locked" ? p*2*Math.PI : p*2*Math.PI*frequency*windowSec;
             const value = waveValue(phase,state.scenario);
+            const envelope = state.scenario === "attack" ? Math.min(1,p/.12) : 1;
             const theta = p*360;
-            const radius = 111 + value*34*gain;
+            const radius = 111 + value*34*gain*envelope;
             data.push(polar(180,180,radius,theta));
           }
           el("path",{d:pathFrom(data),fill:"none",stroke:colors.accent,"stroke-width":2.5,"stroke-linejoin":"round","stroke-linecap":"round"});
