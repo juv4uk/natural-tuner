@@ -20,8 +20,8 @@ export interface PullRequestFacts {
   isDraft: boolean;
   /** Paths the PR changes. */
   files: string[];
-  /** Paths that already exist in the base branch. */
-  filesPresentInBase: string[];
+  /** Paths that already exist in main; this is not necessarily the PR's own base branch. */
+  filesPresentInMain: string[];
 }
 
 export interface TriageVerdict {
@@ -30,13 +30,13 @@ export interface TriageVerdict {
   label: 'abandoned?' | 'conflicting' | 'draft' | 'stale' | 'active';
   /** One line explaining the label, with the numbers behind it. */
   reason: string;
-  /** Share of the PR's files that already exist in the base branch, 0..1. */
-  overlapWithBase: number;
+  /** Share of the PR's files that already exist in main, 0..1. */
+  overlapWithMain: number;
   /**
-   * How many of the PR's files are new to the base branch. Zero means the PR only
-   * modifies existing files - normal for a fix, so it proves nothing on its own.
+   * How many of the PR's files are new to main. This does not imply that the PR's
+   * own base branch lacks those files; it is deliberately a main-relative metric.
    */
-  newFiles: number;
+  newFilesInMain: number;
   /** Days since the last update. */
   ageDays: number;
 }
@@ -68,16 +68,16 @@ export function triagePullRequest(
     : 0;
 
   const fileCount = facts.files.length;
-  const overlapWithBase = fileCount === 0 ? 0 : facts.filesPresentInBase.length / fileCount;
+  const overlapWithMain = fileCount === 0 ? 0 : facts.filesPresentInMain.length / fileCount;
 
-  const newFiles = fileCount - facts.filesPresentInBase.length;
+  const newFilesInMain = fileCount - facts.filesPresentInMain.length;
 
   const verdict = (label: TriageVerdict['label'], reason: string): TriageVerdict => ({
     number: facts.number,
     label,
     reason,
-    overlapWithBase,
-    newFiles,
+    overlapWithMain,
+    newFilesInMain,
     ageDays,
   });
 
@@ -88,12 +88,12 @@ export function triagePullRequest(
   if (facts.mergeable === 'CONFLICTING' && ageDays > staleAfterDays) {
     return verdict(
       'abandoned?',
-      `конфліктує і не оновлювався ${ageDays.toFixed(0)} дн.; нових файлів: ${newFiles}`,
+      `конфліктує і не оновлювався ${ageDays.toFixed(0)} дн.; нових для main файлів: ${newFilesInMain}`,
     );
   }
 
   if (facts.mergeable === 'CONFLICTING') {
-    return verdict('conflicting', `конфліктує з базовою гілкою; нових файлів: ${newFiles}`);
+    return verdict('conflicting', `конфліктує з базовою гілкою; нових для main файлів: ${newFilesInMain}`);
   }
 
   if (facts.isDraft) {
@@ -117,6 +117,28 @@ export function orderForReview(verdicts: TriageVerdict[]): TriageVerdict[] {
     active: 4,
   };
   return [...verdicts].sort(
-    (a, b) => weight[a.label] - weight[b.label] || b.overlapWithBase - a.overlapWithBase,
+    (a, b) => weight[a.label] - weight[b.label] || b.overlapWithMain - a.overlapWithMain,
+  );
+}
+
+/** Minimal shape returned by GitHub's recursive Git Trees API. */
+export interface GitTreeResponse {
+  truncated?: boolean;
+  tree?: Array<{ path?: string }>;
+}
+
+/**
+ * Extract paths only from a complete tree. GitHub may truncate large recursive
+ * trees; using a partial result would make every downstream file count misleading.
+ */
+export function pathsFromCompleteGitTree(response: GitTreeResponse): string[] {
+  if (response.truncated) {
+    throw new Error('Git tree response was truncated; refusing incomplete main file inventory.');
+  }
+  if (!Array.isArray(response.tree)) {
+    throw new Error('Git tree response is missing its tree array; refusing incomplete main file inventory.');
+  }
+  return response.tree.flatMap((entry) =>
+    typeof entry.path === 'string' && entry.path.length > 0 ? [entry.path] : [],
   );
 }
