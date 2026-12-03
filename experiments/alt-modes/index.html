@@ -196,10 +196,14 @@
         const intervalReachesNow = streakEndMs !== null && Math.abs(streakEndMs - nowMs) <= 1e-6;
         if (!latestGood || silenceMs > gapMs || !intervalReachesNow) streakMs = 0;
 
-        const fraction = Math.min(1, Math.max(0, inTuneDurationMs / windowMs));
+        const observedStartMs = Math.max(windowStartMs, eligible[0].tMs);
+        const observedDurationMs = Math.max(0, nowMs - observedStartMs);
+        const fraction = observedDurationMs > 0
+          ? Math.min(1, Math.max(0, inTuneDurationMs / observedDurationMs))
+          : 0;
         let verdict = 'off';
         if (silenceMs > gapMs) verdict = 'silent';
-        else if (validDurationMs <= 0 || eligible[0].tMs > windowStartMs) verdict = 'warming';
+        else if (validDurationMs <= 0 || observedDurationMs < windowMs) verdict = 'warming';
         else if (fraction >= 0.85) verdict = 'holding';
         else if (fraction >= 0.3) verdict = 'wobbling';
 
