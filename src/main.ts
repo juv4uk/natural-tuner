@@ -29,6 +29,7 @@ import {
 import { analyzeOrnamentTrace } from './core/ornament';
 import { registerCrossing } from './core/register-break';
 import { summariseRegisterSweep, type RegisterObservation } from './core/register-sweep';
+import { planHoles } from './core/hole-plan';
 import { comparePitchContoursDtw } from './core/contour-dtw';
 import { buildTraceChart, segmentPath } from './core/trace-chart';
 import { describeReferencePitch } from './core/reference-pitch';
@@ -125,6 +126,7 @@ const boreTemperatureInput = byId<HTMLInputElement>('bore-temperature');
 const boreRows = byId<HTMLElement>('bore-rows');
 const boreSummary = byId<HTMLElement>('bore-summary');
 const boreConsistency = byId<HTMLElement>('bore-consistency');
+const borePlan = byId<HTMLElement>('bore-plan');
 const profileTitle = byId<HTMLElement>('profile-title');
 const profileTag = byId<HTMLElement>('profile-tag');
 const profileSource = byId<HTMLElement>('profile-source');
@@ -2066,6 +2068,7 @@ function renderBoreCalculator(): void {
   boreConsistency.textContent = lengthCheck.reason;
   boreConsistency.dataset.verdict = lengthCheck.verdict;
 
+
   let positions: ReturnType<typeof firstOpenHolePositions>;
   try {
     positions = firstOpenHolePositions({
@@ -2103,6 +2106,23 @@ function renderBoreCalculator(): void {
   });
   boreRows.replaceChildren(...rows);
 
+
+
+  // Чи вистачить цієї драбини отворів, щоб керувати верхніми нотами. Вище
+  // відсікання нота є, а пальці на неї не впливають — і це не лікується
+  // заднім отвором, тільки кроком між передніми.
+  const topTargetHz = Math.max(...positions.map((position) => position.frequencyHz));
+  const plan = planHoles({
+    topTargetHz,
+    physicalLengthM: physicalBoreLengthMm / 1000,
+    boreRadiusM: boreMm / 2000,
+    holeRadiusM: holeMm / 2000,
+    wallThicknessM: wallMm / 1000,
+    degreesPerOctave: TWELVE_DEGREE_5_LIMIT.length,
+    speedOfSoundMps: speed,
+  });
+  borePlan.textContent = plan.sentence;
+  borePlan.dataset.verdict = plan.verdict;
 
   const firstPosition = positions[0];
   boreSummary.textContent =
