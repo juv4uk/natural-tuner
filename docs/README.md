@@ -64,7 +64,8 @@
 
 | Документ | Що всередині |
 | :--- | :--- |
-| кругова історія висоти (режим A) | у PR #260, документ додається разом із ним |
+| [RADIAL_PITCH_HISTORY.md](RADIAL_PITCH_HISTORY.md) | радіальна історія висоти, геометрія сліду та розриви сигналу |
+| [HOLD_RING_LIVE_INTEGRATION.md](HOLD_RING_LIVE_INTEGRATION.md) | кільце утримання, часовий відсоток і межі live-адаптера |
 | [CIRCULAR_WAVEFORM_RESEARCH.md](CIRCULAR_WAVEFORM_RESEARCH.md) | кругова осцилограма (режим B) |
 | [ALT_VISUAL_MODES.md](ALT_VISUAL_MODES.md) · [VISUAL_MODES_COMPARISON.md](VISUAL_MODES_COMPARISON.md) | альтернативні режими й порівняння |
 | [STROBE.md](STROBE.md) | стробо-показ: принцип і межі |
@@ -82,6 +83,16 @@
 | [TESTING.md](TESTING.md) | що і як перевіряється |
 | [COORDINATION.md](COORDINATION.md) | хто що робить |
 | [ECOSYSTEM-REUSE.md](ECOSYSTEM-REUSE.md) | що беремо з інших репозиторіїв |
+
+## Дослідницькі звіти (`docs/research/`)
+
+| Документ | Що всередині |
+| :--- | :--- |
+| [research/THUMB-HOLES-RESEARCH.md](research/THUMB-HOLES-RESEARCH.md) | задні отвори: зібрана підстава |
+| [research/THUMB-HOLE-ACOUSTICS.md](research/THUMB-HOLE-ACOUSTICS.md) | акустика одного заднього отвору |
+| [CIRCULAR_WAVEFORM_AGENT2_AUDIT.md](https://github.com/juv4uk/natural-tuner/blob/research/circular-waveform-current-main-2026-12-03/docs/research/CIRCULAR_WAVEFORM_AGENT2_AUDIT.md) | аудит PCM-обробки та обмежень |
+| [CIRCULAR_WAVEFORM_AGENT2_RESEARCH.md](https://github.com/juv4uk/natural-tuner/blob/research/circular-waveform-current-main-2026-12-03/docs/research/CIRCULAR_WAVEFORM_AGENT2_RESEARCH.md) | дослідження трьох кругових режимів |
+| [CIRCULAR_WAVEFORM_CANONICAL_MATRIX.md](https://github.com/juv4uk/natural-tuner/blob/research/circular-waveform-current-main-2026-12-03/docs/research/CIRCULAR_WAVEFORM_CANONICAL_MATRIX.md) | матриця канонічних сценаріїв і перевірок |
 
 ## Дані
 

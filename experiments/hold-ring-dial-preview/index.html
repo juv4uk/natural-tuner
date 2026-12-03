@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101820">
+  <link rel="icon" href="data:,">
+  <title>Natural Tuner — лабораторія кільця утримання</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+      --bg: #101820;
+      --panel: #18242e;
+      --line: #2d3d49;
+      --text: #eef4f7;
+      --muted: #9aabb6;
+      --accent: #7dd3c7;
+      --warn: #f4b860;
+      --danger: #ee8f8f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      color: var(--text);
+      background: radial-gradient(circle at 50% -10%, #1e3441 0, var(--bg) 48rem);
+    }
+    main { width: min(100%, 820px); margin: 0 auto; }
+    header { margin: 8px 0 20px; }
+    .eyebrow { color: var(--accent); font-size: .7rem; font-weight: 800; letter-spacing: .14em; }
+    h1 { margin: 8px 0; font-size: clamp(1.6rem, 5vw, 2.6rem); line-height: 1.08; }
+    .lead { max-width: 680px; color: var(--muted); line-height: 1.55; }
+    .demo-disclaimer { margin: 8px 0 0; color: var(--warn); font-size: .78rem; line-height: 1.4; }
+    .panel {
+      padding: clamp(12px, 3vw, 24px);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: linear-gradient(145deg, rgba(29,43,54,.96), rgba(22,33,43,.96));
+    }
+    .dial-stage { width: min(100%, 480px); aspect-ratio: 1; margin: 4px auto 0; position: relative; }
+    svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .outer-ring { fill: none; stroke: rgba(125,211,199,.55); stroke-width: 1.8; }
+    .inner-ring { fill: none; stroke: rgba(154,171,182,.24); stroke-width: 1; stroke-dasharray: 2 6; }
+    .dial-tick { stroke: rgba(154,171,182,.42); stroke-width: 1.1; }
+    .dial-label { fill: var(--text); font-size: 12px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 2px; }
+    .hold-ring-track { fill: none; stroke: rgba(154,171,182,.22); stroke-width: 4.5; }
+    .hold-ring-arc {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 4.5;
+      stroke-linecap: round;
+      transition: stroke-dasharray .12s linear, stroke .12s linear, opacity .12s linear;
+    }
+    .hold-ring--silent { stroke: #7c8991; opacity: .38; }
+    .hold-ring--warming { stroke: #9aabb6; }
+    .hold-ring--off { stroke: var(--danger); }
+    .hold-ring--wobbling { stroke: var(--warn); }
+    .hold-ring--holding { stroke: var(--accent); }
+    .dial-center {
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: 70%;
+      min-height: 70%;
+      padding: 10px 5px;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(24,36,46,.99) 0 69%, rgba(24,36,46,.9) 80%, rgba(24,36,46,0) 100%);
+      text-align: center;
+      pointer-events: none;
+    }
+    .note { font-size: clamp(1.5rem, 6vw, 2.25rem); font-weight: 800; line-height: 1.05; }
+    .frequency { margin-top: 5px; font-size: clamp(1.1rem, 4vw, 1.75rem); font-weight: 750; font-variant-numeric: tabular-nums; }
+    .target { margin-top: 7px; color: var(--muted); font-size: .78rem; }
+    .cents { margin-top: 8px; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .hold-status {
+      min-height: 1.6em;
+      margin: 8px auto 0;
+      text-align: center;
+      font-size: .95rem;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+    }
+    .substatus { margin: 4px auto 0; color: var(--muted); text-align: center; font-size: .78rem; }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+    label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: .78rem; }
+    select {
+      width: 100%;
+      min-width: 0;
+      padding: 10px 11px;
+      color: var(--text);
+      background: #101820;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      font: inherit;
+    }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .notes { margin: 18px 0 0; padding-left: 20px; color: var(--muted); line-height: 1.5; font-size: .84rem; }
+    .notes li + li { margin-top: 5px; }
+    @media (max-width: 560px) {
+      .dial-label { font-size: 16px; }
+      body { padding-left: 12px; padding-right: 12px; }
+      .controls { grid-template-columns: 1fr; }
+      .panel { padding: 10px; }
+      .hold-status { font-size: .86rem; }
+    }
+    @media (max-width: 360px) {
+      .dial-label { font-size: 18px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hold-ring-arc { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">NATURAL TUNER · ІНТЕГРАЦІЙНИЙ ПРОТОТИП</div>
+      <h1>Кільце утримання на циферблаті</h1>
+      <p class="lead">Перевірка шару часу навколо вже наявної карти висоти. Кут і мітки нот залишаються незмінними; зовнішня дуга показує частку фактичного часу в межах допуску.</p>
+      <p class="demo-disclaimer">A4 · 432.00 Hz · +2.4¢ — статичні макетні значення, не live-вимірювання.</p>
+    </header>
+
+    <section class="panel" aria-label="Попередній перегляд циферблата з кільцем утримання">
+      <div class="dial-stage">
+        <svg viewBox="0 0 360 360" role="img" aria-labelledby="dial-title dial-desc">
+          <title id="dial-title">Кругова карта нот і кільце утримання</title>
+          <desc id="dial-desc">Мітки нот розміщені на циферблаті. Зовнішня дуга навколо них показує частку часу в допуску, а статус повторює результат текстом.</desc>
+          <circle class="hold-ring-track" cx="180" cy="180" r="168"></circle>
+          <circle id="hold-ring-arc" class="hold-ring-arc hold-ring--warming" cx="180" cy="180" r="168" transform="rotate(-90 180 180)" stroke-dasharray="0 1055.58" aria-hidden="true"></circle>
+          <circle class="outer-ring" cx="180" cy="180" r="154"></circle>
+          <circle class="inner-ring" cx="180" cy="180" r="132"></circle>
+          <g id="dial-markers" aria-hidden="true"></g>
+        </svg>
+        <div class="dial-center">
+          <div class="note">A4</div>
+          <div class="frequency">432.00 Hz</div>
+          <div class="target">Ціль A4 · натуральний профіль</div>
+          <div class="cents">+2.4¢</div>
+        </div>
+      </div>
+      <p id="hold-status" class="hold-status" aria-live="off">Накопичуємо історію · 100% часу в допуску ±10¢</p>
+      <p id="hold-announcement" class="visually-hidden" role="status" aria-live="polite"></p>
+      <p id="hold-substatus" class="substatus">Часове вікно: 3 с · серія: 0,2 с · допуск видно завжди</p>
+
+      <div class="controls">
+        <label>
+          Сценарій сигналу
+          <select id="scenario">
+            <option value="stable">Стабільна нота</option>
+            <option value="transition">0¢ → +20¢ на межі 1,5 с</option>
+            <option value="vibrato">Вібрато ±22¢</option>
+            <option value="drift">Повільний дрейф</option>
+            <option value="off">Постійно поза допуском</option>
+            <option value="warming">Коротка атака · warming</option>
+            <option value="silent">Застарілий кадр · silent</option>
+          </select>
+        </label>
+        <label>
+          Частота вимірювань
+          <select id="sample-rate">
+            <option value="50">20 Гц</option>
+            <option value="20">50 Гц</option>
+          </select>
+        </label>
+        <label>
+          Допуск
+          <select id="tolerance">
+            <option value="5">±5¢</option>
+            <option value="10" selected>±10¢</option>
+            <option value="15">±15¢</option>
+            <option value="25">±25¢</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <ul class="notes">
+      <li>Зовнішнє кільце не перекриває мітки нот і не змушує зменшувати центральний відлік.</li>
+      <li>Текстовий статус і відсоток дублюють колір: доступність не залежить лише від палітри.</li>
+      <li>Центральні A4 / 432 Hz / +2.4¢ — статичні прикладні значення макета, не показ поточного вимірювання.</li>
+      <li>Сценарії синтетичні. Це перевірка компонування та контракту відображення, не вимірювання живого інструмента.</li>
+    </ul>
+  </main>
+
+  <script type="module">
+    import { holdRingState } from '../../src/core/visual-modes.ts';
+    import { HOLD_RING_RADIUS, holdRingPresentation } from '../../src/core/hold-ring-presentation.ts';
+
+    const arc = document.getElementById('hold-ring-arc');
+    const status = document.getElementById('hold-status');
+    const announcement = document.getElementById('hold-announcement');
+    const substatus = document.getElementById('hold-substatus');
+    let announcedVerdict = '';
+    const scenarioSelect = document.getElementById('scenario');
+    const sampleRateSelect = document.getElementById('sample-rate');
+    const toleranceSelect = document.getElementById('tolerance');
+    const markers = document.getElementById('dial-markers');
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const noteLabels = ['A', 'A♯', 'B', 'C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯'];
+
+    for (let index = 0; index < noteLabels.length; index += 1) {
+      const angle = (index / noteLabels.length) * Math.PI * 2 - Math.PI / 2;
+      const innerX = 180 + Math.cos(angle) * 132;
+      const innerY = 180 + Math.sin(angle) * 132;
+      const outerX = 180 + Math.cos(angle) * 154;
+      const outerY = 180 + Math.sin(angle) * 154;
+      const labelX = 180 + Math.cos(angle) * 143;
+      const labelY = 180 + Math.sin(angle) * 143 + 3;
+      const tick = document.createElementNS(SVG_NS, 'line');
+      tick.setAttribute('class', 'dial-tick');
+      tick.setAttribute('x1', String(innerX));
+      tick.setAttribute('y1', String(innerY));
+      tick.setAttribute('x2', String(outerX));
+      tick.setAttribute('y2', String(outerY));
+      markers.append(tick);
+      const label = document.createElementNS(SVG_NS, 'text');
+      label.setAttribute('class', 'dial-label');
+      label.setAttribute('x', String(labelX));
+      label.setAttribute('y', String(labelY));
+      label.textContent = noteLabels[index];
+      markers.append(label);
+    }
+
+    function makeSamples(scenario, nowMs, stepMs) {
+      const endMs = scenario === 'silent' ? nowMs - 500 : nowMs;
+      const durationMs = scenario === 'warming' ? 180 : 3000;
+      const startMs = endMs - durationMs;
+      const result = [];
+      for (let tMs = startMs; tMs <= endMs + 0.1; tMs += stepMs) {
+        const elapsedSeconds = (tMs - startMs) / 1000;
+        let centsOffTarget = 1.5 * Math.sin(elapsedSeconds * Math.PI * 2);
+        if (scenario === 'vibrato') centsOffTarget = 22 * Math.sin(elapsedSeconds * Math.PI * 10);
+        if (scenario === 'drift') centsOffTarget = -18 + 36 * (elapsedSeconds / (durationMs / 1000));
+        if (scenario === 'off') centsOffTarget = 27;
+        if (scenario === 'transition') centsOffTarget = elapsedSeconds < 1.5 ? 0 : 20;
+        result.push({ tMs, centsOffTarget, confidence: 0.92 });
+      }
+      return result;
+    }
+
+    function render() {
+      const nowMs = performance.now();
+      const scenario = scenarioSelect.value;
+      const stepMs = Number(sampleRateSelect.value);
+      const toleranceCents = Number(toleranceSelect.value);
+      const samples = makeSamples(scenario, nowMs, stepMs);
+      const state = holdRingState(samples, {
+        nowMs,
+        windowMs: 3000,
+        toleranceCents,
+        gapMs: 250,
+      });
+      const view = holdRingPresentation(state, toleranceCents, HOLD_RING_RADIUS);
+      arc.style.strokeDasharray = view.dashArray;
+      arc.setAttribute('class', 'hold-ring-arc ' + view.verdictClass);
+      if (status.textContent !== view.statusText) status.textContent = view.statusText;
+      if (state.verdict !== announcedVerdict) {
+        announcement.textContent = view.accessibleLabel;
+        announcedVerdict = state.verdict;
+      }
+      const streak = (state.streakMs / 1000).toFixed(1).replace('.', ',');
+      const rate = stepMs === 20 ? '50 Гц' : '20 Гц';
+      const substatusText = 'Часове вікно: 3 с · серія: ' + streak + ' с · ' + rate + ' · допуск ±' + toleranceCents + '¢';
+      if (substatus.textContent !== substatusText) substatus.textContent = substatusText;
+    }
+
+    scenarioSelect.addEventListener('change', render);
+    sampleRateSelect.addEventListener('change', render);
+    toleranceSelect.addEventListener('change', render);
+    render();
+    window.setInterval(render, 100);
+  </script>
+</body>
+</html>
