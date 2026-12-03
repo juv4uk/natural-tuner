@@ -73,7 +73,7 @@ default:return 440;
 function sampleSignal(t,s){
 if(s==='pause' && (t%5)>2.6)return 0;
 if(s==='pluck'){const env=Math.exp(-Math.max(0,t%3)*2.7);return env*(Math.sin(2*Math.PI*freqAt(t,s)*t)+.22*Math.sin(4*Math.PI*freqAt(t,s)*t));}
-let f=freqAt(t,s),phase=2*Math.PI*(s==='glide'?330*t+(220/6)*t*t: s==='drift'?430*t+(25/16)*t*t/2:f*t);
+let f=freqAt(t,s),phase=2*Math.PI*(s==='glide'?330*t+(220/6)*t*t: s==='drift'?430*t+(25/16)*t*t/2: s==='octave'?(t<2?440*t:880*t-880):f*t);
 if(s==='harmonics')return .72*Math.sin(phase)+.34*Math.sin(2*phase+.2)+.2*Math.sin(3*phase+.5)+.1*Math.sin(4*phase);
 let v=Math.sin(phase);
 if(s==='noise')v=.78*v+.22*(Math.random()*2-1);
@@ -99,16 +99,16 @@ ctx.beginPath();
 for(let j=0;j<count;j++){const idx=phaseLocked?offset+j:j;const v=data[idx%data.length];const theta=2*Math.PI*j/count-Math.PI/2;const radius=R+v*amp*Number($('gain').value);const x=cx+Math.cos(theta)*radius,y=cy+Math.sin(theta)*radius;if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
 ctx.closePath();ctx.strokeStyle='#7dd3c7';ctx.lineWidth=3;ctx.stroke();
 }
-function portrait(data){
+function portrait(data,rate){
 const cx=360,cy=360,scale=230*Number($('gain').value);drawCircle(cx,cy,230);
-const lag=Math.max(1,Math.round(SR/(4*440)));
+const lag=Math.max(1,Math.round(rate/(4*440)));
 ctx.beginPath();for(let i=0;i<data.length-lag;i++){const x=cx+data[i]*scale,y=cy-data[i+lag]*scale;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
 ctx.strokeStyle='#7dd3c7';ctx.lineWidth=2.2;ctx.stroke();
 ctx.fillStyle='#a9bac4';ctx.font='16px system-ui';ctx.fillText('X = x[n]',280,665);ctx.fillText('Y = x[n + L]',280,688);
 }
 function frame(now){
 ctx.clearRect(0,0,720,720);const mode=$('mode').value;const obj=getSamples(now),data=obj.data;
-if(mode==='portrait')portrait(data);else polar(data,mode==='locked');
+if(mode==='portrait')portrait(data,obj.rate);else polar(data,mode==='locked');
 const rv=rms(data);$('rms').textContent=rv.toFixed(3);$('count').textContent=String(data.length);
 $('freq').textContent=obj.freq===null?'— (мікрофон)':obj.freq.toFixed(2)+' Hz';
 $('source').textContent=micOn?'Мікрофон': 'Синтетичний сигнал';
