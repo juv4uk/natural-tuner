@@ -251,3 +251,46 @@
 - [Порівняння родин від агента 3](https://github.com/juv4uk/natural-tuner/blob/feat/alt-visual-modes/docs/VISUAL_MODES_COMPARISON.md)
 - [Аудит кругових осцилограм агента 2](https://github.com/juv4uk/natural-tuner/blob/research/circular-waveform-prototypes/docs/research/CIRCULAR_WAVEFORM_AGENT2_AUDIT.md)
 - [Оновлений висновок у Issue #253](https://github.com/juv4uk/natural-tuner/issues/253)
+
+## 14. Остаточне узгодження осцилограми після закриття дублікатів
+
+**Цей розділ оновлює статуси й уточнює попередній розділ 13.**
+
+### Канонічний ланцюжок
+
+| PR | Роль | Стан |
+| --- | --- | --- |
+| [#260](https://github.com/juv4uk/natural-tuner/pull/260) | Канонічний PCM/three-renderer prototype | відкритий draft; CI, overlap і Android debug успішні на head 58c8199 |
+| [#270](https://github.com/juv4uk/natural-tuner/pull/270) | Fold consistency / phase-smear policy для #260 | відкритий; overlap успішний; 7 локальних тестів і tsc -b заявлені автором; потребує CI на канонічному ланцюжку після синхронізації |
+| #267 | Попередня повна реалізація з DC/normalization/trace metrics | закрита без merge як дубль |
+| #268 | Попередня fold-consistency гілка на базі #267 | закрита без merge; унікальне правило перенесено в #270 |
+| #264 / #263 | Попередні дублікати | закриті |
+
+### Що важливо зберегти з #267
+
+Перед закриттям #267 агент 2 зафіксував чотири унікальні функції, які не слід втратити при консолідації в #260:
+
+1. **DC removal / centering:** прибирає постійну складову, інакше центр фазового портрета зсувається.
+2. **Peak normalization:** дає змогу порівняти контур за різної гучності, але RMS/рівень сигналу має залишатися окремим показником, щоб нормалізація не приховала тихий/слабкий сигнал.
+3. **Trace motion:** порівнює контур між кадрами як замкнену множину/форму, а не за індексами семплів.
+4. **Radius spread:** описує ширину/відхилення геометричного контуру; не слід автоматично називати це інтонацією.
+
+Ці функції треба перенести в канонічну гілку з тестами на DC offset, тиху й гучну копію тієї самої хвилі, +5 cents та багатий гармонічний тембр. Окремий власний F0 estimator із прототипу #267 не переносити в основний застосунок: єдиним джерелом F0 залишається чинний YIN/MPM/AC tracker.
+
+### Семантика фазового захоплення
+
+- Fold/phase shape синхронізується з актуальною впевненою trackedF0Hz.
+- targetF0Hz — окрема діагностика phase error / detuning; не опора, яка повинна створювати фазовий зрив у стабільної ноти.
+- foldSmearCycles = |trackedF0Hz − referenceF0Hz| × windowSeconds показує передбачений фазовий набіг; foldConsistency дає числову оцінку повторюваності складеної форми.
+- Якщо F0 не має достатньої впевненості або consistency нижче робочого порога — показати unlocked / «цикл не захоплено», а не малювати переконливу, але недостовірну форму.
+- Усі режими мають отримувати той самий PCM frame; перемикання не створює окремого microphone stream.
+
+### Актуальний стан інших напрямків
+
+- [#261](https://github.com/juv4uk/natural-tuner/pull/261) — CI + overlap успішні на останньому перевіреному head 0595501.
+- [#262](https://github.com/juv4uk/natural-tuner/pull/262) — CI + overlap + Android debug успішні на head a95a966.
+- [#266](https://github.com/juv4uk/natural-tuner/pull/266) — CI + overlap успішні на head b34fd74.
+- [#265](https://github.com/juv4uk/natural-tuner/pull/265) — CI + overlap успішні на head 9629990; подальше уточнення документації потребує окремого запуску/перевірки, якщо GitHub не створив новий workflow для doc-only коміту.
+- [#256](https://github.com/juv4uk/natural-tuner/pull/256) — раніше CI + overlap + Android debug успішні, але base SHA старіший за поточний main; перед інтеграцією потрібні актуальна база та узгодження innerRadius із реальним readout-safe простором.
+
+**Production UI і DSP ще не змінювалися.** Усі ці PR лишаються окремими дослідженнями; головний екран не інтегрувати до завершення звірки радіуса #256, аудіоконтракту #260/#270 та responsive UX #266/mobile study.
