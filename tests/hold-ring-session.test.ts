@@ -82,10 +82,10 @@ describe('HoldRingSession', () => {
 
   it('becomes silent after a stale tracker frame', () => {
     const session = new HoldRingSession();
-    feed(session, 20, 200);
-    expect(session.snapshot(300).verdict).toBe('holding');
-    expect(session.snapshot(451).verdict).toBe('silent');
-    expect(session.snapshot(451).streakMs).toBe(0);
+    feed(session, 20, 3_000);
+    expect(session.snapshot(3_100).verdict).toBe('holding');
+    expect(session.snapshot(3_251).verdict).toBe('silent');
+    expect(session.snapshot(3_251).streakMs).toBe(0);
   });
 
   it('rejects invalid frequencies, confidence, and non-monotonic timestamps', () => {
