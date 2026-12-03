@@ -1,5 +1,6 @@
 import {
   BANSAX_MODES,
+  bansaxConditionsSnapshotKey,
   summarizeBansaxTrials,
   type BansaxModeSummary,
   type BansaxTrial,
@@ -25,8 +26,9 @@ export interface BansaxFactorComparison {
 }
 
 /**
- * Compare every non-baseline group with the single baseline group in the same
- * playing mode. A missing or duplicated baseline is reported, never guessed.
+ * Compare every non-baseline group only with a baseline in the same playing
+ * mode and exact conditions snapshot. A missing or duplicated matching baseline
+ * is reported, never guessed.
  *
  * The comparison is descriptive: it does not estimate statistical significance
  * or claim that the changed factor alone caused the observed difference.
@@ -39,10 +41,18 @@ export function compareBansaxFactorGroups(
 
   for (const mode of BANSAX_MODES) {
     const modeGroups = summaries.filter((summary) => summary.mode === mode);
-    const baselines = modeGroups.filter((summary) => summary.factor === 'baseline');
-    const baseline = baselines.length === 1 ? baselines[0]! : null;
+    const allBaselines = modeGroups.filter((summary) => summary.factor === 'baseline');
 
     for (const changed of modeGroups.filter((summary) => summary.factor !== 'baseline')) {
+      // Compare only when the physical setup and operator-entered environment match exactly.
+      const changedConditionsKey = changed.conditionsSnapshot
+        ? bansaxConditionsSnapshotKey(changed.conditionsSnapshot)
+        : null;
+      const baselines = changedConditionsKey === null
+        ? []
+        : allBaselines.filter((summary) => summary.conditionsSnapshot !== null &&
+          bansaxConditionsSnapshotKey(summary.conditionsSnapshot) === changedConditionsKey);
+      const baseline = baselines.length === 1 ? baselines[0]! : null;
       let status: BansaxComparisonStatus;
       let deltaHz: number | null = null;
       let deltaCents: number | null = null;

@@ -54,6 +54,21 @@ function formatCents(value: number | null): string {
   }) + ' ¢';
 }
 
+function conditionsDescription(snapshot: BansaxModeSummary['conditionsSnapshot']): string {
+  if (!snapshot) return 'Умови не зафіксовано (старий запис)';
+  const number = (value: number | null, digits = 1) => value === null
+    ? '—'
+    : value.toLocaleString('uk-UA', { maximumFractionDigits: digits });
+  const { geometry, reed, environment } = snapshot;
+  return [
+    `корпус ${number(geometry.straightBodyLengthMm)} мм`,
+    `канал ⌀${number(geometry.boreDiameterMm)} мм`,
+    `тростина ${reed.makeModel.trim() || 'не вказана'}`,
+    `T ${number(environment.temperatureC)} °C`,
+    `RH ${number(environment.humidityPercent)} %`,
+  ].join(' · ');
+}
+
 function formatDate(value: string): string {
   return new Date(value).toLocaleString('uk-UA', {
     dateStyle: 'medium',
@@ -125,7 +140,7 @@ function evidenceDescription(summary: BansaxModeSummary): string {
 }
 
 function baselineDescription(summary: BansaxModeSummary | undefined, candidateCount: number): string {
-  if (candidateCount > 1) return `Неоднозначна база: знайдено ${candidateCount} групи.`;
+  if (candidateCount > 1) return `Базові серії за різних умов: ${candidateCount}. Для кожної зміни потрібна база з ідентичним snapshot.`;
   if (!summary) return 'Базову групу ще не записано.';
   return `Повтори: ${summary.repeatCount}/${BANSAX_REPEAT_TARGET} · ${evidenceDescription(summary)} · розкид: ${formatCents(summary.repeatSpreadCents)} · незгода оцінювачів: ${formatCents(summary.medianEstimatorSpreadCents)}`;
 }
@@ -149,7 +164,7 @@ function renderModeSummary(session: BansaxLabArchive['sessions'][number]): void 
 const STATUS_LABELS: Record<BansaxComparisonStatus, string> = {
   ready: `Повні групи за придатною частотою · від ${BANSAX_REPEAT_TARGET} на кожен бік`,
   incomplete: 'Недостатньо повторів із придатною частотою',
-  'no-baseline': 'Немає базової групи',
+  'no-baseline': 'Немає бази з ідентичними умовами',
   'ambiguous-baseline': 'Кілька базових груп',
   'no-frequency': 'Немає спільної оцінки частоти',
 };
@@ -165,6 +180,7 @@ function comparisonRow(comparison: BansaxFactorComparison): HTMLTableRowElement 
   const factorCell = createElement('td');
   factorCell.append(createElement('span', 'analysis-factor', factorLabel(comparison.factor)));
   factorCell.append(createElement('span', 'analysis-factor-value', comparison.factorValue || 'Значення не уточнено'));
+  factorCell.append(createElement('span', 'analysis-factor-conditions', conditionsDescription(comparison.changed.conditionsSnapshot)));
   row.append(factorCell);
 
   const baseline = comparison.baseline;
