@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Строуб-тюнер: робочий прототип</title>
+<style>
+  :root{ --bg:#0d1013; --fg:#e8eef2; --teal:#2ec4b6; --mag:#e0559b; --dim:#6b7a86; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+       font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+       padding:24px;display:flex;flex-direction:column;gap:16px;align-items:center}
+  h1{font-size:15px;font-weight:600;letter-spacing:.02em;margin:0;color:var(--dim)}
+  #wrap{position:relative;width:min(920px,100%)}
+  canvas{width:100%;height:auto;display:block;border-radius:10px;background:#07090b}
+  .readout{display:flex;gap:24px;flex-wrap:wrap;font-variant-numeric:tabular-nums;
+           font-size:13px;color:var(--dim)}
+  .readout b{color:var(--fg);font-weight:600}
+  .ctl{display:flex;gap:18px;flex-wrap:wrap;align-items:center;width:min(920px,100%);
+       font-size:13px;color:var(--dim)}
+  input[type=range]{width:260px;accent-color:var(--teal)}
+  select,button{background:#161b20;color:var(--fg);border:1px solid #2a3238;
+       border-radius:6px;padding:4px 8px;font:inherit}
+  button{cursor:pointer}
+  button.on{border-color:var(--teal);color:var(--teal)}
+  .note{font-size:12px;color:var(--dim);max-width:920px}
+</style>
+</head>
+<body>
+<h1>СТРОУБ: один цикл залишкової фази = один період смуги</h1>
+
+<div id="wrap"><canvas id="cv" width="1840" height="520"></canvas></div>
+
+<div class="readout">
+  <span>цілі: <b id="oRef">—</b></span>
+  <span>виміряно: <b id="oF">—</b></span>
+  <span>похибка: <b id="oC">—</b></span>
+  <span>дрейф: <b id="oR">—</b></span>
+  <span>швидкість: <b id="oV">—</b></span>
+</div>
+
+<div class="ctl">
+  <label>похибка <input id="cents" type="range" min="-50" max="50" step="0.1" value="12"></label>
+  <label>передатне число
+    <select id="gear"><option>1</option><option>2</option><option>4</option></select>
+  </label>
+  <label>смуг <select id="nstripes"><option>6</option><option selected>9</option><option>14</option><option>22</option></select></label>
+  <button id="mic">мікрофон</button>
+  <button id="freeze">пауза</button>
+</div>
+
+<p class="note">
+Демонстрація принципу, не тюнер. У режимі «мікрофон» залишкова фаза знімається
+квадратурною демодуляцією на еталонній частоті (Goertzel), а не з оцінки висоти тону.
+</p>
+
+<script>
+(() => {
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+
+  const $ = id => document.getElementById(id);
+  const oRef = $('oRef'), oF = $('oF'), oC = $('oC'), oR = $('oR'), oV = $('oV');
+
+  // ---------- стан ----------
+  const state = {
+    fRef: 123.47,        // B2 — еталон (у реальному тюнері: тоніка * відношення)
+    cents: 12,           // задана похибка в режимі генератора
+    gear: 1,             // передатне число: скільки періодів смуги на один цикл фази
+    nStripes: 9,
+    phase: 0,            // зсув візерунка, у періодах смуги (дробовий!)
+    drift: 0,            // поточна швидкість дрейфу, періодів смуги / с
+    frozen: false,
+    mic: false,
+    last: 0,
+    measuredF: null,     // Гц
+    // для фазового захоплення
+    lastPhi: null,
+    lastPhiT: 0,
+  };
+
+  // ---------- аудіо ----------
+  let audioCtx = null, osc = null, gain = null, analyser = null, td = null, stream = null;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      gain = audioCtx.createGain(); gain.gain.value = 0; gain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function setTone(cents) {
+    const ac = ensureAudio();
+    if (!osc) {
+      osc = ac.createOscillator();
+      osc.type = 'sine';
+      osc.connect(gain); osc.start();
+    }
+    osc.frequency.setTargetAtTime(state.fRef * Math.pow(2, cents / 1200), ac.currentTime, 0.02);
+    gain.gain.setTargetAtTime(0.0001, ac.currentTime, 0.05); // беззвучно: тюнер не має пищати
+  }
+
+  async function startMic() {
+    const ac = ensureAudio();
+    if (!stream) {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: {
+        echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      const src = ac.createMediaStreamSource(stream);
+      analyser = ac.createAnalyser();
+      analyser.fftSize = 2048;                 // ~46 мс при 44.1 кГц
+      analyser.smoothingTimeConstant = 0;
+      src.connect(analyser);
+      td = new Float32Array(analyser.fftSize);
+    }
+  }
+
+  // Квадратурна демодуляція на fRef: z = Σ x[n]·w[n]·e^(-i2π fRef n/fs)
+  // arg(z) — залишкова фаза. Один її цикл = один період смуги дрейфу.
+  function residualPhase(fRef) {
+    analyser.getFloatTimeDomainData(td);
+    const fs = audioCtx.sampleRate, N = td.length;
+    let re = 0, im = 0, energy = 0;
+    const w0 = 2 * Math.PI * fRef / fs;
+    for (let n = 0; n < N; n++) {
+      const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * n / (N - 1)); // Hann
+      const x = td[n] * w;
+      re += x * Math.cos(w0 * n);
+      im -= x * Math.sin(w0 * n);
+      energy += x * x;
+    }
+    const mag = Math.hypot(re, im) / N;
+    const rms = Math.sqrt(energy / N);
+    return { phi: Math.atan2(im, re), mag, rms };
+  }
+
+  const wrapPi = a => { while (a >  Math.PI) a -= 2 * Math.PI;
+                        while (a <= -Math.PI) a += 2 * Math.PI; return a; };
+
+  // ---------- кадр ----------
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (!state.last) state.last = now;
+    let dt = (now - state.last) / 1000;
+    state.last = now;
+    dt = Math.min(dt, 0.1);                 // захист від фризу вкладки
+
+    if (state.mic && analyser && !state.frozen) {
+      const { phi, mag, rms } = residualPhase(state.fRef);
+      const gated = rms > 0.004 && mag > 1e-4;
+      if (!gated) {
+        state.measuredF = null;
+        state.drift *= Math.exp(-dt / 0.12);   // не стрибаємо: просто гальмуємо
+      } else {
+        if (state.lastPhi !== null) {
+          const dphi = wrapPi(phi - state.lastPhi);      // обгортання = межа Найквіста
+          const df = dphi / (2 * Math.PI) / dt;          // Гц
+          const f = state.fRef + df;
+          // обмеження діапазону: не даємо візерунку піти в аліасинг
+          const lim = 0.5 * 60 / state.gear;             // періодів смуги / с
+          const d = Math.max(-lim, Math.min(lim, (f - state.fRef) * state.gear));
+          state.drift += (d - state.drift) * Math.min(1, dt / 0.09);
+          state.measuredF = f;
+        }
+        state.lastPhi = phi; state.lastPhiT = now;
+      }
+    } else if (!state.frozen) {
+      const f = state.fRef * Math.pow(2, state.cents / 1200);
+      const target = (f - state.fRef) * state.gear;
+      state.drift += (target - state.drift) * Math.min(1, dt / 0.09);
+      state.measuredF = f;
+    }
+
+    if (!state.frozen) state.phase += state.drift * dt;   // акумулятор, не (f-f0)*t
+    draw();
+    updateReadout();
+  }
+
+  // ---------- малювання ----------
+  function draw() {
+    const n = state.nStripes;
+    const padX = 60, bandY = 120, bandH = 280;
+    const bw = W - 2 * padX;
+    const P = bw / n;                       // просторовий період, px
+    let off = (state.phase * P) % P;        // дробовий зсув 0..P
+    if (off < 0) off += P;
+
+    ctx.fillStyle = '#07090b';
+    ctx.fillRect(0, 0, W, H);
+
+    // доріжка
+    for (let i = -1; i <= n; i++) {
+      const x = padX + i * P - off;
+      // 50% заповнення: максимум першої гармоніки → найсильніший сигнал руху
+      const grad = ctx.createLinearGradient(x, 0, x + P / 2, 0);
+      grad.addColorStop(0.0, '#2ec4b6');
+      grad.addColorStop(1.0, '#1e9e93');
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, bandY, P / 2, bandH);
+      // магента-смуга тієї ж ширини — ДРУГИЙ колір, інша світлота
+      ctx.fillStyle = '#e0559b';
+      ctx.fillRect(x + P / 2, bandY, P / 2, bandH);
+    }
+
+    // м'яке згладжування країв: без нього рух «смикається» по пікселях
+    ctx.fillStyle = 'rgba(7,9,11,0.0)';
+
+    // нерухомі мітки-«верньє»: 1 піксельна риска над і під доріжкою
+    ctx.fillStyle = '#243038';
+    for (let i = 0; i <= n; i++) {
+      const x = padX + i * P;
+      ctx.fillRect(x - 1, bandY - 18, 2, 12);
+      ctx.fillRect(x - 1, bandY + bandH + 6, 2, 12);
+    }
+
+    // центральна вісь
+    ctx.fillStyle = '#0f1519';
+    ctx.fillRect(padX - 20, bandY + bandH / 2 - 1, bw + 40, 2);
+  }
+
+  function updateReadout() {
+    const f = state.measuredF;
+    oRef.textContent = state.fRef.toFixed(2) + ' Гц';
+    oF.textContent = f ? f.toFixed(3) + ' Гц' : '—';
+    if (f) {
+      const c = 1200 * Math.log2(f / state.fRef);
+      oC.textContent = (c >= 0 ? '+' : '') + c.toFixed(1) + ' ¢';
+      const R = Math.abs(f - state.fRef);
+      oR.textContent = R.toFixed(3) + ' пер./с';
+      const P = (W - 120) / state.nStripes;
+      oV.textContent = (R * P).toFixed(2) + ' px/с';
+    } else { oC.textContent = oR.textContent = oV.textContent = '—'; }
+  }
+
+  // ---------- контролі ----------
+  $('cents').addEventListener('input', e => {
+    state.cents = parseFloat(e.target.value);
+    setTone(state.cents);
+  });
+  $('gear').addEventListener('change', e => state.gear = parseFloat(e.target.value));
+  $('nstripes').addEventListener('change', e => state.nStripes = parseInt(e.target.value, 10));
+  $('freeze').addEventListener('click', e => {
+    state.frozen = !state.frozen;
+    e.target.classList.toggle('on', state.frozen);
+  });
+  $('mic').addEventListener('click', async e => {
+    state.mic = !state.mic;
+    e.target.classList.toggle('on', state.mic);
+    if (state.mic) { await startMic(); state.lastPhi = null; }
+    else { state.lastPhi = null; state.measuredF = null; }
+  });
+
+  setTone(state.cents);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
