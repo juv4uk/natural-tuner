@@ -170,7 +170,7 @@ Y_n = c_y - s x[n+L]
 
 ## 8. Статус перевірок
 
-У гілці є чистий модуль, інтерактивний harness та 17 unit tests. Повний CI/Android debug workflow запущений на актуальному head PR #260; його результат треба перевірити перед переходом Draft → Ready. Реальний інструментальний тест і фізичний мобільний benchmark залишаються наступними перевірками.
+У гілці є чистий модуль, інтерактивний harness і 22 unit tests: 17 базових тестів та 5 тестів conditioning. CI перевіряється на актуальному head PR #260; Android debug workflow треба завершити перед переходом Draft → Ready. Реальний інструментальний тест і фізичний мобільний benchmark залишаються наступними перевірками.
 
 
 ## Умова роботи фазового захоплення
@@ -194,3 +194,40 @@ smear = |f − f_еталон| · T   [циклів]
 | `maxWindowSecondsForSmear` | найдовше вікно в межах бюджету |
 
 Тести: `tests/circular-lock-policy.test.ts`.
+
+
+## 9. Обробка PCM перед геометрією
+
+У канонічний прототип #260 додано два чисті in-place / caller-buffer helpers:
+
+- `removeDcOffset(samples, target)` — віднімає середнє значення вікна, щоб постійна складова або зміщення мікрофонного тракту не зрушувало фігуру від центру.
+- `normalizePeak(samples, target)` — масштабує peak до ±1 для порівняння форми за різної вхідної гучності. Повертає початковий peak; нульове вікно лишає нульовим.
+
+Лабораторія використовує один повторно виділений `Float32Array` для кондиціонованої форми. Polar, phase-locked і phase portrait читають цей буфер; вихідні семпли не переписуються. Перед кондиціонуванням вимірюється raw RMS і відсікається тиша/дуже слабкий рівень, щоб peak-normalization не перетворювала шум підлоги на повноцінну форму.
+
+**RMS у UI завжди рахується з raw PCM**, до видалення DC та нормалізації. Peak-normalized форма потрібна лише для геометрії та не є гучністю, SPL або рівнем у приміщенні. AGC, noise suppression і характеристики мікрофона все одно можуть змінити виміряний спектр; навіть коли в запиті вимкнено доступні browser constraints, це не дає каліброваної акустичної величини.
+
+Тести додатково перевіряють DC removal, in-place operation, однакову форму тихого/гучного сигналу після нормалізації, збереження різниці raw RMS і безпечну поведінку на тиші. Фізичний мікрофон та реальні телефони ще потребують окремого польового тесту.
+
+## 10. Межа лабораторії та production-контракт
+
+Поле `reference-frequency` в HTML — **ручна лабораторна опора**, не оцінена F0 і не target Natural Tuner. Це потрібно залишити явно підписаним. У production не переносити fallback до 440 Hz і не запускати локальний pitch detector з осцилограми.
+
+Рекомендований кадр для інтеграції:
+
+```ts
+interface WaveformFrame {
+  samples: Float32Array;           // raw PCM
+  sampleRateHz: number;
+  firstSampleTimeSeconds: number;  // monotonic audio clock
+  trackedF0Hz: number | null;      // current confident estimate from existing tracker
+  targetF0Hz: number | null;       // tuning target, separate from tracked F0
+  signalPresent: boolean;
+}
+```
+
+- Phase-locked shape використовує лише впевнену `trackedF0Hz`; інакше — `unlocked`.
+- `targetF0Hz` може керувати окремим фазовим error view, але не синхронізацією форми.
+- Polar може працювати без F0, однак повне time-window та one-period crop мають бути двома явно підписаними масштабами.
+- Phase portrait використовує затримку, розраховану з `trackedF0Hz`, і лишається поданням форми/гармонік, не висоти.
+- Mode A / числовий readout лишається visible, щоб нормалізована форма не приховувала октаву чи cents-відхилення.
