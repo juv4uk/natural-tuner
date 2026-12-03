@@ -346,12 +346,15 @@ try {
         requestAnimationFrame(() => requestAnimationFrame(resolve));
       }));
       const canvasDataUrl = await page.$eval('#scope', (canvas) => canvas.toDataURL('image/png'));
-      const canvasMatch = /^data:image\\/png;base64,(.+)$/.exec(canvasDataUrl);
-      check(Boolean(canvasMatch), viewport.width + 'px / ' + mode + ': fake-mic canvas PNG export failed');
-      if (canvasMatch) {
+      const canvasPrefix = 'data:image/png;base64,';
+      const canvasBase64 = canvasDataUrl.startsWith(canvasPrefix)
+        ? canvasDataUrl.slice(canvasPrefix.length)
+        : '';
+      check(Boolean(canvasBase64), viewport.width + 'px / ' + mode + ': fake-mic canvas PNG export failed');
+      if (canvasBase64) {
         writeFileSync(
           join(OUT, viewport.width + '-fake-mic-' + mode + '-canvas.png'),
-          Buffer.from(canvasMatch[1], 'base64'),
+          Buffer.from(canvasBase64, 'base64'),
         );
       }
       await page.screenshot({
