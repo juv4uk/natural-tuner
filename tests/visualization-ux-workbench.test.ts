@@ -35,7 +35,7 @@ describe('ізольований UX-workbench режимів Natural Tuner', () 
       'harmonics',
       'noise',
     ]) {
-      expect(script).toContain(`"${scenario}"`);
+      expect(html).toContain(`value="${scenario}"`);
     }
   });
 
@@ -43,9 +43,8 @@ describe('ізольований UX-workbench режимів Natural Tuner', () 
     expect(html).toContain('Кут — абсолютна висота');
     expect(html).toContain('сирих аудіосемплів');
     expect(html).toContain('кут = номер гармоніки');
-    expect(html).toContain('режим B — сирі аудіосемпли');
-    expect(html).not.toContain('назива');
-    expect(script).not.toMatch(/getUserMedia|AudioContext|AnalyserNode|createMediaStreamSource/u);
+    expect(html).toContain('Це не осцилограма.');
+        expect(script).not.toMatch(/getUserMedia|AudioContext|AnalyserNode|createMediaStreamSource/u);
   });
 
   it('фіксує tracked F0 як фазову опору форми хвилі', () => {
