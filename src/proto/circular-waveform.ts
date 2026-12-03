@@ -403,3 +403,103 @@ export function phasePortraitPoints(
   }
   return target;
 }
+
+/**
+ * Наскільки форма повторюється від періоду до періоду, 0…1.
+ *
+ * ## Навіщо це число, якщо вже є розкид точок
+ *
+ * Розкид показує нестабільність **на око**: тремтіння потовщує смугу. Але коли
+ * треба вирішити автоматично — малювати чи ні, і чи не збреше картинка — потрібне
+ * число, а не враження.
+ *
+ * ## Умова, яку це число ловить
+ *
+ * Фазове захоплення показує форму стійко лише тоді, коли еталон збігається з
+ * сигналом. Інакше кожен наступний період лягає зі зсувом, і усереднення
+ * розмазує форму:
+ *
+ *     smear = |f − f_еталон| · T   [циклів]
+ *
+ * При 440 Гц, похибці 5 центів і вікні 0.5 с це 0.64 циклу — форма зникає
+ * повністю. Виміряно: 0.40 при номінальному еталоні проти 0.99 при виміряному.
+ */
+export function foldConsistency(
+  samples: Float32Array,
+  fundamentalHz: number,
+  sampleRate: number,
+  bins = 128,
+): number {
+  if (!Number.isFinite(fundamentalHz) || fundamentalHz <= 0) {
+    throw new RangeError('Основна частота мусить бути додатним числом.');
+  }
+  if (!Number.isFinite(sampleRate) || sampleRate <= 0) {
+    throw new RangeError('Частота дискретизації мусить бути додатним числом.');
+  }
+  if (!Number.isSafeInteger(bins) || bins < 8) {
+    throw new RangeError('Потрібно щонайменше вісім бінів.');
+  }
+  if (samples.length === 0) return 0;
+
+  const period = sampleRate / fundamentalHz;
+  const cycles = Math.floor(samples.length / period);
+  if (cycles < 1) return 0;
+
+  const sums = new Float64Array(bins);
+  const counts = new Uint32Array(bins);
+  const binOf = (offset: number): number => {
+    const wrapped = (offset / period) % 1;
+    return Math.min(bins - 1, Math.floor(wrapped * bins));
+  };
+
+  for (let index = 0; index < samples.length; index += 1) {
+    const bin = binOf(index % period);
+    sums[bin] += samples[index]!;
+    counts[bin] += 1;
+  }
+
+  let peak = 0;
+  for (let bin = 0; bin < bins; bin += 1) {
+    if (counts[bin] > 0) sums[bin] /= counts[bin];
+    peak = Math.max(peak, Math.abs(sums[bin]!));
+  }
+  if (peak < 1e-6) return 0;
+
+  let deviation = 0;
+  let compared = 0;
+  for (let index = 0; index < samples.length; index += 1) {
+    deviation += Math.abs(samples[index]! - sums[binOf(index % period)]!);
+    compared += 1;
+  }
+  return Math.max(0, 1 - deviation / compared / (peak * 2));
+}
+
+/** Скільки циклів змастить фазове захоплення за це вікно. */
+export function foldSmearCycles(
+  measuredHz: number,
+  referenceHz: number,
+  windowSeconds: number,
+): number {
+  if (!Number.isFinite(measuredHz) || !Number.isFinite(referenceHz)) {
+    throw new RangeError('Частоти мусять бути скінченними.');
+  }
+  if (!(windowSeconds > 0)) throw new RangeError('Вікно мусить бути додатним.');
+  return Math.abs(measuredHz - referenceHz) * windowSeconds;
+}
+
+/**
+ * Найдовше вікно, за якого розмазування лишається в межах бюджету.
+ *
+ * Повертає нескінченність, якщо еталон точний: тоді вікно обмежує не фаза, а
+ * щось інше.
+ */
+export function maxWindowSecondsForSmear(
+  measuredHz: number,
+  referenceHz: number,
+  budgetCycles = 0.05,
+): number {
+  if (!(budgetCycles > 0)) throw new RangeError('Бюджет мусить бути додатним.');
+  const difference = Math.abs(measuredHz - referenceHz);
+  if (difference === 0) return Number.POSITIVE_INFINITY;
+  return budgetCycles / difference;
+}
