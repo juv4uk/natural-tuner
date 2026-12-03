@@ -495,3 +495,95 @@ export function scenarioSamples(scenario: VisualScenario, stepMs = 20): PitchSam
   }
   return out;
 }
+
+export interface HoldRingGeometryOptions {
+  /** Dial centre in SVG units. The app's dial uses a 360x360 viewBox. */
+  centerX?: number;
+  centerY?: number;
+  /** Radius of the hold arc. Default 148: inside the note markers (135-153). */
+  radius?: number;
+  /** Radius of the inner streak ring. Default 44, clear of a central readout. */
+  streakRadius?: number;
+}
+
+export interface HoldRingGeometry {
+  /** Arc describing the in-tune fraction, dial angles: 0 deg at 12 o'clock, clockwise. */
+  arc: { startAngleDeg: number; endAngleDeg: number; radius: number };
+  /** Position of the "now" marker at the end of the arc. */
+  marker: { x: number; y: number };
+  /** Inner ring radius and its stroke width, which grows with the current streak. */
+  streak: { radius: number; strokeWidth: number };
+  center: { x: number; y: number };
+}
+
+const DEFAULTS_GEOMETRY: Required<HoldRingGeometryOptions> = {
+  centerX: 180,
+  centerY: 180,
+  radius: 148,
+  streakRadius: 44,
+};
+
+/**
+ * Turn a hold-ring state into dial coordinates, so the shell can draw it without
+ * knowing the maths.
+ *
+ * Angles follow the app's dial: 0 degrees is 12 o'clock and values grow clockwise,
+ * which is what `frequencyToDialAngle` already produces. The renderer only has to
+ * rotate by -90 degrees for SVG.
+ */
+export function holdRingGeometry(
+  state: HoldRingState,
+  options: HoldRingGeometryOptions = {},
+): HoldRingGeometry {
+  const { centerX, centerY, radius, streakRadius } = { ...DEFAULTS_GEOMETRY, ...options };
+  const sweep = Math.max(0, Math.min(360, state.arcDeg));
+  const endAngleDeg = sweep;
+
+  return {
+    arc: { startAngleDeg: 0, endAngleDeg, radius },
+    marker: pointAtAngle(centerX, centerY, radius, endAngleDeg),
+    streak: {
+      radius: streakRadius,
+      // A three-second streak is the widest the inner ring gets; longer adds nothing.
+      strokeWidth: Math.max(1, (streakRadius * 0.5 * Math.min(1, state.streakMs / 3000))),
+    },
+    center: { x: centerX, y: centerY },
+  };
+}
+
+/**
+ * SVG path for the hold arc. A complete ring cannot be drawn as a single arc -
+ * start and end coincide and the renderer draws nothing - so the full case is
+ * emitted as two half circles, and an empty one as an empty path.
+ */
+export function holdRingArcPath(
+  state: HoldRingState,
+  options: HoldRingGeometryOptions = {},
+): string {
+  const { centerX, centerY, radius } = { ...DEFAULTS_GEOMETRY, ...options };
+  const sweep = Math.max(0, Math.min(360, state.arcDeg));
+
+  if (sweep <= 0) return '';
+  if (sweep >= 359.999) {
+    const top = pointAtAngle(centerX, centerY, radius, 0);
+    const bottom = pointAtAngle(centerX, centerY, radius, 180);
+    return `M ${round(top.x)} ${round(top.y)} A ${radius} ${radius} 0 0 1 ${round(bottom.x)} ${round(bottom.y)} A ${radius} ${radius} 0 0 1 ${round(top.x)} ${round(top.y)}`;
+  }
+
+  const start = pointAtAngle(centerX, centerY, radius, 0);
+  const end = pointAtAngle(centerX, centerY, radius, sweep);
+  const largeArc = sweep > 180 ? 1 : 0;
+  return `M ${round(start.x)} ${round(start.y)} A ${radius} ${radius} 0 ${largeArc} 1 ${round(end.x)} ${round(end.y)}`;
+}
+
+function pointAtAngle(centerX: number, centerY: number, radius: number, angleDeg: number) {
+  const radians = ((angleDeg - 90) * Math.PI) / 180;
+  return {
+    x: centerX + Math.cos(radians) * radius,
+    y: centerY + Math.sin(radians) * radius,
+  };
+}
+
+function round(value: number): number {
+  return Math.round(value * 100) / 100;
+}
