@@ -1,0 +1,30 @@
+name: Visualization UX preview
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/visualization-ux/**'
+      - 'scripts/visualization-ux-preview-smoke.mjs'
+      - '.github/workflows/visualization-ux-preview.yml'
+
+jobs:
+  visualization-ux-preview:
+    if: ${{ github.event_name == 'pull_request' && github.head_ref == 'research/visualization-mode-ux-current-main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: node scripts/visualization-ux-preview-smoke.mjs
+      - name: Upload UX screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visualization-ux-preview
+          path: .visualization-ux-preview/
+          include-hidden-files: true
+          if-no-files-found: warn
