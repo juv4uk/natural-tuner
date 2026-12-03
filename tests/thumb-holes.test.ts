@@ -100,3 +100,39 @@ describe('Thumb hole numbers', () => {
     expect(doc).toContain('Двох вентилів не буває');
   });
 });
+
+/**
+ * Рішення власника від 2026-12-04: один регістровий отвір під лівий великий
+ * палець. Документ має це фіксувати — і не обіцяти октаву, якої не буде.
+ */
+describe('Register vent decision', () => {
+  const bansax = readFileSync(`${root}/docs/BANSAX.md`, 'utf8');
+  const thumbs = readFileSync(`${root}/docs/THUMB_HOLES.md`, 'utf8');
+
+  it('records the decision, not the old "do not drill"', () => {
+    expect(bansax).toContain('Рішення власника: один регістровий отвір під лівий великий палець');
+    expect(thumbs).toContain('Рішення власника (2026-12-04)');
+  });
+
+  it('says plainly that it gives a twelfth, not an octave', () => {
+    expect(bansax).toContain('дванадцяту, не октаву');
+    // The instrument cannot produce even harmonics at all.
+    expect(bansax).toContain('парних гармонік немає взагалі');
+  });
+
+  it('keeps the one-hole rule that does not depend on the decision', () => {
+    expect(thumbs).toContain('один, не два');
+  });
+
+  it('gives a procedure that is not irreversible', () => {
+    // A hole cannot be un-drilled, so the document must send the maker to a
+    // temporary test first.
+    expect(bansax).toContain('Тимчасовий отвір');
+    expect(bansax).toContain('Тільки після вдалої проби');
+  });
+
+  it('warns against the half-length hole, which kills both modes', () => {
+    expect(bansax).toContain('L/2');
+    expect(bansax).toContain('не робити');
+  });
+});
