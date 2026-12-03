@@ -1,0 +1,451 @@
+/**
+ * Alternative visual modes for the tuner: hold ring, vibrato compass, harmonic ring.
+ *
+ * These are pure functions over measurements that already exist - a series of
+ * `{tMs, centsOffTarget}` points and, for the spectral mode, a set of harmonic
+ * magnitudes. Nothing here touches pitch detection: the point of the module is to
+ * answer "how well is this note held?" and "is the pitch moving or is only the
+ * waveform changing?", which are different questions from "what note is this".
+ */
+
+export interface PitchSample {
+  /** Monotonic timestamp, milliseconds. */
+  tMs: number;
+  /** Deviation from the nearest target, in cents. Positive = sharp. */
+  centsOffTarget: number;
+  /** Optional detector confidence 0..1; samples below 0.3 are ignored. */
+  confidence?: number;
+}
+
+export interface HoldRingOptions {
+  /** Length of the history window, ms. Default 3000. */
+  windowMs?: number;
+  /** Half-width of the in-tune band, cents. Default 10. */
+  toleranceCents?: number;
+  /** A gap longer than this ends the current streak, ms. Default 250. */
+  gapMs?: number;
+  /**
+   * What "now" is, ms. Silence is measured from here to the newest sample, so a
+   * caller holding a stale buffer still sees the instrument go quiet.
+   * Default: the newest sample's own timestamp.
+   */
+  nowMs?: number;
+}
+
+export type HoldVerdict = 'silent' | 'off' | 'wobbling' | 'holding';
+
+export interface HoldRingState {
+  /** Fraction of the window spent inside the tolerance band, 0..1. */
+  inTuneFraction: number;
+  /** The same fraction as an arc of the dial, degrees. */
+  arcDeg: number;
+  /** Length of the run of in-tune samples that reaches the newest sample, ms. */
+  streakMs: number;
+  /** Longest in-tune run anywhere in the window, ms. */
+  bestStreakMs: number;
+  /** Samples used, after confidence filtering. */
+  sampleCount: number;
+  /** Mean deviation over the window, cents. */
+  meanCents: number;
+  verdict: HoldVerdict;
+}
+
+const DEFAULT_HOLD: Required<Omit<HoldRingOptions, 'nowMs'>> = {
+  windowMs: 3000,
+  toleranceCents: 10,
+  gapMs: 250,
+};
+
+function usable(samples: PitchSample[]): PitchSample[] {
+  return samples.filter(
+    (s) =>
+      Number.isFinite(s.tMs) &&
+      Number.isFinite(s.centsOffTarget) &&
+      (s.confidence === undefined || s.confidence >= 0.3),
+  );
+}
+
+/**
+ * Hold ring: what share of the recent window was actually in tune, and how long
+ * the current run of good intonation has lasted.
+ *
+ * The arc is a fraction of a full turn, so a player who holds a note perfectly
+ * sees the ring complete; a player who wanders sees it stall.
+ */
+export function holdRingState(
+  samples: PitchSample[],
+  options: HoldRingOptions = {},
+): HoldRingState {
+  const { windowMs, toleranceCents, gapMs } = { ...DEFAULT_HOLD, ...options };
+  const all = usable(samples);
+  const newest = all.length > 0 ? all[all.length - 1].tMs : 0;
+  const nowMs = options.nowMs ?? newest;
+  const inWindow = all.filter((s) => newest - s.tMs <= windowMs);
+
+  if (inWindow.length === 0) {
+    return {
+      inTuneFraction: 0,
+      arcDeg: 0,
+      streakMs: 0,
+      bestStreakMs: 0,
+      sampleCount: 0,
+      meanCents: 0,
+      verdict: 'silent',
+    };
+  }
+
+  let inTune = 0;
+  let sum = 0;
+  for (const sample of inWindow) {
+    sum += sample.centsOffTarget;
+    if (Math.abs(sample.centsOffTarget) <= toleranceCents) inTune += 1;
+  }
+
+  // Streaks are measured in time, not sample counts: a detector that slows down
+  // must not make a held note look shorter.
+  let streakMs = 0;
+  let bestStreakMs = 0;
+  let runStartMs: number | null = null;
+  let previousMs: number | null = null;
+
+  for (const sample of inWindow) {
+    const good = Math.abs(sample.centsOffTarget) <= toleranceCents;
+    const brokeByGap = previousMs !== null && sample.tMs - previousMs > gapMs;
+    if (!good || brokeByGap) {
+      runStartMs = good ? sample.tMs : null;
+    } else if (runStartMs === null) {
+      runStartMs = sample.tMs;
+    }
+    if (runStartMs !== null && good) {
+      const run = sample.tMs - runStartMs;
+      bestStreakMs = Math.max(bestStreakMs, run);
+      streakMs = run;
+    }
+    previousMs = sample.tMs;
+  }
+
+  // The streak that matters is the one still running: if the newest sample is out
+  // of the band, the streak is over, however good the previous one was.
+  if (Math.abs(inWindow[inWindow.length - 1].centsOffTarget) > toleranceCents) {
+    streakMs = 0;
+  }
+
+  const last = inWindow[inWindow.length - 1];
+  const silenceMs = nowMs - last.tMs;
+  const inTuneFraction = inTune / inWindow.length;
+
+  let verdict: HoldVerdict;
+  if (silenceMs > gapMs) {
+    // Nothing is being held now: a streak from three seconds ago is not a streak.
+    verdict = 'silent';
+    streakMs = 0;
+  } else if (inTuneFraction >= 0.85) verdict = 'holding';
+  else if (inTuneFraction >= 0.3) verdict = 'wobbling';
+  else verdict = 'off';
+
+  if (verdict === 'silent') {
+  }
+
+  return {
+    inTuneFraction,
+    arcDeg: inTuneFraction * 360,
+    streakMs,
+    bestStreakMs,
+    sampleCount: inWindow.length,
+    meanCents: sum / inWindow.length,
+    verdict,
+  };
+}
+
+export interface VibratoOptions {
+  /** Detrend window, ms. Must exceed one vibrato period. Default 400. */
+  detrendMs?: number;
+  /** Plausible vibrato band, Hz. Default 3..9. */
+  minRateHz?: number;
+  maxRateHz?: number;
+  /** Amplitude below which we call it "no vibrato", cents. Default 3. */
+  minDepthCents?: number;
+  /** Step between adjacent samples that counts as a new note, cents. Default 100. */
+  jumpCents?: number;
+}
+
+export type VibratoVerdict =
+  | 'none'
+  | 'vibrato'
+  | 'drift'
+  | 'glide'
+  | 'jump'
+  | 'unstable'
+  | 'silent';
+
+export interface VibratoEstimate {
+  /** Vibrato rate, Hz; null when no periodic component was found. */
+  rateHz: number | null;
+  /** Half peak-to-peak amplitude of the periodic part, cents. */
+  depthCents: number;
+  /** Slow trend of the underlying pitch, cents per second. */
+  driftCentsPerSec: number;
+  /** Normalised autocorrelation at the detected period, 0..1. */
+  periodicity: number;
+  verdict: VibratoVerdict;
+  /**
+   * Whether depth and rate mean anything. False for 'jump' and 'unstable': there
+   * the numbers describe noise or a discontinuity, and a UI must not print them
+   * as if the player had a vibrato of that size.
+   */
+  reliable: boolean;
+}
+
+function median(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+}
+
+/**
+ * Vibrato compass: separate a periodic wobble from a slow drift.
+ *
+ * Detrending by a centred moving average removes the drift but keeps the wobble,
+ * because the average window is chosen longer than one vibrato period. What is
+ * left is the periodic part, whose rate comes from zero crossings and whose depth
+ * is half the peak-to-peak amplitude. A fast, deep, regular signal is vibrato; a
+ * slow one-way movement is drift; neither is "in tune" or "out of tune".
+ */
+export function vibratoEstimate(
+  samples: PitchSample[],
+  options: VibratoOptions = {},
+): VibratoEstimate {
+  const detrendMs = options.detrendMs ?? 400;
+  const minRateHz = options.minRateHz ?? 3;
+  const maxRateHz = options.maxRateHz ?? 9;
+  const minDepthCents = options.minDepthCents ?? 3;
+
+  const all = usable(samples);
+  if (all.length < 4) {
+    return {
+      rateHz: null,
+      depthCents: 0,
+      driftCentsPerSec: 0,
+      periodicity: 0,
+      verdict: 'silent',
+      reliable: false,
+    };
+  }
+
+  // An octave jump is not a large vibrato. Cut the series at any step wider than
+  // a whole tone and analyse only the segment that is still running; if that
+  // segment is too young to hold a period, say so instead of inventing numbers.
+  const jumpCents = options.jumpCents ?? 100;
+  let segmentStart = 0;
+  for (let i = 1; i < all.length; i += 1) {
+    if (Math.abs(all[i].centsOffTarget - all[i - 1].centsOffTarget) > jumpCents) {
+      segmentStart = i;
+    }
+  }
+  const series = all.slice(segmentStart);
+  const jumped = segmentStart > 0;
+  // A jump matters while it is news. Once the new note has been held for a moment,
+  // the useful answer is what that note is doing now, not that it once changed.
+  const sinceJumpMs = jumped ? all[all.length - 1].tMs - series[0].tMs : Infinity;
+  if (jumped && sinceJumpMs < 300) {
+    return {
+      rateHz: null,
+      depthCents: 0,
+      driftCentsPerSec: 0,
+      periodicity: 0,
+      verdict: 'jump',
+      reliable: false,
+    };
+  }
+
+  const values = series.map((s) => s.centsOffTarget);
+  const times = series.map((s) => s.tMs);
+
+  // Centred moving average = the drift; subtracting it leaves the wobble.
+  const halfWindow = Math.max(1, Math.round(detrendMs / 2 / sampleStepMs(times)));
+  const smooth: number[] = values.map((_, index) => {
+    const from = Math.max(0, index - halfWindow);
+    const to = Math.min(values.length - 1, index + halfWindow);
+    let sum = 0;
+    for (let i = from; i <= to; i += 1) sum += values[i];
+    return sum / (to - from + 1);
+  });
+  const wobble = values.map((value, index) => value - smooth[index]);
+
+  const amplitude = (Math.max(...wobble) - Math.min(...wobble)) / 2;
+  const driftCentsPerSec = slopePerSecond(times, smooth);
+
+  // Zero crossings of the detrended signal: two per period.
+  const crossings: number[] = [];
+  for (let i = 1; i < wobble.length; i += 1) {
+    const previous = wobble[i - 1];
+    const current = wobble[i];
+    if (previous === 0 || (previous < 0 && current > 0) || (previous > 0 && current < 0)) {
+      const span = current - previous;
+      const fraction = span === 0 ? 0 : -previous / span;
+      crossings.push(times[i - 1] + fraction * (times[i] - times[i - 1]));
+    }
+  }
+
+  let rateHz: number | null = null;
+  let periodicity = 0;
+  if (crossings.length >= 4) {
+    const halfPeriods: number[] = [];
+    for (let i = 1; i < crossings.length; i += 1) {
+      halfPeriods.push(crossings[i] - crossings[i - 1]);
+    }
+    const periodMs = 2 * median(halfPeriods);
+    if (periodMs > 0) {
+      const candidate = 1000 / periodMs;
+      if (candidate >= minRateHz && candidate <= maxRateHz) {
+        rateHz = candidate;
+        periodicity = Math.max(0, autocorrelationAtLag(wobble, Math.round(periodMs / sampleStepMs(times))));
+      }
+    }
+  }
+
+  // A slide covers a wide interval and moves fast; a drift sags slowly inside a
+  // narrow range; vibrato comes back. Excursion is what separates the first two:
+  // without it, a long slow sag and a deliberate glissando look identical.
+  const excursionCents = Math.abs(smooth[smooth.length - 1] - smooth[0]);
+  const gliding =
+    Math.abs(driftCentsPerSec) > 10 &&
+    excursionCents >= 50 &&
+    amplitude < Math.abs(driftCentsPerSec) * 0.15;
+
+  let verdict: VibratoVerdict;
+  if (gliding) {
+    verdict = 'glide';
+  } else if (amplitude < minDepthCents) {
+    verdict = Math.abs(driftCentsPerSec) > 2 ? 'drift' : 'none';
+  } else if (rateHz !== null && periodicity >= 0.5) {
+    verdict = 'vibrato';
+  } else {
+    verdict = 'unstable';
+  }
+
+  return {
+    rateHz,
+    depthCents: amplitude,
+    driftCentsPerSec,
+    periodicity,
+    verdict,
+    // 'jump' returned early, so the only unreliable verdict left is 'unstable'.
+    reliable: verdict !== 'unstable',
+  };
+}
+
+function sampleStepMs(times: number[]): number {
+  const deltas: number[] = [];
+  for (let i = 1; i < times.length; i += 1) {
+    const delta = times[i] - times[i - 1];
+    if (delta > 0) deltas.push(delta);
+  }
+  return deltas.length > 0 ? median(deltas) : 1;
+}
+
+function slopePerSecond(times: number[], values: number[]): number {
+  const n = times.length;
+  if (n < 2) return 0;
+  const meanT = times.reduce((a, b) => a + b, 0) / n;
+  const meanV = values.reduce((a, b) => a + b, 0) / n;
+  let num = 0;
+  let den = 0;
+  for (let i = 0; i < n; i += 1) {
+    const dt = (times[i] - meanT) / 1000;
+    num += dt * (values[i] - meanV);
+    den += dt * dt;
+  }
+  return den === 0 ? 0 : num / den;
+}
+
+function autocorrelationAtLag(values: number[], lag: number): number {
+  if (lag <= 0 || lag >= values.length) return 0;
+  const n = values.length;
+  const mean = values.reduce((a, b) => a + b, 0) / n;
+  let num = 0;
+  let den = 0;
+  for (let i = 0; i < n; i += 1) {
+    den += (values[i] - mean) ** 2;
+    if (i + lag < n) num += (values[i] - mean) * (values[i + lag] - mean);
+  }
+  return den === 0 ? 0 : num / den;
+}
+
+export interface HarmonicRingOptions {
+  /** Harmonics below this share of the strongest are treated as absent. Default 0.05. */
+  floorRatio?: number;
+  /**
+   * Cosine distance above which the timbre counts as changed. Default 0.08: a
+   * real harmonic swap sits near 0.15-0.4, detector noise stays under 0.05.
+   */
+  changeThreshold?: number;
+}
+
+export interface HarmonicRing {
+  /** One entry per harmonic, angle in degrees clockwise from harmonic 1 at the top. */
+  points: { harmonic: number; magnitude: number; radius: number; angleDeg: number }[];
+  /** Magnitude-weighted mean harmonic number: brightness, 1 = pure sine. */
+  centroidHarmonic: number;
+  /** True when the normalised shape differs from the reference by more than the threshold. */
+  timbreChanged: boolean;
+  /** Cosine distance from the reference, 0 = identical shape. */
+  distanceFromReference: number;
+}
+
+/**
+ * Harmonic ring: the same dial, but the angle is the harmonic number and the
+ * radius is that harmonic's strength. A pure tone lights one spoke at the top; a
+ * flute-like tone lights a row of spokes; a saxophone lights many.
+ *
+ * The point of the mode is the comparison it makes possible: pitch can sit still
+ * while this ring changes completely, and that is a timbre change, not a tuning
+ * error. `distanceFromReference` is the number the UI reports for that.
+ */
+export function harmonicRingState(
+  magnitudes: number[],
+  reference?: number[],
+  options: HarmonicRingOptions = {},
+): HarmonicRing {
+  const floorRatio = options.floorRatio ?? 0.05;
+  const changeThreshold = options.changeThreshold ?? 0.08;
+
+  const clean = magnitudes.map((m) => (Number.isFinite(m) && m > 0 ? m : 0));
+  const peak = Math.max(...clean, 0);
+  const count = clean.length;
+
+  const points = clean.map((magnitude, index) => {
+    const ratio = peak === 0 ? 0 : magnitude / peak;
+    return {
+      harmonic: index + 1,
+      magnitude,
+      radius: ratio < floorRatio ? 0 : ratio,
+      angleDeg: count === 0 ? 0 : (index / count) * 360,
+    };
+  });
+
+  const total = clean.reduce((a, b) => a + b, 0);
+  const centroidHarmonic =
+    total === 0 ? 0 : clean.reduce((sum, m, i) => sum + m * (i + 1), 0) / total;
+
+  let distanceFromReference = 0;
+  if (reference && reference.length === clean.length && total > 0) {
+    const a = normalise(clean);
+    const b = normalise(reference.map((m) => (Number.isFinite(m) && m > 0 ? m : 0)));
+    const dot = a.reduce((sum, value, i) => sum + value * b[i], 0);
+    distanceFromReference = 1 - dot;
+  }
+
+  return {
+    points,
+    centroidHarmonic,
+    timbreChanged: distanceFromReference > changeThreshold,
+    distanceFromReference,
+  };
+}
+
+function normalise(values: number[]): number[] {
+  const norm = Math.sqrt(values.reduce((sum, v) => sum + v * v, 0));
+  return norm === 0 ? values.map(() => 0) : values.map((v) => v / norm);
+}
