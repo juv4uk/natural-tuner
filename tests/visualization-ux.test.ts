@@ -33,7 +33,7 @@ describe('visualization mobile UX prototype', () => {
     expect(script).toContain('const maxPixels = 900000');
     expect(script).toContain('Math.min(requested, mobileLimit)');
     expect(script).toContain('Math.min(180');
-    expect(script).toContain('Math.min(480');
+    expect(script).toContain('i <= 480');
     expect(script).toContain('requestAnimationFrame(loop)');
   });
 
