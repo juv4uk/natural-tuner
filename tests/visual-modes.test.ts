@@ -17,9 +17,10 @@ function series(
   durationMs: number,
   centsAt: (tMs: number) => number,
   confidence = 1,
+  stepMs = STEP_MS,
 ): PitchSample[] {
   const out: PitchSample[] = [];
-  for (let t = 0; t <= durationMs; t += STEP_MS) {
+  for (let t = 0; t <= durationMs; t += stepMs) {
     out.push({ tMs: t, centsOffTarget: centsAt(t), confidence });
   }
   return out;
@@ -69,10 +70,46 @@ describe('hold ring', () => {
     expect(state.streakMs).toBeLessThan(200);
   });
 
-  it('7. a short note with a sharp attack is measured over what exists', () => {
+  it('7. a short note fills only the elapsed share of the full window', () => {
     const state = holdRingState(series(120, () => 3));
     expect(state.sampleCount).toBeGreaterThan(3);
-    expect(state.verdict).toBe('holding');
+    expect(state.inTuneFraction).toBeCloseTo(120 / 3000, 5);
+    expect(state.arcDeg).toBeCloseTo(14.4, 1);
+    expect(state.streakMs).toBeCloseTo(120, 5);
+    expect(state.verdict).toBe('off');
+  });
+
+  it('is independent of detector sample rate for the same elapsed in-tune time', () => {
+    const at20Hz = holdRingState(series(1500, () => 0, 1, 50), { nowMs: 1500 });
+    const at50Hz = holdRingState(series(1500, () => 0, 1, 20), { nowMs: 1500 });
+
+    expect(at20Hz.inTuneFraction).toBeCloseTo(0.5, 8);
+    expect(at50Hz.inTuneFraction).toBeCloseTo(0.5, 8);
+    expect(at20Hz.arcDeg).toBeCloseTo(at50Hz.arcDeg, 8);
+  });
+
+  it('does not count uncovered time in a gap longer than the allowed interval', () => {
+    const samples: PitchSample[] = [
+      { tMs: 0, centsOffTarget: 0 },
+      { tMs: 20, centsOffTarget: 0 },
+      { tMs: 400, centsOffTarget: 0 },
+      { tMs: 420, centsOffTarget: 0 },
+    ];
+    const state = holdRingState(samples, { nowMs: 420 });
+
+    // 20 ms + at most 250 ms after the second observation + 20 ms after recovery.
+    expect(state.inTuneFraction).toBeCloseTo(290 / 3000, 8);
+    expect(state.streakMs).toBe(20);
+    expect(state.bestStreakMs).toBe(270);
+  });
+
+  it('uses the configured now timestamp as the end of the rolling window', () => {
+    const samples = series(500, () => 0);
+    const state = holdRingState(samples, { nowMs: 500 });
+
+    expect(state.inTuneFraction).toBeCloseTo(500 / 3000, 8);
+    expect(state.arcDeg).toBeCloseTo(60, 6);
+    expect(state.verdict).not.toBe('holding');
   });
 
   it('8. a pause reports silence, not zero cents', () => {
