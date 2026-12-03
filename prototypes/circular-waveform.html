@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кругова осцилограма — прототип (агент 2)</title>
+<style>
+  :root { color-scheme: dark; --bg:#0e1116; --fg:#e8edf3; --muted:#8b97a6; --line:#222b36; --accent:#57d9a3; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 system-ui, sans-serif; }
+  header { padding:16px 18px; border-bottom:1px solid var(--line); }
+  h1 { margin:0 0 4px; font-size:1.05rem; }
+  .sub { color:var(--muted); font-size:.85rem; }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:18px; padding:18px; }
+  @media (max-width:820px){ main{ grid-template-columns:1fr; } }
+  canvas { width:100%; aspect-ratio:1; background:#0a0d12; border:1px solid var(--line); border-radius:12px; touch-action:none; }
+  .panel { display:flex; flex-direction:column; gap:12px; }
+  fieldset { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:0; }
+  legend { padding:0 6px; color:var(--muted); font-size:.8rem; }
+  label { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:3px 0; }
+  select, input[type=range] { width:100%; }
+  button { background:#18202b; color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:8px 10px; cursor:pointer; }
+  button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); }
+  .readout { font-variant-numeric:tabular-nums; color:var(--muted); font-size:.85rem; }
+  .readout b { color:var(--fg); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Кругова осцилограма: три способи показати форму хвилі</h1>
+  <p class="sub">Агент 2 · прототип до Issue #253. Кут у режимах 1–2 — час, не висота. Режим A (радіальна історія висоти) — окремо.</p>
+</header>
+<main>
+  <canvas id="stage" width="720" height="720" aria-label="Кругова осцилограма"></canvas>
+  <div class="panel">
+    <fieldset>
+      <legend>Режим</legend>
+      <button id="mode-polar" aria-pressed="true">1 · Polar waveform</button>
+      <button id="mode-locked" aria-pressed="false">2 · Phase-locked</button>
+      <button id="mode-portrait" aria-pressed="false">3 · Phase portrait</button>
+    </fieldset>
+    <fieldset>
+      <legend>Сигнал</legend>
+      <label><span>Сценарій</span></label>
+      <select id="scenario"></select>
+      <label><span>Вікно, мс</span><span class="readout" id="window-label">500</span></label>
+      <input id="window" type="range" min="50" max="1000" step="10" value="500">
+      <label><span>Мікрофон</span><input id="mic" type="checkbox"></label>
+    </fieldset>
+    <fieldset>
+      <legend>Стан</legend>
+      <div class="readout" id="stats">—</div>
+    </fieldset>
+  </div>
+</main>
+<script type="module">
+// Модулі інлайновані: прототип мусить відкриватися з файлу, без збірки.
+const SAMPLE_RATE = 48000;
+const F0 = 440;
+
+function centsToRatio(cents) { return 2 ** (cents / 1200); }
+function pseudoNoise(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return (s / 4294967296) * 2 - 1; }; }
+
+function generate(scenario, seconds, opts = {}) {
+  const n = Math.round(SAMPLE_RATE * seconds);
+  const out = new Float32Array(n);
+  const noise = pseudoNoise(0x5eed);
+  const phaseOf = (i, r) => 2 * Math.PI * F0 * r * (i / SAMPLE_RATE);
+  switch (scenario) {
+    case 'stable-sine': for (let i=0;i<n;i++) out[i]=0.8*Math.sin(phaseOf(i,1)); break;
+    case 'stable-plus-5-cents': { const r=centsToRatio(5); for (let i=0;i<n;i++) out[i]=0.8*Math.sin(phaseOf(i,r)); break; }
+    case 'slow-drift': { let p=0; for (let i=0;i<n;i++){ const r=centsToRatio(-50*(i/n)); p+=2*Math.PI*F0*r/SAMPLE_RATE; out[i]=0.8*Math.sin(p);} break; }
+    case 'vibrato': { let p=0; const depth=opts.depth??30, rate=opts.rate??5; for (let i=0;i<n;i++){ const t=i/SAMPLE_RATE; const c=depth*Math.sin(2*Math.PI*rate*t); p+=2*Math.PI*F0*centsToRatio(c)/SAMPLE_RATE; out[i]=0.8*Math.sin(p);} break; }
+    case 'glissando': { let p=0; for (let i=0;i<n;i++){ const t=i/n; const hz=F0*0.5*(1+t); p+=2*Math.PI*hz/SAMPLE_RATE; out[i]=0.8*Math.sin(p);} break; }
+    case 'octave-jump': { const h=Math.floor(n/2); for (let i=0;i<n;i++){ const hz=i<h?F0:F0*2; out[i]=0.8*Math.sin(2*Math.PI*hz*i/SAMPLE_RATE);} break; }
+    case 'short-attack': { const s=Math.round(SAMPLE_RATE*0.06); for (let i=0;i<Math.min(s,n);i++){ const e=Math.min(1,i/(SAMPLE_RATE*0.002)); out[i]=0.9*e*Math.sin(phaseOf(i,1)); } break; }
+    case 'silence': break;
+    case 'harmonic-rich': { const parts=[[1,.55],[2,.35],[3,.28],[4,.16],[5,.12],[7,.05]]; for (let i=0;i<n;i++){ let v=0; for (const [k,a] of parts) v+=a*Math.sin(phaseOf(i,1)*k); out[i]=0.7*v; } break; }
+    case 'noisy': { const nr=(0.8/Math.SQRT2)/10**(10/20); for (let i=0;i<n;i++) out[i]=0.8*Math.sin(phaseOf(i,1))+nr*noise()*3; break; }
+  }
+  return out;
+}
+
+const peak = (s) => { let p=0; for (const v of s) p=Math.max(p, Math.abs(v)); return p; };
+const rms = (s) => { if(!s.length) return 0; let a=0; for (const v of s) a+=v*v; return Math.sqrt(a/s.length); };
+
+function polarWaveform(samples, points=256, inner=0.55, outer=0.95) {
+  const p = peak(samples); if (p < 1e-5) return [];
+  const half=(outer-inner)/2, mid=inner+half, stride=samples.length/points, out=[];
+  for (let i=0;i<points;i++){ const idx=Math.min(samples.length-1, Math.floor(i*stride)); out.push({ a:(i/points)*2*Math.PI, r: mid+half*(samples[idx]/p) }); }
+  return out;
+}
+
+function phaseLocked(samples, f0, points=256, inner=0.55, outer=0.95) {
+  const period = SAMPLE_RATE / f0;
+  const cycles = Math.floor(samples.length / period);
+  if (cycles < 1) return { points: [], cycles: 0, consistency: 0 };
+  const bins = new Float64Array(points), counts = new Uint32Array(points);
+  const binOf = (ph) => Math.min(points-1, Math.floor((ph - Math.floor(ph)) * points));
+  for (let c=0;c<cycles;c++){ const start=c*period; for (let o=0;o<period;o++){ const idx=Math.floor(start+o); if (idx>=samples.length) break; const b=binOf(o/period); bins[b]+=samples[idx]; counts[b]++; } }
+  let p=0; for (let b=0;b<points;b++){ if (counts[b]) bins[b]/=counts[b]; p=Math.max(p, Math.abs(bins[b])); }
+  if (p < 1e-5) return { points: [], cycles, consistency: 0 };
+  let dev=0, cmp=0;
+  for (let c=0;c<Math.min(cycles,16);c++){ const start=c*period; for (let o=0;o<period;o++){ const idx=Math.floor(start+o); if (idx>=samples.length) break; dev+=Math.abs(samples[idx]-bins[binOf(o/period)]); cmp++; } }
+  const consistency = cmp ? Math.max(0, 1 - dev/cmp/(p*2)) : 0;
+  const half=(outer-inner)/2, mid=inner+half, out=[];
+  for (let b=0;b<points;b++) out.push({ a:(b/points)*2*Math.PI, r: mid+half*(bins[b]/p) });
+  return { points: out, cycles, consistency };
+}
+
+function phasePortrait(samples, delay, points=512) {
+  const p = peak(samples); if (p < 1e-5 || samples.length <= delay) return [];
+  const usable = samples.length - delay, stride = Math.max(1, Math.floor(usable/points)), out=[];
+  for (let i=0;i<usable;i+=stride) out.push({ x: samples[i]/p, y: samples[i+delay]/p });
+  return out;
+}
+
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+const scenarioSelect = document.getElementById('scenario');
+const windowInput = document.getElementById('window');
+const windowLabel = document.getElementById('window-label');
+const stats = document.getElementById('stats');
+const micToggle = document.getElementById('mic');
+
+const SCENARIOS = [
+  ['stable-sine','1 · Ідеальний синус 440 Гц'],
+  ['stable-plus-5-cents','2 · Стабільна нота +5 ¢'],
+  ['slow-drift','3 · Повільне відхилення'],
+  ['vibrato','4 · Вібрато'],
+  ['glissando','5 · Плавний перехід між нотами'],
+  ['octave-jump','6 · Стрибок на октаву'],
+  ['short-attack','7 · Короткий звук, різка атака'],
+  ['silence','8 · Пауза / втрата сигналу'],
+  ['harmonic-rich','9 · Багато гармонік (сопілка)'],
+  ['noisy','10 · Шумне виконання'],
+];
+for (const [value, label] of SCENARIOS) {
+  const option = document.createElement('option');
+  option.value = value; option.textContent = label;
+  scenarioSelect.append(option);
+}
+
+let mode = 'polar';
+let micBuffer = null;
+
+function setMode(next) {
+  mode = next;
+  for (const id of ['polar','locked','portrait']) {
+    document.getElementById(`mode-${id}`).setAttribute('aria-pressed', String(id === next));
+  }
+}
+
+document.getElementById('mode-polar').onclick = () => setMode('polar');
+document.getElementById('mode-locked').onclick = () => setMode('locked');
+document.getElementById('mode-portrait').onclick = () => setMode('portrait');
+
+windowInput.oninput = () => { windowLabel.textContent = windowInput.value; };
+
+async function startMic() {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation:false, noiseSuppression:false, autoGainControl:false } });
+  const context = new AudioContext();
+  const source = context.createMediaStreamSource(stream);
+  const processor = context.createScriptProcessor(2048, 1, 1);
+  processor.onaudioprocess = (event) => { micBuffer = new Float32Array(event.inputBuffer.getChannelData(0)); };
+  source.connect(processor);
+  processor.connect(context.destination);
+}
+
+micToggle.onchange = () => { if (micToggle.checked) startMic().catch(() => { micToggle.checked = false; }); else micBuffer = null; };
+
+function drawRing() {
+  ctx.strokeStyle = '#1b2430'; ctx.lineWidth = 1;
+  for (const r of [0.25, 0.5, 0.75, 0.95]) {
+    ctx.beginPath(); ctx.arc(360, 360, r * 330, 0, Math.PI * 2); ctx.stroke();
+  }
+}
+
+function plot(points, closed = false, color = '#57d9a3') {
+  if (!points.length) return;
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+  points.forEach((point, index) => {
+    const x = 360 + Math.cos(point.a) * point.r * 330;
+    const y = 360 + Math.sin(point.a) * point.r * 330;
+    index === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  if (closed) ctx.closePath();
+  ctx.stroke();
+}
+
+function frame() {
+  requestAnimationFrame(frame);
+  const seconds = Number(windowInput.value) / 1000;
+  const samples = micBuffer ?? generate(scenarioSelect.value, seconds);
+  ctx.clearRect(0, 0, 720, 720);
+  drawRing();
+
+  if (mode === 'polar') {
+    plot(polarWaveform(samples));
+    stats.innerHTML = `режим <b>polar</b> · кут = час · rms <b>${rms(samples).toFixed(3)}</b>`;
+  } else if (mode === 'locked') {
+    const result = phaseLocked(samples, F0);
+    plot(result.points, true, result.consistency > 0.7 ? '#57d9a3' : '#e8b04b');
+    stats.innerHTML = `режим <b>phase-locked</b> · періодів <b>${result.cycles}</b> · узгодженість <b>${result.consistency.toFixed(2)}</b>`;
+  } else {
+    const delay = Math.round(SAMPLE_RATE / F0 / 4);
+    const points = phasePortrait(samples, delay);
+    ctx.strokeStyle = '#57d9a3'; ctx.lineWidth = 2; ctx.beginPath();
+    points.forEach((point, index) => {
+      const x = 360 + point.x * 300, y = 360 + point.y * 300;
+      index === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    stats.innerHTML = `режим <b>phase portrait</b> · затримка <b>${delay}</b> семплів (чверть періода)`;
+  }
+}
+
+frame();
+</script>
+</body>
+</html>
