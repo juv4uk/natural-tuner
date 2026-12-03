@@ -4,7 +4,7 @@ import { Script } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
 const html = readFileSync(resolve(process.cwd(), 'experiments/visualization-ux/index.html'), 'utf8');
-const script = html.match(/<script>\\s*([\\s\\S]*?)<\\/script>/u)?.[1] ?? '';
+const script = html.match(/<script>\s*([\s\S]*?)<\/script>/u)?.[1] ?? '';
 
 describe('visualization mobile UX prototype', () => {
   it('contains three independent modes and a mobile-native selector', () => {
