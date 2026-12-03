@@ -389,7 +389,10 @@
       function drawWave() {
         const style = state.waveStyle;
         const data = [];
-        const frequency = state.scenario === "plus5" ? TARGET_HZ*Math.pow(2,5/1200) : (state.scenario === "octave" ? 880 : TARGET_HZ);
+        const sampleTime = state.scenario === "pause" ? state.duration*.55 : state.duration;
+        const currentFrequency = freqAt(sampleTime,state.duration,999);
+        const frequency = currentFrequency || TARGET_HZ;
+        const signalAvailable = Number.isFinite(currentFrequency);
         const windowSec = state.waveWindow/1000;
         const gain = state.gain;
         if (style === "portrait") {
@@ -397,7 +400,7 @@
           el("line",{x1:38,y1:180,x2:322,y2:180,stroke:colors.grid});
           el("line",{x1:180,y1:38,x2:180,y2:322,stroke:colors.grid});
           const lagPhase = 2*Math.PI*frequency*(1/(4*TARGET_HZ));
-          for(let i=0;i<720;i++){
+          for(let i=0;i<720 && signalAvailable;i++){
             const phase = i/720*2*Math.PI*frequency*windowSec*3;
             const x = 180 + waveValue(phase,state.scenario)*105*gain;
             const y = 180 - waveValue(phase+lagPhase,state.scenario)*105*gain;
@@ -409,7 +412,7 @@
         } else {
           drawRings([72,112,150],[]);
           const n=720;
-          for(let i=0;i<n;i++){
+          for(let i=0;i<n && signalAvailable;i++){
             const p=i/(n-1);
             const phase = style === "locked" ? p*2*Math.PI : p*2*Math.PI*frequency*windowSec;
             const value = waveValue(phase,state.scenario);
@@ -424,7 +427,8 @@
             $("sceneCaption").textContent = "Часове вікно " + state.waveWindow + " мс · кут = час семпла";
           }
         }
-        updateMetrics(frequency.toFixed(1),state.scenario === "plus5" ? 5 : 0,style === "locked" ? "1" : state.waveWindow.toString(),style === "locked" ? "цикл" : "мс");
+        updateMetrics(signalAvailable ? frequency.toFixed(1) : "—",state.scenario === "plus5" ? 5 : 0,style === "locked" ? "1" : state.waveWindow.toString(),style === "locked" ? "цикл" : "мс");
+        if (!signalAvailable) { textNode(180,184,"Сигнал відсутній",colors.muted,14); $("sceneState").textContent="Пауза · немає аудіосемплів"; }
         $("sceneState").textContent = state.scenario === "harmonics" ? "Змінено гармоніки, не f₀" : "Сирі семпли · демо";
       }
       function arcPath(cx,cy,r,fraction) {
@@ -448,7 +452,7 @@
         textNode(180,174,Math.round(fraction*100)+"%",colors.ink,32);
         textNode(180,197,"у допуску",colors.muted,11);
         textNode(180,238,"±"+state.tolerance+" cents",colors.accent,12);
-        updateMetrics(Math.round(fraction*100),"±"+state.tolerance,valid+"/"+(data.length-1),"відліків");
+        updateMetrics(Math.round(fraction*100),"±"+state.tolerance,valid+"/"+(data.length-1),"відліків","");
         $("sceneCaption").textContent = "Частка часу в допуску · вікно " + state.duration + " с";
         $("sceneState").textContent = valid < data.length-1 ? "Пропуски включені як невтримання" : "Сигнал без пропусків";
       }
@@ -468,7 +472,10 @@
           const r=100+Math.max(-scale,Math.min(scale,dev))/scale*35;
           pts.push(polar(180,180,r,angle));
         });
-        if(pts.length>1) el("path",{d:pathFrom(pts),fill:"none",stroke:colors.accent,"stroke-width":2.5,"stroke-linecap":"round"});
+        const segments=[]; let current=[]; let wasValid=false;
+        data.forEach((s)=>{ if(!s.valid){ if(current.length) segments.push(current); current=[]; wasValid=false; return; } const angle=s.timeMs/(state.duration*1000)*360; const dev=cents(s.frequencyHz); const r=100+Math.max(-scale,Math.min(scale,dev))/scale*35; current.push(polar(180,180,r,angle)); wasValid=true; });
+        if(current.length) segments.push(current);
+        segments.forEach((segment)=>{ if(segment.length>1) el("path",{d:pathFrom(segment),fill:"none",stroke:colors.accent,"stroke-width":2.5,"stroke-linecap":"round"}); });
         const rate=state.scenario==="vibrato"?"5.0":(state.scenario==="slowVibrato"?"3.0":"—");
         const depth=state.scenario==="vibrato"?"±18":(state.scenario==="slowVibrato"?"±9":"—");
         updateMetrics(rate,depth,scale.toString(),"¢ шкала");
@@ -488,7 +495,8 @@
           const label=polar(180,180,outer+15,angle);
           textNode(label.x,label.y,"H"+(i+1),colors.muted,9);
         }
-        updateMetrics(state.scenario==="plus5"?"441.3":"440.0",state.scenario==="harmonics"?"тембр":"синус","8","гармонік");
+        const current = freqAt(state.duration,state.duration,1000) || TARGET_HZ;
+        updateMetrics(current.toFixed(1),state.scenario==="harmonics"?"багатий":"синус","8","гармонік","");
         $("sceneCaption").textContent = "Кут = номер гармоніки · довжина = відносна амплітуда ("+state.spectrumScale+")";
         $("sceneState").textContent = "f₀ підписано окремо: спектр не є шкалою висоти";
       }
