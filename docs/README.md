@@ -84,6 +84,15 @@
 | [COORDINATION.md](COORDINATION.md) | хто що робить |
 | [ECOSYSTEM-REUSE.md](ECOSYSTEM-REUSE.md) | що беремо з інших репозиторіїв |
 
+## Дослідницькі звіти (`docs/research/`)
+
+| Документ | Що всередині |
+| :--- | :--- |
+| [research/THUMB-HOLES-RESEARCH.md](research/THUMB-HOLES-RESEARCH.md) | задні отвори: зібрана підстава |
+| [research/THUMB-HOLE-ACOUSTICS.md](research/THUMB-HOLE-ACOUSTICS.md) | акустика одного заднього отвору |
+
+Звіти напряму «кругова осцилограма» (`CIRCULAR_WAVEFORM_AGENT2_*`, `CIRCULAR_WAVEFORM_CANONICAL_MATRIX`) приходять разом із PR #260.
+
 ## Дані
 
 - [data/nat-tuning-table.csv](data/nat-tuning-table.csv) — 13 нот, 10 октав, база A4 = 432
