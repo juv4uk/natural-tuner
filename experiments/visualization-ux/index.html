@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Natural Tuner — Visualisation UX Lab</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body data-palette="standard" data-motion="reduced">
+  <a class="skip-link" href="#visualization">Перейти до візуалізації</a>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">N</span><span>Natural Tuner</span></div>
+    <div class="top-meta"><span class="badge">UX prototype · Agent 4</span><span class="badge">Синтетичні сигнали</span></div>
+  </header>
+
+  <main>
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">Візуальна лабораторія · незалежні режими</p>
+        <h1 id="page-title">Один звук. <em>Різні способи побачити.</em></h1>
+        <p class="lead">Перемикайте режими за музичною задачею: історія висоти, форма хвилі, стабільність утримання, вібрато або гармонічний склад. Це UX-стенд, а не підключений мікрофон.</p>
+      </div>
+      <aside class="scope-note"><strong>Принцип інтерфейсу</strong><br>Один активний режим за раз. Спільний тестовий сигнал зберігається під час перемикання, щоб порівнювати саме візуальну семантику.</aside>
+    </section>
+
+    <nav class="mode-nav" role="tablist" aria-label="Режими візуалізації" id="mode-tabs">
+      <button class="mode-tab" id="tab-history" role="tab" aria-selected="true" aria-controls="visualization" tabindex="0" data-mode="history">
+        <span class="mode-icon" aria-hidden="true">◉</span><span><span class="mode-name">Історія висоти</span><span class="mode-hint">частота в часі</span></span>
+      </button>
+      <button class="mode-tab" id="tab-wave" role="tab" aria-selected="false" aria-controls="visualization" tabindex="-1" data-mode="wave">
+        <span class="mode-icon" aria-hidden="true">∿</span><span><span class="mode-name">Осцилограма</span><span class="mode-hint">форма семплів</span></span>
+      </button>
+      <button class="mode-tab" id="tab-hold" role="tab" aria-selected="false" aria-controls="visualization" tabindex="-1" data-mode="hold">
+        <span class="mode-icon" aria-hidden="true">◌</span><span><span class="mode-name">Утримання</span><span class="mode-hint">час у допуску</span></span>
+      </button>
+      <button class="mode-tab" id="tab-vibrato" role="tab" aria-selected="false" aria-controls="visualization" tabindex="-1" data-mode="vibrato">
+        <span class="mode-icon" aria-hidden="true">≈</span><span><span class="mode-name">Вібрато</span><span class="mode-hint">глибина і швидкість</span></span>
+      </button>
+      <button class="mode-tab" id="tab-spectrum" role="tab" aria-selected="false" aria-controls="visualization" tabindex="-1" data-mode="spectrum">
+        <span class="mode-icon" aria-hidden="true">✳</span><span><span class="mode-name">Гармоніки</span><span class="mode-hint">тембр / спектр</span></span>
+      </button>
+    </nav>
+
+    <div class="studio">
+      <section class="card visual-card" id="visualization" role="tabpanel" aria-labelledby="tab-history" tabindex="0">
+        <div class="card-head">
+          <div><h2 id="view-title">Радіальна історія висоти</h2><p class="subhead" id="view-subtitle">Нові вимірювання зовні, старі поступово наближаються до центра.</p></div>
+          <label class="field scenario-field" for="scenario-select"><span>Тестовий сигнал</span><select class="sample-select" id="scenario-select">
+            <option value="steady">1 · Стабільний синус 440 Гц</option>
+            <option value="plus5">2 · Стабільно +5 cents</option>
+            <option value="drift">3 · Повільний дрейф</option>
+            <option value="vibratoSlow">4 · Вібрато: 4,5 Гц / 12 cents</option>
+            <option value="vibratoFast">5 · Вібрато: 8 Гц / 4 cents</option>
+            <option value="glide">6 · Глісандо між нотами</option>
+            <option value="octave">7 · Стрибок на октаву</option>
+            <option value="attack">8 · Коротка атака</option>
+            <option value="pause">9 · Пауза / втрата сигналу</option>
+            <option value="harmonic">10 · Багато гармонік, F₀ = 440 Гц</option>
+            <option value="noise">11 · Шумне / нестабільне F₀</option>
+          </select></label>
+        </div>
+        <div class="plot-wrap"><svg id="plot" viewBox="0 0 360 360" role="img" aria-labelledby="plot-title plot-desc"><title id="plot-title">Попередній перегляд візуалізації</title><desc id="plot-desc">Круговий графік тестового сигналу.</desc></svg></div>
+        <div class="plot-readout">
+          <div class="readout-primary"><strong id="primary-value">440,00 Гц</strong><span id="primary-label">основна частота</span></div>
+          <div class="metric-pills" id="metrics" aria-live="polite"><span class="metric">Вікно <strong>5 с</strong></span><span class="metric">Семпли <strong>128</strong></span></div>
+        </div>
+        <p class="footer-note" id="view-footnote">Кут = абсолютна висота за геометрією циферблата; радіус = вік вимірювання. Це не осцилограма.</p>
+      </section>
+
+      <aside class="card aside-card" aria-label="Пояснення та налаштування режиму">
+        <section>
+          <p class="section-label">Що показує цей режим</p>
+          <p class="mode-description" id="mode-description">Чи тримається виконавець на одній висоті, чи пливе, вібрує або переходить до іншої ноти.</p>
+          <p class="mode-question" id="mode-question">Запитання музиканта: «Чи стабільна нота протягом останніх секунд?»</p>
+        </section>
+
+        <section class="submode-block" id="submode-block">
+          <p class="section-label" id="submode-label">Спосіб малювання</p>
+          <div class="submode-switch" id="submode-switch" role="group" aria-label="Варіант відображення">
+            <button class="submode-btn" type="button" data-submode="line" aria-pressed="true">Лінія</button>
+            <button class="submode-btn" type="button" data-submode="points" aria-pressed="false">Точки</button>
+            <button class="submode-btn" type="button" data-submode="ribbon" aria-pressed="false">Стрічка</button>
+          </div>
+        </section>
+
+        <section>
+          <p class="section-label" style="margin-top:18px">Легенда</p>
+          <ul class="legend" id="legend">
+            <li><span class="legend-mark"></span><span>Безперервний слід: сусідні виміри без розриву.</span></li>
+            <li><span class="legend-mark warn"></span><span>Теплий акцент: значне відхилення від цілі.</span></li>
+            <li><span class="legend-mark gap"></span><span>Порожній проміжок: немає надійного виміру.</span></li>
+          </ul>
+        </section>
+
+        <details class="settings" open>
+          <summary>Налаштування поточного режиму</summary>
+          <div class="settings-grid" id="mode-settings"></div>
+        </details>
+
+        <div class="context">
+          <p class="section-label">Контекст сигналу</p>
+          <p id="scenario-explanation">Ідеальний синус 440 Гц: частота і форма хвилі не змінюються.</p>
+        </div>
+        <div class="signal-note"><b aria-hidden="true">i</b><span id="interpretation-warning">Показано синтетичні дані. Справжній мікрофонний сигнал і реальний оцінювач F₀ тут не підключені.</span></div>
+        <div class="recommendation">
+          <h3>UX-гіпотеза</h3>
+          <p id="ux-recommendation">Залишити один основний режим на екрані, а спосіб малювання та його параметри — другим рівнем. Це зменшує кількість одночасних візуальних кодів.</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <script src="./app.js" defer></script>
+</body>
+</html>
