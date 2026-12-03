@@ -342,7 +342,7 @@ describe('shared scenario contract (#253)', () => {
       'vibrato-wide': 'off/vibrato',
       glissando: 'off/glide',
       'octave-jump': 'wobbling/none',
-      'transient-attack': 'holding/none',
+      'transient-attack': 'warming/none',
       dropout: 'silent/none',
       'harmonic-rich-stable-f0': 'holding/none',
       'noisy-tracking': 'off/unstable',
