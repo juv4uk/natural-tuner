@@ -12,7 +12,7 @@ describe('ізольований UX-прототип режимів візуал
     expect(html).toContain('data-family="height"');
     expect(html).toContain('data-family="wave"');
     expect(html).toContain('data-family="analysis"');
-    expect(html).toContain('Сімейства візуалізацій');
+    expect(html).toContain('Сімейства візуалізації');
     expect(html).toContain('data-family="height"');
     expect(html).toContain('data-family="wave"');
     expect(html).toContain('data-family="analysis"');
