@@ -3,6 +3,10 @@ import {
   foldConsistency,
   foldSmearCycles,
   maxWindowSecondsForSmear,
+  normalisePeak,
+  radiusSpread,
+  removeDc,
+  traceMotion,
 } from '../src/proto/circular-waveform';
 
 const SAMPLE_RATE = 48_000;
@@ -68,5 +72,60 @@ describe('Lock policy', () => {
     expect(() => foldConsistency(tone(F0, 0.1), F0, SAMPLE_RATE, 4)).toThrow(RangeError);
     expect(() => foldSmearCycles(F0, F0, 0)).toThrow(RangeError);
     expect(() => maxWindowSecondsForSmear(F0, F0, 0)).toThrow(RangeError);
+  });
+});
+
+/**
+ * Чотири допоміжні функції, без яких форму не порівняти між нотами й не
+ * зрозуміти, чи картинка взагалі стоїть.
+ */
+describe('Signal conditioning and motion', () => {
+  it('removes the DC offset a microphone adds', () => {
+    const withOffset = Float32Array.from([1.2, 0.2, 1.2, 0.2]);
+    const cleaned = removeDc(withOffset);
+    const mean = cleaned.reduce((sum, value) => sum + value, 0) / cleaned.length;
+    expect(mean).toBeCloseTo(0, 6);
+    // The shape survives: the same two levels, now symmetric about zero.
+    expect(cleaned[0]).toBeCloseTo(0.5, 6);
+    expect(cleaned[1]).toBeCloseTo(-0.5, 6);
+  });
+
+  it('normalises the peak, so a quiet note is not read as a different timbre', () => {
+    const quiet = tone(F0, 0.05).map((value) => value * 0.1);
+    const normalised = normalisePeak(Float32Array.from(quiet));
+    let peak = 0;
+    for (const value of normalised) peak = Math.max(peak, Math.abs(value));
+    expect(peak).toBeCloseTo(1, 6);
+  });
+
+  it('leaves silence alone instead of dividing by zero', () => {
+    const silence = new Float32Array(16);
+    expect([...normalisePeak(silence)].every((value) => value === 0)).toBe(true);
+    expect(removeDc(new Float32Array(0)).length).toBe(0);
+  });
+
+  it('measures how far a trace moved between frames', () => {
+    const still = [{ x: 1, y: 0, amplitude: 1 }, { x: 0, y: 1, amplitude: 1 }];
+    expect(traceMotion(still, still)).toBe(0);
+    const shifted = still.map((point) => ({ ...point, x: point.x + 1 }));
+    expect(traceMotion(still, shifted)).toBeCloseTo(1, 6);
+  });
+
+  it('tells a circle from a rosette by radius spread', () => {
+    const circle = Array.from({ length: 32 }, (_, index) => {
+      const angle = (index / 32) * 2 * Math.PI;
+      return { x: Math.cos(angle), y: Math.sin(angle), amplitude: 1 };
+    });
+    const rosette = circle.map((point, index) => {
+      const scale = index % 2 === 0 ? 1 : 0.5;
+      return { ...point, x: point.x * scale, y: point.y * scale };
+    });
+    expect(radiusSpread(circle)).toBeLessThan(1e-6);
+    expect(radiusSpread(rosette)).toBeGreaterThan(0.4);
+  });
+
+  it('returns zero for no points rather than infinity', () => {
+    expect(radiusSpread([])).toBe(0);
+    expect(traceMotion([], [])).toBe(0);
   });
 });
