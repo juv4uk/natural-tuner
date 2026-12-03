@@ -519,8 +519,10 @@
       glyph.innerHTML = mode.glyph;
       glyph.querySelectorAll('title, desc').forEach((node) => node.remove());
       const svgTitle = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+      svgTitle.id = 'glyph-title';
       svgTitle.textContent = 'Умовний знак режиму: ' + mode.title;
       const svgDesc = document.createElementNS('http://www.w3.org/2000/svg', 'desc');
+      svgDesc.id = 'glyph-desc';
       svgDesc.textContent = mode.desc;
       glyph.prepend(svgDesc);
       glyph.prepend(svgTitle);
