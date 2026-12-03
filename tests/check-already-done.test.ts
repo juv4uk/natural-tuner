@@ -73,6 +73,14 @@ describe('check-already-done', () => {
     expect(result.output).toContain('відкриті задачі');
   });
 
+  it('falls back to another branch when origin/main is absent, as in a fresh CI clone', () => {
+    // A shallow checkout has no `origin/main`. Declaring the source unavailable there
+    // would make the guard useless exactly where it runs on every pull request.
+    const result = run('цієїтемиточнонемає12345', emptyGh());
+    expect(result.output).not.toContain('немає жодної гілки');
+    expect(result.code).toBe(0);
+  });
+
   it('still reports what it did find when another source failed', () => {
     // "осцилограма" appears in the repository's own documents.
     const result = run('осцилограма', brokenGh());
