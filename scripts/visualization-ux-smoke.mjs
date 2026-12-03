@@ -124,6 +124,8 @@ try {
         },
         readoutDisclaimer: document.querySelector('.readout-disclaimer')?.textContent ?? '',
         readoutRect: readout?.getBoundingClientRect().toJSON(),
+        readoutFieldOverflows: Array.from(readout?.querySelectorAll('dd') ?? [], (node) =>
+          node.scrollWidth > node.clientWidth + 1),
         familyButtonsMinHeight: Math.min(...Array.from(
           document.querySelectorAll('.family-tab'),
           (node) => node.getBoundingClientRect().height,
@@ -146,6 +148,8 @@ try {
     viewport.name + ': shared note/F0/cents readout is missing or changed', failures);
     check(/статичн|демо|не live|не є live|не вимір/i.test(initial.readoutDisclaimer),
       viewport.name + ': illustrative readout is not clearly labelled', failures);
+    check(initial.readoutFieldOverflows.every((overflow) => !overflow),
+      viewport.name + ': one or more persistent readout values are clipped', failures);
     check(initial.familyButtonsMinHeight >= 44,
       viewport.name + ': family buttons are below the 44px touch target', failures);
 
