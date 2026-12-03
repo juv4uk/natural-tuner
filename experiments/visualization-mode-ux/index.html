@@ -736,7 +736,7 @@
           if (state.scenario === 'pause') envelope = 0;
           const wave = waveformValue(phase, waveformHasHarmonics) * envelope;
           if (state.waveKind === 'portrait') {
-            const shifted = waveformValue(phase + (2 * Math.PI * lag * trackedF0Hz / 48000) * (trackedF0Hz / BASE), waveformHasHarmonics) * envelope;
+            const shifted = waveformValue(phase + (2 * Math.PI * lag * trackedF0Hz / 48000), waveformHasHarmonics) * envelope;
             pts.push({ x: 160 + wave * 105, y: 160 + shifted * 105 });
           } else {
             const angle = state.waveKind === 'locked' ? (i / n) * 360 : (i / n) * 360;
@@ -853,9 +853,11 @@
             ['legend-dot', 'Новий відлік']
           ],
           wave: [
-            ['legend-swatch', 'Радіус = амплітуда семпла'],
-            ['', 'Polar: кут = часове вікно'],
-            ['', 'Phase portrait: x[n] проти x[n + τ]']
+            ['legend-swatch', 'Радіус = signed amplitude семпла'],
+            ['', state.waveKind === 'polar'
+              ? (state.waveWindow === 'single' ? 'Polar: один період за tracked F0' : 'Polar: часовий відрізок ' + state.waveWindow + ' ms')
+              : state.waveKind === 'locked' ? '360° = один цикл, lock від tracked F0' : 'X=x[n], Y=x[n+τ]; фігура може обертатися'],
+            ['', 'Жоден режим B сам по собі не вимірює cents-відхилення від цілі']
           ],
           hold: [
             ['legend-swatch', 'Дуга = частка часу в межах ±10 ¢'],
