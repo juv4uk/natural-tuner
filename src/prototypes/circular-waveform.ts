@@ -45,16 +45,21 @@ function pointAt(angle: number, radius: number, value: number): Point {
 }
 
 /** Polar waveform: the time window is wrapped around the circle, the sample is the radius. */
-export function polarWaveform(samples: readonly Sample[], radius = 1): Point[] {
-  if (samples.length === 0) return [];
-  const span = samples[samples.length - 1]!.t - samples[0]!.t;
-  if (!(span > 0)) {
-    throw new RangeError('Часове вікно мусить мати додатну тривалість.');
+export function polarWaveform(samples: readonly Sample[], radius = 1, target: Point[] = []): Point[] {
+  if (samples.length === 0) {
+    target.length = 0;
+    return target;
   }
-  return samples.map((sample) => {
-    const angle = ((sample.t - samples[0]!.t) / span) * Math.PI * 2 - Math.PI / 2;
-    return pointAt(angle, radius, sample.value);
-  });
+  const span = samples[samples.length - 1]!.t - samples[0]!.t;
+  if (!(span > 0)) throw new RangeError('Часове вікно мусить мати додатну тривалість.');
+  target.length = samples.length;
+  for (let index = 0; index < samples.length; index += 1) {
+    const sample = samples[index]!;
+    const next = pointAt(((sample.t - samples[0]!.t) / span) * Math.PI * 2 - Math.PI / 2, radius, sample.value);
+    const point = target[index] ?? { x: 0, y: 0 };
+    point.x = next.x; point.y = next.y; target[index] = point;
+  }
+  return target;
 }
 
 /**
@@ -72,16 +77,19 @@ export function phaseLockedWaveform(
   fundamentalHz: number,
   phaseOffset = 0,
   radius = 1,
+  target: Point[] = [],
 ): Point[] {
-  if (!Number.isFinite(fundamentalHz) || fundamentalHz <= 0) {
-    throw new RangeError('Основна частота мусить бути додатним числом.');
-  }
+  if (!Number.isFinite(fundamentalHz) || fundamentalHz <= 0) throw new RangeError('Основна частота мусить бути додатним числом.');
   const period = 1 / fundamentalHz;
-  return samples.map((sample) => {
-    const turns = (sample.t / period + phaseOffset) % 1;
-    const angle = turns * Math.PI * 2 - Math.PI / 2;
-    return pointAt(angle, radius, sample.value);
-  });
+  target.length = samples.length;
+  for (let index = 0; index < samples.length; index += 1) {
+    const sample = samples[index]!;
+    const turns = ((sample.t / period + phaseOffset) % 1 + 1) % 1;
+    const next = pointAt(turns * Math.PI * 2 - Math.PI / 2, radius, sample.value);
+    const point = target[index] ?? { x: 0, y: 0 };
+    point.x = next.x; point.y = next.y; target[index] = point;
+  }
+  return target;
 }
 
 /**
@@ -95,18 +103,17 @@ export function phasePortrait(
   samples: readonly Sample[],
   delaySamples: number,
   radius = 1,
+  target: Point[] = [],
 ): Point[] {
-  if (!Number.isInteger(delaySamples) || delaySamples < 1) {
-    throw new RangeError('Затримка мусить бути цілим числом відліків, не менше одного.');
+  if (!Number.isInteger(delaySamples) || delaySamples < 1) throw new RangeError('Затримка мусить бути цілим числом відліків, не менше одного.');
+  const count = Math.max(0, samples.length - delaySamples);
+  target.length = count;
+  for (let index = 0; index < count; index += 1) {
+    const next = { x: radius * clampUnit(samples[index + delaySamples]!.value), y: radius * clampUnit(samples[index]!.value) };
+    const point = target[index] ?? { x: 0, y: 0 };
+    point.x = next.x; point.y = next.y; target[index] = point;
   }
-  const points: Point[] = [];
-  for (let index = delaySamples; index < samples.length; index += 1) {
-    points.push({
-      x: radius * clampUnit(samples[index]!.value),
-      y: radius * clampUnit(samples[index - delaySamples]!.value),
-    });
-  }
-  return points;
+  return target;
 }
 
 /** Delay that turns a sine of this frequency into a circle, given the sample rate. */
