@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   effectiveLengthForFrequency,
+  octaveToneHoleFromReedMm,
   secondRegisterFrequency,
+  toneHoleFrequency,
+  tubeFundamentalFrequency,
   ventGeometry,
   ventPositions,
 } from '../src/core/register-vent';
@@ -89,3 +92,35 @@ describe('pitch and register', () => {
     expect(() => secondRegisterFrequency(Number.NaN)).toThrow(RangeError);
   });
 });
+
+describe('tone hole versus register vent', () => {
+  const L = 550;
+
+  it('an open hole at a third sounds a twelfth', () => {
+    const fundamental = tubeFundamentalFrequency(L);
+    const atThird = toneHoleFrequency(L, L / 3);
+    expect(atThird / fundamental).toBeCloseTo(3, 6);
+  });
+
+  it('an open hole at half the length sounds an octave', () => {
+    const fundamental = tubeFundamentalFrequency(L);
+    const atHalf = toneHoleFrequency(L, octaveToneHoleFromReedMm(L));
+    expect(atHalf / fundamental).toBeCloseTo(2, 6);
+  });
+
+  it('places the octave hole at exactly half the sounding length', () => {
+    expect(octaveToneHoleFromReedMm(550)).toBeCloseTo(275, 9);
+  });
+
+  it('refuses a hole at or past the open end, which would sound nothing', () => {
+    expect(() => toneHoleFrequency(L, L)).toThrow(RangeError);
+    expect(() => toneHoleFrequency(L, L + 1)).toThrow(RangeError);
+  });
+
+  it('refuses geometry it cannot compute', () => {
+    expect(() => toneHoleFrequency(0, 100)).toThrow(RangeError);
+    expect(() => toneHoleFrequency(L, 0)).toThrow(RangeError);
+    expect(() => octaveToneHoleFromReedMm(0)).toThrow(RangeError);
+  });
+});
+
