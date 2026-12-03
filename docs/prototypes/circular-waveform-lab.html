@@ -53,7 +53,7 @@ canvas{display:block;width:min(100%,680px);aspect-ratio:1;margin:auto;touch-acti
 <option value="harmonics">9. Багаті гармоніки</option>
 <option value="noise">10. Шум / нестабільність</option>
 </select></label>
-<label>Частота для фазового lock, Гц
+<label>Ручна опора для phase-lock (лише лабораторія), Гц
 <input id="reference-frequency" type="number" min="30" max="2000" step="0.1" value="440"></label>
 <label>Масштаб
 <select id="gain"><option value="0.7">Низький</option><option value="1" selected>Нормальний</option><option value="1.5">Високий</option></select></label>
@@ -73,7 +73,7 @@ canvas{display:block;width:min(100%,680px);aspect-ratio:1;margin:auto;touch-acti
 <section class="panel metrics">
 <div class="metric"><span class="muted">Джерело</span><strong id="source">Синтетичний сигнал</strong></div>
 <div class="metric"><span class="muted">Частота генератора</span><strong id="freq">440.00 Hz</strong></div>
-<div class="metric"><span class="muted">RMS</span><strong id="rms">—</strong></div>
+<div class="metric"><span class="muted">RMS сирого PCM</span><strong id="rms">—</strong></div>
 <div class="metric"><span class="muted">Часове вікно</span><strong id="window">42.7 ms</strong></div>
 <div class="metric"><span class="muted">Семплів</span><strong id="count">2048</strong></div>
 </section>
@@ -90,6 +90,8 @@ import {
   phaseLockedWaveformPoints,
   phasePortraitPoints,
   polarWaveformPoints,
+  normalizePeak,
+  removeDcOffset,
   rootMeanSquare,
 } from '/src/proto/circular-waveform.ts';
 
@@ -100,6 +102,7 @@ const sampleCount = 2048;
 const syntheticSampleRate = 48000;
 const syntheticBuffer = new Float32Array(sampleCount);
 const micBuffer = new Float32Array(sampleCount);
+const conditionedBuffer = new Float32Array(sampleCount);
 const reusablePoints = { polar: [], locked: [], portrait: [] };
 const details = {
   polar: [
@@ -109,8 +112,8 @@ const details = {
   ],
   locked: [
     'B · Phase-locked circular waveform',
-    'Знаходимо пару висхідних перетинів нуля з періодом, близьким до заданої основної частоти. Один цикл рівномірно розподіляється по колу; радіус кодує амплітуду.',
-    'Це синхронізатор відображення, не pitch detector. Гармоніки або шум можуть додати зайві перетини; коли відповідного циклу немає, графік не підміняє його довільною формою.',
+    'Після видалення DC-зміщення та peak-normalization знаходимо пару висхідних перетинів нуля біля ручної опори. Один цикл рівномірно розподіляється по колу; радіус кодує форму, не гучність.',
+    'Це лабораторний синхронізатор відображення, не pitch detector. У production reference має бути trackedF0Hz від наявного оцінювача; targetF0Hz — окремо для phase-error. Без впевненої trackedF0Hz показувати unlocked, не підставляти 440 Гц.',
   ],
   portrait: [
     'C · Circular phase portrait / Lissajous',
@@ -197,9 +200,24 @@ function drawMode(frame) {
   const referenceHz = expectedFrequency(frame);
   drawReferenceCircle(220);
 
+  // Do not normalise silence or weak noise into a convincing-looking cycle.
+  const rawRms = rootMeanSquare(data);
+  if (rawRms < 1e-5) {
+    $('status').textContent = 'Немає сигналу: RMS сирого PCM нижче порога захоплення.';
+    return;
+  }
+  // Shape conditioning is display-only; the RMS readout remains based on raw PCM.
+  removeDcOffset(data, conditionedBuffer);
+  const rawPeakAfterDc = normalizePeak(conditionedBuffer, conditionedBuffer);
+  if (rawPeakAfterDc < 1e-6) {
+    $('status').textContent = 'Немає періодичної форми: після видалення DC-зміщення залишився лише сталий рівень.';
+    return;
+  }
+  const waveData = conditionedBuffer;
+
   if (mode === 'polar') {
     const points = polarWaveformPoints(
-      data, 360, 360, 220, amplitudeScaleFor(data, 115), reusablePoints.polar,
+      waveData, 360, 360, 220, amplitudeScaleFor(waveData, 115), reusablePoints.polar,
     );
     drawPath(points, false);
     $('status').textContent = 'Polar waveform: показано часові семпли у вікні; кінець вікна навмисно не з’єднано з початком.';
@@ -207,16 +225,16 @@ function drawMode(frame) {
   }
 
   if (mode === 'locked') {
-    const cycle = findRisingZeroCrossingCycle(data, sampleRateHz, referenceHz);
+    const cycle = findRisingZeroCrossingCycle(waveData, sampleRateHz, referenceHz);
     if (!cycle) {
       $('status').textContent = 'Цикл не захоплено: немає достатньо чистої пари перетинів поблизу опорної частоти.';
       return;
     }
     const points = phaseLockedWaveformPoints(
-      data, cycle, 360, 360, 220, amplitudeScaleFor(data, 115), 256, reusablePoints.locked,
+      waveData, cycle, 360, 360, 220, amplitudeScaleFor(waveData, 115), 256, reusablePoints.locked,
     );
     drawPath(points, true);
-    $('status').textContent = 'Захоплений цикл: приблизно ' + cycle.frequencyHz.toFixed(1) + ' Hz; опора ' + referenceHz.toFixed(1) + ' Hz. Це лише синхронізація малюнка.';
+    $('status').textContent = 'Захоплений цикл: приблизно ' + cycle.frequencyHz.toFixed(1) + ' Hz; ручна опора ' + referenceHz.toFixed(1) + ' Hz. Це лабораторний reference, не F0 від трекера Natural Tuner.';
     return;
   }
 
@@ -226,7 +244,7 @@ function drawMode(frame) {
     return;
   }
   const points = phasePortraitPoints(
-    data, lag, 360, 360, amplitudeScaleFor(data, 205), reusablePoints.portrait,
+    waveData, lag, 360, 360, amplitudeScaleFor(waveData, 205), reusablePoints.portrait,
   );
   drawPath(points, false);
   $('status').textContent = 'Phase portrait: L = ' + lag + ' samples; опорна частота ' + referenceHz.toFixed(1) + ' Hz.';
