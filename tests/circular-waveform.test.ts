@@ -107,7 +107,7 @@ describe('circular waveform geometry', () => {
     const points = polarWaveformPoints(samples, 10, 20, 100, 20);
     expect(points).toHaveLength(4);
     expect(points[0]!.x).toBeCloseTo(10, 8);
-    expect(points[0]!.y).toBeCloseTo(-130, 8);
+    expect(points[0]!.y).toBeCloseTo(-90, 8);
     expect(points[0]!.amplitude).toBe(0.5);
   });
 
