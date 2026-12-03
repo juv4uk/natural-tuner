@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Natural Tuner — UX лабораторія режимів візуалізації</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #10151d;
+      --panel: #18212d;
+      --panel-2: #202c3a;
+      --line: #344457;
+      --text: #edf3fa;
+      --muted: #a9b8c9;
+      --accent: #73d3c2;
+      --accent-2: #83aaf7;
+      --good: #9bd9a7;
+      --warn: #f0c87b;
+      --bad: #f29a9a;
+      --focus: #f3d36b;
+      --radius: 18px;
+      --target: 44px;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    button, select, input { font: inherit; }
+    button, select {
+      min-height: var(--target);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel-2);
+      color: var(--text);
+    }
+    button { cursor: pointer; }
+    button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 3px;
+    }
+    a { color: var(--accent); }
+    .shell { width: min(1180px, 100% - 32px); margin: 0 auto; padding: 24px 0 40px; }
+    .page-head { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; margin-bottom: 22px; }
+    h1 { margin: 0 0 6px; font-size: clamp(1.35rem, 3vw, 2rem); letter-spacing: -0.025em; }
+    .lead { margin: 0; color: var(--muted); max-width: 68ch; }
+    .demo-badge { white-space: nowrap; border: 1px solid var(--line); border-radius: 999px; color: var(--warn); padding: 7px 11px; font-size: .82rem; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, .8fr); gap: 16px; align-items: start; }
+    .main-column, .side-column { display: grid; gap: 16px; min-width: 0; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; min-width: 0; }
+    .card h2 { font-size: 1rem; margin: 0 0 12px; }
+    .family-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .family-tab { padding: 10px 12px; text-align: left; font-weight: 650; }
+    .family-tab[aria-pressed="true"] { border-color: var(--accent); background: #203d43; box-shadow: inset 0 0 0 1px var(--accent); }
+    .family-tab small { display: block; color: var(--muted); font-weight: 400; margin-top: 2px; }
+    .mode-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 16px 0 8px; }
+    .mode-heading h2 { margin: 0; }
+    .mode-count { color: var(--muted); font-size: .82rem; }
+    .mode-list { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: thin; }
+    .mode-button { flex: 0 0 auto; padding: 9px 13px; }
+    .mode-button[aria-pressed="true"] { border-color: var(--accent-2); background: #263a55; box-shadow: inset 0 0 0 1px var(--accent-2); }
+    .mode-select-wrap { display: none; margin: 2px 0 8px; }
+    .mode-select-wrap label { display: block; margin: 0 0 6px; color: var(--muted); font-size: .86rem; font-weight: 620; }
+    .mode-select-wrap select { width: 100%; min-height: var(--target); padding: 8px 10px; }
+    .stage-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+    .stage-head h2 { margin: 0; }
+    .stage-meta { color: var(--muted); font-size: .84rem; }
+    .stage {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) minmax(180px, .72fr);
+      gap: 16px;
+      align-items: center;
+      min-height: 330px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: radial-gradient(circle at 50% 44%, #202e3c, #131b25 68%);
+    }
+    .glyph-wrap { display: grid; place-items: center; min-width: 0; }
+    .glyph { width: min(100%, 310px); height: auto; overflow: visible; }
+    .glyph circle, .glyph path, .glyph line, .glyph ellipse, .glyph polyline { vector-effect: non-scaling-stroke; }
+    .glyph .guide { fill: none; stroke: #61758a; stroke-width: 1.2; opacity: .7; }
+    .glyph .main-mark { fill: none; stroke: var(--accent); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+    .glyph .secondary { fill: none; stroke: var(--accent-2); stroke-width: 2; stroke-linecap: round; }
+    .glyph .dot { fill: var(--warn); }
+    .glyph-label { fill: var(--muted); font-size: 10px; }
+    .stage-copy h3 { margin: 0 0 8px; font-size: 1.2rem; }
+    .stage-copy p { margin: 0 0 12px; color: var(--muted); }
+    .stage-copy .answer { color: var(--text); font-size: .9rem; padding: 10px 12px; background: rgba(255,255,255,.045); border-radius: 10px; }
+    .stage-copy .answer strong { color: var(--accent); }
+    .legend { margin-top: 14px; }
+    .legend h3 { font-size: .9rem; margin: 0 0 8px; }
+    .legend-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .legend-item { border: 1px solid var(--line); border-radius: 10px; padding: 9px; color: var(--muted); font-size: .82rem; }
+    .legend-item b { display: block; color: var(--text); font-weight: 650; margin-bottom: 2px; }
+    .side-column .card { padding: 16px; }
+    .settings-disclosure > summary { display: flex; align-items: center; gap: 12px; min-height: var(--target); cursor: pointer; list-style: none; font-size: 1rem; font-weight: 700; }
+    .settings-disclosure > summary::-webkit-details-marker { display: none; }
+    .settings-disclosure > summary::after { content: "Розгорнути"; margin-left: auto; color: var(--muted); font-size: .78rem; font-weight: 500; }
+    .settings-disclosure[open] > summary::after { content: "Згорнути"; }
+    .settings-content { padding-top: 14px; }
+    .setting { display: grid; gap: 6px; margin: 0 0 14px; }
+    .setting:last-child { margin-bottom: 0; }
+    .setting label, .setting legend { font-size: .9rem; font-weight: 620; }
+    .setting small { color: var(--muted); font-size: .8rem; }
+    select { width: 100%; padding: 8px 10px; }
+    .checkline { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+    .checkline input { width: 20px; height: 20px; accent-color: var(--accent); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .range-value { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .mode-settings { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
+    .mode-settings h3 { margin: 0 0 12px; font-size: .92rem; }
+    .mode-note { margin: 14px 0 0; color: var(--muted); font-size: .82rem; }
+    .access-note { color: var(--muted); font-size: .82rem; margin: 10px 0 0; }
+    .state-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); color: var(--muted); font-size: .84rem; }
+    .state-dot { width: 8px; height: 8px; display: inline-block; background: var(--warn); border-radius: 50%; margin-right: 7px; }
+    .research-boundary { color: var(--muted); font-size: .82rem; }
+    .research-boundary p { margin: 0 0 8px; }
+    .research-boundary p:last-child { margin: 0; }
+    .palette-high { --accent: #a8f0cf; --accent-2: #f7d37c; --focus: #fff29a; }
+    .palette-mono { --accent: #f4f4f4; --accent-2: #b8c0ca; --focus: #fff29a; }
+    .palette-safe { --accent: #75d7e6; --accent-2: #efb567; --focus: #fff29a; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
+    @media (max-width: 820px) {
+      .workspace { grid-template-columns: 1fr; }
+      .side-column { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .side-column .research-card { grid-column: 1 / -1; }
+    }
+    @media (max-width: 560px) {
+      .shell { width: min(100% - 20px, 520px); padding-top: 15px; }
+      .page-head { display: block; }
+      .demo-badge { display: inline-block; margin-top: 10px; }
+      .card { padding: 12px; border-radius: 14px; }
+      .family-tabs { gap: 6px; }
+      .family-tab { padding: 9px 8px; font-size: .86rem; }
+      .family-tab small { font-size: .72rem; }
+      .stage { grid-template-columns: 1fr; gap: 4px; min-height: 0; padding: 10px; }
+      .glyph { width: min(78vw, 260px); }
+      .stage-copy { padding: 0 6px 8px; }
+      .legend-list { grid-template-columns: 1fr; }
+      .legend-item { display: flex; align-items: baseline; gap: 8px; }
+      .legend-item b { min-width: 92px; }
+      .side-column { grid-template-columns: 1fr; }
+      .side-column .research-card { grid-column: auto; }
+      .mode-list { display: none; }
+      .mode-select-wrap { display: block; }
+      .mode-button { min-height: 46px; }
+    }
+    @keyframes mark-glow {
+      from { opacity: .35; stroke-width: 5; }
+      to { opacity: 1; stroke-width: 3.2; }
+    }
+    .motion-on .glyph .main-mark { animation: mark-glow 420ms ease-out; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+      .motion-on .glyph .main-mark { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell" id="top">
+    <header class="page-head">
+      <div>
+        <h1>Режими візуалізації Natural Tuner</h1>
+        <p class="lead">UX-стенд перемикання незалежних способів показу звуку. Оберіть сімейство, потім режим; налаштування та легенда зміняться разом із ним.</p>
+      </div>
+      <span class="demo-badge">Макет · синтетичний перегляд</span>
+    </header>
+
+    <div class="workspace">
+      <section class="main-column" aria-label="Вибір та попередній перегляд режиму">
+        <section class="card">
+          <h2>1. Сімейство візуалізації</h2>
+          <div class="family-tabs" role="group" aria-label="Сімейства візуалізації">
+            <button class="family-tab" type="button" data-family="height" aria-pressed="true">
+              Висота <small>нота в часі</small>
+            </button>
+            <button class="family-tab" type="button" data-family="wave" aria-pressed="false">
+              Форма хвилі <small>аудіосемпли</small>
+            </button>
+            <button class="family-tab" type="button" data-family="analysis" aria-pressed="false">
+              Аналіз <small>стійкість і спектр</small>
+            </button>
+          </div>
+          <div class="mode-heading">
+            <h2>2. Режим</h2>
+            <span class="mode-count" id="mode-count">2 режими</span>
+          </div>
+          <div class="mode-list" id="mode-list" role="group" aria-label="Режими активного сімейства">
+            <button class="mode-button" type="button" data-mode="pitch-history" aria-pressed="true">Історія висоти</button>
+            <button class="mode-button" type="button" data-mode="vibrato" aria-pressed="false">Вібрато</button>
+          </div>
+          <div class="mode-select-wrap">
+            <label for="mobile-mode-select">Режим цього сімейства</label>
+            <select id="mobile-mode-select"></select>
+          </div>
+          <p class="access-note">На широкому екрані: Tab і ←/→ для режимів. На вузькому: нативний список режимів із системною клавіатурною підтримкою.</p>
+        </section>
+
+        <section class="card" aria-labelledby="stage-title">
+          <div class="stage-head">
+            <h2 id="stage-title">Попередній перегляд</h2>
+            <span class="stage-meta" id="mode-family-label">Сімейство: висота</span>
+          </div>
+          <div class="stage" id="stage" data-mode="pitch-history">
+            <div class="glyph-wrap">
+              <svg class="glyph" id="mode-glyph" viewBox="0 0 300 300" role="img" aria-labelledby="glyph-title glyph-desc">
+                <title id="glyph-title">Умовний знак режиму історії висоти</title>
+                <desc id="glyph-desc">Зовнішнє коло позначає новіші вимірювання, внутрішнє — старіші.</desc>
+                <circle class="guide" cx="150" cy="150" r="118"/>
+                <circle class="guide" cx="150" cy="150" r="82"/>
+                <circle class="guide" cx="150" cy="150" r="44"/>
+                <path class="main-mark" d="M150 32 L150 66 L150 100 L150 150"/>
+                <circle class="dot" cx="150" cy="32" r="5"/>
+                <circle class="dot" cx="150" cy="66" r="4"/>
+                <circle class="dot" cx="150" cy="100" r="3"/>
+                <text class="glyph-label" x="158" y="25">новіше</text>
+                <text class="glyph-label" x="158" y="166">старіше</text>
+              </svg>
+            </div>
+            <div class="stage-copy">
+              <h3 id="preview-title">Історія висоти</h3>
+              <p id="preview-description">Кут зберігає абсолютну висоту на чинному циферблаті; радіус показує вік вимірювання.</p>
+              <div class="answer" id="preview-answer"><strong>Читаємо:</strong> стабільна нота утворює майже пряму радіальну доріжку.</div>
+            </div>
+          </div>
+
+          <section class="legend" id="legend" aria-labelledby="legend-title">
+            <h3 id="legend-title">Легенда активного режиму</h3>
+            <div class="legend-list" id="legend-list">
+              <div class="legend-item"><b>Кут</b> Висота за циферблатом</div>
+              <div class="legend-item"><b>Радіус</b> Вік вимірювання</div>
+              <div class="legend-item"><b>Розрив</b> Пауза або зміна октави</div>
+            </div>
+          </section>
+          <div class="state-line">
+            <span><i class="state-dot" aria-hidden="true"></i><span id="source-state">Демо-дані · мікрофон не активний</span></span>
+            <span id="active-mode-tag">A · висота</span>
+          </div>
+        </section>
+      </section>
+
+      <aside class="side-column" aria-label="Налаштування та довідка">
+        <section class="card">
+          <details class="settings-disclosure" id="settings-disclosure" open>
+            <summary><span id="settings-title" role="heading" aria-level="2">Налаштування відображення</span></summary>
+            <div class="settings-content">
+          <div class="setting" id="window-setting">
+            <label for="window-scale" id="window-label">Часова історія</label>
+            <select id="window-scale">
+              <option value="3">3 секунди</option>
+              <option value="5" selected>5 секунд</option>
+              <option value="8">8 секунд</option>
+            </select>
+            <small id="window-help">Коротке вікно залишає більше місця для поточної ноти.</small>
+          </div>
+          <div class="setting">
+            <label for="palette">Палітра та контраст</label>
+            <select id="palette">
+              <option value="safe" selected>Розрізнювана (бірюзова / бурштинова)</option>
+              <option value="high">Високий контраст</option>
+              <option value="mono">Монохромна</option>
+            </select>
+            <small>Колір не є єдиним носієм значення: його дублюють підписи й форма.</small>
+          </div>
+          <div class="setting">
+            <label class="checkline" for="show-legend">
+              <input id="show-legend" type="checkbox" checked>
+              Показувати легенду
+            </label>
+          </div>
+          <div class="setting">
+            <label class="checkline" for="animate-preview">
+              <input id="animate-preview" type="checkbox">
+              Дозволити анімацію у прототипі
+            </label>
+            <small>За системного prefers-reduced-motion анімація не запускається.</small>
+          </div>
+          <div class="mode-settings" id="mode-settings">
+            <h3>Параметри режиму</h3>
+            <div class="setting">
+              <label for="trace-style">Стиль сліду</label>
+              <select id="trace-style">
+                <option value="line" selected>Лінія</option>
+                <option value="points">Окремі точки</option>
+                <option value="ribbon">Градієнтна стрічка</option>
+              </select>
+              <small>Це лише UX-контрол для майбутнього рендерера Агента 1.</small>
+            </div>
+          </div>
+          <p class="mode-note" id="settings-feedback">Параметри цього режиму ще не підʼєднані до аудіоданих; зміни керують лише UX-макетом.</p>
+            </div>
+          </details>
+        </section>
+
+        <section class="card research-card">
+          <h2>Як читати режими</h2>
+          <div class="research-boundary">
+            <p><strong>Висота:</strong> частота в часі. Не показує форму аудіохвилі.</p>
+            <p><strong>Хвиля:</strong> амплітуда безпосередніх аудіосемплів. Гармоніки змінюють форму, навіть коли основна частота незмінна.</p>
+            <p><strong>Аналіз:</strong> похідні показники утримання, вібрато або спектра. Вони не замінюють необроблений сигнал.</p>
+            <p id="boundary-note">Поточний макет показує лише структуру інтерфейсу; математичні рендерери під'єднуються окремо.</p>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <p class="visually-hidden" id="mode-announcement" role="status" aria-live="polite" aria-atomic="true"></p>
+  </main>
+
+  <script>
+    const families = {
+      height: {
+        label: 'висота',
+        tag: 'A · висота',
+        modes: [
+          {
+            id: 'pitch-history',
+            title: 'Історія висоти',
+            description: 'Кут зберігає абсолютну висоту на чинному циферблаті; радіус показує вік вимірювання.',
+            answer: 'стабільна нота утворює майже пряму радіальну доріжку.',
+            legend: [['Кут', 'Висота за циферблатом'], ['Радіус', 'Вік вимірювання'], ['Розрив', 'Пауза або зміна октави']],
+            control: 'trace',
+            glyph: '<circle class="guide" cx="150" cy="150" r="118"/><circle class="guide" cx="150" cy="150" r="82"/><circle class="guide" cx="150" cy="150" r="44"/><path class="main-mark" d="M150 32 L150 66 L150 100 L150 150"/><circle class="dot" cx="150" cy="32" r="5"/><circle class="dot" cx="150" cy="66" r="4"/><circle class="dot" cx="150" cy="100" r="3"/><text class="glyph-label" x="158" y="25">новіше</text><text class="glyph-label" x="158" y="166">старіше</text>',
+            desc: 'Радіальна доріжка: однаковий кут, час зменшує радіус.'
+          },
+          {
+            id: 'hold',
+            title: 'Утримання ноти',
+            description: 'Кільце підсумовує частку часу, коли оцінка залишалась у вибраному допуску.',
+            answer: 'більша дуга означає довший час у допуску, а не вищу частоту.',
+            legend: [['Дуга', 'Частка часу в допуску'], ['Центр', 'Вікно аналізу'], ['Поріг', 'Допуск у центах']],
+            control: 'hold',
+            glyph: '<circle class="guide" cx="150" cy="150" r="104"/><circle class="secondary" cx="150" cy="150" r="104" stroke-dasharray="120 534" transform="rotate(-90 150 150)"/><circle class="main-mark" cx="150" cy="150" r="104" stroke-dasharray="470 184" transform="rotate(-90 150 150)"/><circle class="guide" cx="150" cy="150" r="72"/><text class="glyph-label" x="150" y="144" text-anchor="middle">86%</text><text class="glyph-label" x="150" y="160" text-anchor="middle">у допуску</text>',
+            desc: 'Дуга показує частку часу, коли нота залишалася в заданому допуску.'
+          },
+          {
+            id: 'vibrato',
+            title: 'Компас вібрато',
+            description: 'Відокремлює швидкість періодичного коливання висоти від його глибини в центах.',
+            answer: 'показує регулярність коливання; повільний дрейф не слід автоматично називати вібрато.',
+            legend: [['Радіус', 'Глибина в центах'], ['Темп', 'Частота коливання, Гц'], ['Нерегулярність', 'Низька впевненість']],
+            control: 'vibrato',
+            glyph: '<circle class="guide" cx="150" cy="150" r="108"/><circle class="guide" cx="150" cy="150" r="72"/><path class="main-mark" d="M150 42 C188 60 188 96 150 114 C112 132 112 168 150 186 C188 204 188 240 150 258"/><path class="secondary" d="M150 150 L216 94 M150 150 L82 206"/><circle class="dot" cx="216" cy="94" r="5"/>',
+            desc: 'Коливання навколо середньої висоти; амплітуда й частота — різні показники.'
+          }
+        ]
+      },
+      wave: {
+        label: 'форма хвилі',
+        tag: 'B · семпли',
+        modes: [
+          {
+            id: 'wave-polar',
+            title: 'Polar waveform',
+            description: 'Кут відповідає часовій позиції семпла у вікні, радіус — базовому радіусу плюс амплітуда.',
+            answer: 'добре передає щільність хвилі, але без фазового тригера її орієнтація обертатиметься.',
+            legend: [['Кут', 'Час у вікні'], ['Радіус', 'Амплітуда семпла'], ['Обертання', 'Зміна початкової фази']],
+            control: 'polar',
+            glyph: '<circle class="guide" cx="150" cy="150" r="110"/><circle class="guide" cx="150" cy="150" r="70"/><path class="main-mark" d="M150 40 C166 63 194 64 207 83 C227 111 235 130 217 150 C199 170 226 190 207 217 C190 238 167 237 150 260 C133 237 110 238 93 217 C74 190 101 170 83 150 C65 130 73 111 93 83 C106 64 134 63 150 40 Z"/>',
+            desc: 'Час рухається навколо кола; амплітуда змінює відстань від центра.'
+          },
+          {
+            id: 'wave-locked',
+            title: 'Phase-locked',
+            description: 'Один період розгортається на 360°; нульовий перетин або інший тригер закріплює фазу.',
+            answer: 'найкраще читається форма циклу, але помилка тригера змінює положення хвилі.',
+            legend: [['Кут', 'Фаза одного циклу'], ['Радіус', 'Амплітуда'], ['Тригер', 'Початок циклу']],
+            control: 'locked',
+            glyph: '<circle class="guide" cx="150" cy="150" r="108"/><circle class="guide" cx="150" cy="150" r="74"/><path class="main-mark" d="M150 42 C202 42 258 94 258 150 C258 202 202 258 150 258 C98 258 42 202 42 150 C42 98 98 42 150 42"/><path class="secondary" d="M150 150 L150 42"/><circle class="dot" cx="150" cy="42" r="5"/>',
+            desc: 'Один цикл займає ціле коло; орієнтація стабільна за коректного фазового тригера.'
+          },
+          {
+            id: 'phase-portrait',
+            title: 'Phase portrait',
+            description: 'X = поточний семпл, Y = семпл із фіксованою затримкою; замкнена крива відображає залежність.',
+            answer: 'корисний для діагностики структури й шуму, але не є очевидною шкалою висоти для музиканта.',
+            legend: [['X', 'Семпл x[n]'], ['Y', 'Затриманий x[n+L]'], ['Форма', 'Кореляційна структура']],
+            control: 'portrait',
+            glyph: '<path class="guide" d="M40 150 H260 M150 40 V260"/><ellipse class="main-mark" cx="150" cy="150" rx="82" ry="43" transform="rotate(32 150 150)"/><ellipse class="secondary" cx="150" cy="150" rx="82" ry="43" transform="rotate(-32 150 150)"/><circle class="dot" cx="222" cy="105" r="5"/>',
+            desc: 'Два координатні семпли створюють петлю, форму якої змінюють гармоніки й шум.'
+          }
+        ]
+      },
+      analysis: {
+        label: 'аналіз',
+        tag: 'C · похідні метрики',
+        modes: [
+          {
+            id: 'harmonic-ring',
+            title: 'Гармонійне кільце',
+            description: 'Показує відносні рівні гармонік, щоб побачити зміну тембру навіть за сталої основної частоти.',
+            answer: 'допомагає помітити зміну спектрального складу; фундамент і обертони мають бути підписані окремо.',
+            legend: [['Кут', 'Номер гармоніки'], ['Радіус', 'Відносний рівень'], ['Основний тон', 'Окремо позначений F₀']],
+            control: 'spectrum',
+            glyph: '<circle class="guide" cx="150" cy="150" r="105"/><circle class="guide" cx="150" cy="150" r="68"/><path class="main-mark" d="M150 150 L150 38 M150 150 L205 56 M150 150 L242 112 M150 150 L248 188 M150 150 L190 244 M150 150 L108 226 M150 150 L58 173 M150 150 L78 84"/><circle class="dot" cx="150" cy="38" r="5"/><circle class="dot" cx="205" cy="56" r="4"/>',
+            desc: 'Промені позначають гармонічні компоненти; радіус — їхній відносний рівень.'
+          }
+        ]
+      }
+    };
+
+    let activeFamily = 'height';
+    let activeMode = 'pitch-history';
+    const familyButtons = Array.from(document.querySelectorAll('[data-family]'));
+    const modeList = document.getElementById('mode-list');
+    const mobileModeSelect = document.getElementById('mobile-mode-select');
+    const settingsDisclosure = document.getElementById('settings-disclosure');
+    const modeCount = document.getElementById('mode-count');
+    const stage = document.getElementById('stage');
+    const glyph = document.getElementById('mode-glyph');
+    const title = document.getElementById('preview-title');
+    const description = document.getElementById('preview-description');
+    const answer = document.getElementById('preview-answer');
+    const legend = document.getElementById('legend');
+    const legendList = document.getElementById('legend-list');
+    const modeSettings = document.getElementById('mode-settings');
+    const modeAnnouncement = document.getElementById('mode-announcement');
+    const windowLabel = document.getElementById('window-label');
+    const windowScale = document.getElementById('window-scale');
+    const windowHelp = document.getElementById('window-help');
+    const stageFamilyLabel = document.getElementById('mode-family-label');
+    const activeModeTag = document.getElementById('active-mode-tag');
+
+    // Secondary controls start collapsed on narrow viewports; users can always expand them.
+    if (window.matchMedia('(max-width: 560px)').matches) {
+      settingsDisclosure.open = false;
+    }
+
+    function currentMode() {
+      return families[activeFamily].modes.find((mode) => mode.id === activeMode);
+    }
+
+    function setModeSettings(mode) {
+      const settings = {
+        trace: {
+          title: 'Параметри сліду',
+          html: '<div class="setting"><label for="trace-style">Стиль сліду</label><select id="trace-style"><option value="line">Лінія</option><option value="points">Окремі точки</option><option value="ribbon">Градієнтна стрічка</option></select><small>Стиль траєкторії; геометрію визначає окреме ядро історії.</small></div><div class="setting"><label class="checkline" for="break-markers"><input id="break-markers" type="checkbox" checked> Позначати розриви</label></div>'
+        },
+        hold: {
+          title: 'Параметри утримання',
+          html: '<div class="setting"><label for="tolerance">Допуск</label><select id="tolerance"><option>5¢</option><option selected>10¢</option><option>20¢</option></select><small>Поріг оцінки утримання, не цільова висота.</small></div><div class="setting"><label class="checkline" for="hold-breaks"><input id="hold-breaks" type="checkbox" checked> Відкидати пропуски</label></div>'
+        },
+        vibrato: {
+          title: 'Параметри вібрато',
+          html: '<div class="setting"><label for="vibrato-min">Нижня межа темпу</label><select id="vibrato-min"><option>3 Гц</option><option selected>4 Гц</option><option>5 Гц</option></select><small>Повільний дрейф не класифікувати як вібрато без достатньої кількості циклів.</small></div><div class="setting"><label class="checkline" for="vibrato-confidence"><input id="vibrato-confidence" type="checkbox" checked> Показувати впевненість оцінки</label></div>'
+        },
+        polar: {
+          title: 'Параметри polar waveform',
+          html: '<div class="setting"><label for="samples">Семплів у вікні</label><select id="samples"><option>256</option><option>512</option><option selected>1024</option></select><small>Більше семплів деталізує форму, але підвищує вартість малювання.</small></div><div class="setting"><label class="checkline" for="normalize"><input id="normalize" type="checkbox"> Нормалізувати амплітуду</label><small>Нормалізація полегшує читання тихого сигналу, але приховує різницю гучності.</small></div>'
+        },
+        locked: {
+          title: 'Параметри фазового замка',
+          html: '<div class="setting"><label for="trigger">Фазовий тригер</label><select id="trigger"><option selected>Висхідний нульовий перетин</option><option>Позитивний максимум</option><option>Фаза з оцінювача</option></select><small>Цей макет не рахує фазу: параметр призначений для окремого рендерера.</small></div>'
+        },
+        portrait: {
+          title: 'Параметри фазового портрета',
+          html: '<div class="setting"><label for="lag">Затримка семплів</label><select id="lag"><option>1</option><option selected>4</option><option>8</option><option>16</option></select><small>Зміна затримки змінює форму петлі навіть для того самого сигналу.</small></div>'
+        },
+        spectrum: {
+          title: 'Параметри спектра',
+          html: '<div class="setting"><label for="bins">Кількість частотних смуг</label><select id="bins"><option>12</option><option selected>24</option><option>48</option></select><small>Для музичного читання бажані частотні підписи та явна шкала амплітуди.</small></div><div class="setting"><label class="checkline" for="harmonic-labels"><input id="harmonic-labels" type="checkbox" checked> Позначати гармоніки</label></div>'
+        }
+      };
+      const item = settings[mode.control];
+      modeSettings.innerHTML = '<h3>' + item.title + '</h3>' + item.html;
+    }
+
+    function renderModeButtons() {
+      const modes = families[activeFamily].modes;
+      modeCount.textContent = modes.length + (modes.length === 1 ? ' режим' : ' режими');
+      modeList.innerHTML = '';
+      modes.forEach((mode, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'mode-button';
+        button.dataset.mode = mode.id;
+        button.setAttribute('aria-pressed', String(mode.id === activeMode));
+        button.textContent = mode.title;
+        button.setAttribute('tabindex', index === modes.findIndex((item) => item.id === activeMode) ? '0' : '-1');
+        modeList.append(button);
+      });
+
+      const existingModeIds = Array.from(mobileModeSelect.options, (option) => option.value);
+      const nextModeIds = modes.map((mode) => mode.id);
+      if (existingModeIds.join('|') !== nextModeIds.join('|')) {
+        mobileModeSelect.innerHTML = '';
+        modes.forEach((mode) => {
+          const option = document.createElement('option');
+          option.value = mode.id;
+          option.textContent = mode.title;
+          mobileModeSelect.append(option);
+        });
+      }
+      mobileModeSelect.value = activeMode;
+    }
+
+    function renderLegend(mode) {
+      legendList.innerHTML = '';
+      mode.legend.forEach((entry) => {
+        const item = document.createElement('div');
+        item.className = 'legend-item';
+        const label = document.createElement('b');
+        label.textContent = entry[0];
+        const text = document.createTextNode(entry[1]);
+        item.append(label, text);
+        legendList.append(item);
+      });
+      legend.hidden = !document.getElementById('show-legend').checked;
+    }
+
+    function updateWindowControl() {
+      const family = activeFamily;
+      const options = family === 'wave'
+        ? [['256', '256 семплів'], ['512', '512 семплів'], ['1024', '1024 семпли']]
+        : family === 'analysis'
+          ? [['1', '1 секунда'], ['2.5', '2,5 секунди'], ['5', '5 секунд']]
+          : [['3', '3 секунди'], ['5', '5 секунд'], ['8', '8 секунд']];
+      const previous = windowScale.value;
+      windowScale.innerHTML = '';
+      options.forEach((option) => {
+        const node = document.createElement('option');
+        node.value = option[0];
+        node.textContent = option[1];
+        windowScale.append(node);
+      });
+      const selected = options.find((option) => option[0] === previous);
+      windowScale.value = selected ? previous : (family === 'wave' ? '1024' : family === 'analysis' ? '2.5' : '5');
+      windowLabel.textContent = family === 'wave' ? 'Розмір аудіовікна' : family === 'analysis' ? 'Вікно аналізу' : 'Тривалість історії';
+      windowHelp.textContent = family === 'wave'
+        ? 'Кількість семплів впливає на деталізацію й частотний компроміс.'
+        : family === 'analysis'
+          ? 'Довше вікно стабілізує оцінку, але повільніше реагує на зміну.'
+          : 'Нові вимірювання зʼявляються зовні, старі рухаються до центра.';
+    }
+
+    function renderMode(announce) {
+      const mode = currentMode();
+      document.getElementById('settings-feedback').textContent = 'Параметри цього режиму ще не підʼєднані до аудіоданих; зміни керують лише UX-макетом.';
+      familyButtons.forEach((button) => {
+        const selected = button.dataset.family === activeFamily;
+        button.setAttribute('aria-pressed', String(selected));
+      });
+      stage.dataset.mode = mode.id;
+      stageFamilyLabel.textContent = 'Сімейство: ' + families[activeFamily].label;
+      activeModeTag.textContent = families[activeFamily].tag;
+      title.textContent = mode.title;
+      description.textContent = mode.description;
+      answer.innerHTML = '<strong>Читаємо:</strong> ' + mode.answer;
+      glyph.innerHTML = mode.glyph;
+      glyph.querySelectorAll('title, desc').forEach((node) => node.remove());
+      const svgTitle = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+      svgTitle.id = 'glyph-title';
+      svgTitle.textContent = 'Умовний знак режиму: ' + mode.title;
+      const svgDesc = document.createElementNS('http://www.w3.org/2000/svg', 'desc');
+      svgDesc.id = 'glyph-desc';
+      svgDesc.textContent = mode.desc;
+      glyph.prepend(svgDesc);
+      glyph.prepend(svgTitle);
+      renderModeButtons();
+      renderLegend(mode);
+      setModeSettings(mode);
+      updateWindowControl();
+      if (announce) modeAnnouncement.textContent = 'Активовано режим: ' + mode.title + '. ' + mode.description;
+    }
+
+    familyButtons.forEach((button, index) => {
+      button.addEventListener('click', () => {
+        const nextFamily = button.dataset.family;
+        if (nextFamily === activeFamily) return;
+        activeFamily = nextFamily;
+        activeMode = families[activeFamily].modes[0].id;
+        renderMode(true);
+      });
+      button.addEventListener('keydown', (event) => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? familyButtons.length - 1 :
+          (index + (event.key === 'ArrowRight' ? 1 : -1) + familyButtons.length) % familyButtons.length;
+        familyButtons[next].focus();
+        familyButtons[next].click();
+      });
+    });
+
+    modeList.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-mode]');
+      if (!button) return;
+      activeMode = button.dataset.mode;
+      renderMode(true);
+      const newButton = modeList.querySelector('[data-mode="' + activeMode + '"]');
+      if (newButton) newButton.focus();
+    });
+    modeList.addEventListener('keydown', (event) => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      const buttons = Array.from(modeList.querySelectorAll('[data-mode]'));
+      const current = buttons.indexOf(document.activeElement);
+      if (current < 0 || buttons.length < 2) return;
+      event.preventDefault();
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 :
+        (current + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+      buttons[next].focus();
+      buttons[next].click();
+    });
+    mobileModeSelect.addEventListener('change', () => {
+      activeMode = mobileModeSelect.value;
+      renderMode(true);
+    });
+
+    document.getElementById('show-legend').addEventListener('change', () => {
+      legend.hidden = !document.getElementById('show-legend').checked;
+      modeAnnouncement.textContent = legend.hidden ? 'Легенду приховано.' : 'Легенду показано.';
+    });
+    document.getElementById('palette').addEventListener('change', (event) => {
+      document.body.classList.remove('palette-high', 'palette-mono', 'palette-safe');
+      document.body.classList.add('palette-' + event.target.value);
+      modeAnnouncement.textContent = 'Палітру змінено: ' + event.target.selectedOptions[0].textContent;
+    });
+    document.getElementById('animate-preview').addEventListener('change', (event) => {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (event.target.checked && reduced) {
+        event.target.checked = false;
+        document.body.classList.remove('motion-on');
+        modeAnnouncement.textContent = 'Анімацію вимкнено налаштуванням reduced motion операційної системи.';
+        return;
+      }
+      document.body.classList.toggle('motion-on', event.target.checked);
+    });
+    modeSettings.addEventListener('change', (event) => {
+      const control = event.target;
+      const group = control.closest('.setting');
+      const label = group && group.querySelector('label') ? group.querySelector('label').textContent.trim() : 'Параметр режиму';
+      const value = control.type === 'checkbox'
+        ? (control.checked ? 'увімкнено' : 'вимкнено')
+        : (control.selectedOptions && control.selectedOptions[0] ? control.selectedOptions[0].textContent : control.value);
+      document.getElementById('settings-feedback').textContent = label + ': ' + value + '. Це локальне значення UX-макета; аудіодані не обробляються.';
+      modeAnnouncement.textContent = label + ': ' + value;
+    });
+    windowScale.addEventListener('change', (event) => {
+      const value = event.target.selectedOptions[0].textContent;
+      document.getElementById('settings-feedback').textContent = 'Масштаб вікна: ' + value + '. Це UX-параметр, не нове вимірювання.';
+      modeAnnouncement.textContent = 'Масштаб вікна: ' + value;
+    });
+
+    renderMode(false);
+    document.body.classList.add('palette-safe');
+  </script>
+</body>
+</html>
