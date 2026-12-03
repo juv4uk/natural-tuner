@@ -1,4 +1,5 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -74,5 +75,30 @@ describe('посилання в документації', () => {
       }
     }
     expect(absolute).toEqual([]);
+  });
+});
+
+describe('the thumb-hole decision is recorded, not remembered', () => {
+  it('keeps a document that answers whether to drill', () => {
+    const doc = readFileSync(resolve(process.cwd(), 'docs/BANSAX_THUMB_HOLES_RESEARCH.md'), 'utf8');
+    // The owner's rule: a hole must buy simplicity. The document exists so the
+    // answer can be re-checked rather than re-argued from memory.
+    expect(doc).toContain('не свердлити');
+    expect(doc).toContain('Ксафун');
+    expect(doc).toContain('Ксафун');
+    expect(doc).toContain('19,02');
+  });
+
+  it('does not repeat the flute claim that half the length gives the octave', () => {
+    // That claim was in the passport and is false for a stopped pipe: at L/2 the
+    // first and second modes carry equal pressure, so the hole spoils both.
+    const doc = readFileSync(resolve(process.cwd(), 'docs/BANSAX_THUMB_HOLES_RESEARCH.md'), 'utf8');
+    expect(doc).toContain('флейтовий факт');
+    expect(doc).toContain('0,707');
+  });
+
+  it('links the passport to the decision', () => {
+    const passport = readFileSync(resolve(process.cwd(), 'docs/BANSAX.md'), 'utf8');
+    expect(passport).toContain('BANSAX_THUMB_HOLES_RESEARCH.md');
   });
 });
