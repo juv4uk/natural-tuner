@@ -103,6 +103,17 @@
       border-radius: 9px;
       font: inherit;
     }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
     .notes { margin: 18px 0 0; padding-left: 20px; color: var(--muted); line-height: 1.5; font-size: .84rem; }
     .notes li + li { margin-top: 5px; }
     @media (max-width: 560px) {
@@ -180,6 +191,7 @@
     <ul class="notes">
       <li>Зовнішнє кільце не перекриває мітки нот і не змушує зменшувати центральний відлік.</li>
       <li>Текстовий статус і відсоток дублюють колір: доступність не залежить лише від палітри.</li>
+      <li>Центральні A4 / 432 Hz / +2.4¢ — статичні прикладні значення макета, не показ поточного вимірювання.</li>
       <li>Сценарії синтетичні. Це перевірка компонування та контракту відображення, не вимірювання живого інструмента.</li>
     </ul>
   </main>
