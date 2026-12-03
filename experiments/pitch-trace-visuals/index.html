@@ -285,7 +285,6 @@ button:hover{background:#294666}
         if (segment.length < 2) continue;
         const upper = [];
         const lower = [];
-        let totalAbsCents = 0;
         for (let i = 0; i < segment.length; i += 1) {
           const previous = segment[Math.max(0, i - 1)];
           const next = segment[Math.min(segment.length - 1, i + 1)];
@@ -294,17 +293,14 @@ button:hover{background:#294666}
           const length = Math.max(0.001, Math.hypot(dx, dy));
           const nx = -dy / length;
           const ny = dx / length;
-          const halfWidth = 2.2 + Math.min(2.2, Math.abs(segment[i].centsDeviation) / 20);
+          const halfWidth = 3.1;
           upper.push([segment[i].x + nx * halfWidth, segment[i].y + ny * halfWidth]);
           lower.push([segment[i].x - nx * halfWidth, segment[i].y - ny * halfWidth]);
-          totalAbsCents += Math.abs(segment[i].centsDeviation);
         }
-        const averageAbsCents = totalAbsCents / segment.length;
-        const bandQuality = qualityFor(averageAbsCents);
         const polygon = upper.concat(lower.reverse())
           .map((point, index) => (index === 0 ? 'M' : 'L') + point[0].toFixed(2) + ',' + point[1].toFixed(2))
           .join(' ') + ' Z';
-        markup += '<path class="' + bandQuality + '" d="' + polygon + '" fill-opacity=".24" stroke="none" mask="url(#ageFadeMask)"></path>';
+        markup += '<path class="ribbon-band" d="' + polygon + '" fill="#83b9ff" fill-opacity=".26" stroke="none" mask="url(#ageFadeMask)"></path>';
 
         for (let i = 1; i < segment.length; i += 1) {
           const a = segment[i - 1];
