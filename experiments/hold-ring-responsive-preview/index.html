@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Natural Tuner — кільце утримання / UX preview</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101719;
+      --panel: #192326;
+      --panel-2: #202e31;
+      --ink: #ecf3f2;
+      --muted: #a9bab7;
+      --line: #405452;
+      --accent: #6ed0b5;
+      --accent-soft: #244c45;
+      --warn: #e6bd70;
+      --danger: #e58f82;
+      --target: 44px;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 280px; background: var(--bg); color: var(--ink); }
+    button, select, input { font: inherit; }
+    button, select, input[type="range"] { accent-color: var(--accent); }
+    button, select {
+      min-height: var(--target);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 11px;
+      color: var(--ink);
+      background: var(--panel-2);
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 3px solid var(--warn);
+      outline-offset: 3px;
+    }
+    main { width: min(100%, 1040px); margin: 0 auto; padding: 20px; }
+    header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+    h1 { margin: 0 0 7px; font-size: clamp(1.25rem, 3vw, 1.8rem); }
+    h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    p { line-height: 1.5; }
+    .sub { max-width: 680px; margin: 0; color: var(--muted); }
+    .tag { flex: 0 0 auto; border: 1px solid var(--warn); color: var(--warn); border-radius: 999px; padding: 5px 10px; font-size: .78rem; }
+    .layout { display: grid; grid-template-columns: minmax(280px, 430px) minmax(260px, 1fr); gap: 16px; align-items: start; }
+    .card { min-width: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); padding: 16px; }
+    .dial-wrap { width: min(100%, 390px); margin: 0 auto; }
+    svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .dial-outline { fill: #131d1f; stroke: var(--line); stroke-width: 1.2; }
+    .hold-track { fill: none; stroke: #354643; stroke-width: 8; }
+    .hold-arc { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linecap: round; }
+    .hold-marker { fill: var(--accent); stroke: #0d1717; stroke-width: 3; }
+    .note-tick { stroke: #647c76; stroke-width: 2; }
+    .note-tick.major { stroke: #d2dfda; stroke-width: 3; }
+    .note-label { fill: var(--muted); font-size: 10px; text-anchor: middle; dominant-baseline: middle; }
+    .readout-boundary { fill: #172426; stroke: #5a706b; stroke-width: 1.2; }
+    .streak-ring { fill: none; stroke: var(--warn); opacity: .85; }
+    .readout-note { fill: var(--ink); font-size: 25px; font-weight: 750; text-anchor: middle; }
+    .readout-frequency { fill: var(--ink); font-size: 13px; text-anchor: middle; }
+    .readout-cents { fill: var(--accent); font-size: 13px; font-weight: 650; text-anchor: middle; }
+    .readout-state { fill: var(--muted); font-size: 10px; text-anchor: middle; }
+    .summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+    .metric { padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #142022; min-width: 0; }
+    .metric strong { display: block; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+    .metric span { color: var(--muted); font-size: .78rem; }
+    .controls { display: grid; gap: 14px; }
+    .field { display: grid; gap: 6px; }
+    .field label { font-weight: 650; }
+    .field small, .hint { color: var(--muted); line-height: 1.45; }
+    .range-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+    input[type="range"] { width: 100%; min-height: var(--target); }
+    output { min-width: 68px; text-align: right; font-variant-numeric: tabular-nums; }
+    .legend { display: grid; gap: 9px; margin-top: 16px; }
+    .legend-item { display: flex; align-items: flex-start; gap: 9px; color: var(--muted); line-height: 1.4; }
+    .swatch { flex: 0 0 16px; height: 8px; margin-top: 5px; border-radius: 10px; background: var(--accent); }
+    .swatch.streak { height: 12px; background: var(--warn); opacity: .85; }
+    .status { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; font-size: .84rem; color: var(--ink); }
+    .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .status[data-verdict="holding"]::before { background: var(--accent); }
+    .status[data-verdict="warming"]::before, .status[data-verdict="wobbling"]::before { background: var(--warn); }
+    .status[data-verdict="off"]::before, .status[data-verdict="silent"]::before { background: var(--danger); }
+    .note { border-left: 3px solid var(--warn); padding: 9px 12px; background: #25251f; color: #e8ddc4; line-height: 1.45; border-radius: 0 8px 8px 0; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    footer { margin-top: 14px; font-size: .84rem; color: var(--muted); }
+    @media (max-width: 680px) {
+      main { padding: 12px; }
+      header { display: block; }
+      .tag { display: inline-block; margin-top: 10px; }
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .card { padding: 13px; }
+      .dial-wrap { width: min(100%, 370px); }
+      .summary { gap: 6px; }
+      .metric { padding: 8px; }
+      .metric strong { font-size: 1.05rem; }
+    }
+    @media (max-width: 360px) {
+      main { padding: 8px; }
+      .card { padding: 10px; border-radius: 14px; }
+      .summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .metric span { font-size: .7rem; }
+      .range-row { grid-template-columns: minmax(0, 1fr) 58px; gap: 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Кільце утримання — інтеграційний preview</h1>
+      <p class="sub">Той самий hold-ring core із main, але в окремій адаптивній оболонці. Стенд показує, як кільце співіснує з постійними нотою, F0 і cents.</p>
+    </div>
+    <span class="tag">Експеримент · не production UI</span>
+  </header>
+
+  <section class="layout">
+    <article class="card" aria-labelledby="dial-title">
+      <h2 id="dial-title">Циферблат і стан ноти</h2>
+      <div class="dial-wrap">
+        <svg id="dial" viewBox="0 0 360 360" role="img" aria-label="Циферблат з кільцем утримання та центральним відліком">
+          <circle class="dial-outline" cx="180" cy="180" r="176"></circle>
+          <circle class="hold-track" cx="180" cy="180" r="148"></circle>
+          <path id="hold-arc" class="hold-arc" d=""></path>
+          <g id="note-markers"></g>
+          <circle id="streak-ring" class="streak-ring" cx="180" cy="180" r="96" stroke-width="1"></circle>
+          <circle class="readout-boundary" cx="180" cy="180" r="70"></circle>
+          <g id="hold-marker"></g>
+          <text id="readout-note" class="readout-note" x="180" y="166">A4</text>
+          <text id="readout-frequency" class="readout-frequency" x="180" y="190">440.00 Hz</text>
+          <text id="readout-cents" class="readout-cents" x="180" y="211">+0.0 ¢</text>
+          <text id="readout-state" class="readout-state" x="180" y="231">утримання</text>
+        </svg>
+      </div>
+      <div class="summary" aria-label="Поточні метрики">
+        <div class="metric"><strong id="percent">100%</strong><span>час у допуску</span></div>
+        <div class="metric"><strong id="observed">3.0 с</strong><span>спостережено</span></div>
+        <div class="metric"><strong id="streak">3.0 с</strong><span>поточна серія</span></div>
+      </div>
+    </article>
+
+    <aside class="card controls" aria-labelledby="controls-title">
+      <h2 id="controls-title">Сценарій і параметри</h2>
+      <div class="field">
+        <label for="scenario">Тестовий сигнал</label>
+        <select id="scenario"></select>
+        <small>11 канонічних сценаріїв із VISUAL_SCENARIOS; синтетичні вимірювання, не мікрофон.</small>
+      </div>
+      <div class="field">
+        <label for="time">Час сценарію</label>
+        <div class="range-row">
+          <input id="time" type="range" min="0" max="3300" step="20" value="3000">
+          <output id="time-output" for="time">3.00 с</output>
+        </div>
+      </div>
+      <div class="field">
+        <label for="tolerance">Допуск інтонації</label>
+        <select id="tolerance">
+          <option value="5">±5 cents</option>
+          <option value="10" selected>±10 cents</option>
+          <option value="20">±20 cents</option>
+        </select>
+        <small>Допуск має бути видимим: ширший допуск закономірно дає довшу дугу.</small>
+      </div>
+      <div class="status" id="status" data-verdict="holding" role="status">Утримує</div>
+      <div class="actions">
+        <button id="reset" type="button">До початку</button>
+        <button id="end" type="button">До кінця</button>
+      </div>
+      <div class="legend" aria-label="Легенда">
+        <div class="legend-item"><span class="swatch"></span><span>Зовнішня дуга — частка фактично спостереженого часу в допуску.</span></div>
+        <div class="legend-item"><span class="swatch streak"></span><span>Внутрішнє кільце — поточна безперервна серія; товщина зростає до 3 секунд.</span></div>
+        <p class="hint">У центрі постійно лишаються нота, фактична F0 та відхилення від цілі. Повна дуга малюється двома півдугами, не одним SVG arc.</p>
+      </div>
+      <p class="note" id="interpretation">Стабільний тон: дуга поступово заповнюється, коли накопичується час.</p>
+    </aside>
+  </section>
+
+  <footer>
+    Перевіряйте окремо при ширині viewport 1280 px, 390 px і 320 px. Це harness для screenshot review геометрії, не підтвердження фізичного мобільного FPS або TalkBack/NVDA.
+  </footer>
+</main>
+
+<script type="module">
+  import {
+    VISUAL_SCENARIOS,
+    scenarioSamples,
+    holdRingState,
+    holdRingGeometry,
+    holdRingArcPath
+  } from '../../src/core/visual-modes.ts';
+
+  const TARGET_HZ = 440;
+  const READOUT_RADIUS = 72;
+  const ARC_RADIUS = 148;
+  const STREAK_RADIUS = 96;
+  const GAP_MS = 250;
+  const scenarioSelect = document.getElementById('scenario');
+  const timeInput = document.getElementById('time');
+  const toleranceInput = document.getElementById('tolerance');
+  const timeOutput = document.getElementById('time-output');
+  const arc = document.getElementById('hold-arc');
+  const marker = document.getElementById('hold-marker');
+  const streak = document.getElementById('streak-ring');
+  const status = document.getElementById('status');
+  const interpretation = document.getElementById('interpretation');
+  const markerGroup = document.getElementById('note-markers');
+
+  const verdictLabels = {
+    warming: 'Накопичуємо історію',
+    holding: 'Утримує',
+    wobbling: 'Коливається',
+    off: 'Поза допуском',
+    silent: 'Немає сигналу'
+  };
+
+  for (const scenario of VISUAL_SCENARIOS) {
+    const option = document.createElement('option');
+    option.value = scenario.id;
+    option.textContent = scenario.label;
+    scenarioSelect.append(option);
+  }
+
+  const noteNames = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+  function polar(radius, angleDeg) {
+    const angle = (angleDeg - 90) * Math.PI / 180;
+    return { x: 180 + Math.cos(angle) * radius, y: 180 + Math.sin(angle) * radius };
+  }
+
+  for (let index = 0; index < 12; index += 1) {
+    const angle = index * 30;
+    const inner = polar(135, angle);
+    const outer = polar(153, angle);
+    const label = polar(169, angle);
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', inner.x.toFixed(2));
+    line.setAttribute('y1', inner.y.toFixed(2));
+    line.setAttribute('x2', outer.x.toFixed(2));
+    line.setAttribute('y2', outer.y.toFixed(2));
+    line.setAttribute('class', index % 3 === 0 ? 'note-tick major' : 'note-tick');
+    markerGroup.append(line);
+
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', label.x.toFixed(2));
+    text.setAttribute('y', label.y.toFixed(2));
+    text.setAttribute('class', 'note-label');
+    text.textContent = noteNames[index];
+    markerGroup.append(text);
+  }
+
+  function fmtSeconds(ms) {
+    return (Math.max(0, ms) / 1000).toFixed(2) + ' с';
+  }
+
+  function currentMeasurement(scenario, nowMs) {
+    const hasDropout = scenario.dropoutAtMs !== undefined && nowMs >= scenario.dropoutAtMs;
+    const beyondScenario = nowMs > scenario.durationMs + GAP_MS;
+    if (hasDropout || beyondScenario) return null;
+    const cents = scenario.centsAt(Math.min(nowMs, scenario.durationMs));
+    const hz = TARGET_HZ * Math.pow(2, cents / 1200);
+    return { cents, hz, note: cents >= 600 ? 'A5' : 'A4' };
+  }
+
+  function render() {
+    const scenario = VISUAL_SCENARIOS.find((item) => item.id === scenarioSelect.value) || VISUAL_SCENARIOS[0];
+    const nowMs = Number(timeInput.value);
+    const toleranceCents = Number(toleranceInput.value);
+    const samples = scenarioSamples(scenario);
+    const state = holdRingState(samples, { nowMs, toleranceCents, windowMs: 3000, gapMs: GAP_MS });
+    const geometryOptions = {
+      centerX: 180,
+      centerY: 180,
+      radius: ARC_RADIUS,
+      streakRadius: STREAK_RADIUS
+    };
+    const geometry = holdRingGeometry(state, geometryOptions);
+    arc.setAttribute('d', holdRingArcPath(state, geometryOptions));
+    streak.setAttribute('r', String(geometry.streak.radius));
+    streak.setAttribute('stroke-width', String(geometry.streak.strokeWidth));
+    marker.innerHTML = '';
+    const markerDot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    markerDot.setAttribute('cx', geometry.marker.x.toFixed(2));
+    markerDot.setAttribute('cy', geometry.marker.y.toFixed(2));
+    markerDot.setAttribute('r', '5');
+    markerDot.setAttribute('class', 'hold-marker');
+    marker.append(markerDot);
+
+    const measurement = currentMeasurement(scenario, nowMs);
+    document.getElementById('readout-note').textContent = measurement ? measurement.note : '—';
+    document.getElementById('readout-frequency').textContent = measurement ? measurement.hz.toFixed(2) + ' Hz' : 'F0 —';
+    document.getElementById('readout-cents').textContent = measurement
+      ? (measurement.cents > 0 ? '+' : '') + measurement.cents.toFixed(1) + ' ¢'
+      : 'без виміру';
+    document.getElementById('readout-state').textContent = verdictLabels[state.verdict];
+    document.getElementById('percent').textContent = Math.round(state.inTuneFraction * 100) + '%';
+    document.getElementById('observed').textContent = fmtSeconds(Math.min(3000, Math.max(0, nowMs - (samples[0]?.tMs ?? nowMs))));
+    document.getElementById('streak').textContent = fmtSeconds(state.streakMs);
+    status.dataset.verdict = state.verdict;
+    status.textContent = verdictLabels[state.verdict];
+    timeOutput.textContent = (nowMs / 1000).toFixed(2) + ' с';
+    const maxTime = Number(timeInput.max);
+    timeInput.setAttribute('aria-valuetext', (nowMs / 1000).toFixed(2) + ' секунд');
+
+    if (state.verdict === 'warming') {
+      interpretation.textContent = 'Неповне вікно: дуга показує частку часу серед наявних вимірювань, а статус не видає коротку атаку за повністю набрану історію.';
+    } else if (state.verdict === 'silent') {
+      interpretation.textContent = 'Пауза або застарілий кадр: немає нового pitch-виміру, тому прогалину не зараховано як утримання.';
+    } else if (state.verdict === 'holding') {
+      interpretation.textContent = 'Стабільний тон: дуга заповнюється пропорційно часу в межах допуску; внутрішня серія показує безперервне утримання.';
+    } else {
+      interpretation.textContent = 'Частина інтервалів виходить за допуск або має пропуски. Дуга залежить від часу, а не від густоти семплів.';
+    }
+  }
+
+  function selectScenario() {
+    const scenario = VISUAL_SCENARIOS.find((item) => item.id === scenarioSelect.value) || VISUAL_SCENARIOS[0];
+    const maxTime = Math.max(300, scenario.durationMs + 320);
+    timeInput.min = '0';
+    timeInput.max = String(maxTime);
+    timeInput.value = String(Math.min(scenario.durationMs, maxTime));
+    render();
+  }
+
+  scenarioSelect.addEventListener('change', selectScenario);
+  timeInput.addEventListener('input', render);
+  toleranceInput.addEventListener('change', render);
+  document.getElementById('reset').addEventListener('click', () => {
+    timeInput.value = '0';
+    render();
+  });
+  document.getElementById('end').addEventListener('click', () => {
+    timeInput.value = timeInput.max;
+    render();
+  });
+
+  scenarioSelect.value = 'stable-440';
+  selectScenario();
+</script>
+</body>
+</html>
