@@ -82,6 +82,7 @@
 | [ROADMAP.md](ROADMAP.md) | план |
 | [TESTING.md](TESTING.md) | що і як перевіряється |
 | [COORDINATION.md](COORDINATION.md) | хто що робить |
+| [PR-OWNERSHIP-AUDIT.md](PR-OWNERSHIP-AUDIT.md) | чотири PR на ту саму функцію і що це блокує |
 | [ECOSYSTEM-REUSE.md](ECOSYSTEM-REUSE.md) | що беремо з інших репозиторіїв |
 
 ## Дослідницькі звіти (`docs/research/`)
