@@ -130,3 +130,94 @@ try {
         .slice(0, 8));
       failures.push(`горизонтальний overflow при ${viewport.width}px: ${layout.scrollWidth}px > ${layout.clientWidth}px; елементи: ${JSON.stringify(offenders)}`);
     }
+
+    for (const mode of modes) {
+      await page.select('#mode', mode);
+      for (const signal of signals) {
+        await page.select('#scenario', signal);
+        if (signal === 'pause' && viewport.width === 320) {
+          // The scenario change resets sessionStart. Wait into its silent segment
+          // so this matrix proves that no-signal is rendered, not just the voiced part.
+          await page.click('#reset');
+          await page.waitForFunction(
+            () => document.querySelector('#status')?.textContent?.includes('Немає сигналу'),
+            { timeout: 5_000 },
+          );
+        } else {
+          await page.evaluate(() => new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          await sleep(100);
+        }
+
+        const result = await page.evaluate(() => {
+          const canvas = document.querySelector('#scope');
+          const status = document.querySelector('#status')?.textContent ?? '';
+          if (!canvas) return { waveformPixels: 0, status, missingCanvas: true };
+
+          const context = canvas.getContext('2d', { willReadFrequently: true });
+          const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+          let waveformPixels = 0;
+
+          // The actual waveform stroke is #7dd3c7. The reference ring is #48606d
+          // and deliberately does not pass this predicate.
+          for (let index = 0; index < pixels.length; index += 4) {
+            const red = pixels[index];
+            const green = pixels[index + 1];
+            const blue = pixels[index + 2];
+            const alpha = pixels[index + 3];
+            if (alpha > 100 && green > 170 && blue > 150 && green > red * 1.15) {
+              waveformPixels += 1;
+            }
+          }
+          return { waveformPixels, status, missingCanvas: false };
+        });
+
+        if (result.missingCanvas) {
+          failures.push(`${viewport.width}px / ${mode} / ${signal}: canvas відсутній`);
+          continue;
+        }
+
+        const silenceCase = signal === 'pause' && viewport.width === 320;
+        if (silenceCase) {
+          if (!/Немає сигналу/.test(result.status)) {
+            failures.push(`${viewport.width}px / ${mode} / pause: не отримано стан «Немає сигналу» (status: ${result.status})`);
+          }
+          if (result.waveformPixels !== 0) {
+            failures.push(`${viewport.width}px / ${mode} / pause: у тиші намальовано хвилю (${result.waveformPixels}px)`);
+          }
+          continue;
+        }
+
+        const explicitlyUnlocked =
+          /^Unlocked\b/i.test(result.status) ||
+          /Немає сигналу|Немає періодичної форми/.test(result.status);
+        if (explicitlyUnlocked) {
+          if (result.waveformPixels !== 0) {
+            failures.push(`${viewport.width}px / ${mode} / ${signal}: статус unlocked, але хвиля намальована (${result.waveformPixels}px)`);
+          }
+        } else if (result.waveformPixels < 4) {
+          failures.push(`${viewport.width}px / ${mode} / ${signal}: немає пікселів хвильової кривої (status: ${result.status})`);
+        }
+      }
+    }
+  }
+
+  if (pageErrors.length) {
+    failures.push(`помилки браузера: ${pageErrors.slice(0, 5).join(' | ')}`);
+  }
+} finally {
+  await browser?.close();
+  try {
+    if (vite.pid && process.platform !== 'win32') process.kill(-vite.pid, 'SIGTERM');
+    else vite.kill('SIGTERM');
+  } catch {
+    // The server already exited.
+  }
+}
+
+if (failures.length) {
+  console.error('Lab smoke failed:');
+  for (const failure of failures) console.error(`  - ${failure}`);
+  process.exit(1);
+}
+console.log(`Lab smoke passed: ${VIEWPORTS.length} viewports × 3 modes × all signals; waveform pixels verified.`);
