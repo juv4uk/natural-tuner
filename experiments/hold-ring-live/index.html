@@ -39,6 +39,7 @@
     .note-label { fill: #edf4f7; stroke: #1b2a35; stroke-width: 3px; paint-order: stroke; font-size: 11px; font-weight: 750; text-anchor: middle; dominant-baseline: middle; }
     .dial-center { position: absolute; top: 50%; left: 50%; width: 40%; min-width: 0; display: grid; justify-items: center; gap: 3px; padding: 8px 5px; border-radius: 50%; background: radial-gradient(circle, rgba(27,42,53,.99) 0 72%, rgba(27,42,53,.92) 86%, rgba(27,42,53,0) 100%); transform: translate(-50%,-50%); text-align: center; pointer-events: none; }
     .note-value { max-width: 100%; font-size: clamp(1.1rem, 4.5vw, 1.7rem); font-weight: 850; line-height: 1.05; }
+    .reference-value { color: var(--muted); font-size: clamp(.5rem, 1.35vw, .62rem); line-height: 1.2; }
     .frequency-value { font-size: clamp(.88rem, 3vw, 1.15rem); font-weight: 750; font-variant-numeric: tabular-nums; }
     .cents-value { color: var(--accent); font-size: clamp(.95rem, 3.5vw, 1.3rem); font-weight: 850; font-variant-numeric: tabular-nums; }
     .target-value { max-width: 100%; color: var(--muted); font-size: clamp(.56rem, 1.7vw, .72rem); line-height: 1.25; overflow-wrap: anywhere; }
@@ -119,6 +120,7 @@
           </svg>
           <div class="dial-center">
             <div id="note-value" class="note-value">—</div>
+            <div class="reference-value">Нотна назва: 12-TET · A4 = 440 Гц (демо)</div>
             <div id="frequency-value" class="frequency-value">— Hz</div>
             <div id="cents-value" class="cents-value">— ¢</div>
             <div id="target-value" class="target-value">ціль 440 Hz</div>
