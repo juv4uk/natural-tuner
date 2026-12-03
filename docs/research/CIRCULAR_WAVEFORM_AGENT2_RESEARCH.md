@@ -1,3 +1,5 @@
+> **Архітектурне уточнення після mainline merge:** геометрія трьох renderer-ів має одне джерело — `src/prototypes/circular-waveform.ts`. Унікальні PCM-генератори, conditioning, phase-lock cycle extraction та fold-policy розміщені у `src/prototypes/circular-waveform-signals.ts`. Лабораторія викликає саме цей canonical geometry API; окремий renderer у `src/proto` не використовується.
+
 # Кругова осцилограма — дослідження агента 2
 
 **Дата перевірки:** 2026-12-03  
