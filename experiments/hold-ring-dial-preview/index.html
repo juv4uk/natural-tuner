@@ -49,9 +49,6 @@
       stroke: var(--accent);
       stroke-width: 4.5;
       stroke-linecap: round;
-      transform: rotate(-90deg);
-      transform-box: view-box;
-      transform-origin: 180px 180px;
       transition: stroke-dasharray .12s linear, stroke .12s linear, opacity .12s linear;
     }
     .hold-ring--silent { stroke: #7c8991; opacity: .38; }
@@ -132,7 +129,7 @@
           <title id="dial-title">Кругова карта нот і кільце утримання</title>
           <desc id="dial-desc">Мітки нот розміщені на циферблаті. Зовнішня дуга навколо них показує частку часу в допуску, а статус повторює результат текстом.</desc>
           <circle class="hold-ring-track" cx="180" cy="180" r="168"></circle>
-          <circle id="hold-ring-arc" class="hold-ring-arc hold-ring--warming" cx="180" cy="180" r="168" stroke-dasharray="0 1055.58" aria-hidden="true"></circle>
+          <circle id="hold-ring-arc" class="hold-ring-arc hold-ring--warming" cx="180" cy="180" r="168" transform="rotate(-90 180 180)" stroke-dasharray="0 1055.58" aria-hidden="true"></circle>
           <circle class="outer-ring" cx="180" cy="180" r="154"></circle>
           <circle class="inner-ring" cx="180" cy="180" r="132"></circle>
           <g id="dial-markers" aria-hidden="true"></g>
@@ -145,6 +142,7 @@
         </div>
       </div>
       <p id="hold-status" class="hold-status" aria-live="off">Накопичуємо історію · 100% часу в допуску ±10¢</p>
+      <p id="hold-announcement" class="visually-hidden" role="status" aria-live="polite"></p>
       <p id="hold-substatus" class="substatus">Часове вікно: 3 с · серія: 0,2 с · допуск видно завжди</p>
 
       <div class="controls">
@@ -191,7 +189,9 @@
 
     const arc = document.getElementById('hold-ring-arc');
     const status = document.getElementById('hold-status');
+    const announcement = document.getElementById('hold-announcement');
     const substatus = document.getElementById('hold-substatus');
+    let announcedVerdict = '';
     const scenarioSelect = document.getElementById('scenario');
     const sampleRateSelect = document.getElementById('sample-rate');
     const toleranceSelect = document.getElementById('tolerance');
@@ -253,8 +253,11 @@
       const view = holdRingPresentation(state, toleranceCents, HOLD_RING_RADIUS);
       arc.style.strokeDasharray = view.dashArray;
       arc.setAttribute('class', 'hold-ring-arc ' + view.verdictClass);
-      arc.setAttribute('aria-label', view.accessibleLabel);
       if (status.textContent !== view.statusText) status.textContent = view.statusText;
+      if (state.verdict !== announcedVerdict) {
+        announcement.textContent = view.accessibleLabel;
+        announcedVerdict = state.verdict;
+      }
       const streak = (state.streakMs / 1000).toFixed(1).replace('.', ',');
       const rate = stepMs === 20 ? '50 Гц' : '20 Гц';
       const substatusText = 'Часове вікно: 3 с · серія: ' + streak + ' с · ' + rate + ' · допуск ±' + toleranceCents + '¢';
