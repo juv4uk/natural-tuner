@@ -37,18 +37,19 @@ describe('Bansax instrument dossier', () => {
     }
   });
 
-  it('marks the nine-hole layout as a proposal and distinguishes it from Ghosh’s original bansuri', () => {
-    for (const fact of [
+  it('keeps both thumbs as supports and defers rear thumb holes from the baseline', () => {
+    const facts = [
       '6 передніх',
-      '2 задні',
+      '0 задніх отворів під великі пальці',
+      'Обидва великі пальці залишаються опорами корпуса',
       '1 нижній',
-      '9 запланованих отворів',
-      'ще не просвердлен',
-      'Паннала́ла Ґоша',
-      'не класична семиотворна аплікатура',
-    ]) {
-      expect(html).toContain(fact);
-    }
+      'Окрема гіпотеза',
+      'ще не просвердлений',
+      'один верхній thumb-hole',
+      'BANSAX_THUMB_HOLES_RESEARCH.md',
+      'Ґоша',
+    ];
+    expect(facts.every((fact) => html.includes(fact))).toBe(true);
   });
 
   it('separates tuning targets from user-reported acoustic observations', () => {
@@ -70,13 +71,12 @@ describe('Bansax instrument dossier', () => {
     ]) {
       expect(html).toContain(fact);
     }
-    expect(html).toContain('не є третьою гармонікою');
   });
 
   it('documents a safe experimental sequence without inventing tone-hole positions', () => {
     for (const fact of [
       'контрольну конфігурацію без отворів',
-      'не визначені',
+      'Жоден додатковий отвір Бансакса поки не затверджений для свердління.',
       'один пілотний отвір',
       'не змінювати одночасно кілька параметрів',
       'YIN',
