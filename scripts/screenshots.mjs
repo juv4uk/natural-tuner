@@ -149,8 +149,12 @@ try {
       const stage = document.querySelector('.dial-stage');
       if (!stage) return { dialPresent: false };
       const box = stage.getBoundingClientRect();
+      const noteLabel = stage.querySelector('.dial-note-label');
       return {
         dialPresent: true,
+        noteLabelFontSize: noteLabel
+          ? Number.parseFloat(getComputedStyle(noteLabel).fontSize)
+          : 0,
         width: Math.round(box.width),
         height: Math.round(box.height),
         // Acceptance criterion 6: the circle stays a circle on a narrow screen.
@@ -201,6 +205,10 @@ if (process.argv.includes('--assert')) {
     if (!entry.dialPresent) failures.push(`${where}: the dial is missing from the page`);
     if (!entry.square) failures.push(`${where}: the dial is ${entry.width}x${entry.height}, not a circle`);
     if (entry.markers !== 12) failures.push(`${where}: expected 12 chromatic markers, found ${entry.markers}`);
+    const minimumLabelSize = where === 'mobile' ? 14 : 16;
+    if (entry.noteLabelFontSize < minimumLabelSize) {
+      failures.push(`${where}: note labels are ${entry.noteLabelFontSize}px, expected at least ${minimumLabelSize}px`);
+    }
     if (entry.horizontalOverflow) failures.push(`${where}: the page scrolls horizontally`);
     if (entry.errors.length) failures.push(`${where}: page errors: ${entry.errors.join('; ')}`);
     const expected = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
