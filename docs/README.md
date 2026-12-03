@@ -90,9 +90,9 @@
 | :--- | :--- |
 | [research/THUMB-HOLES-RESEARCH.md](research/THUMB-HOLES-RESEARCH.md) | задні отвори: зібрана підстава |
 | [research/THUMB-HOLE-ACOUSTICS.md](research/THUMB-HOLE-ACOUSTICS.md) | акустика одного заднього отвору |
-| [research/CIRCULAR_WAVEFORM_AGENT2_AUDIT.md](research/CIRCULAR_WAVEFORM_AGENT2_AUDIT.md) | аудит PCM-обробки та обмежень |
-| [research/CIRCULAR_WAVEFORM_AGENT2_RESEARCH.md](research/CIRCULAR_WAVEFORM_AGENT2_RESEARCH.md) | дослідження трьох кругових режимів |
-| [research/CIRCULAR_WAVEFORM_CANONICAL_MATRIX.md](research/CIRCULAR_WAVEFORM_CANONICAL_MATRIX.md) | матриця канонічних сценаріїв і перевірок |
+| [CIRCULAR_WAVEFORM_AGENT2_AUDIT.md](https://github.com/juv4uk/natural-tuner/blob/research/circular-waveform-current-main-2026-12-03/docs/research/CIRCULAR_WAVEFORM_AGENT2_AUDIT.md) | аудит PCM-обробки та обмежень |
+| [CIRCULAR_WAVEFORM_AGENT2_RESEARCH.md](https://github.com/juv4uk/natural-tuner/blob/research/circular-waveform-current-main-2026-12-03/docs/research/CIRCULAR_WAVEFORM_AGENT2_RESEARCH.md) | дослідження трьох кругових режимів |
+| [CIRCULAR_WAVEFORM_CANONICAL_MATRIX.md](https://github.com/juv4uk/natural-tuner/blob/research/circular-waveform-current-main-2026-12-03/docs/research/CIRCULAR_WAVEFORM_CANONICAL_MATRIX.md) | матриця канонічних сценаріїв і перевірок |
 
 ## Дані
 
