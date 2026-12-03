@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  VISUAL_SCENARIOS,
   harmonicRingState,
   holdRingState,
+  scenarioSamples,
   vibratoEstimate,
   type PitchSample,
 } from '../src/core/visual-modes';
@@ -240,5 +242,62 @@ describe('harmonic ring', () => {
   it('survives an empty or silent spectrum without dividing by zero', () => {
     expect(harmonicRingState([]).centroidHarmonic).toBe(0);
     expect(harmonicRingState([0, 0, 0]).centroidHarmonic).toBe(0);
+  });
+});
+
+describe('shared scenario contract (#253)', () => {
+  const expected = [
+    'stable-440',
+    'stable-plus-5c',
+    'slow-drift',
+    'vibrato-shallow',
+    'vibrato-wide',
+    'glissando',
+    'octave-jump',
+    'transient-attack',
+    'dropout',
+    'harmonic-rich-stable-f0',
+    'noisy-tracking',
+  ];
+
+  it('covers every agreed scenario id', () => {
+    expect(VISUAL_SCENARIOS.map((s) => s.id).sort()).toEqual([...expected].sort());
+  });
+
+  it('keeps harmonic-rich-stable-f0 at a constant pitch', () => {
+    // The whole point of the scenario: if the pitch moved, it could not show that
+    // a timbre change is not a tuning change.
+    const scenario = VISUAL_SCENARIOS.find((s) => s.id === 'harmonic-rich-stable-f0');
+    expect(scenario).toBeDefined();
+    const cents = scenarioSamples(scenario!).map((s) => s.centsOffTarget);
+    expect(Math.max(...cents) - Math.min(...cents)).toBeLessThan(0.001);
+    expect(harmonicRingState(scenario!.harmonics).centroidHarmonic).toBeGreaterThan(2.5);
+  });
+
+  it('locks the documented verdicts so the table cannot drift silently', () => {
+    const verdicts = Object.fromEntries(
+      VISUAL_SCENARIOS.map((scenario) => {
+        const samples = scenarioSamples(scenario);
+        const last = samples[samples.length - 1].tMs;
+        const hold = holdRingState(
+          samples,
+          scenario.dropoutAtMs === undefined ? {} : { nowMs: last + 3000 },
+        );
+        return [scenario.id, `${hold.verdict}/${vibratoEstimate(samples).verdict}`];
+      }),
+    );
+    expect(verdicts).toEqual({
+      'stable-440': 'holding/none',
+      'stable-plus-5c': 'holding/none',
+      'slow-drift': 'wobbling/drift',
+      'vibrato-shallow': 'wobbling/vibrato',
+      'vibrato-wide': 'off/vibrato',
+      glissando: 'off/glide',
+      'octave-jump': 'wobbling/none',
+      'transient-attack': 'holding/none',
+      dropout: 'silent/none',
+      'harmonic-rich-stable-f0': 'holding/none',
+      'noisy-tracking': 'off/unstable',
+    });
   });
 });

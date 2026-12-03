@@ -449,3 +449,49 @@ function normalise(values: number[]): number[] {
   const norm = Math.sqrt(values.reduce((sum, v) => sum + v * v, 0));
   return norm === 0 ? values.map(() => 0) : values.map((v) => v / norm);
 }
+
+/**
+ * Canonical test scenarios, shared with the other visualisation experiments
+ * (see issue #253). Ids and semantics come from the agreed contract so that four
+ * independent prototypes can be compared on the same signals instead of on four
+ * different sets of hand-picked curves.
+ *
+ * `harmonic-rich-stable-f0` is the one that matters most: the pitch does not move
+ * at all, only the spectrum does. Any mode that shows movement there is showing
+ * timbre, not intonation.
+ */
+export interface VisualScenario {
+  id: string;
+  label: string;
+  /** Deviation from the target, cents, at a given moment of the run. */
+  centsAt: (tMs: number) => number;
+  /** Harmonic magnitudes for the spectral ring, normalised to the strongest. */
+  harmonics: number[];
+  /** Length of the run, ms. */
+  durationMs: number;
+  /** A silence starts here, ms; absent means the signal never drops. */
+  dropoutAtMs?: number;
+}
+
+export const VISUAL_SCENARIOS: VisualScenario[] = [
+  { id: 'stable-440', label: 'стабільний синус', durationMs: 3000, centsAt: () => 0, harmonics: [1, 0, 0, 0, 0, 0, 0, 0] },
+  { id: 'stable-plus-5c', label: 'стала нота +5 ¢', durationMs: 3000, centsAt: () => 5, harmonics: [1, 0.05, 0, 0, 0, 0, 0, 0] },
+  { id: 'slow-drift', label: 'повільне сповзання', durationMs: 3000, centsAt: (t) => (t / 1000) * 10, harmonics: [1, 0.2, 0.1, 0, 0, 0, 0, 0] },
+  { id: 'vibrato-shallow', label: 'вібрато 4,5 Гц ±12 ¢', durationMs: 4000, centsAt: (t) => 12 * Math.sin((2 * Math.PI * 4.5 * t) / 1000), harmonics: [1, 0.3, 0.2, 0.1, 0, 0, 0, 0] },
+  { id: 'vibrato-wide', label: 'вібрато 6 Гц ±25 ¢', durationMs: 3000, centsAt: (t) => 25 * Math.sin((2 * Math.PI * 6 * t) / 1000), harmonics: [1, 0.3, 0.2, 0.1, 0, 0, 0, 0] },
+  { id: 'glissando', label: 'глісандо', durationMs: 3000, centsAt: (t) => -50 + (t / 3000) * 100, harmonics: [1, 0.4, 0.2, 0.1, 0, 0, 0, 0] },
+  { id: 'octave-jump', label: 'стрибок на октаву', durationMs: 3000, centsAt: (t) => (t < 1500 ? 0 : 1200), harmonics: [1, 0.4, 0.3, 0.2, 0.1, 0, 0, 0] },
+  { id: 'transient-attack', label: 'коротка атака 150 мс', durationMs: 150, centsAt: () => 0, harmonics: [1, 0.5, 0.3, 0.2, 0.1, 0.05, 0, 0] },
+  { id: 'dropout', label: 'пауза', durationMs: 1000, centsAt: () => 0, harmonics: [1, 0, 0, 0, 0, 0, 0, 0], dropoutAtMs: 1200 },
+  { id: 'harmonic-rich-stable-f0', label: 'багатий тембр, стала F0', durationMs: 3000, centsAt: () => 2, harmonics: [1, 0.85, 0.7, 0.55, 0.42, 0.3, 0.2, 0.14] },
+  { id: 'noisy-tracking', label: 'шум і нестабільний оцінювач', durationMs: 3000, centsAt: (t) => ((Math.sin(t * 12.9898) * 43758.5453) % 1) * 70 - 35, harmonics: [1, 0.6, 0.4, 0.3, 0.2, 0.1, 0.1, 0.05] },
+];
+
+/** Build a pitch series for a canonical scenario, one point per `stepMs`. */
+export function scenarioSamples(scenario: VisualScenario, stepMs = 20): PitchSample[] {
+  const out: PitchSample[] = [];
+  for (let t = 0; t <= scenario.durationMs; t += stepMs) {
+    out.push({ tMs: t, centsOffTarget: scenario.centsAt(t) });
+  }
+  return out;
+}

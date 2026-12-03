@@ -110,18 +110,20 @@
 
       // ── Тестові сигнали ──────────────────────────────────────────────────────
       // Кожен сценарій повертає cents(t) і профіль гармонік.
+      // Ідентифікатори збігаються зі спільним контрактом у issue #253, щоб цей
+      // стенд можна було порівнювати з роботами інших агентів на тих самих сигналах.
       const SCENARIOS = [
-        { id: 'sine', label: '1. Синус 440', cents: () => 0, harmonics: [1, 0, 0, 0, 0, 0, 0, 0] },
-        { id: 'off5', label: '2. +5 центів', cents: () => 5, harmonics: [1, 0.05, 0, 0, 0, 0, 0, 0] },
-        { id: 'drift', label: '3. Дрейф інтонації', cents: (t) => (t / 1000) * 20, harmonics: [1, 0.2, 0.1, 0, 0, 0, 0, 0] },
-        { id: 'vib6', label: '4. Вібрато 6 Гц ±25', cents: (t) => 25 * Math.sin((2 * Math.PI * 6 * t) / 1000), harmonics: [1, 0.3, 0.2, 0.1, 0, 0, 0, 0] },
-        { id: 'vib4', label: '4б. Вібрато 4.5 Гц ±12', cents: (t) => 12 * Math.sin((2 * Math.PI * 4.5 * t) / 1000), harmonics: [1, 0.3, 0.2, 0.1, 0, 0, 0, 0] },
-        { id: 'gliss', label: '5. Глісандо', cents: (t) => -50 + (t / 3000) * 100, harmonics: [1, 0.4, 0.2, 0.1, 0, 0, 0, 0] },
-        { id: 'octave', label: '6. Стрибок на октаву', cents: (t) => (t < 1500 ? 0 : 1200), harmonics: [1, 0.4, 0.3, 0.2, 0.1, 0, 0, 0] },
-        { id: 'short', label: '7. Коротка атака', cents: (t) => (t < 150 ? 0 : 0), harmonics: [1, 0.5, 0.3, 0.2, 0.1, 0.05, 0, 0], shortMs: 150 },
-        { id: 'pause', label: '8. Пауза', cents: () => 0, harmonics: [1, 0, 0, 0, 0, 0, 0, 0], pauseAtMs: 1200 },
-        { id: 'reed', label: '9. Саксофонний тембр', cents: () => 2, harmonics: [1, 0.85, 0.7, 0.55, 0.42, 0.3, 0.2, 0.14] },
-        { id: 'noise', label: '10. Шум', cents: () => (Math.random() - 0.5) * 70, harmonics: [1, 0.6, 0.4, 0.3, 0.2, 0.1, 0.1, 0.05] },
+        { id: 'stable-440', label: 'stable-440', cents: () => 0, harmonics: [1, 0, 0, 0, 0, 0, 0, 0] },
+        { id: 'stable-plus-5c', label: 'stable-plus-5c', cents: () => 5, harmonics: [1, 0.05, 0, 0, 0, 0, 0, 0] },
+        { id: 'slow-drift', label: 'slow-drift', cents: (t) => (t / 1000) * 10, harmonics: [1, 0.2, 0.1, 0, 0, 0, 0, 0] },
+        { id: 'vibrato-shallow', label: 'vibrato-shallow', cents: (t) => 12 * Math.sin((2 * Math.PI * 4.5 * t) / 1000), harmonics: [1, 0.3, 0.2, 0.1, 0, 0, 0, 0] },
+        { id: 'vibrato-wide', label: 'vibrato-wide', cents: (t) => 25 * Math.sin((2 * Math.PI * 6 * t) / 1000), harmonics: [1, 0.3, 0.2, 0.1, 0, 0, 0, 0] },
+        { id: 'glissando', label: 'glissando', cents: (t) => -50 + (t / 3000) * 100, harmonics: [1, 0.4, 0.2, 0.1, 0, 0, 0, 0] },
+        { id: 'octave-jump', label: 'octave-jump', cents: (t) => (t < 1500 ? 0 : 1200), harmonics: [1, 0.4, 0.3, 0.2, 0.1, 0, 0, 0] },
+        { id: 'transient-attack', label: 'transient-attack', cents: () => 0, harmonics: [1, 0.5, 0.3, 0.2, 0.1, 0.05, 0, 0], shortMs: 150 },
+        { id: 'dropout', label: 'dropout', cents: () => 0, harmonics: [1, 0, 0, 0, 0, 0, 0, 0], pauseAtMs: 1200 },
+        { id: 'harmonic-rich-stable-f0', label: 'harmonic-rich-stable-f0', cents: () => 2, harmonics: [1, 0.85, 0.7, 0.55, 0.42, 0.3, 0.2, 0.14] },
+        { id: 'noisy-tracking', label: 'noisy-tracking', cents: () => (Math.random() - 0.5) * 70, harmonics: [1, 0.6, 0.4, 0.3, 0.2, 0.1, 0.1, 0.05] },
       ];
 
       // ── Стан ─────────────────────────────────────────────────────────────────
