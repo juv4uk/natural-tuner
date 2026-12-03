@@ -85,7 +85,14 @@ try {
     if (message.type() === 'error') pageErrors.push(message.text());
   });
 
-  const modes = await page.$$eval('#mode option', (options) =>
+  // Controls do not exist until the lab document has loaded.
+  await page.setViewport(VIEWPORTS[0]);
+  await page.goto(`http://127.0.0.1:${port}${PAGE}`, {
+    waitUntil: 'networkidle0',
+    timeout: 60_000,
+  });
+
+  const modes = await page.$eval('#mode option', (options) =>
     options.map((option) => option.value));
   const signals = await page.$$eval('#scenario option', (options) =>
     options.map((option) => option.value));
@@ -112,9 +119,19 @@ try {
       await page.select('#mode', mode);
       for (const signal of signals) {
         await page.select('#scenario', signal);
-        await page.evaluate(() => new Promise((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(resolve))));
-        await sleep(100);
+        if (signal === 'pause' && viewport.width === 320) {
+          // The scenario change resets sessionStart. Wait into its silent segment
+          // so this matrix proves that no-signal is rendered, not just the voiced part.
+          await page.click('#reset');
+          await page.waitForFunction(
+            () => document.querySelector('#status')?.textContent?.includes('Немає сигналу'),
+            { timeout: 5_000 },
+          );
+        } else {
+          await page.evaluate(() => new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          await sleep(100);
+        }
 
         const result = await page.evaluate(() => {
           const canvas = document.querySelector('#scope');
@@ -144,8 +161,19 @@ try {
           continue;
         }
 
+        const silenceCase = signal === 'pause' && viewport.width === 320;
+        if (silenceCase) {
+          if (!/Немає сигналу/.test(result.status)) {
+            failures.push(`${viewport.width}px / ${mode} / pause: не отримано стан «Немає сигналу» (status: ${result.status})`);
+          }
+          if (result.waveformPixels !== 0) {
+            failures.push(`${viewport.width}px / ${mode} / pause: у тиші намальовано хвилю (${result.waveformPixels}px)`);
+          }
+          continue;
+        }
+
         const explicitlyUnlocked =
-          /^Unlocked\b/i.test(result.status) ||
+          /^Unlocked\\b/i.test(result.status) ||
           /Немає сигналу|Немає періодичної форми/.test(result.status);
         if (explicitlyUnlocked) {
           if (result.waveformPixels !== 0) {
