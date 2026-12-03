@@ -109,7 +109,7 @@ export function phasePortrait(
   const count = Math.max(0, samples.length - delaySamples);
   target.length = count;
   for (let index = 0; index < count; index += 1) {
-    const next = { x: radius * clampUnit(samples[index + delaySamples]!.value), y: radius * clampUnit(samples[index]!.value) };
+    const next = { x: radius * clampUnit(samples[index]!.value), y: radius * clampUnit(samples[index + delaySamples]!.value) };
     const point = target[index] ?? { x: 0, y: 0 };
     point.x = next.x; point.y = next.y; target[index] = point;
   }
