@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   VISUAL_SCENARIOS,
   harmonicRingState,
+  holdRingArcPath,
+  holdRingGeometry,
   holdRingState,
   scenarioSamples,
   vibratoEstimate,
@@ -299,5 +301,50 @@ describe('shared scenario contract (#253)', () => {
       'harmonic-rich-stable-f0': 'holding/none',
       'noisy-tracking': 'off/unstable',
     });
+  });
+});
+
+describe('hold ring geometry (integration-ready)', () => {
+  const holding = holdRingState(series(3000, () => 0));
+  const empty = holdRingState([]);
+
+  it('draws a complete ring as two half circles', () => {
+    // One arc from 0 to 360 has coincident ends and renders as nothing - the bug
+    // this function exists to prevent.
+    const path = holdRingArcPath(holding);
+    expect(path.match(/A /g)).toHaveLength(2);
+    expect(path.startsWith('M ')).toBe(true);
+  });
+
+  it('returns an empty path when nothing is in tune', () => {
+    expect(holdRingArcPath(empty)).toBe('');
+    expect(holdRingGeometry(empty).arc.endAngleDeg).toBe(0);
+  });
+
+  it('keeps the arc inside the dial and clear of the note markers', () => {
+    const geometry = holdRingGeometry(holding);
+    // Note markers occupy 135-153 in the app's 360x360 dial; the arc must not
+    // cover them, and must stay inside the viewBox.
+    expect(geometry.arc.radius).toBeLessThanOrEqual(153);
+    expect(geometry.arc.radius + geometry.center.x).toBeLessThanOrEqual(360);
+  });
+
+  it('places the marker at 12 o clock for a full ring', () => {
+    const marker = holdRingGeometry(holding).marker;
+    expect(marker.x).toBeCloseTo(180, 1);
+    expect(marker.y).toBeCloseTo(180 - 148, 1);
+  });
+
+  it('grows the inner streak ring with the current streak', () => {
+    const short = holdRingGeometry(holdRingState(series(400, () => 0)));
+    const long = holdRingGeometry(holding);
+    expect(long.streak.strokeWidth).toBeGreaterThan(short.streak.strokeWidth);
+    expect(long.streak.strokeWidth).toBeLessThanOrEqual(long.streak.radius * 0.5);
+  });
+
+  it('honours custom geometry so the shell can size it to the readout', () => {
+    const custom = holdRingGeometry(holding, { radius: 131, streakRadius: 36, centerX: 180, centerY: 180 });
+    expect(custom.arc.radius).toBe(131);
+    expect(custom.streak.radius).toBe(36);
   });
 });
