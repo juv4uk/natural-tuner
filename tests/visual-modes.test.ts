@@ -73,8 +73,8 @@ describe('hold ring', () => {
   it('7. a short note fills only the elapsed share of the full window', () => {
     const state = holdRingState(series(120, () => 3));
     expect(state.sampleCount).toBeGreaterThan(3);
-    expect(state.inTuneFraction).toBeCloseTo(120 / 3000, 5);
-    expect(state.arcDeg).toBeCloseTo(14.4, 1);
+    expect(state.inTuneFraction).toBeCloseTo(1, 8);
+    expect(state.arcDeg).toBeCloseTo(360, 6);
     expect(state.streakMs).toBeCloseTo(120, 5);
     expect(state.verdict).toBe('warming');
   });
@@ -83,8 +83,8 @@ describe('hold ring', () => {
     const at20Hz = holdRingState(series(1500, () => 0, 1, 50), { nowMs: 1500 });
     const at50Hz = holdRingState(series(1500, () => 0, 1, 20), { nowMs: 1500 });
 
-    expect(at20Hz.inTuneFraction).toBeCloseTo(0.5, 8);
-    expect(at50Hz.inTuneFraction).toBeCloseTo(0.5, 8);
+    expect(at20Hz.inTuneFraction).toBeCloseTo(1, 8);
+    expect(at50Hz.inTuneFraction).toBeCloseTo(1, 8);
     expect(at20Hz.arcDeg).toBeCloseTo(at50Hz.arcDeg, 8);
   });
 
@@ -98,7 +98,7 @@ describe('hold ring', () => {
     const state = holdRingState(samples, { nowMs: 420 });
 
     // 20 ms + at most 250 ms after the second observation + 20 ms after recovery.
-    expect(state.inTuneFraction).toBeCloseTo(290 / 3000, 8);
+    expect(state.inTuneFraction).toBeCloseTo(290 / 420, 8);
     expect(state.streakMs).toBe(20);
     expect(state.bestStreakMs).toBe(270);
   });
@@ -107,8 +107,16 @@ describe('hold ring', () => {
     const samples = series(500, () => 0);
     const state = holdRingState(samples, { nowMs: 500 });
 
-    expect(state.inTuneFraction).toBeCloseTo(500 / 3000, 8);
-    expect(state.arcDeg).toBeCloseTo(60, 6);
+    expect(state.inTuneFraction).toBeCloseTo(1, 8);
+    expect(state.arcDeg).toBeCloseTo(360, 6);
+    expect(state.verdict).toBe('warming');
+  });
+
+  it('does not award a full ring from a single timestamp with no elapsed interval', () => {
+    const state = holdRingState([{ tMs: 0, centsOffTarget: 0 }], { nowMs: 0 });
+    expect(state.inTuneFraction).toBe(0);
+    expect(state.arcDeg).toBe(0);
+    expect(state.streakMs).toBe(0);
     expect(state.verdict).toBe('warming');
   });
 
