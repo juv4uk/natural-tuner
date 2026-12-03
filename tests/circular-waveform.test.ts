@@ -169,8 +169,8 @@ describe('raw PCM circular waveform geometries', () => {
     const noisyGeometry = buildPhaseLockedWaveform(frame(noisy), 440);
     const noReference = buildPhaseLockedWaveform(frame(noisy), null);
     const noPortraitReference = buildPhasePortrait(frame(noisy), null);
-    const wrongReference = buildPhaseLockedWaveform(frame(clean), 455);
-    const wrongPortrait = buildPhasePortrait(frame(clean), 455);
+    const wrongReference = buildPhaseLockedWaveform(frame(clean), 700);
+    const wrongPortrait = buildPhasePortrait(frame(clean), 700);
 
     expect(noisyGeometry.status).toBe('ok');
     expect(noisyGeometry.phaseCoherence).toBeLessThan(cleanGeometry.phaseCoherence);
