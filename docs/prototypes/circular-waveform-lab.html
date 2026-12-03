@@ -301,6 +301,10 @@ $('reset').addEventListener('click', () => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     cancelAnimationFrame(animationFrame);
+    if (micEnabled) {
+      stopMicrophone();
+      $('status').textContent = 'Мікрофон зупинено, бо вкладка перейшла у фон.';
+    }
   } else {
     previousDraw = 0;
     animationFrame = requestAnimationFrame(render);
