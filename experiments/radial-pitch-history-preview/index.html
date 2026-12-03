@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:,">
+  <title>Natural Tuner — радіальна історія висоти</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --bg: #101820;
+      --panel: #18242e;
+      --panel-soft: #1d2b36;
+      --line: #2d3d49;
+      --text: #eef4f7;
+      --muted: #9aabb6;
+      --accent: #7dd3c7;
+      --near: #f4b860;
+      --off: #ee8f8f;
+      --focus: #fff;
+      --target: 44px;
+    }
+
+    * { box-sizing: border-box; }
+    html { min-width: 320px; background: var(--bg); }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      padding: max(env(safe-area-inset-top), 12px) max(env(safe-area-inset-right), 12px)
+        max(env(safe-area-inset-bottom), 12px) max(env(safe-area-inset-left), 12px);
+      color: var(--text);
+      background: radial-gradient(circle at 50% -10%, #1e3441 0, var(--bg) 48rem);
+    }
+    button, select { font: inherit; }
+    button:focus-visible, select:focus-visible, summary:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 3px;
+    }
+    .shell { width: min(100%, 1040px); margin: 0 auto; padding: 12px 0 34px; }
+    header { margin: 0 0 18px; }
+    .eyebrow { margin: 0 0 8px; color: var(--accent); font-size: .7rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2.25rem); line-height: 1.12; letter-spacing: -.04em; }
+    .lead { max-width: 78ch; margin: 9px 0 0; color: var(--muted); font-size: .9rem; line-height: 1.55; }
+    .demo-note { margin: 11px 0 0; padding: 9px 12px; border-left: 3px solid var(--near); border-radius: 0 9px 9px 0; background: rgba(150,93,21,.12); color: #ffd9a2; font-size: .8rem; line-height: 1.45; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(260px, .75fr); gap: 16px; align-items: start; }
+    .card { min-width: 0; padding: 17px; border: 1px solid var(--line); border-radius: 17px; background: linear-gradient(145deg, rgba(29,43,54,.97), rgba(22,33,43,.97)); box-shadow: 0 18px 50px rgba(0,0,0,.12); }
+    .card h2 { margin: 0 0 12px; font-size: 1rem; }
+    .dial-stage { position: relative; width: min(100%, 480px); aspect-ratio: 1; margin: 0 auto; }
+    #dial { display: block; width: 100%; height: auto; overflow: visible; }
+    .dial-ring { fill: none; }
+    .dial-ring.outer { stroke: rgba(125,211,199,.68); stroke-width: 1.8; }
+    .dial-ring.inner { stroke: rgba(154,171,182,.2); stroke-width: 1; stroke-dasharray: 2 6; }
+    .dial-tick { stroke: rgba(154,171,182,.48); stroke-width: 1; stroke-linecap: round; }
+    .dial-tick.major { stroke: rgba(238,244,247,.76); stroke-width: 1.7; }
+    .dial-note-dot { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
+    .dial-note-label { fill: var(--text); font-size: 14px; font-weight: 800; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; text-anchor: middle; }
+    .trace-path { fill: none; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .trace-path.in-tune { stroke: var(--accent); }
+    .trace-path.near { stroke: var(--near); stroke-dasharray: 5 3; }
+    .trace-path.off { stroke: var(--off); stroke-dasharray: 2 3; }
+    .trace-latest { fill: #fff; stroke: var(--accent); stroke-width: 2; }
+    .dial-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      display: flex;
+      width: 40%;
+      height: 40%;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 4px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(24,36,46,.99) 0 75%, rgba(24,36,46,.90) 86%, rgba(24,36,46,0) 100%);
+      text-align: center;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    .readout-note { max-width: 100%; overflow: hidden; color: var(--text); font-size: clamp(1.15rem, 4.8vw, 1.55rem); font-weight: 850; line-height: 1; white-space: nowrap; }
+    .readout-frequency { max-width: 100%; overflow: hidden; color: var(--text); font-size: clamp(.78rem, 2.8vw, 1rem); font-weight: 750; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .readout-cents { color: var(--accent); font-size: clamp(.85rem, 3vw, 1.08rem); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .readout-target { max-width: 100%; color: var(--muted); font-size: clamp(.48rem, 1.55vw, .62rem); line-height: 1.15; }
+    .trace-status { min-height: 2.7em; margin: 13px 0 0; color: var(--muted); text-align: center; font-size: .84rem; line-height: 1.4; }
+    .trace-status[data-state="signal"] { color: var(--accent); }
+    .trace-status[data-state="stale"] { color: var(--near); }
+    .trace-status[data-state="empty"] { color: var(--off); }
+    .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; margin-top: 13px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.07); }
+    .legend-item { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: .75rem; }
+    .legend-line { width: 24px; border-top: 3px solid var(--accent); border-radius: 4px; }
+    .legend-line.near { border-top-color: var(--near); border-top-style: dashed; }
+    .legend-line.off { border-top-color: var(--off); border-top-style: dotted; }
+    .controls { display: grid; gap: 13px; }
+    .field { display: grid; gap: 6px; min-width: 0; }
+    .field label { color: var(--muted); font-size: .82rem; font-weight: 650; }
+    select { width: 100%; min-width: 0; min-height: var(--target); padding: 8px 11px; color: var(--text); border: 1px solid var(--line); border-radius: 10px; background: #101a22; }
+    .scenario-note { min-height: 4.5em; color: var(--muted); font-size: .82rem; line-height: 1.5; }
+    .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .stat { min-width: 0; padding: 10px; border: 1px solid rgba(125,211,199,.13); border-radius: 10px; background: rgba(16,26,34,.48); }
+    .stat small { display: block; color: var(--muted); font-size: .7rem; }
+    .stat strong { display: block; margin-top: 4px; font-size: 1rem; font-variant-numeric: tabular-nums; }
+    .facts { margin: 14px 0 0; padding-left: 18px; color: var(--muted); font-size: .78rem; line-height: 1.55; }
+    .facts li + li { margin-top: 5px; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); clip-path: inset(50%); white-space: nowrap; }
+    @media (max-width: 760px) {
+      .shell { padding-top: 4px; }
+      .layout { grid-template-columns: 1fr; }
+      .card { padding: 13px; border-radius: 14px; }
+      .dial-stage { width: min(100%, 440px); }
+    }
+    @media (max-width: 560px) {
+      body { padding-inline: 10px; }
+      .dial-stage { width: min(100%, 410px); }
+      .dial-note-label { font-size: 17px; }
+      .card { padding: 11px; }
+      .facts { font-size: .75rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <p class="eyebrow">Natural Tuner / isolated radial-history preview</p>
+      <h1>Радіальна історія висоти</h1>
+      <p class="lead">Перевірка часового сліду на геометрії чинного циферблата. Кут використовує ту саму <code>frequencyToDialAngle()</code>; радіус показує вік вимірювання: нове зовні, старе всередині.</p>
+      <p class="demo-note">Синтетичний макет: нотові мітки та ціль A4 використовують 12-TET / A4=440 лише як геометричну підкладку. Це не мікрофон, не активний профіль строю та не production UI.</p>
+    </header>
+
+    <div class="layout">
+      <section class="card" aria-labelledby="dial-heading">
+        <h2 id="dial-heading">Циферблат і часовий слід</h2>
+        <div class="dial-stage" id="dial-stage">
+          <svg id="dial" viewBox="0 0 360 360" role="img" aria-labelledby="dial-title dial-desc">
+            <title id="dial-title">Радіальна історія висоти на октавному циферблаті</title>
+            <desc id="dial-desc">Кут відповідає виміряній частоті. Радіус від 76 до 131 одиниць відображає вік вимірювання за останні п'ять секунд.</desc>
+            <circle class="dial-ring outer" cx="180" cy="180" r="154"></circle>
+            <circle class="dial-ring inner" cx="180" cy="180" r="132"></circle>
+            <g id="trace-layer" aria-hidden="true"></g>
+            <g id="note-markers" aria-hidden="true"></g>
+          </svg>
+          <div class="dial-center" id="dial-center">
+            <div class="readout-note" id="readout-note">A4</div>
+            <div class="readout-frequency" id="readout-frequency">440.00 Hz</div>
+            <div class="readout-cents" id="readout-cents">+0.0¢</div>
+            <div class="readout-target">ціль A4 · 440 Hz</div>
+          </div>
+        </div>
+        <p class="trace-status" id="trace-status" role="status" aria-live="polite" data-state="signal">Стабільна нота · формується радіальний промінь.</p>
+        <div class="legend" aria-label="Легенда точності">
+          <span class="legend-item"><i class="legend-line"></i>до ±12¢</span>
+          <span class="legend-item"><i class="legend-line near"></i>±12…35¢</span>
+          <span class="legend-item"><i class="legend-line off"></i>понад ±35¢</span>
+        </div>
+      </section>
+
+      <aside class="card" aria-label="Сценарій і геометричні параметри">
+        <h2>Сценарій перевірки</h2>
+        <div class="controls">
+          <div class="field">
+            <label for="scenario">Синтетичний pitch-потік</label>
+            <select id="scenario">
+              <option value="stable">Стабільна A4 · 440 Гц</option>
+              <option value="plus5">Стабільна нота · +5¢</option>
+              <option value="drift">Повільний дрейф · +10¢/с</option>
+              <option value="vibrato">Вібрато · 5 Гц / ±20¢</option>
+              <option value="glissando">Глісандо · −50 → +50¢</option>
+              <option value="octave">Стрибок октави · A4 → A5</option>
+              <option value="dropout">Пауза · 500 мс пропуску</option>
+              <option value="silent">Згасання · сигнал зникає</option>
+              <option value="noise">Нестабільна оцінка</option>
+            </select>
+          </div>
+          <p class="scenario-note" id="scenario-note">Стабільна нота створює майже пряму лінію: кут майже постійний, а час рухає точки від зовнішнього краю до внутрішньої межі.</p>
+          <div class="stats">
+            <div class="stat"><small>Тривалість історії</small><strong>5.0 с</strong></div>
+            <div class="stat"><small>Радіус сліду</small><strong>76 → 131</strong></div>
+            <div class="stat"><small>Кількість точок</small><strong id="sample-count">201</strong></div>
+            <div class="stat"><small>Розриви</small><strong id="break-count">0</strong></div>
+          </div>
+        </div>
+        <ul class="facts">
+          <li>Центральний readout займає 40% діаметра циферблата: радіус 72.</li>
+          <li>Слід починається на радіусі 131 і завершується не ближче 76: залишається 4 одиниці проміжку до центрального блоку.</li>
+          <li>Нотові мітки та стрілки лишаються окремим верхнім шаром.</li>
+          <li>Пропуск понад 180 мс і перехід октави розривають лінію; відсутні вимірювання не інтерполюються.</li>
+          <li>Це геометрична перевірка; не змінює YIN/MPM/AC та не відкриває мікрофон.</li>
+        </ul>
+      </aside>
+    </div>
+    <p class="visually-hidden" id="mode-announcement" role="status" aria-live="polite"></p>
+  </main>
+
+  <script type="module">
+    import { RadialPitchHistory } from '/src/core/radial-pitch-history.ts';
+    import { frequencyToDialAngle } from '/src/core/dial.ts';
+
+    const DIAL_ORIGIN_HZ = 440 * 2 ** (-9 / 12);
+    const TARGET_HZ = 440;
+    const WINDOW_MS = 5_000;
+    const CX = 180;
+    const CY = 180;
+    const HISTORY = new RadialPitchHistory({
+      durationMs: WINDOW_MS,
+      minSampleIntervalMs: 25,
+      maxSamples: 256,
+      maxGapMs: 180,
+      innerRadius: 76,
+      outerRadius: 131,
+      centerX: CX,
+      centerY: CY,
+    });
+
+    const $ = (id) => document.getElementById(id);
+    const traceLayer = $('trace-layer');
+    const noteMarkers = $('note-markers');
+    const readoutNote = $('readout-note');
+    const readoutFrequency = $('readout-frequency');
+    const readoutCents = $('readout-cents');
+    const status = $('trace-status');
+    const sampleCount = $('sample-count');
+    const breakCount = $('break-count');
+    const scenarioSelect = $('scenario');
+    const scenarioNote = $('scenario-note');
+
+    const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+    const SCENARIOS = {
+      stable: 'Стабільна нота створює майже пряму лінію: кут майже постійний, а час рухає точки від зовнішнього краю до внутрішньої межі.',
+      plus5: '+5¢ зміщує кут на циферблаті, але не створює хвилястості.',
+      drift: 'Повільний односпрямований дрейф утворює плавну дугу, а не періодичне вібрато.',
+      vibrato: 'Періодичні зміни частоти утворюють хвилясту доріжку навколо середнього кута.',
+      glissando: 'Глісандо проходить дугою від −50¢ до +50¢ відносно цілі A4.',
+      octave: 'A4 та A5 мають однаковий кут, але перехід октави розриває слід, щоб не створити хибне з’єднання.',
+      dropout: 'Між 1,2 та 1,7 секунди немає вимірювань; лінія мусить перерватися, а не малювати міст.',
+      silent: 'Після 4 секунд нових вимірювань немає; readout очищається, старий слід лишається позначеним як застарілий.',
+      noise: 'Шумні оцінки мають утворювати нерівну траєкторію, а не приховувати невпевненість.',
+    };
+
+    function drawNoteMarkers() {
+      const parts = [];
+      for (let index = 0; index < 12; index += 1) {
+        const frequency = DIAL_ORIGIN_HZ * 2 ** (index / 12);
+        const angle = frequencyToDialAngle(frequency, DIAL_ORIGIN_HZ);
+        const radians = ((angle - 90) * Math.PI) / 180;
+        const point = (radius) => ({
+          x: CX + Math.cos(radians) * radius,
+          y: CY + Math.sin(radians) * radius,
+        });
+        const start = point(135);
+        const end = point(154);
+        const label = point(174);
+        const major = index % 3 === 0;
+        parts.push(
+          '<line class="dial-tick' + (major ? ' major' : '') + '" x1="' + start.x.toFixed(2) +
+          '" y1="' + start.y.toFixed(2) + '" x2="' + end.x.toFixed(2) +
+          '" y2="' + end.y.toFixed(2) + '"></line>',
+          '<circle class="dial-note-dot" cx="' + start.x.toFixed(2) +
+          '" cy="' + start.y.toFixed(2) + '" r="' + (major ? 3.3 : 2.5) + '"></circle>',
+          '<text class="dial-note-label" x="' + label.x.toFixed(2) +
+          '" y="' + (label.y + 5).toFixed(2) + '">' + NOTE_NAMES[index] + '</text>',
+        );
+      }
+      noteMarkers.innerHTML = parts.join('');
+    }
+
+    function frequencyForScenario(name, timeMs) {
+      const seconds = timeMs / 1000;
+      switch (name) {
+        case 'stable': return TARGET_HZ;
+        case 'plus5': return TARGET_HZ * 2 ** (5 / 1200);
+        case 'drift': return TARGET_HZ * 2 ** ((seconds * 10) / 1200);
+        case 'vibrato': return TARGET_HZ * 2 ** ((20 * Math.sin(2 * Math.PI * 5 * seconds)) / 1200);
+        case 'glissando': return TARGET_HZ * 2 ** ((-50 + Math.min(100, seconds * 100 / 3)) / 1200);
+        case 'octave': return timeMs < 2500 ? TARGET_HZ : TARGET_HZ * 2;
+        case 'dropout': return timeMs >= 1200 && timeMs < 1700 ? null : TARGET_HZ;
+        case 'silent': return timeMs >= 4000 ? null : TARGET_HZ;
+        case 'noise': {
+          const phase = Math.sin(timeMs * 12.9898) * 43758.5453;
+          const unit = phase - Math.floor(phase);
+          return TARGET_HZ * 2 ** ((unit * 70 - 35) / 1200);
+        }
+        default: return null;
+      }
+    }
+
+    function noteNameFor(frequencyHz) {
+      const midi = Math.round(69 + 12 * Math.log2(frequencyHz / 440));
+      const name = NOTE_NAMES[((midi % 12) + 12) % 12];
+      const octave = Math.floor(midi / 12) - 1;
+      return name + octave;
+    }
+
+    function renderScenario(name, announce) {
+      HISTORY.clear();
+      for (let timeMs = 0; timeMs <= WINDOW_MS; timeMs += 25) {
+        const frequency = frequencyForScenario(name, timeMs);
+        if (frequency !== null) HISTORY.add(timeMs, frequency, TARGET_HZ);
+      }
+
+      const geometry = HISTORY.getGeometry(WINDOW_MS, DIAL_ORIGIN_HZ);
+      const paths = geometry.paths;
+      const pathMarkup = ['in-tune', 'near', 'off'].map((quality) => {
+        const d = paths[quality];
+        return d ? '<path class="trace-path ' + quality + '" d="' + d + '"></path>' : '';
+      }).join('');
+
+      const latest = geometry.latestPoint;
+      const stale = latest === null || WINDOW_MS - latest.timeMs > 250;
+      const latestMarkup = latest && !stale
+        ? '<circle class="trace-latest" cx="' + latest.x.toFixed(2) +
+          '" cy="' + latest.y.toFixed(2) + '" r="4.2"></circle>'
+        : '';
+      traceLayer.innerHTML = pathMarkup + latestMarkup;
+
+      sampleCount.textContent = String(geometry.points.length);
+      breakCount.textContent = String(geometry.breakCount);
+      if (latest && !stale) {
+        readoutNote.textContent = noteNameFor(latest.frequencyHz);
+        readoutFrequency.textContent = latest.frequencyHz.toFixed(2) + ' Hz';
+        const cents = latest.centsDeviation;
+        readoutCents.textContent = (cents >= 0 ? '+' : '') + cents.toFixed(1) + '¢';
+        status.textContent = 'Свіжий вимір · ' + geometry.points.length + ' точок · ' +
+          geometry.breakCount + ' розривів за 5 секунд.';
+        status.dataset.state = 'signal';
+      } else if (latest) {
+        const ageSeconds = (WINDOW_MS - latest.timeMs) / 1000;
+        readoutNote.textContent = '—';
+        readoutFrequency.textContent = '— Hz';
+        readoutCents.textContent = '—¢';
+        status.textContent = 'Немає свіжого сигналу · останній вимір ' + ageSeconds.toFixed(2) + ' с тому; старий слід не інтерполюється.';
+        status.dataset.state = 'stale';
+      } else {
+        readoutNote.textContent = '—';
+        readoutFrequency.textContent = '— Hz';
+        readoutCents.textContent = '—¢';
+        status.textContent = 'Немає валідних вимірювань для цього сценарію.';
+        status.dataset.state = 'empty';
+      }
+
+      $('dial').dataset.pointCount = String(geometry.points.length);
+      $('dial').dataset.breakCount = String(geometry.breakCount);
+      $('dial').dataset.minimumRadius = geometry.points.length
+        ? Math.min(...geometry.points.map((point) => point.radius)).toFixed(2)
+        : '';
+      $('dial').dataset.maximumRadius = geometry.points.length
+        ? Math.max(...geometry.points.map((point) => point.radius)).toFixed(2)
+        : '';
+      $('dial').dataset.centreRatio = '0.4';
+
+      scenarioNote.textContent = SCENARIOS[name];
+      if (announce) {
+        $('mode-announcement').textContent = 'Сценарій змінено: ' + scenarioSelect.selectedOptions[0].textContent;
+      }
+    }
+
+    scenarioSelect.addEventListener('change', () => renderScenario(scenarioSelect.value, true));
+    drawNoteMarkers();
+    renderScenario('stable', false);
+  </script>
+</body>
+</html>
