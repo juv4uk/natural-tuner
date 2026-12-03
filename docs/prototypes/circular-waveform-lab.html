@@ -164,7 +164,9 @@ function resizeCanvas() {
   canvas.width = Math.round(720 * pixelRatio);
   canvas.height = Math.round(720 * pixelRatio);
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-}\n\nfunction drawReferenceCircle(radius) {
+}
+
+function drawReferenceCircle(radius) {
   context.beginPath();
   context.arc(360, 360, radius, 0, Math.PI * 2);
   context.setLineDash([5, 8]);
