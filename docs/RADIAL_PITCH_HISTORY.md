@@ -61,3 +61,23 @@ y = cy + r * sin(theta - 90°)
 
 - `tests/radial-pitch-history.test.ts` перевіряє кут, радіальне старіння, збереження цільового cents, якісні сегменти, розриви пропусків/октав, обрізання вікна, частоту відліків і валідацію геометрії.
 - Після UI-етапу потрібні браузерні screenshots desktop/mobile із readout-safe геометрією, тест переходу октави, fake microphone smoke, повний `npm test`, `npm run build` та `npm run build:pages`. Фізичний Android/iOS FPS і доступність мають бути перевірені окремо.
+
+## Responsive presentation acceptance preview
+
+Ізольована лабораторія [`experiments/radial-pitch-history-preview/index.html`](../experiments/radial-pitch-history-preview/index.html) переносить core на копію існуючого SVG циферблата, не підключаючи production UI чи microphone pipeline.
+
+### Що саме перевіряється
+
+- Центральний note/F0/cents readout у compact-режимі займає **40% діаметра**: радіус 72 SVG units.
+- Радіальна історія використовує `innerRadius = 76` і `outerRadius = 131`: отже лишається 4 SVG units між readout і найстарішими вимірюваннями; зовнішній край сліду не заходить у note-marker band (початок на 132).
+- Сценарії: стабільна нота, +5¢, дрейф, вібрато, глісандо, octave jump, dropout, втрата сигналу та шумний оцінювач.
+- Пропуски понад 180 ms і зміни octave index розривають траєкторію; тиша не додає синтетичних pitch samples.
+- Chromium acceptance перевіряє 320/360/390/430/768/1280 CSS px, квадратність, horizontal overflow, розмір міток, відсутність перекриття readout і stale/no-signal state. PNG зберігаються в окремому Actions artifact.
+
+**Межі:** це synthetic layout/screenshot preview на 12-TET/A4=440 геометричній підкладці. Це не під'єднання до активного tuning profile, не microphone test і не доказ реальної доступності TalkBack/VoiceOver. Production потребуватиме вже стабілізованої частоти та active-profile target із наявного `main.ts` tracker; окремий detector тут не додається.
+
+### Команда приймання
+
+`node scripts/radial-history-preview-smoke.mjs`
+
+Workflow живе окремо в `.github/workflows/radial-history-preview.yml`; загальний CI workflow не змінюється.
