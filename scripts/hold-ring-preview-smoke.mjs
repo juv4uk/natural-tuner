@@ -100,6 +100,8 @@ try {
       const centerRect = center.getBoundingClientRect();
       const announcementRect = announcement.getBoundingClientRect();
       const announcementStyle = getComputedStyle(announcement);
+      const firstDialLabel = stage.querySelector('.dial-label');
+      const labelFontSize = firstDialLabel ? Number.parseFloat(getComputedStyle(firstDialLabel).fontSize) : 0;
       return {
         complete: true,
         stageWidth: Math.round(stageRect.width),
@@ -108,6 +110,7 @@ try {
         centerWidthRatio: centerRect.width / stageRect.width,
         ringRadius: Number(ring.getAttribute('r')),
         noteLabels: document.querySelectorAll('#dial-markers text').length,
+        renderedLabelFontSize: labelFontSize * stageRect.width / 360,
         horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth,
         hasLiveAnnouncement: announcement.getAttribute('aria-live') === 'polite',
         announcementVisuallyHidden: announcementRect.width <= 1.5
@@ -127,6 +130,10 @@ try {
         viewport.name + ': hold ring is not on the expected outer radius 168', failures);
       check(metrics.noteLabels === 12,
         viewport.name + ': expected 12 note labels, found ' + metrics.noteLabels, failures);
+      const minimumRenderedLabelSize = viewport.width <= 360 ? 13 : 12;
+      check(metrics.renderedLabelFontSize >= minimumRenderedLabelSize,
+        viewport.name + ': note labels render at ' + metrics.renderedLabelFontSize.toFixed(1)
+          + 'px, expected at least ' + minimumRenderedLabelSize + 'px', failures);
       check(metrics.hasLiveAnnouncement,
         viewport.name + ': verdict-only live announcement region is missing', failures);
       check(metrics.announcementVisuallyHidden,
