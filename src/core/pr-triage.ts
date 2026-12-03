@@ -51,9 +51,9 @@ export interface TriageOptions {
 /**
  * Classify one pull request.
  *
- * Order matters: a PR whose every file already exists in the base branch is worth a
- * look before anything else, because its work may be done twice. A conflicting PR
- * is next, because it cannot merge as it stands. Drafts are the author's business.
+ * This queue prioritises conflicts, then protects author-owned drafts from accidental
+ * closure. File overlap with main is shown as context only; it is never proof that work
+ * is superseded, because fixes normally modify files that already exist.
  */
 export function triagePullRequest(
   facts: PullRequestFacts,
