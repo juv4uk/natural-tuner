@@ -37,18 +37,21 @@ describe('Bansax instrument dossier', () => {
     }
   });
 
-  it('marks the nine-hole layout as a proposal and distinguishes it from Ghosh’s original bansuri', () => {
+  it('keeps both thumbs as supports and defers rear thumb holes from the baseline', () => {
     for (const fact of [
       '6 передніх',
-      '2 задні',
+      '0 задніх отворів під великі пальці',
+      'обидва великі пальці — опори',
       '1 нижній',
-      '9 запланованих отворів',
+      'окрема гіпотеза',
       'ще не просвердлен',
+      'BANSAX_THUMBHOLE_RESEARCH.md',
       'Паннала́ла Ґоша',
-      'не класична семиотворна аплікатура',
     ]) {
       expect(html).toContain(fact);
     }
+    expect(html).not.toContain('9 запланованих отворів');
+    expect(html).not.toContain('Експериментальні отвори під великі пальці');
   });
 
   it('separates tuning targets from user-reported acoustic observations', () => {
