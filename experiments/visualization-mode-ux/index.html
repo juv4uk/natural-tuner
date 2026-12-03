@@ -589,10 +589,11 @@
         return 'off';
       }
       function makeSamples(count) {
-        if (state.scenario === 'pause') return [];
         const samples = [];
         for (let i = 0; i < count; i += 1) {
           const progress = i / (count - 1);
+          // Simulate a loss of tracking in the middle of the history window.
+          if (state.scenario === 'pause' && progress > 0.42 && progress < 0.70) continue;
           const frequency = frequencyAt(progress);
           const cents = 1200 * Math.log2(frequency / BASE);
           samples.push({
@@ -631,9 +632,13 @@
         const segments = [];
         let current = [];
         samples.forEach(function (sample, index) {
-          if (index > 0 && sample.octave !== samples[index - 1].octave) {
-            if (current.length) segments.push(current);
-            current = [];
+          if (index > 0) {
+            const previous = samples[index - 1];
+            const gapMs = (sample.progress - previous.progress) * state.duration * 1000;
+            if (gapMs > 180 || sample.octave !== previous.octave) {
+              if (current.length) segments.push(current);
+              current = [];
+            }
           }
           current.push(sample);
         });
@@ -683,7 +688,7 @@
         return {
           frequency: finalFrequency, cents: last.cents,
           state: state.scenario === 'noise' ? 'Нестабільний' : 'Є сигнал',
-          summary: 'Показано ' + scenarioLabel(state.scenario) + '. ' + (state.scenario === 'octave' ? 'Октавний стрибок розриває слід.' : 'Вік зростає від зовнішнього кола до центра.')
+          summary: 'Показано ' + scenarioLabel(state.scenario) + '. ' + (state.scenario === 'octave' ? 'Октавний стрибок розриває слід.' : state.scenario === 'pause' ? 'Провал трекінгу залишає явний розрив; сегменти не зʼєднуються.' : 'Вік зростає від зовнішнього кола до центра.')
         };
       }
       function waveformValue(phase, harmonic) {
