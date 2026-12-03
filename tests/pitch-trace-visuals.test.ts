@@ -66,9 +66,14 @@ describe('pitch trace visualisation experiments', () => {
     );
 
     expect(points.map((point) => point.radius)).toEqual([0, 70, 140]);
+    expect(points[0]!.angleDeg).toBeCloseTo(270, 8);
     expect(new Set(points.map((point) => point.angleDeg)).size).toBe(1);
-    expect(points[0]!.x).toBeCloseTo(points[2]!.x, 8);
-    expect(points[0]!.y).toBeCloseTo(points[2]!.y, 8);
+    const directionX = points[2]!.x - 180;
+    const directionY = points[2]!.y - 180;
+    for (const point of points) {
+      const crossProduct = directionX * (point.y - 180) - directionY * (point.x - 180);
+      expect(crossProduct).toBeCloseTo(0, 7);
+    }
   });
 
   it('keeps a stable +5-cent note in the in-tune class while shifting its angle', () => {
