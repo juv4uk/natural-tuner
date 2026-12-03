@@ -433,6 +433,29 @@ The standard formula is ((n-2)\times180^\circ\), where (n\) is the number of pol
 
 The statement that digit sums of “any frequency” are always 9 is not generally true. For example, 440 has digit sum 8, while 432 has digit sum 9. Digit sums also depend on how a quantity is written and on the chosen unit/precision. Some numbers in a frequency table derived from 216 or 432 happen to be multiples of 9, which explains the recurring digit pattern without making it a physical law.
 
+### The exact condition, worked out (2026-12-04)
+
+The digit-root behaviour of the A-centred table is fully explained by arithmetic, and the condition is sharper than “multiples of 9”. Checked against all 973 bases from 27 to 999, the property holds **exactly when the base is a multiple of 27** — not of 9.
+
+- `432 = 16 × 27` works; so do `27`, `108`, `216`, `864` — any multiple of 27.
+- `441 = 9 × 49` and `450 = 9 × 50` are divisible by 9 and **fail**: 441 × 25/24 = 459.375, whose digits sum to 33 → 6.
+
+Why 27 and not 9: the worst row is `25/24`. Its numerator has no factor of three while its denominator has one, so the base must supply three factors of three to leave two after the division. Every denominator in this table carries at most one factor of three, which is why the rule is uniform.
+
+Consequences, all verified by computation:
+
+| Statement | Status |
+|---|---|
+| Every entry of the A-centred table has digit root 9 | true |
+| The difference of any two **different** entries has digit root 9 | true — but `A − A = 0` has root 0, not 9 |
+| The sum of any two entries has digit root 9 | true |
+| The midpoint of any two entries has digit root 9 | true |
+| `numerator × denominator` has digit root 9 | true only for `9/8`, `45/32`, `9/5` — exactly the rows whose numerator is divisible by 9 |
+
+**The decisive test that this is notation, not music.** Write the same table in base 12: 432 → `300`, 450 → `316`, 486 → `346`, 648 → `460`, 777.6 → `549`. The digit sums are 3, 10, 13, 10, 18 — no common root. The intervals are identical; the “magic” is gone. A property that disappears when you change how you write a number is a property of the writing.
+
+So the pattern is real, it is fully explained, and it must not be used as a tuning algorithm — the same conclusion this document reached from the polygon angles, now with the exact rule behind it.
+
 **8:24 — Golden ratio.** The speaker says a chord can be constructed by a golden-ratio rule and that the result coincides with the natural frequencies being discussed. The spoken transcript does not provide the actual construction formula, the chosen powers/normalization, or a complete table to reproduce that result. The claim therefore cannot be independently recalculated from the transcript alone. The golden ratio (φ=(1+\sqrt5)/2\) is irrational, whereas ordinary just-intonation ratios are rational. Fibonacci ratios approximate φ as the sequence advances, but an approximation is not an identity. If the project explores this idea, it should be an explicitly experimental φ-derived profile kept separate from the five-limit rational profile.
 
 ### Reconciliation with independent acoustics and standards
