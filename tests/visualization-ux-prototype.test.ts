@@ -89,5 +89,7 @@ describe('ізольований UX-прототип режимів візуал
     expect(html.toLowerCase()).toContain('умовний знак');
     expect(html).toContain('role="img"');
     expect(html).toContain('glyph-desc');
+    expect(html).toContain("svgTitle.id = 'glyph-title'");
+    expect(html).toContain("svgDesc.id = 'glyph-desc'");
   });
 });
