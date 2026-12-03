@@ -1,0 +1,244 @@
+import { describe, expect, it } from 'vitest';
+import {
+  harmonicRingState,
+  holdRingState,
+  vibratoEstimate,
+  type PitchSample,
+} from '../src/core/visual-modes';
+
+/** Sample rate used by the app's measurement loop: one point per audio frame. */
+const STEP_MS = 20;
+
+function series(
+  durationMs: number,
+  centsAt: (tMs: number) => number,
+  confidence = 1,
+): PitchSample[] {
+  const out: PitchSample[] = [];
+  for (let t = 0; t <= durationMs; t += STEP_MS) {
+    out.push({ tMs: t, centsOffTarget: centsAt(t), confidence });
+  }
+  return out;
+}
+
+describe('hold ring', () => {
+  it('1. a perfectly stable tone fills the whole ring', () => {
+    const state = holdRingState(series(3000, () => 0));
+    expect(state.inTuneFraction).toBe(1);
+    expect(state.arcDeg).toBe(360);
+    expect(state.verdict).toBe('holding');
+    expect(state.streakMs).toBeGreaterThan(2900);
+  });
+
+  it('2. a stable +5 cent offset still counts as holding, and the mean shows it', () => {
+    const state = holdRingState(series(3000, () => 5));
+    expect(state.verdict).toBe('holding');
+    expect(state.meanCents).toBeCloseTo(5, 5);
+  });
+
+  it('3. a slow drift spends only part of the window inside the band', () => {
+    // 0 -> 60 cents over three seconds: the first ~0.5 s is inside +/-10.
+    const state = holdRingState(series(3000, (t) => (t / 3000) * 60));
+    expect(state.inTuneFraction).toBeLessThan(0.35);
+    // Mostly outside the band, so "off" is the honest verdict - not "wobbling".
+    expect(state.verdict).toBe('off');
+  });
+
+  it('4. vibrato at 6 Hz / +/-25 cents mostly leaves the band', () => {
+    const state = holdRingState(series(3000, (t) => 25 * Math.sin((2 * Math.PI * 6 * t) / 1000)));
+    expect(state.inTuneFraction).toBeLessThan(0.5);
+    expect(state.verdict).not.toBe('holding');
+  });
+
+  it('5. a glissando between two notes is not reported as a held note', () => {
+    const state = holdRingState(series(3000, (t) => -50 + (t / 3000) * 100));
+    expect(state.verdict).toBe('off');
+  });
+
+  it('6. an octave jump breaks the streak instead of counting as a held note', () => {
+    const samples = [
+      ...series(1500, () => 2),
+      ...series(1500, () => 1200).map((s) => ({ ...s, tMs: s.tMs + 1520 })),
+    ];
+    const state = holdRingState(samples);
+    expect(state.inTuneFraction).toBeLessThan(0.55);
+    expect(state.streakMs).toBeLessThan(200);
+  });
+
+  it('7. a short note with a sharp attack is measured over what exists', () => {
+    const state = holdRingState(series(120, () => 3));
+    expect(state.sampleCount).toBeGreaterThan(3);
+    expect(state.verdict).toBe('holding');
+  });
+
+  it('8. a pause reports silence, not zero cents', () => {
+    // A pause means no samples arrive; the caller says what "now" is.
+    const state = holdRingState(series(1000, () => 0), { nowMs: 4000 });
+    expect(state.verdict).toBe('silent');
+    expect(state.streakMs).toBe(0);
+  });
+
+  it('10. a noisy, low-confidence run is not scored as a held note', () => {
+    let seed = 7;
+    const random = () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed / 2147483648;
+    };
+    const samples = series(3000, () => (random() - 0.5) * 80);
+    const state = holdRingState(samples);
+    expect(state.inTuneFraction).toBeLessThan(0.5);
+    expect(['wobbling', 'off']).toContain(state.verdict);
+  });
+
+  it('ignores samples the detector is not sure about', () => {
+    const samples = series(3000, () => 0, 0.1);
+    expect(holdRingState(samples).sampleCount).toBe(0);
+    expect(holdRingState(samples).verdict).toBe('silent');
+  });
+});
+
+describe('vibrato compass', () => {
+  it('1. a pure tone has no vibrato and no drift', () => {
+    const estimate = vibratoEstimate(series(3000, () => 0));
+    expect(estimate.verdict).toBe('none');
+    expect(estimate.depthCents).toBeLessThan(1);
+    expect(estimate.rateHz).toBeNull();
+  });
+
+  it('2. a constant offset is not vibrato', () => {
+    const estimate = vibratoEstimate(series(3000, () => 5));
+    expect(estimate.verdict).toBe('none');
+    expect(estimate.depthCents).toBeLessThan(1);
+  });
+
+  it('3. a slow one-way sag inside a narrow range is drift, not vibrato', () => {
+    const estimate = vibratoEstimate(series(3000, (t) => (t / 1000) * 10));
+    expect(estimate.verdict).toBe('drift');
+    expect(estimate.driftCentsPerSec).toBeCloseTo(10, 0);
+    expect(estimate.reliable).toBe(true);
+  });
+
+  it('5. a wide, fast one-way slide is a glide, not a drift', () => {
+    const estimate = vibratoEstimate(series(1000, (t) => t / 10));
+    expect(estimate.verdict).toBe('glide');
+    // Centred averaging pulls the ends toward the mean, so the estimate reads low.
+    expect(estimate.driftCentsPerSec).toBeGreaterThan(80);
+    expect(estimate.driftCentsPerSec).toBeLessThan(110);
+  });
+
+  it('4. recovers rate and depth of a 6 Hz, +/-25 cent vibrato', () => {
+    const estimate = vibratoEstimate(
+      series(3000, (t) => 25 * Math.sin((2 * Math.PI * 6 * t) / 1000)),
+    );
+    expect(estimate.verdict).toBe('vibrato');
+    expect(estimate.rateHz).toBeCloseTo(6, 0);
+    expect(estimate.depthCents).toBeGreaterThan(18);
+    expect(estimate.depthCents).toBeLessThan(32);
+    expect(estimate.periodicity).toBeGreaterThan(0.5);
+  });
+
+  it('4b. recovers a slower, shallower vibrato (4.5 Hz, +/-12 cents)', () => {
+    const estimate = vibratoEstimate(
+      series(4000, (t) => 12 * Math.sin((2 * Math.PI * 4.5 * t) / 1000)),
+    );
+    expect(estimate.verdict).toBe('vibrato');
+    expect(estimate.rateHz).toBeCloseTo(4.5, 0);
+  });
+
+  it('4c. a vibrato faster than the band is not called vibrato', () => {
+    const estimate = vibratoEstimate(
+      series(3000, (t) => 25 * Math.sin((2 * Math.PI * 14 * t) / 1000)),
+    );
+    expect(estimate.verdict).not.toBe('vibrato');
+  });
+
+  it('6. an octave jump is not mistaken for vibrato, and its numbers are not reported', () => {
+    const samples = [
+      ...series(2800, () => 0),
+      ...series(200, () => 1200).map((s) => ({ ...s, tMs: s.tMs + 2820 })),
+    ];
+    const estimate = vibratoEstimate(samples);
+    expect(estimate.verdict).toBe('jump');
+    expect(estimate.reliable).toBe(false);
+    // Without the segment cut this reported a 571-cent "vibrato" - nonsense a UI
+    // would have printed as if the player had a huge wobble.
+    expect(estimate.depthCents).toBe(0);
+  });
+
+  it('6c. a jump a second ago is history: the current note is simply steady', () => {
+    const samples = [
+      ...series(1500, () => 0),
+      ...series(1500, () => 1200).map((s) => ({ ...s, tMs: s.tMs + 1520 })),
+    ];
+    expect(vibratoEstimate(samples).verdict).toBe('none');
+  });
+
+  it('6b. after a jump, vibrato is measured on the new note', () => {
+    const samples = [
+      ...series(1000, () => 0),
+      ...series(2000, (t) => 1200 + 20 * Math.sin((2 * Math.PI * 6 * t) / 1000)).map((s) => ({
+        ...s,
+        tMs: s.tMs + 1020,
+      })),
+    ];
+    const estimate = vibratoEstimate(samples);
+    expect(estimate.verdict).toBe('vibrato');
+    expect(estimate.rateHz).toBeCloseTo(6, 0);
+  });
+
+  it('7. too few samples for a period is silence, not a guess', () => {
+    expect(vibratoEstimate(series(40, () => 0)).verdict).toBe('silent');
+  });
+
+  it('10. random jitter is unstable rather than periodic', () => {
+    let seed = 11;
+    const random = () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed / 2147483648;
+    };
+    const estimate = vibratoEstimate(series(3000, () => (random() - 0.5) * 60));
+    expect(estimate.verdict).not.toBe('vibrato');
+  });
+});
+
+describe('harmonic ring', () => {
+  it('9. a sine lights one spoke; a reed-like tone lights many', () => {
+    const sine = harmonicRingState([1, 0, 0, 0, 0, 0]);
+    expect(sine.centroidHarmonic).toBeCloseTo(1, 5);
+    expect(sine.points.filter((p) => p.radius > 0)).toHaveLength(1);
+
+    const reed = harmonicRingState([1, 0.8, 0.6, 0.45, 0.3, 0.2]);
+    expect(reed.centroidHarmonic).toBeGreaterThan(2);
+    expect(reed.points.filter((p) => p.radius > 0).length).toBeGreaterThan(4);
+  });
+
+  it('9b. harmonics are ignored below the floor ratio', () => {
+    const state = harmonicRingState([1, 0.01, 0.02, 0.5]);
+    expect(state.points[1].radius).toBe(0);
+    expect(state.points[3].radius).toBeGreaterThan(0);
+  });
+
+  it('separates a timbre change from a pitch change', () => {
+    // Same pitch series, different spectra: the hold ring cannot move, the harmonic
+    // ring must. This is the distinction the mode exists for.
+    const cents = series(3000, () => 0);
+    const before = harmonicRingState([1, 0.6, 0.2, 0.05]);
+    const after = harmonicRingState([1, 0.6, 0.2, 0.05], [1, 0.05, 0.05, 0.6]);
+    expect(holdRingState(cents).verdict).toBe('holding');
+    expect(after.timbreChanged).toBe(true);
+    expect(after.distanceFromReference).toBeGreaterThan(0.15);
+    expect(before.distanceFromReference).toBe(0);
+  });
+
+  it('reports no change when the spectrum is identical', () => {
+    const spectrum = [1, 0.5, 0.25, 0.1];
+    const state = harmonicRingState(spectrum, spectrum);
+    expect(state.timbreChanged).toBe(false);
+    expect(state.distanceFromReference).toBeCloseTo(0, 6);
+  });
+
+  it('survives an empty or silent spectrum without dividing by zero', () => {
+    expect(harmonicRingState([]).centroidHarmonic).toBe(0);
+    expect(harmonicRingState([0, 0, 0]).centroidHarmonic).toBe(0);
+  });
+});
