@@ -10,6 +10,10 @@ const smoke = readFileSync(
   resolve(process.cwd(), 'scripts/radial-history-preview-smoke.mjs'),
   'utf8',
 );
+const core = readFileSync(
+  resolve(process.cwd(), 'src/core/radial-pitch-history.ts'),
+  'utf8',
+);
 
 describe('ізольований preview радіальної історії висоти', () => {
   it('використовує спільне ядро й чинне перетворення кута циферблата', () => {
@@ -24,7 +28,7 @@ describe('ізольований preview радіальної історії в�
     expect(html).toContain('width: 40%;');
     expect(html).toContain('height: 40%;');
     expect(html).toContain('class="dial-center" id="dial-center"');
-    expect(html).toContain('newest at the outside');
+    expect(core).toContain('newest at the outside');
   });
 
   it('перевіряє паузу, octave jump, stale і дев’ять синтетичних сценаріїв', () => {
