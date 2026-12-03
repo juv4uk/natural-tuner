@@ -240,12 +240,18 @@
       const targetHz = Number(targetInput.value);
       const toleranceCents = Number(toleranceInput.value);
       const state = session.snapshot(nowMs, toleranceCents);
-      const geometry = holdRingGeometry(state);
+      const geometry = holdRingGeometry(state, { streakRadius: 84 });
       arc.setAttribute('d', holdRingArcPath(state));
       marker.setAttribute('cx', geometry.marker.x.toFixed(2));
       marker.setAttribute('cy', geometry.marker.y.toFixed(2));
       marker.style.opacity = state.arcDeg > 0 ? '1' : '0';
       streakRing.setAttribute('stroke-width', state.verdict === 'silent' ? '0' : geometry.streak.strokeWidth.toFixed(2));
+      if (state.verdict === 'silent') {
+        noteValue.textContent = '—';
+        frequencyValue.textContent = '— Hz';
+        centsValue.textContent = '— ¢';
+        confidenceValue.textContent = '—';
+      }
 
       fractionValue.textContent = Math.round(state.inTuneFraction * 100) + '%';
       progress.style.width = Math.max(0, Math.min(100, state.inTuneFraction * 100)) + '%';
