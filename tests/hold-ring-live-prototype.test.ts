@@ -35,5 +35,7 @@ describe('live hold-ring integration prototype', () => {
     expect(prototypeHtml).toContain('width: 40%');
     expect(prototypeHtml).toContain('@media (max-width: 360px)');
     expect(prototypeHtml).toContain('prefers-reduced-motion');
+    expect(prototypeHtml).toContain("streakRing.setAttribute('r', geometry.streak.radius.toFixed(2))");
+    expect(prototypeHtml).toContain("if (state.verdict === 'silent')");
   });
 });
