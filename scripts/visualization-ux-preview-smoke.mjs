@@ -176,6 +176,7 @@ try {
       viewport.name + 'px: family ArrowRight navigation failed');
 
     // Reduced motion must override the optional animation checkbox.
+    await page.evaluate(() => { document.getElementById('settings-disclosure').open = true; });
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await page.click('#animate-preview');
     const motion = await page.evaluate(() => ({
