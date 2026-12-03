@@ -64,6 +64,7 @@ button:hover{background:#294666}
 <section class="layout">
   <div class="panel dial-wrap">
     <svg id="dial" viewBox="0 0 360 360" role="img" aria-label="Циферблат із круговою історією висоти звуку">
+      <defs><radialGradient id="ageFadeGradient"><stop offset="0%" stop-color="white" stop-opacity=".08"></stop><stop offset="100%" stop-color="white" stop-opacity=".95"></stop></radialGradient><mask id="ageFadeMask"><circle cx="180" cy="180" r="145" fill="url(#ageFadeGradient)"></circle></mask></defs>
       <g id="face"></g>
       <g id="trace"></g>
       <circle class="center-halo" cx="180" cy="180" r="8"></circle>
@@ -78,10 +79,14 @@ button:hover{background:#294666}
           <option value="stable">Стабільна нота A4 · 440 Гц</option>
           <option value="offset">Стабільна нота · +5 cents</option>
           <option value="drift">Повільне коливання строю</option>
-          <option value="vibrato">Вібрато · 5,2 Гц</option>
+          <option value="vibrato">Вібрато · 5,2 Гц / ±22 ¢</option>
+          <option value="vibrato-slow">Повільне неглибоке вібрато · 4,2 Гц / ±9 ¢</option>
+          <option value="vibrato-wide">Швидке широке вібрато · 6,5 Гц / ±42 ¢</option>
           <option value="glissando">Глісандо · A4 → C5</option>
           <option value="octave">Стрибок октави · A4 → A5</option>
-          <option value="dropout">Пропуск вимірювань</option>
+          <option value="attack">Коротка атака · перехідний октавний зрив</option>
+          <option value="dropout">Пауза / втрата сигналу</option>
+          <option value="harmonics">Багаті гармоніки · стала F0</option>
           <option value="noisy">Нестабільний / шумний сигнал</option>
         </select>
       </div>
@@ -90,7 +95,7 @@ button:hover{background:#294666}
         <select id="mode">
           <option value="line">1. Лінія з розривами</option>
           <option value="dots">2. Окремі точки</option>
-          <option value="fade">3. Затухаюча стрічка</option>
+          <option value="ribbon">3. Градієнтна стрічка навколо траєкторії</option>
         </select>
       </div>
       <div class="control">
@@ -114,7 +119,7 @@ button:hover{background:#294666}
       <span class="key"><i class="swatch amber"></i>±12…35 ¢</span>
       <span class="key"><i class="swatch red"></i>понад ±35 ¢</span>
     </div>
-    <p class="note">Зовнішній край — найновіші вимірювання. Центр — найстаріші. Колір показує відхилення від A4, а не вік. Октава зберігається в даних і розриває лінію, хоча її кут збігається на октавному колі.</p>
+    <p class="note">Зовнішній край — найновіші вимірювання. Центр — найстаріші. Колір і маркер додатково показують відхилення від A4. Октава зберігається в даних і розриває траєкторію, хоча її кут збігається на октавному колі. Багаті гармоніки не повинні змінювати слід, якщо оцінювач правильно тримає F0.</p>
   </aside>
 </section>
 <section class="explain">
@@ -175,11 +180,20 @@ button:hover{background:#294666}
     if (scene === 'offset') return TARGET * Math.pow(2, 5 / 1200);
     if (scene === 'drift') return TARGET * Math.pow(2, 22 * Math.sin(2 * Math.PI * t / 9) / 1200);
     if (scene === 'vibrato') return TARGET * Math.pow(2, 22 * Math.sin(2 * Math.PI * 5.2 * t) / 1200);
+    if (scene === 'vibrato-slow') return TARGET * Math.pow(2, 9 * Math.sin(2 * Math.PI * 4.2 * t) / 1200);
+    if (scene === 'vibrato-wide') return TARGET * Math.pow(2, 42 * Math.sin(2 * Math.PI * 6.5 * t) / 1200);
     if (scene === 'glissando') {
       const progress = Math.min(1, Math.max(0, t / 7));
       return TARGET * Math.pow(523.2511306 / TARGET, progress);
     }
     if (scene === 'octave') return t < 2.5 ? TARGET : TARGET * 2;
+    if (scene === 'attack') {
+      const phase = t % 6;
+      if (phase < 0.12) return null;
+      if (phase < 0.30) return TARGET * 2;
+      return TARGET;
+    }
+    if (scene === 'harmonics') return TARGET;
     if (scene === 'dropout') {
       const phase = t % 7;
       if (phase > 2.1 && phase < 2.55) return null;
@@ -236,7 +250,8 @@ button:hover{background:#294666}
     const mode = modeControl.value;
     let markup = '';
     let breaks = 0;
-    if (mode === 'line' || mode === 'fade') {
+
+    if (mode === 'line') {
       for (let i = 1; i < points.length; i += 1) {
         const previous = points[i - 1];
         const current = points[i];
@@ -246,9 +261,57 @@ button:hover{background:#294666}
           continue;
         }
         const quality = qualityFor(Math.max(Math.abs(previous.centsDeviation), Math.abs(current.centsDeviation)));
-        const opacity = mode === 'fade' ? Math.max(0.10, 1 - (previous.ageRatio + current.ageRatio) / 2) : 0.95;
-        const width = mode === 'fade' ? 1.15 + opacity * 1.6 : 2.1;
-        markup += '<path class="' + quality + '" d="M' + previous.x.toFixed(2) + ',' + previous.y.toFixed(2) + ' L' + current.x.toFixed(2) + ',' + current.y.toFixed(2) + '" stroke-width="' + width.toFixed(2) + '" opacity="' + opacity.toFixed(2) + '"></path>';
+        markup += '<path class="' + quality + '" d="M' + previous.x.toFixed(2) + ',' + previous.y.toFixed(2) + ' L' + current.x.toFixed(2) + ',' + current.y.toFixed(2) + '" stroke-width="2.1" opacity=".95"></path>';
+      }
+    } else if (mode === 'ribbon') {
+      const runs = [];
+      let run = [];
+      for (let i = 0; i < points.length; i += 1) {
+        const p = points[i];
+        const previous = i > 0 ? points[i - 1] : null;
+        const shouldBreak = previous &&
+          (p.timeMs - previous.timeMs > MAX_GAP_MS || p.octaveIndex !== previous.octaveIndex);
+        if (shouldBreak) {
+          breaks += 1;
+          if (run.length) runs.push(run);
+          run = [];
+          markup += '<circle class="break-mark" cx="' + p.x.toFixed(2) + '" cy="' + p.y.toFixed(2) + '" r="4"></circle>';
+        }
+        run.push(p);
+      }
+      if (run.length) runs.push(run);
+
+      for (const segment of runs) {
+        if (segment.length < 2) continue;
+        const upper = [];
+        const lower = [];
+        let totalAbsCents = 0;
+        for (let i = 0; i < segment.length; i += 1) {
+          const previous = segment[Math.max(0, i - 1)];
+          const next = segment[Math.min(segment.length - 1, i + 1)];
+          const dx = next.x - previous.x;
+          const dy = next.y - previous.y;
+          const length = Math.max(0.001, Math.hypot(dx, dy));
+          const nx = -dy / length;
+          const ny = dx / length;
+          const halfWidth = 2.2 + Math.min(2.2, Math.abs(segment[i].centsDeviation) / 20);
+          upper.push([segment[i].x + nx * halfWidth, segment[i].y + ny * halfWidth]);
+          lower.push([segment[i].x - nx * halfWidth, segment[i].y - ny * halfWidth]);
+          totalAbsCents += Math.abs(segment[i].centsDeviation);
+        }
+        const averageAbsCents = totalAbsCents / segment.length;
+        const bandQuality = qualityFor(averageAbsCents);
+        const polygon = upper.concat(lower.reverse())
+          .map((point, index) => (index === 0 ? 'M' : 'L') + point[0].toFixed(2) + ',' + point[1].toFixed(2))
+          .join(' ') + ' Z';
+        markup += '<path class="' + bandQuality + '" d="' + polygon + '" fill-opacity=".24" stroke="none" mask="url(#ageFadeMask)"></path>';
+
+        for (let i = 1; i < segment.length; i += 1) {
+          const a = segment[i - 1];
+          const b = segment[i];
+          const quality = qualityFor(Math.max(Math.abs(a.centsDeviation), Math.abs(b.centsDeviation)));
+          markup += '<path class="' + quality + '" d="M' + a.x.toFixed(2) + ',' + a.y.toFixed(2) + ' L' + b.x.toFixed(2) + ',' + b.y.toFixed(2) + '" stroke-width="1.15" opacity=".86"></path>';
+        }
       }
     } else {
       for (let i = 0; i < points.length; i += 1) {
@@ -272,6 +335,7 @@ button:hover{background:#294666}
         }
       }
     }
+
     trace.setAttribute('class', mode === 'dots' ? 'mode-dots' : 'mode-line');
     trace.innerHTML = markup;
     const newest = points.length ? points[points.length - 1] : null;
