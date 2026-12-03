@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -16,8 +17,16 @@ import { describe, expect, it } from 'vitest';
 const root = resolve(process.cwd());
 
 function pages(): string[] {
+  // Tracked pages only. A stray local artifact — a screenshot snapshot, a scratch export —
+  // is not a page of the application, and one lying around at the repository root must not
+  // turn the suite red for everybody else.
+  const tracked = new Set(
+    execFileSync('git', ['ls-files', '--', '*.html'], { cwd: root, encoding: 'utf8' })
+      .split('\n')
+      .filter((name) => name.length > 0),
+  );
   return readdirSync(root)
-    .filter((name) => name.endsWith('.html'))
+    .filter((name) => name.endsWith('.html') && tracked.has(name))
     .sort();
 }
 
