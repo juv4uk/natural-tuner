@@ -212,3 +212,90 @@ export function octaveHoleGeometry(geometry: OctaveHoleGeometry): OctaveHoleResu
     frontHolesAreComparable,
   };
 }
+
+/**
+ * Чи можна взагалі відповісти, де свердлити.
+ *
+ * ## Навіщо це окремо від `ventPositions`
+ *
+ * `ventPositions` каже **де** отвір, якщо відома ефективна довжина. Але є дві
+ * різні основи для цієї довжини, і вони розходяться не на міліметри:
+ *
+ * | Основа | Основна нота | Отвір (корпус 550 мм) |
+ * | :--- | ---: | ---: |
+ * | фізична довжина 550 мм | 153.9 Гц | **186 мм** |
+ * | виміряні 177.5 Гц | 177.5 Гц | **161 мм** |
+ *
+ * Різниця 25 мм — чверть тону. Свердлити, поки невідомо, котра основа
+ * правильна, означає промахнутися на чверть тону в незворотній дії.
+ *
+ * ## А що виявилося дрібницею
+ *
+ * Діаметр каналу: від 22 до 28 мм позиція зсувається на **0.6 мм**. Товщина
+ * стінки на позицію не впливає взагалі — лише на силу отвору заданого діаметра.
+ * Тобто мірка, яку я просив, для позиції майже не потрібна; потрібна нота.
+ */
+
+export interface VentReadiness {
+  /** Позиція за фізичною довжиною, мм від мундштука. */
+  fromGeometryMm: number;
+  /** Позиція за виміряною нотою, мм від мундштука. */
+  fromMeasurementMm: number | null;
+  /** Розбіжність між ними, мм. Нуль, якщо нота не задана. */
+  disagreementMm: number;
+  /** Чи можна свердлити за цим набором даних. */
+  ready: boolean;
+  /** Що зробити перед свердлінням, або що все гаразд. */
+  sentence: string;
+}
+
+/**
+ * Поріг, за яким розбіжність уважається значущою.
+ *
+ * 10 мм — це приблизно півтону на корпусі такої довжини; менше вже можна
+ * покрити діаметром отвору й підстройкою.
+ */
+export const VENT_DISAGREEMENT_TOLERANCE_MM = 10;
+
+export function ventReadiness(options: {
+  physicalLengthMm: number;
+  boreRadiusMm: number;
+  measuredFundamentalHz?: number;
+  temperatureC?: number;
+}): VentReadiness {
+  const { physicalLengthMm, boreRadiusMm, measuredFundamentalHz } = options;
+  assertPositive(physicalLengthMm, 'Фізична довжина');
+  assertPositive(boreRadiusMm, 'Радіус каналу');
+
+  const speed = 331.3 * Math.sqrt(1 + (options.temperatureC ?? 20) / 273.15);
+  const fromGeometryMm = (physicalLengthMm + 0.61 * boreRadiusMm) / 3;
+
+  if (measuredFundamentalHz === undefined) {
+    return {
+      fromGeometryMm,
+      fromMeasurementMm: null,
+      disagreementMm: 0,
+      ready: false,
+      sentence:
+        `За фізичною довжиною отвір іде на ${fromGeometryMm.toFixed(0)} мм від мундштука. ` +
+        'Спершу виміряйте, яка нота звучить при всіх закритих отворах: від неї позиція може зсунутися на чверть тону.',
+    };
+  }
+  assertPositive(measuredFundamentalHz, 'Виміряна частота');
+
+  const fromMeasurementMm = (speed / (4 * measuredFundamentalHz)) * 1000 / 3;
+  const disagreementMm = Math.abs(fromMeasurementMm - fromGeometryMm);
+  const ready = disagreementMm <= VENT_DISAGREEMENT_TOLERANCE_MM;
+
+  return {
+    fromGeometryMm,
+    fromMeasurementMm,
+    disagreementMm,
+    ready,
+    sentence: ready
+      ? `Отвір на ${fromMeasurementMm.toFixed(0)} мм: виміряна нота й фізична довжина сходяться в межах ${disagreementMm.toFixed(0)} мм.`
+      : `Розбіжність ${disagreementMm.toFixed(0)} мм між виміряною нотою (${fromMeasurementMm.toFixed(0)} мм) ` +
+        `і фізичною довжиною (${fromGeometryMm.toFixed(0)} мм). Це більше за півтону — не свердлити, ` +
+        'поки не з’ясовано, яка нота звучить насправді.',
+  };
+}
