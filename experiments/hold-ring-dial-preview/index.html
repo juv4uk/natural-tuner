@@ -32,6 +32,7 @@
     .eyebrow { color: var(--accent); font-size: .7rem; font-weight: 800; letter-spacing: .14em; }
     h1 { margin: 8px 0; font-size: clamp(1.6rem, 5vw, 2.6rem); line-height: 1.08; }
     .lead { max-width: 680px; color: var(--muted); line-height: 1.55; }
+    .demo-disclaimer { margin: 8px 0 0; color: var(--warn); font-size: .78rem; line-height: 1.4; }
     .panel {
       padding: clamp(12px, 3vw, 24px);
       border: 1px solid var(--line);
@@ -137,6 +138,7 @@
       <div class="eyebrow">NATURAL TUNER · ІНТЕГРАЦІЙНИЙ ПРОТОТИП</div>
       <h1>Кільце утримання на циферблаті</h1>
       <p class="lead">Перевірка шару часу навколо вже наявної карти висоти. Кут і мітки нот залишаються незмінними; зовнішня дуга показує частку фактичного часу в межах допуску.</p>
+      <p class="demo-disclaimer">A4 · 432.00 Hz · +2.4¢ — статичні макетні значення, не live-вимірювання.</p>
     </header>
 
     <section class="panel" aria-label="Попередній перегляд циферблата з кільцем утримання">
@@ -166,6 +168,7 @@
           Сценарій сигналу
           <select id="scenario">
             <option value="stable">Стабільна нота</option>
+            <option value="transition">0¢ → +20¢ на межі 1,5 с</option>
             <option value="vibrato">Вібрато ±22¢</option>
             <option value="drift">Повільний дрейф</option>
             <option value="off">Постійно поза допуском</option>
@@ -250,6 +253,7 @@
         if (scenario === 'vibrato') centsOffTarget = 22 * Math.sin(elapsedSeconds * Math.PI * 10);
         if (scenario === 'drift') centsOffTarget = -18 + 36 * (elapsedSeconds / (durationMs / 1000));
         if (scenario === 'off') centsOffTarget = 27;
+        if (scenario === 'transition') centsOffTarget = elapsedSeconds < 1.5 ? 0 : 20;
         result.push({ tMs, centsOffTarget, confidence: 0.92 });
       }
       return result;
