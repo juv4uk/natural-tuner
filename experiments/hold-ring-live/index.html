@@ -371,7 +371,6 @@
     targetInput.addEventListener('change', () => {
       session.reset();
       recentFrequencies = [];
-      lastStableFrequency = null;
       renderState(performance.now());
     });
     toleranceInput.addEventListener('change', () => renderState(performance.now()));
