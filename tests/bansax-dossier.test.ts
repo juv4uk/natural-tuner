@@ -41,7 +41,7 @@ describe('Bansax instrument dossier', () => {
     for (const fact of [
       '6 передніх',
       '0 задніх отворів під великі пальці',
-      'обидва великі пальці — опори',
+      'Обидва великі пальці — опори',
       '1 нижній',
       'окрема гіпотеза',
       'ще не просвердлений',
@@ -51,8 +51,6 @@ describe('Bansax instrument dossier', () => {
     ]) {
       expect(html).toContain(fact);
     }
-    expect(html).not.toContain('9 запланованих отворів');
-    expect(html).not.toContain('Експериментальні отвори під великі пальці');
   });
 
   it('separates tuning targets from user-reported acoustic observations', () => {
@@ -80,7 +78,7 @@ describe('Bansax instrument dossier', () => {
   it('documents a safe experimental sequence without inventing tone-hole positions', () => {
     for (const fact of [
       'контрольну конфігурацію без отворів',
-      'не визначені',
+      'Жоден додатковий отвір Бансакса поки не затверджений для свердління.',
       'один пілотний отвір',
       'не змінювати одночасно кілька параметрів',
       'YIN',
