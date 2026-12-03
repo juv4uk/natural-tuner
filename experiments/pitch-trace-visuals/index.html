@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10151e">
+<title>Natural Tuner — лабораторія кругової історії висоти</title>
+<style>
+:root{color-scheme:dark;--bg:#10151e;--panel:#171f2b;--line:#344154;--muted:#9caabd;--text:#edf3fb;--green:#61d6a0;--amber:#f4c66b;--red:#ff7f86;--blue:#83b9ff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% -20%,#263348 0,#10151e 48rem);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1060px;margin:0 auto;padding:28px 18px 56px}
+header{margin-bottom:20px}
+.eyebrow{color:var(--blue);font-size:.78rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase}
+h1{font-size:clamp(1.65rem,4vw,2.6rem);line-height:1.1;margin:.35rem 0 .7rem}
+.lead{max-width:760px;color:#c0cad8;margin:0}
+.layout{display:grid;grid-template-columns:minmax(300px,1.1fr) minmax(280px,.9fr);gap:18px;align-items:start}
+.panel{background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 18px 50px #0003}
+.dial-wrap{display:grid;place-items:center;min-height:440px}
+svg{width:min(100%,520px);height:auto;overflow:visible}
+.ring{fill:none;stroke:#53647b;stroke-width:1.1}
+.ring.faint{stroke:#344255;stroke-dasharray:2 6}
+.tick{stroke:#71839b;stroke-width:1}
+.note-label{fill:#dce6f2;font-size:11px;text-anchor:middle;dominant-baseline:middle;font-weight:600}
+.center-dot{fill:#eaf2fb;stroke:#83b9ff;stroke-width:2}
+.center-halo{fill:#83b9ff;opacity:.08}
+#trace path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.in-tune{stroke:var(--green);fill:var(--green)}
+.near{stroke:var(--amber);fill:var(--amber);stroke-dasharray:3 2}
+.off{stroke:var(--red);fill:var(--red);stroke-dasharray:1.5 2.5}
+.mode-dots circle{stroke:#10151e;stroke-width:.55}
+.break-mark{fill:#10151e;stroke:#fff;stroke-width:1.2;stroke-dasharray:2 2}
+.controls{display:grid;gap:13px}
+.control{display:grid;gap:5px}
+label{font-size:.83rem;color:#b5c2d2;font-weight:650}
+select,button{width:100%;background:#101722;color:var(--text);border:1px solid #46566c;border-radius:10px;padding:10px 12px;font:inherit}
+button{cursor:pointer;font-weight:700;background:#20344d;border-color:#4e7198}
+button:hover{background:#294666}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.stat{padding:12px;border-radius:12px;background:#101722;border:1px solid #2d3b4e}
+.stat small{display:block;color:var(--muted);font-size:.75rem}
+.stat strong{font-size:1.22rem;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:10px 16px;margin:14px 0 0;color:#c4cfdd;font-size:.8rem}
+.key{display:inline-flex;align-items:center;gap:7px}
+.swatch{width:10px;height:10px;border-radius:50%;display:inline-block}
+.swatch.green{background:var(--green)}.swatch.amber{background:var(--amber)}.swatch.red{background:var(--red)}
+.note{font-size:.84rem;color:#b9c6d5;margin:16px 0 0}
+.explain{margin-top:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.explain article{padding:14px;border:1px solid var(--line);border-radius:14px;background:#141c27}
+.explain h2{font-size:.95rem;margin:0 0 5px}
+.explain p{margin:0;color:#b9c6d5;font-size:.82rem}
+.warning{margin-top:16px;padding:12px 14px;border-left:3px solid var(--amber);background:#282419;color:#e7d9b5;border-radius:0 10px 10px 0;font-size:.83rem}
+@media(max-width:760px){main{padding:20px 12px 36px}.layout{grid-template-columns:1fr}.dial-wrap{min-height:0}.panel{padding:14px}.explain{grid-template-columns:1fr}.stats{margin-top:12px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="eyebrow">Natural Tuner · експериментальний стенд · агент 1</div>
+  <h1>Кругова історія висоти</h1>
+  <p class="lead">Час рухається від зовнішнього краю до центра. Кут задає абсолютна висота звуку на октавному циферблаті. На стабільній ноті точки мають утворювати майже пряму радіальну лінію.</p>
+</header>
+<section class="layout">
+  <div class="panel dial-wrap">
+    <svg id="dial" viewBox="0 0 360 360" role="img" aria-label="Циферблат із круговою історією висоти звуку">
+      <g id="face"></g>
+      <g id="trace"></g>
+      <circle class="center-halo" cx="180" cy="180" r="8"></circle>
+      <circle class="center-dot" cx="180" cy="180" r="3"></circle>
+    </svg>
+  </div>
+  <aside class="panel">
+    <div class="controls">
+      <div class="control">
+        <label for="scene">Тестовий сигнал</label>
+        <select id="scene">
+          <option value="stable">Стабільна нота A4 · 440 Гц</option>
+          <option value="offset">Стабільна нота · +5 cents</option>
+          <option value="drift">Повільне коливання строю</option>
+          <option value="vibrato">Вібрато · 5,2 Гц</option>
+          <option value="glissando">Глісандо · A4 → C5</option>
+          <option value="octave">Стрибок октави · A4 → A5</option>
+          <option value="dropout">Пропуск вимірювань</option>
+          <option value="noisy">Нестабільний / шумний сигнал</option>
+        </select>
+      </div>
+      <div class="control">
+        <label for="mode">Спосіб малювання</label>
+        <select id="mode">
+          <option value="line">1. Лінія з розривами</option>
+          <option value="dots">2. Окремі точки</option>
+          <option value="fade">3. Затухаюча стрічка</option>
+        </select>
+      </div>
+      <div class="control">
+        <label for="duration">Часове вікно</label>
+        <select id="duration">
+          <option value="3000">3 секунди</option>
+          <option value="5000" selected>5 секунд</option>
+          <option value="8000">8 секунд</option>
+        </select>
+      </div>
+      <button id="toggle" type="button">Пауза</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><small>Остання частота</small><strong id="hz">440,00 Гц</strong></div>
+      <div class="stat"><small>Відхилення від A4</small><strong id="cents">0,0 ¢</strong></div>
+      <div class="stat"><small>Точок у вікні</small><strong id="count">201</strong></div>
+      <div class="stat"><small>Розривів траєкторії</small><strong id="breaks">0</strong></div>
+    </div>
+    <div class="legend" aria-label="Легенда точності">
+      <span class="key"><i class="swatch green"></i>до ±12 ¢</span>
+      <span class="key"><i class="swatch amber"></i>±12…35 ¢</span>
+      <span class="key"><i class="swatch red"></i>понад ±35 ¢</span>
+    </div>
+    <p class="note">Зовнішній край — найновіші вимірювання. Центр — найстаріші. Колір показує відхилення від A4, а не вік. Октава зберігається в даних і розриває лінію, хоча її кут збігається на октавному колі.</p>
+  </aside>
+</section>
+<section class="explain">
+  <article><h2>Стабільна нота</h2><p>Кут майже незмінний, тому історія утворює радіальний промінь від мітки ноти в напрямку центра.</p></article>
+  <article><h2>Вібрато</h2><p>Частота коливається, тому слід хвилеподібно відхиляється вліво та вправо від середнього кута.</p></article>
+  <article><h2>Глісандо</h2><p>Частота плавно змінюється, тому послідовність вимірювань формує дугу або спіраль усередині циферблата.</p></article>
+</section>
+<div class="warning">Це ізольований синтетичний прототип геометрії, а не підключення до мікрофона і не готова інтеграція в застосунок. Центральний readout реального тюнера може перекривати внутрішню частину променя — це треба окремо перевірити на скриншотах мобільного та desktop UI.</div>
+</main>
+<script>
+(() => {
+  'use strict';
+  const C4 = 261.6255653005986;
+  const TARGET = 440;
+  const CX = 180;
+  const CY = 180;
+  const R_OUT = 140;
+  const R_IN = 12;
+  const SAMPLE_MS = 25;
+  const MAX_GAP_MS = 180;
+  const notes = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+  const face = document.getElementById('face');
+  const trace = document.getElementById('trace');
+  const sceneControl = document.getElementById('scene');
+  const modeControl = document.getElementById('mode');
+  const durationControl = document.getElementById('duration');
+  const toggle = document.getElementById('toggle');
+  const hzOutput = document.getElementById('hz');
+  const centsOutput = document.getElementById('cents');
+  const countOutput = document.getElementById('count');
+  const breaksOutput = document.getElementById('breaks');
+  let durationMs = 5000;
+  let samples = [];
+  let baseTime = 0;
+  let lastSampleAt = 0;
+  let paused = false;
+
+  function angleForFrequency(frequency) {
+    const cents = 1200 * Math.log2(frequency / C4);
+    const withinOctave = ((cents % 1200) + 1200) % 1200;
+    return withinOctave * 0.3;
+  }
+  function pointAt(angleDeg, radius) {
+    const radians = (angleDeg - 90) * Math.PI / 180;
+    return {x: CX + Math.cos(radians) * radius, y: CY + Math.sin(radians) * radius};
+  }
+  function octaveFor(frequency) {
+    return Math.floor(Math.log2(frequency / C4));
+  }
+  function qualityFor(cents) {
+    const absolute = Math.abs(cents);
+    if (absolute <= 12) return 'in-tune';
+    if (absolute <= 35) return 'near';
+    return 'off';
+  }
+  function frequencyFor(scene, t) {
+    if (scene === 'stable') return TARGET;
+    if (scene === 'offset') return TARGET * Math.pow(2, 5 / 1200);
+    if (scene === 'drift') return TARGET * Math.pow(2, 22 * Math.sin(2 * Math.PI * t / 9) / 1200);
+    if (scene === 'vibrato') return TARGET * Math.pow(2, 22 * Math.sin(2 * Math.PI * 5.2 * t) / 1200);
+    if (scene === 'glissando') {
+      const progress = Math.min(1, Math.max(0, t / 7));
+      return TARGET * Math.pow(523.2511306 / TARGET, progress);
+    }
+    if (scene === 'octave') return t < 2.5 ? TARGET : TARGET * 2;
+    if (scene === 'dropout') {
+      const phase = t % 7;
+      if (phase > 2.1 && phase < 2.55) return null;
+      return TARGET * Math.pow(2, 3 * Math.sin(2 * Math.PI * 1.1 * t) / 1200);
+    }
+    if (scene === 'noisy') {
+      const cents = 5 * Math.sin(2 * Math.PI * 3.1 * t) + (Math.random() - 0.5) * 30;
+      return TARGET * Math.pow(2, cents / 1200);
+    }
+    return TARGET;
+  }
+  function drawFace() {
+    let markup = '<circle class="ring" cx="180" cy="180" r="148"></circle>';
+    markup += '<circle class="ring faint" cx="180" cy="180" r="140"></circle>';
+    markup += '<circle class="ring faint" cx="180" cy="180" r="76"></circle>';
+    for (let i = 0; i < 12; i += 1) {
+      const angle = i * 30;
+      const outer = pointAt(angle, 148);
+      const inner = pointAt(angle, 140);
+      const label = pointAt(angle, 166);
+      markup += '<line class="tick" x1="' + outer.x.toFixed(2) + '" y1="' + outer.y.toFixed(2) + '" x2="' + inner.x.toFixed(2) + '" y2="' + inner.y.toFixed(2) + '"></line>';
+      markup += '<text class="note-label" x="' + label.x.toFixed(2) + '" y="' + label.y.toFixed(2) + '">' + notes[i] + '</text>';
+    }
+    markup += '<text x="180" y="196" fill="#9caabd" font-size="8" text-anchor="middle">ЦЕНТР</text>';
+    face.innerHTML = markup;
+  }
+  function sample(timeMs) {
+    const elapsedSeconds = (timeMs - baseTime) / 1000;
+    const frequency = frequencyFor(sceneControl.value, elapsedSeconds);
+    if (frequency === null || !Number.isFinite(frequency) || frequency <= 0) return;
+    const cents = 1200 * Math.log2(frequency / TARGET);
+    samples.push({timeMs, frequencyHz: frequency, centsDeviation: cents, octaveIndex: octaveFor(frequency)});
+  }
+  function reset() {
+    const now = performance.now();
+    baseTime = now - durationMs;
+    samples = [];
+    for (let offset = 0; offset <= durationMs; offset += SAMPLE_MS) sample(baseTime + offset);
+    lastSampleAt = now;
+    render(now);
+  }
+  function currentGeometry(now) {
+    return samples.filter((s) => now >= s.timeMs && now - s.timeMs <= durationMs).map((s) => {
+      const age = now - s.timeMs;
+      const ageRatio = Math.max(0, Math.min(1, age / durationMs));
+      const radius = R_OUT - ageRatio * (R_OUT - R_IN);
+      const angle = angleForFrequency(s.frequencyHz);
+      const xy = pointAt(angle, radius);
+      return {...s, ageRatio, radius, angle, x: xy.x, y: xy.y};
+    });
+  }
+  function render(now) {
+    const points = currentGeometry(now);
+    const mode = modeControl.value;
+    let markup = '';
+    let breaks = 0;
+    if (mode === 'line' || mode === 'fade') {
+      for (let i = 1; i < points.length; i += 1) {
+        const previous = points[i - 1];
+        const current = points[i];
+        if (current.timeMs - previous.timeMs > MAX_GAP_MS || current.octaveIndex !== previous.octaveIndex) {
+          breaks += 1;
+          markup += '<circle class="break-mark" cx="' + current.x.toFixed(2) + '" cy="' + current.y.toFixed(2) + '" r="4"></circle>';
+          continue;
+        }
+        const quality = qualityFor(Math.max(Math.abs(previous.centsDeviation), Math.abs(current.centsDeviation)));
+        const opacity = mode === 'fade' ? Math.max(0.10, 1 - (previous.ageRatio + current.ageRatio) / 2) : 0.95;
+        const width = mode === 'fade' ? 1.15 + opacity * 1.6 : 2.1;
+        markup += '<path class="' + quality + '" d="M' + previous.x.toFixed(2) + ',' + previous.y.toFixed(2) + ' L' + current.x.toFixed(2) + ',' + current.y.toFixed(2) + '" stroke-width="' + width.toFixed(2) + '" opacity="' + opacity.toFixed(2) + '"></path>';
+      }
+    } else {
+      for (let i = 0; i < points.length; i += 1) {
+        const p = points[i];
+        const quality = qualityFor(p.centsDeviation);
+        const opacity = Math.max(0.18, 1 - p.ageRatio * 0.78);
+        const size = 1.15 + (1 - p.ageRatio) * 1.2;
+        if (i > 0) {
+          const previous = points[i - 1];
+          if (p.timeMs - previous.timeMs > MAX_GAP_MS || p.octaveIndex !== previous.octaveIndex) {
+            breaks += 1;
+            markup += '<circle class="break-mark" cx="' + p.x.toFixed(2) + '" cy="' + p.y.toFixed(2) + '" r="4"></circle>';
+          }
+        }
+        if (quality === 'near') {
+          markup += '<rect class="near" x="' + (p.x-size).toFixed(2) + '" y="' + (p.y-size).toFixed(2) + '" width="' + (size*2).toFixed(2) + '" height="' + (size*2).toFixed(2) + '" transform="rotate(45 ' + p.x.toFixed(2) + ' ' + p.y.toFixed(2) + ')" opacity="' + opacity.toFixed(2) + '"></rect>';
+        } else if (quality === 'off') {
+          markup += '<path class="off" d="M' + (p.x-size).toFixed(2) + ',' + (p.y-size).toFixed(2) + ' L' + (p.x+size).toFixed(2) + ',' + (p.y+size).toFixed(2) + ' M' + (p.x+size).toFixed(2) + ',' + (p.y-size).toFixed(2) + ' L' + (p.x-size).toFixed(2) + ',' + (p.y+size).toFixed(2) + '" stroke-width="1.2" opacity="' + opacity.toFixed(2) + '"></path>';
+        } else {
+          markup += '<circle class="in-tune" cx="' + p.x.toFixed(2) + '" cy="' + p.y.toFixed(2) + '" r="' + size.toFixed(2) + '" opacity="' + opacity.toFixed(2) + '"></circle>';
+        }
+      }
+    }
+    trace.setAttribute('class', mode === 'dots' ? 'mode-dots' : 'mode-line');
+    trace.innerHTML = markup;
+    const newest = points.length ? points[points.length - 1] : null;
+    if (newest) {
+      hzOutput.textContent = newest.frequencyHz.toFixed(2).replace('.', ',') + ' Гц';
+      const cents = newest.centsDeviation;
+      centsOutput.textContent = (cents > 0 ? '+' : '') + cents.toFixed(1).replace('.', ',') + ' ¢';
+      centsOutput.style.color = qualityFor(cents) === 'in-tune' ? 'var(--green)' : qualityFor(cents) === 'near' ? 'var(--amber)' : 'var(--red)';
+    } else {
+      hzOutput.textContent = '—';
+      centsOutput.textContent = '—';
+    }
+    countOutput.textContent = String(points.length);
+    breaksOutput.textContent = String(breaks);
+  }
+  function tick(now) {
+    if (!paused && now - lastSampleAt >= SAMPLE_MS) {
+      sample(now);
+      lastSampleAt = now;
+    }
+    render(now);
+    requestAnimationFrame(tick);
+  }
+  sceneControl.addEventListener('change', reset);
+  durationControl.addEventListener('change', () => {
+    durationMs = Number(durationControl.value);
+    reset();
+  });
+  modeControl.addEventListener('change', () => render(performance.now()));
+  toggle.addEventListener('click', () => {
+    paused = !paused;
+    toggle.textContent = paused ? 'Продовжити' : 'Пауза';
+  });
+  drawFace();
+  reset();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
