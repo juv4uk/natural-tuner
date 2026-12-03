@@ -256,6 +256,10 @@
       .control-grid { grid-template-columns: 1fr; }
       .control-span { grid-column: auto; }
     }
+    html[data-reduced-motion="true"] *, html[data-reduced-motion="true"] *::before, html[data-reduced-motion="true"] *::after,
+    html[data-reduced-motion="true"] *, html[data-reduced-motion="true"] *::before, html[data-reduced-motion="true"] *::after {
+      scroll-behavior: auto !important; animation: none !important; transition: none !important;
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         scroll-behavior: auto !important;
@@ -694,10 +698,14 @@
         const n = state.waveKind === 'locked' ? 512 : 640;
         const windowSeconds = state.waveKind === 'locked' ? 1 / BASE : 0.02;
         const lag = Math.max(1, Math.round(48000 / BASE / 4));
+        let integratedPhase = 0;
         for (let i = 0; i < n; i += 1) {
+          const progress = i / (n - 1);
+          const localFrequency = frequencyAt(progress);
           const phase = state.waveKind === 'locked'
             ? (i / n) * 2 * Math.PI
-            : (i / n) * 2 * Math.PI * BASE * windowSeconds;
+            : integratedPhase;
+          if (state.waveKind !== 'locked') integratedPhase += 2 * Math.PI * localFrequency * windowSeconds / n;
           let envelope = 1;
           if (state.scenario === 'attack') envelope = Math.min(1, Math.max(.08, i / (n * .16)));
           if (state.scenario === 'pause') envelope = 0;
@@ -724,16 +732,20 @@
         const label = add(svg, 'text', { x: 160, y: 294, 'text-anchor': 'middle', fill: '#a8b8c3', 'font-size': 9 });
         label.textContent = state.waveKind === 'polar' ? 'кут = часове вікно · радіус = амплітуда' :
           state.waveKind === 'locked' ? '360° = один період F0' : 'X = x[n] · Y = x[n + τ]';
+        const waveFrequency = state.scenario === 'pause' ? null : frequencyAt(1);
+        const waveCents = waveFrequency === null ? null : 1200 * Math.log2(waveFrequency / BASE);
         return {
-          frequency: BASE, cents: state.scenario === 'plus5' ? 5 : 0,
-          state: waveformHasHarmonics ? 'Гармоніки' : 'Семпли',
-          summary: 'Форма сигналу побудована з аудіосемплів. ' + (waveformHasHarmonics ? 'Додані гармоніки змінюють форму, але основна частота в прикладі лишається 440 герц.' : 'Базова частота прикладу — 440 герц.')
+          frequency: waveFrequency, cents: waveCents,
+          state: state.scenario === 'pause' ? 'Немає сигналу' : waveformHasHarmonics ? 'Гармоніки' : 'Семпли',
+          summary: state.scenario === 'pause'
+            ? 'Сигнал відсутній. Форма хвилі не малюється.'
+            : 'Форма сигналу побудована з аудіосемплів. ' + (waveformHasHarmonics ? 'Додані гармоніки змінюють форму, але основна частота в прикладі лишається 440 герц.' : 'Базова частота прикладу — ' + waveFrequency.toFixed(1) + ' герц.')
         };
       }
       function renderHold() {
         clearSvg();
         titleAndDescription('Кільце стабільності', 'Частка часу у допуску для синтетичного сигналу. Пауза не зараховується як утримання.');
-        const ratios = { steady: .98, plus5: .95, drift: .73, vibrato: .69, gliss: .34, octave: .79, attack: .62, pause: 0, harmonics: .98, noise: .42 };
+        const ratios = { steady: .98, plus5: .99, drift: .73, vibrato: .69, gliss: .34, octave: .79, attack: .62, pause: 0, harmonics: .98, noise: .42 };
         const ratio = ratios[state.scenario] ?? .5;
         const r = 106;
         const circumference = 2 * Math.PI * r;
@@ -871,6 +883,7 @@
         reducedMotion.checked = true;
         state.reduceMotion = true;
         document.documentElement.dataset.reducedMotion = 'true';
+        statusLine.textContent = 'Застосовано системне налаштування зменшеного руху.';
       }
       render();
     }());
