@@ -1,0 +1,89 @@
+name: PR overlap
+
+# Попередження про дублікати — автоматично, а не з памʼяті.
+#
+# Причина: за один день у репозиторії відкрилося три родини PR на ту саму
+# роботу (навігація колом #12/#20, маркери конфлікту #69, кадри FaaR), а станом
+# на 2026-12-03 відкрито 19 PR. `scripts/check-duplicate-prs.sh` для цього вже
+# є, але скрипт, який треба згадати, не запускають. Цей workflow згадує за вас.
+#
+# Він **не блокує** злиття: перетин файлів іноді неминучий, а іноді це справжній
+# дублікат — вирішує людина. Тому один закріплений коментар, який оновлюється,
+# а не новий на кожен пуш.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  overlap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Знайти перетин з іншими відкритими PR
+        id: overlap
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+
+          mine="$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename' | sort -u)"
+          if [ -z "$mine" ]; then
+            echo "body=Немає змінених файлів — перевіряти нічого." >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          others="$(gh api "repos/$REPO/pulls?state=open&per_page=100" \
+            --jq ".[] | select(.number != $PR) | \"\(.number)\t\(.head.ref)\"" || true)"
+
+          report=""
+          while IFS=$'\t' read -r number ref; do
+            if [ -z "${number:-}" ]; then continue; fi
+            files="$(gh api "repos/$REPO/pulls/$number/files" --paginate --jq '.[].filename' 2>/dev/null | sort -u || true)"
+            if [ -z "$files" ]; then continue; fi
+            shared="$(comm -12 <(printf '%s\n' "$mine") <(printf '%s\n' "$files") || true)"
+            if [ -n "$shared" ]; then
+              listed="$(printf '%s\n' "$shared" | head -5 | sed 's/^/    - /')"
+              report="${report}"$'\n'"**#${number}** (\`${ref}\`) — спільні файли:"$'\n'"${listed}"$'\n'
+            fi
+          done <<< "$others"
+
+          if [ -z "$report" ]; then
+            body="Перетину з іншими відкритими PR не знайдено."
+          else
+            body="Цей PR змінює файли, які змінюють і інші відкриті PR:${report}"$'\n'"Перевірте, чи це не та сама робота: якщо так — закрийте один із PR як дублікат або домовтеся в коментарі. Перетин файлів сам собою не забороняє злиття — іноді він неминучий."
+          fi
+
+          {
+            echo "body<<PR_OVERLAP_EOF"
+            printf '%s\n' "$body"
+            echo "PR_OVERLAP_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Опублікувати або оновити закріплений коментар
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BODY: ${{ steps.overlap.outputs.body }}
+        run: |
+          set -euo pipefail
+          marker="<!-- pr-overlap-check -->"
+          full="${marker}
+          ${BODY}"
+
+          existing="$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"${marker}\")) | .id" | head -1 || true)"
+
+          if [ -n "${existing:-}" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$existing" -f body="$full" >/dev/null
+            echo "Оновлено коментар $existing."
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -f body="$full" >/dev/null
+            echo "Створено коментар."
+          fi
