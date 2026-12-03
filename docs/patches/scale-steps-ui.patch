@@ -1,0 +1,60 @@
+diff --git a/index.html b/index.html
+index c79eadb..66e2bee 100644
+--- a/index.html
++++ b/index.html
+@@ -664,6 +664,7 @@
+           </div>
+           <div id="scale-table" class="scale-table"></div>
+           <p id="profile-source" class="profile-source"></p>
++          <p id="profile-steps" class="profile-steps" aria-live="polite"></p>
+         </section>
+         <section class="panel notes-panel" aria-labelledby="notes-title">
+           <div class="panel-heading">
+diff --git a/src/main.ts b/src/main.ts
+index 2b2a961..6e4da9c 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -1,5 +1,6 @@
+ import './styles.css';
+ import { centsBetween, formatCents } from './core/cents';
++import { adjacentSteps } from './core/scale-steps';
+ import { pitchAnnouncement, type PitchAnnouncementState } from './core/announce';
+ import { formatSwaraReadout, swaraReadout } from './core/swara';
+ import { correctOctaveError, nearestEqualTemperedPitch } from './core/notes';
+@@ -130,6 +131,7 @@ const borePlan = byId<HTMLElement>('bore-plan');
+ const profileTitle = byId<HTMLElement>('profile-title');
+ const profileTag = byId<HTMLElement>('profile-tag');
+ const profileSource = byId<HTMLElement>('profile-source');
++const profileSteps = byId<HTMLElement>('profile-steps');
+ const ragaPanel = byId<HTMLElement>('raga-panel');
+ const ragaThaat = byId<HTMLElement>('raga-thaat');
+ const ragaAroha = byId<HTMLElement>('raga-aroha');
+@@ -520,6 +522,12 @@ function renderProfileMeta() {
+   profileTitle.textContent = profileNameForUi(profile.id, profile.name);
+   profileTag.textContent = tagFor(profile);
+   profileSource.textContent = profile.source;
++  const steps = adjacentSteps(profile.notes);
++  profileSteps.textContent = steps.steps.length === 0
++    ? ''
++    : `Кроки: ${steps.steps.map((step) => step.cents.toFixed(1).replace('.', ',')).join(' · ')} ¢` +
++      ` — найвужчий ${steps.narrowestCents.toFixed(1).replace('.', ',')}, ` +
++      `найширший ${steps.widestCents.toFixed(1).replace('.', ',')}`;
+   renderRagaPanel(profile);
+   renderSaField(profile);
+   targetFrequency.textContent = `${formatHz(currentTarget.frequencyHz, 3)} Hz`;
+diff --git a/src/styles.css b/src/styles.css
+index 3a0d560..b31339d 100644
+--- a/src/styles.css
++++ b/src/styles.css
+@@ -1194,3 +1194,11 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
+ .bore-plan[data-verdict='ok'] { color: var(--muted); }
+ .bore-plan[data-verdict='more-holes'] { color: var(--accent-strong); }
+ .bore-plan[data-verdict='impossible'] { color: #d9534f; font-weight: 600; }
++
++.profile-steps {
++  margin: 4px 0 0;
++  font-size: 12px;
++  line-height: 1.45;
++  color: var(--muted-text, #8b949e);
++  font-variant-numeric: tabular-nums;
++}
