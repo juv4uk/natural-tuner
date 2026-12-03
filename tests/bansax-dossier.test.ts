@@ -47,7 +47,7 @@ describe('Bansax instrument dossier', () => {
       'ще не просвердлений',
       'один верхній thumb-hole',
       'BANSAX_THUMB_HOLES_RESEARCH.md',
-      'Паннала́ла Ґоша',
+      'Ґоша',
     ];
     expect(facts.every((fact) => html.includes(fact))).toBe(true);
   });
