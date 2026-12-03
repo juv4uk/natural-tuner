@@ -237,6 +237,9 @@ try {
         viewport.name + ': mobile select and desktop mode strip are not mutually exclusive', failures);
     }
 
+    // Open the contextual panel deliberately before interacting with its controls.
+    await page.$eval('#settings-disclosure', (node) => { node.open = true; });
+
     // The shared legend toggle and reduced-motion preference remain functional.
     await page.click('#show-legend');
     let legendHidden = await page.$eval('#legend', (node) => node.hidden);
