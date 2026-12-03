@@ -12,15 +12,26 @@
   .lede { color:var(--muted); font-size:.82rem; margin:0 0 14px; max-width:60ch; }
   .wrap { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-start; }
   canvas { width:min(92vw,520px); height:auto; aspect-ratio:1; background:#0a1015; border:1px solid var(--line); border-radius:14px; }
-  .panel { display:grid; gap:10px; min-width:220px; flex:1 1 220px; }
+  .panel { display:grid; gap:10px; min-width:0; flex:1 1 220px; }
   label { display:grid; gap:4px; color:var(--muted); font-size:.78rem; }
-  select, button { min-height:38px; padding:0 10px; border-radius:10px; border:1px solid var(--line); background:#101a22; color:var(--text); font:inherit; }
+  /* A <select> refuses to shrink below its longest option unless told otherwise, and one
+     long option label was enough to push the whole page 22 px wider than a 320 px phone. */
+  select, button { min-height:38px; width:100%; min-width:0; max-width:100%; padding:0 10px; border-radius:10px; border:1px solid var(--line); background:#101a22; color:var(--text); font:inherit; }
   button { cursor:pointer; }
   button[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); }
   .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .row > button { flex:1 1 120px; width:auto; }
   .readout { font-variant-numeric:tabular-nums; color:var(--muted); font-size:.78rem; display:grid; gap:2px; }
   .readout b { color:var(--text); font-weight:600; }
   .note { color:var(--muted); font-size:.72rem; }
+  /* On a 320 px phone the canvas plus a 220 px panel do not fit; the panel must be
+     allowed to shrink, otherwise the page scrolls sideways and the dial is cut off. */
+  @media (max-width: 380px) {
+    body { padding:10px; }
+    .wrap { gap:10px; }
+    canvas { width:100%; }
+    .panel { flex-basis:100%; }
+  }
 </style>
 </head>
 <body>
