@@ -23,7 +23,7 @@
 
 - [Інтерактивна лабораторія](../prototypes/circular-waveform-lab.html) — три режими, 10 генераторів сигналу, мікрофонний ввід, налаштування опорної частоти та масштабу амплітуди. Відкривати через Vite: `npm run dev`, потім `/docs/prototypes/circular-waveform-lab.html`.
 - [Чисте ядро математики й геометрії](../../src/proto/circular-waveform.ts).
-- [Тести](../../tests/circular-waveform.test.ts) — 15 тестів сигналів, інтегрування фази та координат.
+- [Тести](../../tests/circular-waveform.test.ts) — 22 тести сигналів, геометрії, DC-removal і peak-normalization; окремі [тести fold-policy](../../tests/circular-lock-policy.test.ts) перевіряють DC-safe consistency, phase-smear і валідацію аргументів.
 
 Мікрофон працює у secure context (HTTPS або localhost) після явного дозволу браузера. Прототип бере часові семпли через `AnalyserNode.getFloatTimeDomainData()`; це саме PCM-подібні значення сигналу в `Float32Array`, а не вихід pitch tracker. Документація: [MDN — getFloatTimeDomainData](https://developer.mozilla.org/en-US/docs/Web/API/AnalyserNode/getFloatTimeDomainData). Розмір вікна 2048 семплів є допустимим `fftSize` Web Audio API; для нього перевикористовується один буфер. Див. [MDN — fftSize](https://developer.mozilla.org/en-US/docs/Web/API/AnalyserNode/fftSize) та [Web Audio API specification](https://www.w3.org/TR/webaudio/).
 
@@ -170,7 +170,7 @@ Y_n = c_y - s x[n+L]
 
 ## 8. Статус перевірок
 
-У гілці є чистий модуль, інтерактивний harness і 22 unit tests: 17 базових тестів та 5 тестів conditioning. CI перевіряється на актуальному head PR #260; Android debug workflow треба завершити перед переходом Draft → Ready. Реальний інструментальний тест і фізичний мобільний benchmark залишаються наступними перевірками.
+У гілці є чистий модуль, інтерактивний harness і **34 профільні unit tests**: 22 для сигналів/геометрії/conditioning та 12 для DC-safe fold і phase-smear policy. Останній CI виявив биті локальні посилання після переміщення цього звіту в docs/research/; посилання виправлені, новий CI має підтвердити це на актуальному head. Реальний інструментальний тест і фізичний мобільний benchmark залишаються наступними перевірками.
 
 
 ## Умова роботи фазового захоплення
@@ -231,3 +231,13 @@ interface WaveformFrame {
 - Polar може працювати без F0, однак повне time-window та one-period crop мають бути двома явно підписаними масштабами.
 - Phase portrait використовує затримку, розраховану з `trackedF0Hz`, і лишається поданням форми/гармонік, не висоти.
 - Mode A / числовий readout лишається visible, щоб нормалізована форма не приховувала октаву чи cents-відхилення.
+
+
+## 9. Узгоджений стан після координації
+
+- **PR #260 — канонічна гілка осцилограми** (Draft). PR #267/#268 закриті як паралельні реалізації. #269 (виміряні доповнення до звіту) та #270 (phase-smear gate і тести) перенесені в цю гілку; вони не є окремими інтеграціями в main.
+- З #267 у #260 перенесено DC-removal та peak-normalization із збереженням окремих raw RMS / AC RMS / DC offset показників. traceMotion не використовується як загальна міра руху замкненої кривої; геометричну відмінність, якщо вона потрібна, треба міряти set-wise.
+- foldConsistency видаляє DC перед фазовим згортанням. Silence, DC-only та AC нижче мінімального RMS повертають 0; не-finite PCM або некоректні частоти/вікна відхиляються.
+- У лабораторії ручна опорна частота явно підписана як ручний reference, не як trackedF0Hz. Для production контракт залишається: samples, sampleRateHz, монотонний час, впевнена trackedF0Hz, окремий targetF0Hz, signalPresent.
+- Оновлена лабораторія прибирає DC перед малюванням, нормалізує лише форму, але зберігає сирий RMS і AC RMS окремо; тиша / DC-only не малюються як чисте кільце.
+- Нічого не інтегровано в main; спільні UI-файли та основний pitch detector залишаються незмінними.
