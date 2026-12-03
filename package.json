@@ -23,6 +23,7 @@
     "cap:sync": "npm run build && cap sync android",
     "cap:open": "cap open android",
     "android:debug": "npm run cap:sync && node scripts/android-debug.mjs",
+    "pitch:accuracy": "node scripts/pitch-accuracy.mjs",
     "lab:smoke": "node scripts/lab-smoke.mjs"
   },
   "devDependencies": {
