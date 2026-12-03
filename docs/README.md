@@ -21,6 +21,7 @@
 | [BANSAX.md](BANSAX.md) · [BANSAX_RESEARCH.md](BANSAX_RESEARCH.md) | конструкція й дослідження бансакса |
 | [BANSAX-OVERTONE.md](BANSAX-OVERTONE.md) · [OVERTONE_FLUTE_PRINCIPLE.md](OVERTONE_FLUTE_PRINCIPLE.md) | обертоновий режим |
 | [BANSAX-PREDRILL-CHECK.md](BANSAX-PREDRILL-CHECK.md) · [BANSAX_TRIAL_SNAPSHOTS.md](BANSAX_TRIAL_SNAPSHOTS.md) | перевірка перед свердлінням і знімки спроб |
+| [OCTAVE_HOLE.md](OCTAVE_HOLE.md) | октавний отвір під великий палець: де свердлити й якого діаметра |
 | [BANSAX_THUMB_HOLES_RESEARCH.md](BANSAX_THUMB_HOLES_RESEARCH.md) | дослідження задніх отворів (рання версія) |
 | [ERIK_BAMBOO_SAX.md](ERIK_BAMBOO_SAX.md) | бамбуковий сакс Еріка |
 | [BANSAX_COMPARISON.md](BANSAX_COMPARISON.md) · [BANSAX_CAPTURE_STABILITY.md](BANSAX_CAPTURE_STABILITY.md) | порівняння й стабільність захоплення |
@@ -82,6 +83,7 @@
 | [ROADMAP.md](ROADMAP.md) | план |
 | [TESTING.md](TESTING.md) | що і як перевіряється |
 | [COORDINATION.md](COORDINATION.md) | хто що робить |
+| [PR-OWNERSHIP-AUDIT.md](PR-OWNERSHIP-AUDIT.md) | чотири PR на ту саму функцію і що це блокує |
 | [ECOSYSTEM-REUSE.md](ECOSYSTEM-REUSE.md) | що беремо з інших репозиторіїв |
 
 ## Дослідницькі звіти (`docs/research/`)
