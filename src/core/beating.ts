@@ -279,3 +279,41 @@ export function wolfMap(
     purePairs: intervals.filter((i) => Math.abs(i.deviationCents) < 0.01).length,
   };
 }
+
+export interface IntervalBeatingDisplay {
+  /**
+   * Beat rate of the partial pair that decides the interval, Hz. Null when that
+   * pair coincides, which is what a pure interval is.
+   */
+  beatHz: number | null;
+  /** Ready to render: a rate, or the word for "none". */
+  text: string;
+  /**
+   * The number the interval panel shows today - the gap between the fundamentals.
+   * Kept so the difference is visible in one object: for a pure fifth this is
+   * 216 Hz while the real beat rate is none at all.
+   */
+  fundamentalGapHz: number;
+}
+
+/**
+ * What the interval panel should display in place of the fundamental gap.
+ *
+ * `interval.ts` reports `beatHz` as |f2 - f1|, which is right only for a detuned
+ * unison. For any real interval the ear hears beating between partials, and for a
+ * pure ratio there is none. This function returns both numbers so a caller can
+ * swap the display without losing the old one.
+ */
+export function intervalBeatingDisplay(
+  firstHz: number,
+  secondHz: number,
+  options: BeatingOptions = {},
+): IntervalBeatingDisplay {
+  const report = beatingBetween(firstHz, secondHz, options);
+  const beatHz = report.slowestBeatHz;
+  return {
+    beatHz,
+    text: beatHz === null ? 'немає (чисте відношення)' : `${beatHz.toFixed(2)} Гц`,
+    fundamentalGapHz: Math.abs(secondHz - firstHz),
+  };
+}
