@@ -76,7 +76,7 @@ describe('hold ring', () => {
     expect(state.inTuneFraction).toBeCloseTo(120 / 3000, 5);
     expect(state.arcDeg).toBeCloseTo(14.4, 1);
     expect(state.streakMs).toBeCloseTo(120, 5);
-    expect(state.verdict).toBe('off');
+    expect(state.verdict).toBe('warming');
   });
 
   it('is independent of detector sample rate for the same elapsed in-tune time', () => {
@@ -109,7 +109,7 @@ describe('hold ring', () => {
 
     expect(state.inTuneFraction).toBeCloseTo(500 / 3000, 8);
     expect(state.arcDeg).toBeCloseTo(60, 6);
-    expect(state.verdict).not.toBe('holding');
+    expect(state.verdict).toBe('warming');
   });
 
   it('8. a pause reports silence, not zero cents', () => {
