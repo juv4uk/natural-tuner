@@ -53,6 +53,13 @@ describe('HoldRingSession', () => {
     expect(at20Hz.snapshot(1_500).arcDeg).toBeCloseTo(at50Hz.snapshot(1_500).arcDeg, 8);
   });
 
+  it('preserves an octave change from the tracker instead of folding it away', () => {
+    const session = new HoldRingSession();
+    session.addMeasurement({ frequencyHz: 440, targetFrequencyHz: 440, confidence: 0.9, atMs: 0 });
+    session.addMeasurement({ frequencyHz: 880, targetFrequencyHz: 440, confidence: 0.9, atMs: 20 });
+    expect(session.snapshot(40).meanCents).toBeCloseTo(600, 5);
+  });
+
   it('does not turn one timestamp into a full ring', () => {
     const session = new HoldRingSession();
     session.addMeasurement({
