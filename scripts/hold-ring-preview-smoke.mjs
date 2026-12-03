@@ -23,6 +23,7 @@ const VIEWPORTS = [
 ];
 const SCENARIOS = [
   { value: 'stable', verdict: 'holding' },
+  { value: 'transition', verdict: 'wobbling' },
   { value: 'drift', verdict: 'wobbling' },
   { value: 'off', verdict: 'off' },
   { value: 'warming', verdict: 'warming' },
@@ -93,7 +94,8 @@ try {
       const ring = document.querySelector('#hold-ring-arc');
       const status = document.querySelector('#hold-status');
       const announcement = document.querySelector('#hold-announcement');
-      if (!stage || !center || !ring || !status || !announcement) {
+      const demoDisclaimer = document.querySelector('.demo-disclaimer');
+      if (!stage || !center || !ring || !status || !announcement || !demoDisclaimer) {
         return { complete: false };
       }
       const stageRect = stage.getBoundingClientRect();
@@ -112,6 +114,7 @@ try {
         noteLabels: document.querySelectorAll('#dial-markers text').length,
         renderedLabelFontSize: labelFontSize * stageRect.width / 360,
         horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth,
+        hasDemoDisclaimer: /статичні макетні значення, не live-вимірювання/u.test(demoDisclaimer.textContent ?? ''),
         hasLiveAnnouncement: announcement.getAttribute('aria-live') === 'polite',
         announcementVisuallyHidden: announcementRect.width <= 1.5
           && announcementRect.height <= 1.5
@@ -134,6 +137,8 @@ try {
       check(metrics.renderedLabelFontSize >= minimumRenderedLabelSize,
         viewport.name + ': note labels render at ' + metrics.renderedLabelFontSize.toFixed(1)
           + 'px, expected at least ' + minimumRenderedLabelSize + 'px', failures);
+      check(metrics.hasDemoDisclaimer,
+        viewport.name + ': static A4/432 Hz/+2.4 cent sample values are not labelled as illustrative', failures);
       check(metrics.hasLiveAnnouncement,
         viewport.name + ': verdict-only live announcement region is missing', failures);
       check(metrics.announcementVisuallyHidden,
@@ -167,6 +172,25 @@ try {
         );
       } catch {
         failures.push(viewport.name + ': stable signal failed at '
+          + (sampleStep === '50' ? '20 Hz' : '50 Hz'));
+      }
+    }
+
+    // A real state transition must be cadence-invariant, not just a steady note.
+    await page.select('#scenario', 'transition');
+    for (const sampleStep of ['50', '20']) {
+      await page.select('#sample-rate', sampleStep);
+      try {
+        await page.waitForFunction(
+          () => document.querySelector('#hold-ring-arc')?.classList.contains('hold-ring--wobbling'),
+          { timeout: 5000 },
+        );
+        const transitionLabel = await page.$eval('#hold-status', (node) => node.textContent ?? '');
+        check(transitionLabel.includes('50%'),
+          viewport.name + ': 0¢→+20¢ transition should keep 50% in tune, got ' + transitionLabel,
+          failures);
+      } catch {
+        failures.push(viewport.name + ': transition scenario failed at '
           + (sampleStep === '50' ? '20 Hz' : '50 Hz'));
       }
     }
