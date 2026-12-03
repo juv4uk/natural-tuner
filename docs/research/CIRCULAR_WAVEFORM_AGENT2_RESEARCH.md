@@ -21,9 +21,9 @@
 
 ## 2. Готові матеріали
 
-- [Інтерактивна лабораторія](./prototypes/circular-waveform-lab.html) — три режими, 10 генераторів сигналу, мікрофонний ввід, налаштування опорної частоти та масштабу амплітуди. Відкривати через Vite: `npm run dev`, потім `/docs/prototypes/circular-waveform-lab.html`.
-- [Чисте ядро математики й геометрії](../src/proto/circular-waveform.ts).
-- [Тести](../tests/circular-waveform.test.ts) — 15 тестів сигналів, інтегрування фази та координат.
+- [Інтерактивна лабораторія](../prototypes/circular-waveform-lab.html) — три режими, 10 генераторів сигналу, мікрофонний ввід, налаштування опорної частоти та масштабу амплітуди. Відкривати через Vite: `npm run dev`, потім `/docs/prototypes/circular-waveform-lab.html`.
+- [Чисте ядро математики й геометрії](../../src/proto/circular-waveform.ts).
+- [Тести](../../tests/circular-waveform.test.ts) — 15 тестів сигналів, інтегрування фази та координат.
 
 Мікрофон працює у secure context (HTTPS або localhost) після явного дозволу браузера. Прототип бере часові семпли через `AnalyserNode.getFloatTimeDomainData()`; це саме PCM-подібні значення сигналу в `Float32Array`, а не вихід pitch tracker. Документація: [MDN — getFloatTimeDomainData](https://developer.mozilla.org/en-US/docs/Web/API/AnalyserNode/getFloatTimeDomainData). Розмір вікна 2048 семплів є допустимим `fftSize` Web Audio API; для нього перевикористовується один буфер. Див. [MDN — fftSize](https://developer.mozilla.org/en-US/docs/Web/API/AnalyserNode/fftSize) та [Web Audio API specification](https://www.w3.org/TR/webaudio/).
 
