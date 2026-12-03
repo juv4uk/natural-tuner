@@ -30,6 +30,7 @@ describe('live hold-ring integration prototype', () => {
     expect(prototypeHtml).toContain('id="note-value"');
     expect(prototypeHtml).toContain('id="frequency-value"');
     expect(prototypeHtml).toContain('id="cents-value"');
+    expect(prototypeHtml).toContain('12-TET · A4 = 440 Гц (демо)');
   });
 
   it('has a compact center, narrow mobile layout and reduced-motion support', () => {
