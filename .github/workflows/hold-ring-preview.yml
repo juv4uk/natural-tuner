@@ -16,6 +16,7 @@ permissions:
 
 jobs:
   hold-ring-preview:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'research/hold-ring-dial-preview'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
