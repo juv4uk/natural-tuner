@@ -30,7 +30,7 @@ export const PITCH_TRACE_SCENARIOS: PitchTraceScenarioDefinition[] = [
   { value: 'vibrato-extra-fast', label: 'Додатково · 7,1 Гц / ±18¢', note: 'Швидше вібрато середньої глибини; перевіряє злиття точок.', durationMs: 3_000 },
   { value: 'glissando', label: 'Глісандо · −50 → +50¢', note: 'Плавне кутове переміщення на 100 cents навколо A4.', durationMs: 3_000 },
   { value: 'octave-jump', label: 'Стрибок октави · A4 → A5', note: 'Однаковий кут, інший octave index; слід має розірватися.', durationMs: 3_000 },
-  { value: 'transient-attack', label: 'Коротка атака · 150 мс', note: 'До завершення атаки немає валідного pitch estimate.', durationMs: 3_000 },
+  { value: 'transient-attack', label: 'Коротка атака · 150 мс', note: 'Короткий 150мс звук від різкої атаки; після його завершення нових оцінок висоти немає.', durationMs: 3_000 },
   { value: 'dropout', label: 'Пауза / втрата сигналу', note: 'Півсекунди тиші створює розрив, а не намальований міст.', durationMs: 3_000 },
   { value: 'harmonic-rich-stable-f0', label: 'Багатий тембр · стала F0', note: 'Спектральний баланс не має змінювати слід, якщо F0 лишається сталою.', durationMs: 3_000 },
   { value: 'noisy-tracking', label: 'Шумний оцінювач', note: 'Нерегулярна інтонаційна оцінка має давати нерівну траєкторію, не маскуючись.', durationMs: 3_000 },
@@ -79,7 +79,7 @@ export function frequencyForPitchTraceScenario(
     case 'octave-jump':
       return tMs < 1_500 ? A4 : A5;
     case 'transient-attack':
-      return tMs < 150 ? null : A4;
+      return tMs <= 150 ? A4 : null;
     case 'dropout':
       return tMs >= 1_200 && tMs < 1_700 ? null : A4;
     case 'harmonic-rich-stable-f0':
