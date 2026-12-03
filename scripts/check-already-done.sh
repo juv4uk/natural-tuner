@@ -16,7 +16,7 @@
 #   scripts/check-already-done.sh отвір палець
 #   scripts/check-already-done.sh --days 14 "непарн частков"
 #
-# Коди виходу: 0 — нічого не знайдено; 1 — знайдено (лише з --strict).
+# Коди виходу: 0 — джерела перевірені, збігів немає; 1 — знайдено (лише з --strict); 2 — помилка аргументів/залежності; 3 — частину джерел не перевірено.
 
 set -uo pipefail
 
@@ -50,17 +50,13 @@ unavailable=()
 pattern=$(IFS='|'; echo "${terms[*]}")
 
 echo "== Злито в main за останні $days днів"
-# A fresh CI checkout often has no `origin/main` — a shallow clone, or a detached HEAD.
-# Falling back keeps the guard useful there instead of declaring the source unavailable.
-base=""
-for candidate in origin/main main HEAD; do
-  if git rev-parse --verify --quiet "$candidate" >/dev/null 2>&1; then base="$candidate"; break; fi
-done
-if [ -z "$base" ]; then
-  unavailable+=("злиті коміти (git log: немає жодної гілки)")
+# Search the actual remote main only. Falling back to local main or HEAD can
+# silently inspect the PR branch itself and falsely label the topic as free.
+if ! git rev-parse --verify --quiet origin/main >/dev/null 2>&1; then
+  unavailable+=("злиті коміти (origin/main недоступний; виконайте git fetch origin main)")
   merged=""
-elif ! merged=$(git log --since="${days} days ago" --pretty='%h %s' "$base" 2>/dev/null); then
-  unavailable+=("злиті коміти (git log)")
+elif ! merged=$(git log --since="${days} days ago" --pretty='%h %s' origin/main 2>/dev/null); then
+  unavailable+=("злиті коміти (git log origin/main)")
   merged=""
 fi
 merged=$(printf '%s\n' "$merged" | grep -Ei "$pattern" || true)
