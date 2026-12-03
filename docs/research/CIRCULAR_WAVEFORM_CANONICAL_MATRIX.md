@@ -3,9 +3,9 @@
 **Дата:** 2026-12-03  
 **Координація:** [Issue #253](https://github.com/juv4uk/natural-tuner/issues/253)  
 **Канонічні сценарії:** [PR #262 — src/core/visual-modes.ts](https://github.com/juv4uk/natural-tuner/pull/262)  
-**Кандидат осцилограми:** [PR #267](https://github.com/juv4uk/natural-tuner/pull/267)  
-**Phase-smear gate:** [PR #268](https://github.com/juv4uk/natural-tuner/pull/268)  
-**Альтернативна PCM-лабораторія:** [PR #260](https://github.com/juv4uk/natural-tuner/pull/260)
+**Канонічна PCM-осцилограма:** [Draft PR #260](https://github.com/juv4uk/natural-tuner/pull/260)  
+**Перенесені залежні доповнення:** #269 (виміряний report), #270 (phase-smear policy) — закриті після перенесення в #260.  
+**Закриті паралельні спроби:** [PR #267](https://github.com/juv4uk/natural-tuner/pull/267), [PR #268](https://github.com/juv4uk/natural-tuner/pull/268)
 
 ## 1. Мета і межі
 
@@ -76,3 +76,8 @@
 - **#260** — моя незалежна лабораторія з фазово-коректним синтезом, AnalyserNode, reusable typed buffers та 17 тестами. На актуальному head 58c8199 CI, PR overlap і Android debug успішні. Залишаю її Draft як альтернативний дослідницький матеріал, не як другий production renderer.
 
 Цей звіт є модельним порівнянням на узгоджених сценаріях; числа не є вимірюванням кімнатного звуку або фізичного телефону.
+
+
+## Статус координації PR після зведення
+
+Поточна домовленість Issue #253: #260 є єдиною канонічною PCM-осцилограмою і лишається Draft. #267/#268 закриті як паралельні гілки; #269/#270 перенесені в #260 і закриті. #260 не зливався в main. У його поточній гілці foldConsistency додатково захищена від DC-only та sub-threshold AC входу, а документацію переміщено в окремі docs/research/ шляхи.
