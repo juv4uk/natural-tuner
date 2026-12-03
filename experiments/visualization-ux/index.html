@@ -120,6 +120,15 @@
     .mode-note { margin: 14px 0 0; color: var(--muted); font-size: .82rem; }
     .access-note { color: var(--muted); font-size: .82rem; margin: 10px 0 0; }
     .state-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); color: var(--muted); font-size: .84rem; }
+    .readout-demo { margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.035); }
+    .readout-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
+    .readout-heading strong { font-size: .88rem; }
+    .readout-badge { color: var(--warn); font-size: .72rem; font-weight: 700; }
+    .readout-values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+    .readout-values > div { min-width: 0; padding: 8px 10px; border-radius: 9px; background: var(--panel-2); }
+    .readout-values dt { color: var(--muted); font-size: .72rem; }
+    .readout-values dd { margin: 2px 0 0; color: var(--text); font-size: clamp(.98rem, 2.4vw, 1.22rem); font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .readout-disclaimer { margin: 9px 0 0; color: var(--muted); font-size: .72rem; line-height: 1.4; }
     .state-dot { width: 8px; height: 8px; display: inline-block; background: var(--warn); border-radius: 50%; margin-right: 7px; }
     .research-boundary { color: var(--muted); font-size: .82rem; }
     .research-boundary p { margin: 0 0 8px; }
@@ -231,6 +240,19 @@
               <div class="answer" id="preview-answer"><strong>Читаємо:</strong> стабільна нота утворює майже пряму радіальну доріжку.</div>
             </div>
           </div>
+
+          <section class="readout-demo" id="shared-readout" role="group" aria-label="Постійний числовий відлік, демонстраційні значення">
+            <div class="readout-heading">
+              <strong>Числовий відлік</strong>
+              <span class="readout-badge">Демо · статичні дані</span>
+            </div>
+            <dl class="readout-values">
+              <div><dt>Нота</dt><dd id="readout-note">A4</dd></div>
+              <div><dt>Основна частота F₀</dt><dd id="readout-frequency">440,00 Гц</dd></div>
+              <div><dt>Відхилення</dt><dd id="readout-cents">+0,0¢</dd></div>
+            </dl>
+            <p class="readout-disclaimer">A4 / 440 Гц / +0,0¢ — лише постійний приклад для перевірки компонування; це не live-вимір і не активний профіль строю.</p>
+          </section>
 
           <section class="legend" id="legend" aria-labelledby="legend-title">
             <h3 id="legend-title">Легенда активного режиму</h3>
