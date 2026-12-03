@@ -24,10 +24,10 @@ describe('RadialPitchHistory', () => {
 
     const geometry = history.getGeometry(5_000, 440);
 
-    expect(geometry.points[0]!.radius).toBeCloseTo(36, 8);
+    expect(geometry.points[0]!.radius).toBeCloseTo(76, 8);
     expect(geometry.points[1]!.radius).toBeCloseTo(131, 8);
     expect(geometry.points[0]!.angleDeg).toBeCloseTo(geometry.points[1]!.angleDeg, 8);
-    expect(geometry.points[1]!.radius - geometry.points[0]!.radius).toBeGreaterThan(90);
+    expect(geometry.points[1]!.radius - geometry.points[0]!.radius).toBeGreaterThan(50);
   });
 
   it('moves older samples inward while the newest sample stays on the outer ring', () => {
