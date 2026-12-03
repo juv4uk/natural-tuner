@@ -51,7 +51,7 @@ const DEFAULT_OPTIONS: Required<RadialPitchHistoryOptions> = {
   maxGapMs: 180,
   minFrequencyHz: 20,
   maxFrequencyHz: 4_000,
-  innerRadius: 36,
+  innerRadius: 76,
   outerRadius: 131,
   centerX: 180,
   centerY: 180,
