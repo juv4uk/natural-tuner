@@ -104,6 +104,12 @@ describe('ізольований UX-прототип режимів візуал
   });
 
 
+  it('gives the 320px readout enough room for the frequency unit and cents value', () => {
+    expect(html).toContain('@media (max-width: 360px)');
+    expect(html).toContain('.readout-values > div:nth-child(2) { grid-column: 2; grid-row: 1; }');
+    expect(html).toContain('.readout-values > div:nth-child(3) { grid-column: 1 / -1; }');
+  });
+
   it('keeps a clearly labelled illustrative note, F0 and cents readout outside the mode renderer', () => {
     expect(html).toContain('id="shared-readout"');
     expect(html).toContain('id="readout-note"');
