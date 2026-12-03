@@ -266,6 +266,15 @@ describe('shared scenario contract (#253)', () => {
     expect(VISUAL_SCENARIOS.map((s) => s.id).sort()).toEqual([...expected].sort());
   });
 
+  it('stops emitting pitch samples when the canonical dropout begins', () => {
+    const scenario = VISUAL_SCENARIOS.find((item) => item.id === 'dropout');
+    expect(scenario).toBeDefined();
+    expect(scenario!.durationMs).toBeGreaterThan(scenario!.dropoutAtMs!);
+    const samples = scenarioSamples(scenario!);
+    expect(samples.at(-1)!.tMs).toBeLessThan(scenario!.dropoutAtMs!);
+    expect(holdRingState(samples, { nowMs: scenario!.dropoutAtMs! + 300 }).verdict).toBe('silent');
+  });
+
   it('keeps harmonic-rich-stable-f0 at a constant pitch', () => {
     // The whole point of the scenario: if the pitch moved, it could not show that
     // a timbre change is not a tuning change.
