@@ -7,7 +7,6 @@
  * dashed reference circle. Pause is separately checked after its 2.6 s dropout.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
