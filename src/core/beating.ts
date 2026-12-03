@@ -51,7 +51,14 @@ export interface BeatingReport {
 }
 
 export interface BeatingOptions {
-  /** Highest harmonic considered. Default 12. */
+  /**
+   * Highest harmonic considered. Default 16.
+   *
+   * The default must reach 15 so that 15/8 - the major seventh of the table - can
+   * be seen to coincide. Ratios whose simplest pair needs higher harmonics (45/32
+   * needs 45 and 32) cannot coincide inside any practical window, which is exactly
+   * why a tritone is rough rather than consonant.
+   */
   maxHarmonic?: number;
   /**
    * Partials further apart than this many cents are not treated as a beat pair.
@@ -81,7 +88,7 @@ export function beatingBetween(
   upperHz: number,
   options: BeatingOptions = {},
 ): BeatingReport {
-  const maxHarmonic = options.maxHarmonic ?? 12;
+  const maxHarmonic = options.maxHarmonic ?? 16;
   const windowCents = options.windowCents ?? 50;
 
   for (const [label, value] of [
@@ -118,16 +125,18 @@ export function beatingBetween(
 
   partials.sort((a, b) => a.lowerHarmonic + a.upperHarmonic - (b.lowerHarmonic + b.upperHarmonic));
 
-  // The lowest pair decides the interval: 3:2 for a fifth, 5:4 for a major third.
-  // If that pair coincides, the interval is in tune, whatever the upper partials do.
+  // A coincident partial pair anywhere in the window means the interval IS that
+  // ratio, and a ratio that coincides is consonant - 9/5 has its coincidence at
+  // harmonics 9 and 5 even though a lower near-miss (7:4) sits inside the window.
+  // Only when nothing coincides does the lowest pair decide the beat rate.
+  const coincident = partials.some((p) => p.beatHz <= 1e-9);
   const deciding = partials[0] ?? null;
-  const consonant = deciding !== null && deciding.beatHz <= 1e-9;
   const inBand = partials.filter((p) => p.withinCriticalBand && p.beatHz > 1e-9);
 
   return {
     partials,
-    audible: deciding === null || consonant ? null : deciding,
-    slowestBeatHz: deciding === null || consonant ? null : deciding.beatHz,
+    audible: coincident || deciding === null ? null : deciding,
+    slowestBeatHz: coincident || deciding === null ? null : deciding.beatHz,
     roughnessCount: inBand.length,
   };
 }
