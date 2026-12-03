@@ -92,7 +92,7 @@ try {
     timeout: 60_000,
   });
 
-  const modes = await page.$eval('#mode option', (options) =>
+  const modes = await page.$$eval('#mode option', (options) =>
     options.map((option) => option.value));
   const signals = await page.$$eval('#scenario option', (options) =>
     options.map((option) => option.value));
@@ -173,7 +173,7 @@ try {
         }
 
         const explicitlyUnlocked =
-          /^Unlocked\\b/i.test(result.status) ||
+          /^Unlocked\b/i.test(result.status) ||
           /Немає сигналу|Немає періодичної форми/.test(result.status);
         if (explicitlyUnlocked) {
           if (result.waveformPixels !== 0) {
