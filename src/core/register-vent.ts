@@ -111,3 +111,37 @@ export function secondRegisterFrequency(lowestFrequencyHz: number): number {
   assertPositive(lowestFrequencyHz, 'Найнижча частота');
   return lowestFrequencyHz * 3;
 }
+
+/**
+ * What an open tone hole at a given distance from the reed does to the pitch.
+ *
+ * An open hole ends the air column there, so the sounding length becomes that distance
+ * and the frequency is c/(4x). This is the plain tone-hole rule, and it is what makes the
+ * difference between the two jobs a hole under the thumb can do:
+ *
+ *   - at L/3 it gives 3.00 times the fundamental, a twelfth;
+ *   - at L/2 it gives 2.00 times, an octave.
+ *
+ * Erik the Flutemaker's bamboo saxes and quenas use the second: their back hole is
+ * documented as "high Do", the octave above the all-closed note.
+ */
+export function toneHoleFrequency(lengthMm: number, holeFromReedMm: number): number {
+  assertPositive(lengthMm, 'Ефективна довжина');
+  assertPositive(holeFromReedMm, 'Відстань отвору від язичка');
+  if (holeFromReedMm >= lengthMm) {
+    throw new RangeError('Отвір мусить бути ближче до язичка, ніж відкритий кінець.');
+  }
+  return SPEED_OF_SOUND_MM_PER_S / (4 * holeFromReedMm);
+}
+
+/** The all-closed note: a quarter wavelength in the tube. */
+export function tubeFundamentalFrequency(lengthMm: number): number {
+  assertPositive(lengthMm, 'Ефективна довжина');
+  return SPEED_OF_SOUND_MM_PER_S / (4 * lengthMm);
+}
+
+/** Position of a hole that sounds the octave above the all-closed note. */
+export function octaveToneHoleFromReedMm(lengthMm: number): number {
+  assertPositive(lengthMm, 'Ефективна довжина');
+  return lengthMm / 2;
+}
