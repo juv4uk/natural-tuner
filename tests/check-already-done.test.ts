@@ -29,26 +29,45 @@ function run(term: string, path?: string): { code: number; output: string } {
 }
 
 /**
- * A `gh` that always fails, standing in for an API outage or a blocked network.
+ * A fake `git` that makes the checked branch explicit and independent of CI checkout refs.
  */
+function fakeGit(dir: string, hasOriginMain = true): void {
+  const file = join(dir, 'git');
+  const exitForMain = hasOriginMain ? '0' : '1';
+  const source = [
+    '#!/usr/bin/env bash',
+    'if [ "$1" = "rev-parse" ] && [ "$4" = "origin/main" ]; then exit ' + exitForMain + '; fi',
+    'if [ "$1" = "log" ] && [ "$4" = "origin/main" ]; then exit ' + exitForMain + '; fi',
+    'exit 1',
+    ''
+  ].join('\\n');
+  writeFileSync(file, source);
+  chmodSync(file, 0o755);
+}
+
+/** A `gh` outage, while `git origin/main` remains available. */
 function brokenGh(): string {
   const dir = mkdtempSync(join(tmpdir(), 'broken-gh-'));
   const file = join(dir, 'gh');
-  writeFileSync(file, '#!/usr/bin/env bash\necho "HTTP 503" >&2\nexit 1\n');
+  writeFileSync(file, '#!/usr/bin/env bash\\necho "HTTP 503" >&2\\nexit 1\\n');
   chmodSync(file, 0o755);
+  fakeGit(dir);
   return dir;
 }
 
-/**
- * A `gh` that answers, with nothing. Without this the "clean topic" case would depend on
- * whether CI happens to have an authenticated gh — and it does not, which is how this
- * test failed the first time it ran on a runner instead of here.
- */
+/** A healthy `gh` with empty results and a deterministic empty origin/main log. */
 function emptyGh(): string {
   const dir = mkdtempSync(join(tmpdir(), 'empty-gh-'));
   const file = join(dir, 'gh');
-  writeFileSync(file, '#!/usr/bin/env bash\necho "[]"\n');
+  writeFileSync(file, '#!/usr/bin/env bash\\necho "[]"\\n');
   chmodSync(file, 0o755);
+  fakeGit(dir);
+  return dir;
+}
+
+function missingMainGh(): string {
+  const dir = emptyGh();
+  fakeGit(dir, false);
   return dir;
 }
 
@@ -73,12 +92,12 @@ describe('check-already-done', () => {
     expect(result.output).toContain('відкриті задачі');
   });
 
-  it('falls back to another branch when origin/main is absent, as in a fresh CI clone', () => {
-    // A shallow checkout has no `origin/main`. Declaring the source unavailable there
-    // would make the guard useless exactly where it runs on every pull request.
-    const result = run('цієїтемиточнонемає12345', emptyGh());
-    expect(result.output).not.toContain('немає жодної гілки');
-    expect(result.code).toBe(0);
+  it('refuses to say a topic is free when origin/main is unavailable', () => {
+    // HEAD may be the PR itself. Inspecting it as a fallback would check the wrong branch.
+    const result = run('цієїтемиточнонемає12345', missingMainGh());
+    expect(result.output).toContain('origin/main недоступний');
+    expect(result.output).not.toContain('схоже, тема вільна');
+    expect(result.code).toBe(3);
   });
 
   it('still reports what it did find when another source failed', () => {
