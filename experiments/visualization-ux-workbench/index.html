@@ -194,7 +194,7 @@
         </div>
 
         <div class="control two-col" id="waveControl" hidden>
-          <div><label for="waveStyle">Геометрія хвилі</label><select id="waveStyle"><option value="polar">Polar waveform</option><option value="locked">Phase-locked</option><option value="portrait">Phase portrait</option></select></div>
+          <div><label for="waveStyle">Геометрія хвилі</label><select id="waveStyle"><option value="polar">Polar waveform</option><option value="locked">Phase-locked · tracked F0</option><option value="portrait">Phase portrait</option></select></div>
           <div><label for="waveWindow">Часове вікно</label><select id="waveWindow"><option value="10">10 мс</option><option value="20" selected>20 мс</option><option value="40">40 мс</option></select></div>
         </div>
 
@@ -237,7 +237,7 @@
       const STEP_MS = 25;
       const modeInfo = {
         pitch: { title: "Історія висоти", tag: "РЕЖИМ A · PITCH", desc: "Кут — абсолютна висота на чинному циферблаті; радіус — вік вимірювання. Нова точка зовні, стара рухається до центра.", hint: "<strong>Режим A.</strong> Стабільна нота має утворювати майже пряму радіальну лінію. Вібрато хвилює кут; глісандо повертає слід. Це не осцилограма." },
-        wave: { title: "Кругова осцилограма", tag: "РЕЖИМ B · RAW AUDIO", desc: "Відображає форму сигналу з аудіосемплів. Перемикайте часову полярну хвилю, один фазово синхронізований цикл або фазовий портрет.", hint: "<strong>Сирі семпли.</strong> Гармоніки змінюють контур хвилі навіть за незмінної основної частоти. Цей режим не бере форму хвилі з результату YIN." },
+        wave: { title: "Кругова осцилограма", tag: "РЕЖИМ B · RAW AUDIO", desc: "Відображає форму сигналу з аудіосемплів. Для phase-lock потрібна впевнена фактична F0 трекера (trackedF0Hz), не цільова частота; без неї стан має бути unlocked.", hint: "<strong>Сирі семпли.</strong> Гармоніки змінюють контур хвилі навіть за незмінної F0. Phase-locked для форми/тембру використовує впевнену trackedF0Hz, а не targetF0Hz; phase error до цілі — окрема діагностика. Цей режим не бере форму хвилі з результату YIN." },
         hold: { title: "Утримання ноти", tag: "АНАЛІЗ · HOLD", desc: "Частка всього часового вікна, протягом якої частота лишалася в заданому допуску. Пропуски сигналу не зараховуються як успішне утримання.", hint: "<strong>Показник утримання.</strong> Дуга відображає частку часу в межах допуску; числовий відсоток потрібен, бо сама довжина дуги не дає точного значення." },
         vibrato: { title: "Вібрато", tag: "АНАЛІЗ · VIBRATO", desc: "Кут кодує час циклу історії, радіальне відхилення — cents від цільової ноти. Глибину й швидкість слід показувати окремими числами.", hint: "<strong>Не плутати з дрейфом.</strong> Для реальної оцінки потрібне відокремлення повільного тренду від періодичного коливання; макет показує форму відхилення, а не доводить оцінку вібрато." },
         spectrum: { title: "Круговий спектр", tag: "АНАЛІЗ · TIMBRE", desc: "Кут кожного променя відповідає номеру гармоніки, довжина — її відносній амплітуді. Це карта тембру, не карта висоти.", hint: "<strong>Тембр окремо від висоти.</strong> Основну частоту треба підписувати незалежно; не можна читати номер гармоніки як ноту на циферблаті." }
@@ -403,7 +403,7 @@
           drawRings([46,92,138],[]);
           el("line",{x1:38,y1:180,x2:322,y2:180,stroke:colors.grid});
           el("line",{x1:180,y1:38,x2:180,y2:322,stroke:colors.grid});
-          const lagPhase = 2*Math.PI*frequency*(1/(4*TARGET_HZ));
+          const lagPhase = 2*Math.PI*frequency*(1/(4*frequency));
           for(let i=0;i<720 && signalAvailable;i++){
             const phase = i/720*2*Math.PI*frequency*windowSec*3;
             const envelope = state.scenario === "attack" ? Math.min(1,(i/720)/.12) : 1;
