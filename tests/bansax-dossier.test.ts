@@ -38,19 +38,18 @@ describe('Bansax instrument dossier', () => {
   });
 
   it('keeps both thumbs as supports and defers rear thumb holes from the baseline', () => {
-    for (const fact of [
+    const facts = [
       '6 передніх',
       '0 задніх отворів під великі пальці',
-      'Обидва великі пальці — опори',
+      'Обидва великі пальці залишаються опорами корпуса',
       '1 нижній',
       'окрема гіпотеза',
       'ще не просвердлений',
       'один верхній thumb-hole',
       'BANSAX_THUMB_HOLES_RESEARCH.md',
       'Паннала́ла Ґоша',
-    ]) {
-      expect(html).toContain(fact);
-    }
+    ];
+    expect(facts.every((fact) => html.includes(fact))).toBe(true);
   });
 
   it('separates tuning targets from user-reported acoustic observations', () => {
