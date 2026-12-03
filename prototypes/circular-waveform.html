@@ -83,6 +83,10 @@ let lastFrameTime = 0;
 let fps = 0;
 let micStream = null;
 let micBuffer = null;
+// The capture rate is NOT the rate the synthetic signals are generated at, and assuming
+// it is was a real bug: the browser ran at 44.1 kHz while the code assumed 48 kHz, so the
+// portrait delay and the locked period were both wrong by 9%. Read it, never assume it.
+let captureRate = RATE;
 
 // ---------- signals ----------
 function makeSignal(kind, t) {
@@ -206,6 +210,40 @@ function radiusSpread(points) {
   return max - min;
 }
 
+// Display-only pitch estimate for the live path. The app already has YIN/MPM/AC; this is
+// here so the prototype can show something without pulling in the whole detector.
+function estimateFundamental(buffer) {
+  const n = buffer.length;
+  const minLag = Math.max(2, Math.floor(captureRate / 1200));
+  const maxLag = Math.min(Math.floor(captureRate / 80), Math.floor(n / 2));
+  // Normalised autocorrelation, not raw: a raw sum prefers long lags and lands on
+  // sub-octaves. Dividing by the energy of both windows removes that bias.
+  const scores = [];
+  for (let lag = minLag; lag < maxLag; lag += 1) {
+    let num = 0, e1 = 0, e2 = 0;
+    for (let i = 0; i < n - lag; i += 1) {
+      num += buffer[i] * buffer[i + lag];
+      e1 += buffer[i] * buffer[i];
+      e2 += buffer[i + lag] * buffer[i + lag];
+    }
+    const den = Math.sqrt(e1 * e2) || 1;
+    scores.push({ lag, value: num / den });
+  }
+  if (scores.length === 0) return 440;
+  let best = 0;
+  for (const s of scores) if (s.value > best) best = s.value;
+  // Take the FIRST peak that is close to the best: the first one is the fundamental,
+  // later ones are its multiples.
+  for (let i = 1; i < scores.length - 1; i += 1) {
+    const s = scores[i];
+    if (s.value > 0.85 * best && s.value >= scores[i - 1].value && s.value >= scores[i + 1].value) {
+      return captureRate / s.lag;
+    }
+  }
+  const top = scores.reduce((a, b) => (b.value > a.value ? b : a));
+  return captureRate / top.lag;
+}
+
 // ---------- drawing ----------
 function draw() {
   const now = performance.now();
@@ -224,15 +262,42 @@ function draw() {
   ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R); ctx.stroke();
 
   if (micStream && micBuffer && !frozen) {
-    // Live samples, drawn with the same geometry as the synthetic ones.
-    const points = [];
-    const count = Math.min(DISPLAY_SAMPLES, micBuffer.length);
-    for (let i = 0; i < count; i += 1) {
-      const value = micBuffer[micBuffer.length - count + i];
-      const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
-      points.push(pointAt(angle, value));
+    // Live samples go through the SAME three geometries as the synthetic ones. Drawing
+    // them all the same way would make the mode selector a lie whenever the microphone
+    // is on — and that is exactly the case a musician uses.
+    const buffer = micBuffer.slice(-DISPLAY_SAMPLES);
+    let points;
+    if (modeSelect.value === 'portrait') {
+      const delay = Math.max(1, Math.round(captureRate / (4 * estimateFundamental(buffer))));
+      // Start at `delay`: the first samples have no partner behind them, and padding them
+      // with zero drags the loop through the origin, which looks like distortion.
+      points = buffer.slice(delay).map((value, index) => {
+        const earlier = buffer[index];
+        return [Math.max(-1, Math.min(1, value)), Math.max(-1, Math.min(1, earlier))];
+      });
+    } else if (modeSelect.value === 'locked') {
+      // Exactly one period of samples, so the circle is traced once. Feeding several
+      // periods smears the curve over itself and the picture stops meaning anything.
+      const f0 = estimateFundamental(buffer);
+      const periodSamples = Math.max(8, Math.round(captureRate / f0));
+      const onePeriod = buffer.slice(-periodSamples);
+      points = onePeriod.map((value, index) => {
+        const turns = index / onePeriod.length;
+        return pointAt(turns * Math.PI * 2 - Math.PI / 2, value);
+      });
+    } else {
+      points = buffer.map((value, index) => {
+        const angle = (index / buffer.length) * Math.PI * 2 - Math.PI / 2;
+        return pointAt(angle, value);
+      });
+    }
+    if (!frozen) {
+      document.getElementById('motion').textContent = traceDistance(lastTrace, points).toFixed(3);
+      lastTrace = points;
     }
     render(points, cx, cy, R);
+    document.getElementById('f0').textContent = estimateFundamental(buffer).toFixed(1) + ' Гц';
+    document.getElementById('spread').textContent = radiusSpread(points).toFixed(3);
   } else {
     const t0 = frozen ? started : (now - started) / 1000;
     const points = buildTrace(signalSelect.value, t0, DISPLAY_SAMPLES);
@@ -281,6 +346,7 @@ micButton.addEventListener('click', async () => {
   try {
     micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
     const audio = new AudioContext();
+    captureRate = audio.sampleRate;
     const source = audio.createMediaStreamSource(micStream);
     const analyser = audio.createAnalyser();
     analyser.fftSize = 2048;
