@@ -1183,3 +1183,14 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 
 .ornament-table tr[data-verdict='sustained'] td:last-child { color: var(--accent-strong); }
 .ornament-table tr[data-verdict='fell-back'] td:last-child { color: #d9534f; }
+
+/* План отворів: та сама родина, що й вердикт довжин — число з рішенням. */
+.bore-plan {
+  margin: 0 0 12px;
+  font-size: .86rem;
+  line-height: 1.5;
+}
+
+.bore-plan[data-verdict='ok'] { color: var(--muted); }
+.bore-plan[data-verdict='more-holes'] { color: var(--accent-strong); }
+.bore-plan[data-verdict='impossible'] { color: #d9534f; font-weight: 600; }
