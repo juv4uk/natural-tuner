@@ -89,6 +89,14 @@
 .analysis-evidence-line + .analysis-evidence-line { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .analysis-evidence-line strong { color: var(--text); font-size: .68rem; }
 .analysis-evidence-line span { color: var(--muted); font-size: .67rem; overflow-wrap: anywhere; }
+.analysis-factor-conditions {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: .64rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
 .analysis-factor-value {
   display: block;
   margin-top: 4px;

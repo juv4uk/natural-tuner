@@ -234,7 +234,7 @@ try {
   check(comparison.includes('+3,50 Гц'), 'median frequency delta is incorrect');
   check(comparison.includes('+33,8 ¢'), 'cents delta is incorrect');
   check(comparison.includes('Повні групи'), 'three-repeat groups were not marked complete');
-  check(comparison.includes('Немає базової групи'), 'mode without a baseline was not flagged');
+  check(comparison.includes('Немає бази з ідентичними умовами'), 'mode without a baseline in the same conditions was not flagged');
   check(comparison.includes('придатна частота 3/3'), 'usable frequency coverage was not shown');
   check(comparison.includes('мікрофон 2/3 (без змін 1, редаг. 1)'),
     'baseline microphone provenance/edit counts were not shown');
