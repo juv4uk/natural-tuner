@@ -51,6 +51,11 @@ describe('UI contract', () => {
     expect(main).toContain('frequencyToDialAngle(frequencyHz, dialReferenceC4Hz)');
   });
 
+  it('uses large note labels on the dial for desktop and mobile', () => {
+    expect(css).toMatch(/\\.dial-note-label \\{[^}]*font-size:\\s*16px;[^}]*font-weight:\\s*800;/);
+    expect(css).toMatch(/@media \\(max-width: 640px\\) \\{[^}]*\\.dial-note-label \\{\\s*font-size: 14px;/);
+    expect(css).toMatch(/\\.dial-note-label \\{[^}]*stroke-width:\\s*3px;/);
+  });
   it('provides profile JSON import and export controls', () => {
     expect(html).toContain('id="export-profile"');
     expect(html).toContain('id="import-profile"');
