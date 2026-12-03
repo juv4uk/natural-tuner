@@ -33,6 +33,15 @@ describe('Visualization mode UX prototype', () => {
     expect(html).toContain('±25 cents');
   });
 
+  it('separates a multi-cycle polar time window from a tracked-F0 one-period crop', () => {
+    expect(html).toContain('id="wave-window"');
+    expect(html).toContain('20 ms · часове вікно');
+    expect(html).toContain('Один період · tracked F0');
+    expect(scriptSource).toContain('1 / trackedF0Hz');
+    expect(scriptSource).toContain('state.waveWindow');
+    expect(scriptSource).toContain('фігура може обертатися');
+  });
+
   it('uses accessible tabs with keyboard navigation and mode-specific panel', () => {
     expect(html).toContain('role="tablist"');
     expect(html).toContain('role="tab"');
