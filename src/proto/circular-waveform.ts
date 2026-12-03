@@ -469,22 +469,54 @@ export function phasePortraitPoints(
  * При 440 Гц, похибці 5 центів і вікні 0.5 с це 0.64 циклу — форма зникає
  * повністю. Виміряно: 0.40 при номінальному еталоні проти 0.99 при виміряному.
  */
+/**
+ * Fold consistency measures how well PCM repeats when folded at a supplied
+ * tracked F0. This is a display-quality gate, not a pitch detector or tuning
+ * verdict. DC is removed before folding so a constant offset cannot masquerade
+ * as a perfectly repeatable waveform.
+ *
+ * Returns 0 for silence, DC-only input, sub-threshold AC, or a window shorter
+ * than one period. Non-finite PCM is rejected rather than producing a plausible
+ * score.
+ */
 export function foldConsistency(
   samples: Float32Array,
   fundamentalHz: number,
   sampleRate: number,
   bins = 128,
+  minimumAcRms = 1e-4,
 ): number {
-  if (!Number.isFinite(fundamentalHz) || fundamentalHz <= 0) {
-    throw new RangeError('Основна частота мусить бути додатним числом.');
-  }
-  if (!Number.isFinite(sampleRate) || sampleRate <= 0) {
-    throw new RangeError('Частота дискретизації мусить бути додатним числом.');
-  }
+  assertPositiveFinite(fundamentalHz, 'Tracked fundamental frequency');
+  assertPositiveFinite(sampleRate, 'Sample rate');
   if (!Number.isSafeInteger(bins) || bins < 8) {
-    throw new RangeError('Потрібно щонайменше вісім бінів.');
+    throw new RangeError('At least eight phase bins are required.');
+  }
+  if (!Number.isFinite(minimumAcRms) || minimumAcRms < 0) {
+    throw new RangeError('Minimum AC RMS must be finite and non-negative.');
   }
   if (samples.length === 0) return 0;
+
+  let mean = 0;
+  for (let index = 0; index < samples.length; index += 1) {
+    const value = samples[index]!;
+    if (!Number.isFinite(value)) {
+      throw new RangeError('PCM samples must all be finite.');
+    }
+    mean += value;
+  }
+  mean /= samples.length;
+
+  // Gate on the AC component, not the raw input peak. A constant non-zero DC
+  // signal must never receive a high score merely because every phase bin is equal.
+  let acSumSquares = 0;
+  let acPeak = 0;
+  for (let index = 0; index < samples.length; index += 1) {
+    const ac = samples[index]! - mean;
+    acSumSquares += ac * ac;
+    acPeak = Math.max(acPeak, Math.abs(ac));
+  }
+  const acRms = Math.sqrt(acSumSquares / samples.length);
+  if (acRms < minimumAcRms || acPeak === 0) return 0;
 
   const period = sampleRate / fundamentalHz;
   const cycles = Math.floor(samples.length / period);
@@ -499,24 +531,27 @@ export function foldConsistency(
 
   for (let index = 0; index < samples.length; index += 1) {
     const bin = binOf(index % period);
-    sums[bin] += samples[index]!;
+    sums[bin] += samples[index]! - mean;
     counts[bin] += 1;
   }
 
-  let peak = 0;
+  let foldedPeak = 0;
   for (let bin = 0; bin < bins; bin += 1) {
     if (counts[bin] > 0) sums[bin] /= counts[bin];
-    peak = Math.max(peak, Math.abs(sums[bin]!));
+    foldedPeak = Math.max(foldedPeak, Math.abs(sums[bin]!));
   }
-  if (peak < 1e-6) return 0;
+  if (foldedPeak < minimumAcRms) return 0;
 
   let deviation = 0;
   let compared = 0;
   for (let index = 0; index < samples.length; index += 1) {
-    deviation += Math.abs(samples[index]! - sums[binOf(index % period)]!);
+    const ac = samples[index]! - mean;
+    deviation += Math.abs(ac - sums[binOf(index % period)]!);
     compared += 1;
   }
-  return Math.max(0, 1 - deviation / compared / (peak * 2));
+
+  const score = 1 - deviation / compared / (foldedPeak * 2);
+  return Math.min(1, Math.max(0, score));
 }
 
 /** Скільки циклів змастить фазове захоплення за це вікно. */
@@ -525,10 +560,9 @@ export function foldSmearCycles(
   referenceHz: number,
   windowSeconds: number,
 ): number {
-  if (!Number.isFinite(measuredHz) || !Number.isFinite(referenceHz)) {
-    throw new RangeError('Частоти мусять бути скінченними.');
-  }
-  if (!(windowSeconds > 0)) throw new RangeError('Вікно мусить бути додатним.');
+  assertPositiveFinite(measuredHz, 'Measured frequency');
+  assertPositiveFinite(referenceHz, 'Reference frequency');
+  assertPositiveFinite(windowSeconds, 'Window duration');
   return Math.abs(measuredHz - referenceHz) * windowSeconds;
 }
 
@@ -543,7 +577,9 @@ export function maxWindowSecondsForSmear(
   referenceHz: number,
   budgetCycles = 0.05,
 ): number {
-  if (!(budgetCycles > 0)) throw new RangeError('Бюджет мусить бути додатним.');
+  assertPositiveFinite(measuredHz, 'Measured frequency');
+  assertPositiveFinite(referenceHz, 'Reference frequency');
+  assertPositiveFinite(budgetCycles, 'Phase-smear budget');
   const difference = Math.abs(measuredHz - referenceHz);
   if (difference === 0) return Number.POSITIVE_INFINITY;
   return budgetCycles / difference;
