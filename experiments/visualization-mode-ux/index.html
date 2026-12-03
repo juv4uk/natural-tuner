@@ -406,8 +406,16 @@
               <label for="wave-kind">Форма осцилограми</label>
               <select id="wave-kind">
                 <option value="polar">Polar waveform</option>
-                <option value="locked">Один цикл · phase-locked</option>
+                <option value="locked">Один цикл · phase-locked (tracked F0)</option>
                 <option value="portrait">Phase portrait</option>
+              </select>
+            </div>
+            <div class="control" id="wave-window-control" hidden>
+              <label for="wave-window">Масштаб часової хвилі</label>
+              <select id="wave-window">
+                <option value="single">Один період · tracked F0</option>
+                <option value="20" selected>20 ms · часове вікно</option>
+                <option value="40">40 ms · довше вікно</option>
               </select>
             </div>
             <div class="control control-span" id="duration-control">
@@ -460,8 +468,10 @@
       const scenario = document.getElementById('scenario');
       const traceStyle = document.getElementById('trace-style');
       const waveKind = document.getElementById('wave-kind');
+      const waveWindow = document.getElementById('wave-window');
       const styleControl = document.getElementById('style-control');
       const waveControl = document.getElementById('wave-control');
+      const waveWindowControl = document.getElementById('wave-window-control');
       const durationControl = document.getElementById('duration-control');
       const legend = document.getElementById('legend');
       const legendToggle = document.getElementById('legend-toggle');
@@ -469,7 +479,7 @@
       const reducedMotion = document.getElementById('reduced-motion');
       const statusLine = document.getElementById('status-line');
       const historyDurationButtons = Array.from(document.querySelectorAll('[data-duration]'));
-      const state = { mode: 'history', duration: 5, scenario: 'steady', style: 'line', waveKind: 'polar', color: true, legend: true, reduceMotion: false };
+      const state = { mode: 'history', duration: 5, scenario: 'steady', style: 'line', waveKind: 'polar', waveWindow: '20', color: true, legend: true, reduceMotion: false };
       const C4 = 261.625565;
       const BASE = 440;
       const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -485,7 +495,7 @@
           letter: 'B', kicker: 'Режим B · аудіосемпли', title: 'Кругова осцилограма',
           description: 'Показує форму сигналу з часових аудіосемплів, а не лише список частот від трекера.',
           explanation: 'Цей режим відповідає на питання про форму хвилі й гармонічний склад. Одна й та сама основна частота може мати різну форму через тембр.',
-          rules: ['Семпли мікрофона є джерелом даних; YIN/MPM/AC не малюють форму хвилі.', 'Polar waveform — часове вікно; phase-locked — один період; phase portrait — відношення семплів.', 'Кількість циклів і форма змінюються по-різному; не трактувати їх як cents-відхилення.']
+          rules: ['Семпли мікрофона є джерелом даних; YIN/MPM/AC не малюють форму хвилі.', 'Polar time-window може містити кілька циклів; один період — окремий crop, а не те саме подання.', 'Phase-locked та phase portrait показують форму/тембр, не інтонацію; портрет може обертатися зі зміною фази вікна.']
         },
         hold: {
           letter: 'C', kicker: 'Альтернативний режим · утримання', title: 'Стабільність утримання ноти',
@@ -701,6 +711,7 @@
         clearSvg();
         titleAndDescription('Кругова осцилограма', 'Синтетичне зображення амплітуди аудіосемплів. Тип відображення: ' + state.waveKind + '.');
         const waveformHasHarmonics = state.scenario === 'harmonics' || state.scenario === 'noise';
+        const trackedF0Hz = frequencyAt(1) || BASE;
         const radiusBase = 91;
         add(svg, 'circle', { cx: 160, cy: 160, r: 91, class: 'wave-guide' });
         add(svg, 'circle', { cx: 160, cy: 160, r: 50, class: 'wave-guide' });
@@ -708,8 +719,10 @@
         add(svg, 'line', { x1: 25, y1: 160, x2: 295, y2: 160, class: 'axis' });
         const pts = [];
         const n = state.waveKind === 'locked' ? 512 : 640;
-        const windowSeconds = state.waveKind === 'locked' ? 1 / BASE : 0.02;
-        const lag = Math.max(1, Math.round(48000 / BASE / 4));
+        const windowSeconds = state.waveKind === 'locked' || state.waveWindow === 'single'
+          ? 1 / trackedF0Hz
+          : Number(state.waveWindow) / 1000;
+        const lag = Math.max(1, Math.round(48000 / trackedF0Hz / 4));
         let integratedPhase = 0;
         for (let i = 0; i < n; i += 1) {
           const progress = i / (n - 1);
@@ -723,7 +736,7 @@
           if (state.scenario === 'pause') envelope = 0;
           const wave = waveformValue(phase, waveformHasHarmonics) * envelope;
           if (state.waveKind === 'portrait') {
-            const shifted = waveformValue(phase + (2 * Math.PI * lag * BASE / 48000), waveformHasHarmonics) * envelope;
+            const shifted = waveformValue(phase + (2 * Math.PI * lag * trackedF0Hz / 48000) * (trackedF0Hz / BASE), waveformHasHarmonics) * envelope;
             pts.push({ x: 160 + wave * 105, y: 160 + shifted * 105 });
           } else {
             const angle = state.waveKind === 'locked' ? (i / n) * 360 : (i / n) * 360;
@@ -742,8 +755,10 @@
           text.textContent = 'Тиша';
         }
         const label = add(svg, 'text', { x: 160, y: 294, 'text-anchor': 'middle', fill: '#a8b8c3', 'font-size': 9 });
-        label.textContent = state.waveKind === 'polar' ? 'кут = часове вікно · радіус = амплітуда' :
-          state.waveKind === 'locked' ? '360° = один період F0' : 'X = x[n] · Y = x[n + τ]';
+        label.textContent = state.waveKind === 'polar'
+          ? (state.waveWindow === 'single' ? 'один період tracked F0 · радіус = амплітуда' : (windowSeconds * trackedF0Hz).toFixed(1) + ' періодів · кут = час')
+          : state.waveKind === 'locked' ? '360° = один цикл, phase-locked до tracked F0'
+          : 'X = x[n] · Y = x[n + τ] · фігура може обертатися';
         const waveFrequency = state.scenario === 'pause' ? null : frequencyAt(1);
         const waveCents = waveFrequency === null ? null : 1200 * Math.log2(waveFrequency / BASE);
         return {
@@ -751,7 +766,11 @@
           state: state.scenario === 'pause' ? 'Немає сигналу' : waveformHasHarmonics ? 'Гармоніки' : 'Семпли',
           summary: state.scenario === 'pause'
             ? 'Сигнал відсутній. Форма хвилі не малюється.'
-            : 'Форма сигналу побудована з аудіосемплів. ' + (waveformHasHarmonics ? 'Додані гармоніки змінюють форму, але основна частота в прикладі лишається 440 герц.' : 'Базова частота прикладу — ' + waveFrequency.toFixed(1) + ' герц.')
+            : state.waveKind === 'locked'
+              ? 'Один період ресемплюється на 360° і синхронізується з tracked F0. Це форма/тембр, не відхилення від target F0.'
+              : state.waveKind === 'portrait'
+                ? 'Фазовий портрет порівнює x[n] і x[n+τ]. Контур може обертатися зі зміною початкової фази; він показує форму/періодичність, не інтонацію.'
+                : 'Polar time-window показує ' + (windowSeconds * trackedF0Hz).toFixed(1) + ' періодів. Кілька циклів — це густіше часовe подання для атаки/паузи, а не помилка вимірювання.' + (waveformHasHarmonics ? ' Гармоніки змінюють форму при незмінному F0.' : '')
         };
       }
       function renderHold() {
@@ -876,6 +895,7 @@
         renderLegend();
         styleControl.hidden = state.mode !== 'history';
         waveControl.hidden = state.mode !== 'wave';
+        waveWindowControl.hidden = state.mode !== 'wave' || state.waveKind === 'locked';
         durationControl.hidden = state.mode !== 'history' && state.mode !== 'hold';
         const info = modeInfo[state.mode];
         document.getElementById('mode-panel').setAttribute('aria-labelledby', 'tab-' + state.mode);
@@ -932,6 +952,7 @@
       scenario.addEventListener('change', function () { state.scenario = scenario.value; render(); });
       traceStyle.addEventListener('change', function () { state.style = traceStyle.value; render(); });
       waveKind.addEventListener('change', function () { state.waveKind = waveKind.value; render(); });
+      waveWindow.addEventListener('change', function () { state.waveWindow = waveWindow.value; render(); });
       historyDurationButtons.forEach(function (button) {
         button.addEventListener('click', function () {
           state.duration = Number(button.dataset.duration);
