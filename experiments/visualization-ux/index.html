@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101820">
+  <title>Natural Tuner — UX стенд кругових візуалізацій</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --bg: #101820;
+      --panel: #18242e;
+      --panel-soft: #1d2b36;
+      --line: #2d3d49;
+      --text: #eef4f7;
+      --muted: #9aabb6;
+      --accent: #7dd3c7;
+      --accent-strong: #46b7a5;
+      --warn: #f4b860;
+      --danger: #ee8f8f;
+      --focus: #fff;
+      --target: 44px;
+    }
+    * { box-sizing: border-box; }
+    html { min-width: 320px; background: var(--bg); }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      padding:
+        env(safe-area-inset-top)
+        max(env(safe-area-inset-right), 0px)
+        env(safe-area-inset-bottom)
+        max(env(safe-area-inset-left), 0px);
+      color: var(--text);
+      background: radial-gradient(circle at 50% -10%, #1e3441 0, var(--bg) 48rem);
+    }
+    button, select, input { font: inherit; }
+    button, select, input { accent-color: var(--accent-strong); }
+    button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 3px;
+    }
+    .shell { width: min(100% - 28px, 1040px); margin: 0 auto; padding: 22px 0 42px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px 18px; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -.02em; }
+    .brand-mark { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 9px; background: var(--accent); color: #10221f; font-weight: 900; }
+    .eyebrow { margin: 0 0 7px; color: var(--accent); font-size: .68rem; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+    .version { color: var(--muted); font-size: .73rem; text-align: right; }
+    h1 { margin: 22px 0 0; font-size: clamp(1.5rem, 4vw, 2.35rem); line-height: 1.12; letter-spacing: -.045em; }
+    .lead { max-width: 760px; margin: 10px 0 0; color: var(--muted); line-height: 1.55; font-size: .91rem; }
+    .prototype-warning { display: inline-flex; align-items: center; gap: 7px; margin-top: 13px; padding: 7px 11px; border: 1px solid rgba(244,184,96,.35); border-radius: 999px; color: #ffd9a2; background: rgba(150,93,21,.14); font-size: .72rem; font-weight: 700; }
+    .stage-card { margin-top: 20px; padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(145deg, rgba(29,43,54,.97), rgba(22,33,43,.97)); box-shadow: 0 18px 50px rgba(0,0,0,.14); }
+    .stage-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 15px; }
+    .stage-head h2 { margin: 0; font-size: 1.12rem; letter-spacing: -.025em; }
+    .live-state { flex: 0 0 auto; padding: 7px 10px; border-radius: 999px; color: var(--muted); background: #293743; font-size: .7rem; font-weight: 700; }
+    .live-state.is-running { color: #a7f3d0; background: rgba(16,145,107,.2); }
+    .mode-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-bottom: 16px; }
+    .mode-tab {
+      min-width: 0;
+      min-height: var(--target);
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      color: var(--muted);
+      background: #101a22;
+      font-size: .82rem;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    .mode-tab[aria-selected="true"] { color: #10221f; border-color: var(--accent); background: var(--accent); }
+    .mode-select-wrap { display: none; margin-bottom: 14px; }
+    .mode-select-wrap label, .field label, .field > span { display: block; margin-bottom: 7px; color: var(--muted); font-size: .76rem; font-weight: 650; }
+    select, input[type="range"] { width: 100%; }
+    select {
+      min-height: var(--target);
+      padding: 0 12px;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #101a22;
+    }
+    .visual-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, 260px); align-items: center; gap: 22px; }
+    .visual-wrap { display: grid; min-width: 0; justify-items: center; }
+    canvas { display: block; width: min(100%, 440px); aspect-ratio: 1 / 1; height: auto; border-radius: 50%; }
+    .visual-caption { max-width: 560px; margin: 10px 0 0; color: var(--muted); text-align: center; font-size: .74rem; line-height: 1.45; }
+    .mode-summary { padding: 16px; border: 1px solid rgba(125,211,199,.16); border-radius: 14px; background: rgba(125,211,199,.045); }
+    .mode-summary h3 { margin: 0 0 7px; font-size: .98rem; }
+    .mode-summary p { margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.5; }
+    .metric { display: grid; gap: 4px; margin-top: 14px; }
+    .metric span { color: var(--muted); font-size: .68rem; }
+    .metric strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+    .legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 9px 18px; margin: 16px 0 0; padding: 12px 0 0; border-top: 1px solid rgba(255,255,255,.07); }
+    .legend[hidden] { display: none; }
+    .legend-item { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; color: var(--muted); font-size: .72rem; }
+    .legend-mark { display: inline-block; width: 28px; height: 0; border-top: 3px solid var(--accent); }
+    .legend-mark.near { border-top-color: var(--warn); border-top-style: dashed; }
+    .legend-mark.off { border-top-color: var(--danger); border-top-style: dotted; }
+    .legend-mark.wave { width: 12px; height: 12px; border: 2px solid var(--accent); border-radius: 50%; }
+    .legend-mark.hold { width: 13px; height: 13px; border: 3px solid var(--warn); border-top-color: transparent; border-radius: 50%; }
+    .stage-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; margin-top: 16px; padding-top: 13px; border-top: 1px solid rgba(255,255,255,.07); }
+    .status-copy { margin: 0; color: var(--muted); font-size: .72rem; line-height: 1.4; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .button {
+      min-height: var(--target);
+      padding: 0 15px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      color: var(--text);
+      background: #293943;
+      font-size: .78rem;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    .button.primary { color: #10221f; border-color: var(--accent); background: var(--accent); }
+    .button:hover { border-color: var(--accent-strong); }
+    details.settings { margin-top: 15px; border: 1px solid var(--line); border-radius: 14px; background: rgba(16,26,34,.56); }
+    details.settings > summary { min-height: var(--target); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px; color: var(--text); font-size: .82rem; font-weight: 750; cursor: pointer; list-style-position: inside; }
+    .settings-body { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 18px; padding: 14px; border-top: 1px solid var(--line); }
+    .field { min-width: 0; display: grid; align-content: start; gap: 5px; }
+    .field label { margin: 0; }
+    .field input[type="range"] { min-height: var(--target); margin: 0; }
+    .field output { color: var(--text); font-size: .78rem; font-variant-numeric: tabular-nums; }
+    .check-field { display: flex; align-items: center; gap: 9px; min-height: var(--target); color: var(--muted); font-size: .77rem; cursor: pointer; }
+    .check-field input { width: 18px; height: 18px; margin: 0; }
+    .performance { display: flex; flex-wrap: wrap; gap: 7px 15px; margin-top: 12px; color: var(--muted); font-size: .68rem; font-variant-numeric: tabular-nums; }
+    .performance strong { color: var(--text); font-weight: 700; }
+    .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+    .note-card { padding: 14px; border: 1px solid var(--line); border-radius: 13px; background: rgba(24,36,46,.7); }
+    .note-card strong { display: block; margin-bottom: 6px; font-size: .82rem; }
+    .note-card p { margin: 0; color: var(--muted); font-size: .74rem; line-height: 1.5; }
+    .screenreader-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .high-contrast {
+      --accent: #8bd6ff;
+      --accent-strong: #4cc3ff;
+      --warn: #ffe08a;
+      --danger: #ff9da4;
+      --line: #607482;
+      --muted: #c5d1d8;
+      --focus: #fff;
+    }
+    .high-contrast .legend-mark, .high-contrast .mode-tab[aria-selected="true"] { border-width: 4px; }
+    .high-contrast .mode-tab[aria-selected="true"] { color: #061720; }
+    .high-contrast .live-state { outline: 1px solid #c5d1d8; }
+    @media (max-width: 760px) {
+      .visual-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .mode-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 15px; }
+      .mode-summary h3 { grid-column: 1 / -1; margin: 0; }
+      .mode-summary p { grid-column: 1; }
+      .metric { grid-column: 2; grid-row: 2; min-width: 85px; margin: 0; text-align: right; }
+      canvas { width: min(100%, 400px); }
+      .settings-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .shell { width: min(100% - 20px, 1040px); padding-top: 14px; }
+      .topbar { align-items: flex-start; }
+      .version { max-width: 118px; line-height: 1.35; }
+      h1 { margin-top: 18px; font-size: clamp(1.5rem, 7vw, 2rem); }
+      .lead { font-size: .84rem; }
+      .stage-card { padding: 13px; border-radius: 14px; }
+      .stage-head { align-items: flex-start; margin-bottom: 12px; }
+      .stage-head h2 { font-size: 1rem; }
+      .mode-tabs { display: none; }
+      .mode-select-wrap { display: block; }
+      .visual-layout { gap: 10px; }
+      canvas { width: min(100%, 360px); }
+      .mode-summary { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+      .mode-summary h3, .mode-summary p, .metric { grid-column: 1; grid-row: auto; }
+      .metric { display: flex; align-items: baseline; justify-content: space-between; text-align: left; }
+      .legend { justify-content: flex-start; gap: 5px 12px; }
+      .legend-item { font-size: .68rem; }
+      .stage-footer { align-items: stretch; }
+      .status-copy { flex-basis: 100%; }
+      .actions { display: grid; grid-template-columns: 1fr 1fr; }
+      .actions .button { width: 100%; padding: 0 9px; }
+      details.settings > summary { padding: 0 11px; }
+      .settings-body { grid-template-columns: 1fr; gap: 12px; padding: 11px; }
+      .notes { grid-template-columns: 1fr; gap: 8px; }
+      .note-card { padding: 11px; }
+    }
+    @media (max-width: 360px) {
+      .shell { width: calc(100% - 16px); }
+      .stage-card { padding: 10px; }
+      canvas { width: min(100%, 300px); }
+      .prototype-warning { max-width: 100%; border-radius: 11px; line-height: 1.35; }
+    }
+    @media (orientation: landscape) and (max-height: 520px) {
+      .shell { padding-top: 10px; }
+      .visual-layout { grid-template-columns: minmax(0, 1fr) minmax(180px, 220px); }
+      canvas { width: min(100%, 280px); }
+      .notes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell" id="app">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">N</span><span>Natural Tuner</span></div>
+      <div class="version">UX experiment<br>standalone · no mic</div>
+    </header>
+
+    <p class="eyebrow" style="margin-top:22px">VISUALIZATION UX / AGENT 4</p>
+    <h1>Як перемикати <span style="color:var(--accent)">режими звуку</span></h1>
+    <p class="lead">Стенд перевіряє мобільне компонування, перемикачі, легенду, доступність і бюджет перемальовування. Самі візуалізації тут схематичні: аудіо та алгоритми інших агентів не підключені.</p>
+    <div class="prototype-warning"><span aria-hidden="true">●</span> Синтетична демонстрація UX — не вимірювання мікрофона</div>
+
+    <section class="stage-card" aria-labelledby="visual-title">
+      <div class="stage-head">
+        <div>
+          <p class="eyebrow">LIVE VIEW SELECTOR</p>
+          <h2 id="visual-title">Візуалізація звуку</h2>
+        </div>
+        <span class="live-state is-running" id="live-state">Демо активне</span>
+      </div>
+
+      <div class="mode-tabs" role="tablist" aria-label="Режими візуалізації">
+        <button class="mode-tab" type="button" role="tab" id="tab-history" aria-controls="mode-panel" aria-selected="true" tabindex="0" data-mode="history">A · Історія</button>
+        <button class="mode-tab" type="button" role="tab" id="tab-wave" aria-controls="mode-panel" aria-selected="false" tabindex="-1" data-mode="wave">B · Хвиля</button>
+        <button class="mode-tab" type="button" role="tab" id="tab-hold" aria-controls="mode-panel" aria-selected="false" tabindex="-1" data-mode="hold">C · Стабільність</button>
+      </div>
+
+      <div class="mode-select-wrap">
+        <label for="mode-select">Режим візуалізації</label>
+        <select id="mode-select" aria-controls="mode-panel">
+          <option value="history">A · Кругова історія висоти</option>
+          <option value="wave">B · Кругова осцилограма</option>
+          <option value="hold">C · Кільце стабільності</option>
+        </select>
+      </div>
+
+      <div class="visual-layout" id="mode-panel" role="tabpanel" aria-labelledby="tab-history">
+        <div class="visual-wrap">
+          <canvas id="visual" width="640" height="640" aria-hidden="true"></canvas>
+          <p class="visual-caption" id="visual-caption">Схема: висота за кутом, вік виміру за радіусом. Найновіше — назовні.</p>
+        </div>
+        <aside class="mode-summary" aria-label="Пояснення поточного режиму">
+          <h3 id="mode-name">A · Кругова історія</h3>
+          <p id="mode-description">Чи утримує виконавець одну ноту, чи траєкторія дрейфує або коливається?</p>
+          <div class="metric">
+            <span id="metric-label">Приклад висоти</span>
+            <strong id="metric-value">440.0 Hz</strong>
+          </div>
+        </aside>
+      </div>
+
+      <div class="legend" id="legend" aria-label="Умовні позначення">
+        <span class="legend-item"><i class="legend-mark" aria-hidden="true"></i> Стабільно · суцільна</span>
+        <span class="legend-item"><i class="legend-mark near" aria-hidden="true"></i> Відхилення · штрихова</span>
+        <span class="legend-item"><i class="legend-mark off" aria-hidden="true"></i> Розрив · крапкова</span>
+      </div>
+
+      <div class="stage-footer">
+        <p class="status-copy" id="mode-status" aria-live="polite">Режим A: час читається від зовнішнього краю до центра.</p>
+        <div class="actions">
+          <button class="button primary" id="motion-toggle" type="button" aria-pressed="false">Пауза демо</button>
+          <button class="button" id="legend-toggle" type="button" aria-pressed="true">Сховати легенду</button>
+        </div>
+      </div>
+
+      <details class="settings" id="settings" open>
+        <summary>Налаштування перегляду <span aria-hidden="true">⌄</span></summary>
+        <div class="settings-body">
+          <div class="field">
+            <label for="scenario">Синтетичний сценарій</label>
+            <select id="scenario">
+              <option value="stable">Стабільна нота</option>
+              <option value="vibrato">Вібрато</option>
+              <option value="glide">Глісандо / дрейф</option>
+              <option value="gap">Пропуск сигналу</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="history-window">Довжина історії</label>
+            <select id="history-window">
+              <option value="3">3 секунди</option>
+              <option value="5" selected>5 секунд</option>
+              <option value="8">8 секунд</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="frame-rate">Частота перемальовування</label>
+            <select id="frame-rate">
+              <option value="15">15 кадрів/с</option>
+              <option value="24" selected>24 кадри/с</option>
+              <option value="30">30 кадрів/с</option>
+            </select>
+          </div>
+          <label class="check-field"><input id="high-contrast" type="checkbox"> Високий контраст</label>
+          <label class="check-field"><input id="show-legend" type="checkbox" checked> Показувати легенду</label>
+          <label class="check-field"><input id="reduce-motion" type="checkbox"> Зменшити рух (OS / вручну)</label>
+        </div>
+      </details>
+      <div class="performance" aria-label="Показники стенда">
+        <span>Ширина: <strong id="viewport-width">—</strong></span>
+        <span>Canvas: <strong id="canvas-size">—</strong></span>
+        <span>DPR: <strong id="pixel-ratio">—</strong></span>
+        <span>FPS cap: <strong id="fps-cap">—</strong></span>
+        <span>Реальний FPS: <strong id="fps-live">—</strong></span>
+      </div>
+    </section>
+
+    <section class="notes" aria-label="Основні UX правила">
+      <article class="note-card">
+        <strong>Окремі режими</strong>
+        <p>Кожен режим відповідає на своє питання. Перемикач змінює представлення, а не алгоритм вимірювання.</p>
+      </article>
+      <article class="note-card">
+        <strong>Колір не є єдиним кодом</strong>
+        <p>У легенді є назви та різні типи ліній. Високий контраст посилює межі й товщину.</p>
+      </article>
+      <article class="note-card">
+        <strong>Рух під контролем</strong>
+        <p>Демо зупиняється, коли вкладка прихована; є ручна пауза та підтримка prefers-reduced-motion.</p>
+      </article>
+    </section>
+    <p class="lead" style="margin-top:16px;font-size:.74rem">Цей стенд не записує звук, не зберігає історію та не використовує YIN / MPM / автокореляцію. Він перевіряє лише UX оболонки та межі рендерингу.</p>
+    <p class="screenreader-only" id="announcer" role="status" aria-live="polite"></p>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+      const root = document.getElementById("app");
+      const canvas = document.getElementById("visual");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const tabs = Array.from(document.querySelectorAll(".mode-tab"));
+      const mobileSelect = document.getElementById("mode-select");
+      const panel = document.getElementById("mode-panel");
+      const modeName = document.getElementById("mode-name");
+      const modeDescription = document.getElementById("mode-description");
+      const visualCaption = document.getElementById("visual-caption");
+      const metricLabel = document.getElementById("metric-label");
+      const metricValue = document.getElementById("metric-value");
+      const modeStatus = document.getElementById("mode-status");
+      const liveState = document.getElementById("live-state");
+      const announcer = document.getElementById("announcer");
+      const motionToggle = document.getElementById("motion-toggle");
+      const legendToggle = document.getElementById("legend-toggle");
+      const legend = document.getElementById("legend");
+      const showLegend = document.getElementById("show-legend");
+      const reducedMotion = document.getElementById("reduce-motion");
+      const highContrast = document.getElementById("high-contrast");
+      const scenarioSelect = document.getElementById("scenario");
+      const durationSelect = document.getElementById("history-window");
+      const frameRateSelect = document.getElementById("frame-rate");
+      const widthReadout = document.getElementById("viewport-width");
+      const canvasReadout = document.getElementById("canvas-size");
+      const dprReadout = document.getElementById("pixel-ratio");
+      const fpsCapReadout = document.getElementById("fps-cap");
+      const fpsLiveReadout = document.getElementById("fps-live");
+      const systemMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const descriptors = {
+        history: {
+          title: "A · Кругова історія",
+          description: "Чи утримує виконавець одну ноту, чи траєкторія дрейфує або коливається?",
+          caption: "Схема: кут — висота на циферблаті; радіус — вік відліку. Найновіше — назовні.",
+          metric: "Приклад висоти",
+          value: "440.0 Hz",
+          status: "Режим A: час читається від зовнішнього краю до центра."
+        },
+        wave: {
+          title: "B · Кругова осцилограма",
+          description: "Як виглядає форма хвилі за один цикл? Зміна гармонік може змінити контур без зміни основної висоти.",
+          caption: "Схематичний полярний контур. У реальному режимі сюди надходять аудіосемпли, не pitch-оцінки.",
+          metric: "Тестова основна",
+          value: "440.0 Hz",
+          status: "Режим B: показуємо форму звукового сигналу, а не історію висоти."
+        },
+        hold: {
+          title: "C · Кільце стабільності",
+          description: "Яку частку вибраного часового вікна нота залишалася в заданому допуску?",
+          caption: "Схема: дуга — частка часу в межах допуску; текст дублює значення.",
+          metric: "Час у допуску",
+          value: "94%",
+          status: "Режим C: підсумовує стабільність за вікно, а не показує форму хвилі."
+        }
+      };
+      let mode = "history";
+      let size = 320;
+      let dpr = 1;
+      let running = true;
+      let rafId = 0;
+      let lastDraw = 0;
+      let frameCount = 0;
+      let fpsWindowStart = 0;
+      let actualFps = 0;
+      let userReducedMotion = false;
+      let resizeObserver = null;
+
+      function effectiveReducedMotion() {
+        return userReducedMotion || reducedMotion.checked || systemMotion.matches;
+      }
+
+      function currentFpsCap() {
+        const requested = Number(frameRateSelect.value) || 24;
+        const mobileLimit = window.innerWidth <= 560 ? 24 : 30;
+        return Math.min(requested, mobileLimit);
+      }
+
+      function announce(text) {
+        announcer.textContent = text;
+      }
+
+      function setMode(nextMode, focusTab) {
+        if (!descriptors[nextMode]) return;
+        mode = nextMode;
+        tabs.forEach(function (tab) {
+          const selected = tab.dataset.mode === mode;
+          tab.setAttribute("aria-selected", String(selected));
+          tab.tabIndex = selected ? 0 : -1;
+          if (selected && focusTab) tab.focus();
+        });
+        mobileSelect.value = mode;
+        panel.setAttribute("aria-labelledby", "tab-" + mode);
+        const item = descriptors[mode];
+        modeName.textContent = item.title;
+        modeDescription.textContent = item.description;
+        visualCaption.textContent = item.caption;
+        metricLabel.textContent = item.metric;
+        metricValue.textContent = item.value;
+        modeStatus.textContent = item.status;
+        announce(item.title + ". " + item.description);
+        draw(performance.now());
+      }
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener("click", function () { setMode(tab.dataset.mode, false); });
+      });
+      document.querySelector(".mode-tabs").addEventListener("keydown", function (event) {
+        const keys = ["ArrowRight", "ArrowLeft", "Home", "End"];
+        if (!keys.includes(event.key)) return;
+        event.preventDefault();
+        const activeIndex = tabs.findIndex(function (tab) { return tab.dataset.mode === mode; });
+        let nextIndex = activeIndex;
+        if (event.key === "ArrowRight") nextIndex = (activeIndex + 1) % tabs.length;
+        if (event.key === "ArrowLeft") nextIndex = (activeIndex + tabs.length - 1) % tabs.length;
+        if (event.key === "Home") nextIndex = 0;
+        if (event.key === "End") nextIndex = tabs.length - 1;
+        setMode(tabs[nextIndex].dataset.mode, true);
+      });
+      mobileSelect.addEventListener("change", function () { setMode(mobileSelect.value, false); });
+
+      function polarPoint(cx, cy, radius, angle) {
+        return { x: cx + Math.cos(angle) * radius, y: cy + Math.sin(angle) * radius };
+      }
+      function dialAngleForCents(cents) {
+        const inOctave = ((cents % 1200) + 1200) % 1200;
+        return (inOctave / 1200) * Math.PI * 2 - Math.PI / 2;
+      }
+      function scenarioCents(t) {
+        const scenario = scenarioSelect.value;
+        if (scenario === "vibrato") return 22 * Math.sin(t * Math.PI * 2 * 5.2);
+        if (scenario === "glide") return -130 + Math.max(0, Math.min(1, t / 5)) * 260;
+        if (scenario === "gap" && t > 2.1 && t < 3.1) return null;
+        return 5;
+      }
+      function drawBase(cx, cy, radius) {
+        ctx.fillStyle = getComputedStyle(root).getPropertyValue("--panel").trim() || "#18242e";
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius + 25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(154,171,182,.22)";
+        [radius + 19, radius, radius * .48].forEach(function (r) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+        for (let i = 0; i < 12; i += 1) {
+          const angle = (i / 12) * Math.PI * 2 - Math.PI / 2;
+          const a = polarPoint(cx, cy, radius + 4, angle);
+          const b = polarPoint(cx, cy, radius + 17, angle);
+          ctx.strokeStyle = i % 3 === 0 ? "rgba(238,244,247,.65)" : "rgba(154,171,182,.36)";
+          ctx.lineWidth = i % 3 === 0 ? 2 : 1;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+        ctx.fillStyle = "#eef4f7";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "700 " + Math.max(13, radius * .13) + "px system-ui";
+        ctx.fillText(mode === "history" ? "A" : mode === "wave" ? "B" : "C", cx, cy - 5);
+        ctx.font = "500 " + Math.max(9, radius * .055) + "px system-ui";
+        ctx.fillStyle = "#9aabb6";
+        ctx.fillText(mode === "history" ? "PITCH" : mode === "wave" ? "WAVE" : "HOLD", cx, cy + radius * .12);
+      }
+      function drawHistory(cx, cy, radius, timeSec) {
+        const duration = Number(durationSelect.value);
+        const count = Math.min(180, Math.max(72, Math.round(duration * 24)));
+        let previous = null;
+        ctx.lineWidth = highContrast.checked ? 3.5 : 2.5;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        for (let i = 0; i < count; i += 1) {
+          const progress = i / (count - 1);
+          const age = duration * (1 - progress);
+          const cents = scenarioCents(timeSec - age);
+          if (cents === null) { previous = null; continue; }
+          const angle = dialAngleForCents(cents);
+          const r = radius * (.42 + progress * .55);
+          const point = polarPoint(cx, cy, r, angle);
+          if (previous) {
+            ctx.strokeStyle = progress > .74 ? "#7dd3c7" : progress > .33 ? "#f4b860" : "#ee8f8f";
+            if (highContrast.checked) ctx.setLineDash(progress > .74 ? [] : progress > .33 ? [7, 5] : [2, 5]);
+            else ctx.setLineDash([]);
+            ctx.beginPath(); ctx.moveTo(previous.x, previous.y); ctx.lineTo(point.x, point.y); ctx.stroke();
+          }
+          previous = point;
+        }
+        ctx.setLineDash([]);
+        if (scenarioSelect.value === "gap") {
+          ctx.fillStyle = "#f4b860";
+          ctx.font = "600 11px system-ui";
+          ctx.fillText("пропуск = розрив", cx, cy + radius * .27);
+        }
+      }
+      function drawWave(cx, cy, radius, timeSec) {
+        ctx.beginPath();
+        for (let i = 0; i <= 480; i += 1) {
+          const phase = (i / 480) * Math.PI * 2;
+          const base = radius * .7;
+          const harmonic = .12 * Math.sin(phase * 2 + timeSec * 0.2) + .07 * Math.sin(phase * 3);
+          const point = polarPoint(cx, cy, base * (1 + harmonic * 1.35), phase - Math.PI / 2);
+          if (i === 0) ctx.moveTo(point.x, point.y); else ctx.lineTo(point.x, point.y);
+        }
+        ctx.closePath();
+        ctx.lineWidth = highContrast.checked ? 3.3 : 2.3;
+        ctx.strokeStyle = "#7dd3c7";
+        ctx.stroke();
+        ctx.fillStyle = "rgba(125,211,199,.08)";
+        ctx.fill();
+        ctx.fillStyle = "#9aabb6";
+        ctx.font = "500 11px system-ui";
+        ctx.fillText("схема · не з мікрофона", cx, cy + radius * .28);
+      }
+      function drawHold(cx, cy, radius, timeSec) {
+        const percent = scenarioSelect.value === "vibrato" ? .88 : scenarioSelect.value === "glide" ? .56 : scenarioSelect.value === "gap" ? .42 : .94;
+        const start = -Math.PI / 2;
+        const end = start + Math.PI * 2 * percent;
+        ctx.beginPath(); ctx.arc(cx, cy, radius * .66, 0, Math.PI * 2);
+        ctx.lineWidth = Math.max(9, radius * .13); ctx.strokeStyle = "rgba(154,171,182,.18)"; ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, radius * .66, start, end);
+        ctx.lineWidth = Math.max(9, radius * .13);
+        ctx.lineCap = "round";
+        ctx.strokeStyle = highContrast.checked ? "#8bd6ff" : "#7dd3c7";
+        ctx.stroke();
+        ctx.lineCap = "butt";
+        ctx.fillStyle = "#eef4f7";
+        ctx.font = "800 " + Math.max(27, radius * .34) + "px system-ui";
+        ctx.fillText(Math.round(percent * 100) + "%", cx, cy);
+        ctx.fillStyle = "#9aabb6";
+        ctx.font = "500 " + Math.max(10, radius * .075) + "px system-ui";
+        ctx.fillText("у допуску", cx, cy + radius * .22);
+      }
+      function draw(timestamp) {
+        if (!ctx) return;
+        const width = size;
+        const height = size;
+        const cx = width / 2;
+        const cy = height / 2;
+        const radius = Math.max(40, Math.min(width, height) * .37);
+        const seconds = effectiveReducedMotion() ? 0 : timestamp / 1000;
+        ctx.clearRect(0, 0, width, height);
+        drawBase(cx, cy, radius);
+        if (mode === "history") drawHistory(cx, cy, radius, seconds);
+        else if (mode === "wave") drawWave(cx, cy, radius, seconds);
+        else drawHold(cx, cy, radius, seconds);
+      }
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const cssSize = Math.max(1, Math.min(rect.width, rect.height || rect.width));
+        size = cssSize;
+        const maxPixels = 900000;
+        let nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (cssSize * cssSize * nextDpr * nextDpr > maxPixels) {
+          nextDpr = Math.sqrt(maxPixels / (cssSize * cssSize));
+        }
+        dpr = Math.max(1, nextDpr);
+        const backingSize = Math.max(1, Math.round(cssSize * dpr));
+        if (canvas.width !== backingSize || canvas.height !== backingSize) {
+          canvas.width = backingSize;
+          canvas.height = backingSize;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        widthReadout.textContent = Math.round(window.innerWidth) + " px";
+        canvasReadout.textContent = backingSize + "×" + backingSize;
+        dprReadout.textContent = dpr.toFixed(2);
+        fpsCapReadout.textContent = currentFpsCap() + " fps";
+        draw(performance.now());
+      }
+      function updateOptions() {
+        root.classList.toggle("high-contrast", highContrast.checked);
+        legend.hidden = !showLegend.checked;
+        legendToggle.setAttribute("aria-pressed", String(showLegend.checked));
+        legendToggle.textContent = showLegend.checked ? "Сховати легенду" : "Показати легенду";
+        fpsCapReadout.textContent = currentFpsCap() + " fps";
+        if (effectiveReducedMotion()) {
+          if (rafId) cancelAnimationFrame(rafId);
+          rafId = 0;
+          draw(performance.now());
+          liveState.textContent = "Рух зменшено";
+          liveState.classList.remove("is-running");
+        } else if (running && !document.hidden) {
+          liveState.textContent = "Демо активне";
+          liveState.classList.add("is-running");
+          startLoop();
+        }
+        announce("Налаштування оновлено.");
+      }
+      function loop(timestamp) {
+        rafId = 0;
+        if (!running || document.hidden || effectiveReducedMotion()) return;
+        const interval = 1000 / currentFpsCap();
+        if (!lastDraw || timestamp - lastDraw >= interval) {
+          draw(timestamp);
+          lastDraw = timestamp;
+          frameCount += 1;
+        }
+        if (!fpsWindowStart) fpsWindowStart = timestamp;
+        if (timestamp - fpsWindowStart >= 1000) {
+          actualFps = frameCount;
+          fpsLiveReadout.textContent = actualFps + " fps";
+          frameCount = 0;
+          fpsWindowStart = timestamp;
+        }
+        rafId = requestAnimationFrame(loop);
+      }
+      function startLoop() {
+        if (rafId || !running || document.hidden || effectiveReducedMotion()) return;
+        lastDraw = 0;
+        rafId = requestAnimationFrame(loop);
+      }
+      function setRunning(next) {
+        running = next;
+        motionToggle.setAttribute("aria-pressed", String(!running));
+        motionToggle.textContent = running ? "Пауза демо" : "Продовжити демо";
+        if (running && !effectiveReducedMotion() && !document.hidden) {
+          liveState.textContent = "Демо активне";
+          liveState.classList.add("is-running");
+          startLoop();
+        } else {
+          if (rafId) cancelAnimationFrame(rafId);
+          rafId = 0;
+          liveState.textContent = effectiveReducedMotion() ? "Рух зменшено" : "Пауза";
+          liveState.classList.remove("is-running");
+          draw(performance.now());
+        }
+        announce(running ? "Демонстрацію продовжено." : "Демонстрацію призупинено.");
+      }
+
+      motionToggle.addEventListener("click", function () { setRunning(!running); });
+      legendToggle.addEventListener("click", function () {
+        showLegend.checked = !showLegend.checked;
+        updateOptions();
+      });
+      [showLegend, highContrast, scenarioSelect, durationSelect, frameRateSelect].forEach(function (control) {
+        control.addEventListener("change", function () {
+          updateOptions();
+          draw(performance.now());
+        });
+      });
+      reducedMotion.addEventListener("change", updateOptions);
+      systemMotion.addEventListener("change", function () {
+        updateOptions();
+      });
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) {
+          if (rafId) cancelAnimationFrame(rafId);
+          rafId = 0;
+          liveState.textContent = "Вкладка прихована";
+          liveState.classList.remove("is-running");
+        } else if (running && !effectiveReducedMotion()) {
+          liveState.textContent = "Демо активне";
+          liveState.classList.add("is-running");
+          startLoop();
+        } else {
+          draw(performance.now());
+        }
+      });
+      if ("ResizeObserver" in window) {
+        resizeObserver = new ResizeObserver(resizeCanvas);
+        resizeObserver.observe(canvas);
+      } else {
+        window.addEventListener("resize", resizeCanvas, { passive: true });
+      }
+      window.addEventListener("orientationchange", resizeCanvas, { passive: true });
+
+      if (systemMotion.matches) reducedMotion.checked = true;
+      const compact = window.matchMedia("(max-width: 560px)").matches;
+      if (compact) document.getElementById("settings").open = false;
+      if (compact) frameRateSelect.value = "15";
+      if (ctx) {
+        resizeCanvas();
+        if (effectiveReducedMotion()) {
+          liveState.textContent = "Рух зменшено";
+          liveState.classList.remove("is-running");
+        } else {
+          startLoop();
+        }
+      } else {
+        visualCaption.textContent = "Canvas недоступний у цьому браузері. Дані режиму залишаються описані текстом.";
+        setRunning(false);
+      }
+      window.addEventListener("beforeunload", function () {
+        if (rafId) cancelAnimationFrame(rafId);
+        if (resizeObserver) resizeObserver.disconnect();
+      }, { once: true });
+    }());
+  </script>
+</body>
+</html>
