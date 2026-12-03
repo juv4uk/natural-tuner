@@ -1,0 +1,34 @@
+name: Visualization UX preview
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/visualization-ux-preview.yml'
+      - 'experiments/visualization-ux/**'
+      - 'scripts/visualization-ux-smoke.mjs'
+      - 'tests/visualization-ux-prototype.test.ts'
+
+permissions:
+  contents: read
+
+jobs:
+  visualization-ux-preview:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'integration/visualization-family-mode-mainline'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test -- tests/visualization-ux-prototype.test.ts
+      - run: node scripts/visualization-ux-smoke.mjs
+      - name: Зберегти responsive UX screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visualization-ux-preview
+          path: .visualization-ux-preview/
+          include-hidden-files: true
+          if-no-files-found: warn
