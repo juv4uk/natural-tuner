@@ -24,6 +24,7 @@
 </style>
 </head>
 <body>
+<p id="reduced-note" class="note" hidden>Увімкнено зменшення руху: показ оновлюється рідше, щоб не блимати.</p>
 <h1>Кругова осцилограма — три способи показати форму хвилі</h1>
 <p class="lede">Це не історія висоти. Тут показано <b>саму хвилю</b>: гармоніки змінюють форму, не змінюючи висоту. Перемикайте режим і сигнал — і дивіться, що рухається, а що стоїть.</p>
 
@@ -87,6 +88,17 @@ let micBuffer = null;
 // it is was a real bug: the browser ran at 44.1 kHz while the code assumed 48 kHz, so the
 // portrait delay and the locked period were both wrong by 9%. Read it, never assume it.
 let captureRate = RATE;
+// Continuous animation is exactly what "reduce motion" asks to avoid. The honest
+// compromise for a measuring instrument is not to stop drawing — a frozen tuner is
+// useless — but to draw far less often, so the picture updates without flicker.
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let frameDivisor = reducedMotion.matches ? 6 : 1;
+let frameCounter = 0;
+reducedMotion.addEventListener('change', (event) => {
+  frameDivisor = event.matches ? 6 : 1;
+  document.getElementById('reduced-note').hidden = !event.matches;
+});
+document.getElementById('reduced-note').hidden = !reducedMotion.matches;
 
 // ---------- signals ----------
 function makeSignal(kind, t) {
@@ -246,6 +258,8 @@ function estimateFundamental(buffer) {
 
 // ---------- drawing ----------
 function draw() {
+  frameCounter += 1;
+  if (frameCounter % frameDivisor !== 0) { requestAnimationFrame(draw); return; }
   const now = performance.now();
   if (lastFrameTime) fps = fps * 0.9 + (1000 / Math.max(1, now - lastFrameTime)) * 0.1;
   lastFrameTime = now;
