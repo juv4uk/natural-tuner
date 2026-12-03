@@ -69,10 +69,10 @@ describe('Bansax instrument dossier', () => {
       '478–482',
       '702–709',
       'спостереження, а не підтверджений механізм',
+      'не є третьою гармонікою',
     ]) {
       expect(html).toContain(fact);
     }
-    expect(html).toContain('не є третьою гармонікою');
   });
 
   it('documents a safe experimental sequence without inventing tone-hole positions', () => {
