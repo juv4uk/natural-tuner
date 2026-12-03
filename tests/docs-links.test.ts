@@ -113,7 +113,7 @@ describe('one question, one canonical answer', () => {
    * on the same question. A new document must either point at the canonical one
    * or become it deliberately.
    */
-  const CANONICAL = 'docs/BANSAX_THUMB_HOLES_RESEARCH.md';
+  const CANONICAL = 'docs/THUMB_HOLES.md';
 
   it('has exactly one unmarked document about rear thumb holes', () => {
     const docs = readdirSync(resolve(process.cwd(), 'docs')).filter((name) => name.endsWith('.md'));
@@ -132,7 +132,7 @@ describe('one question, one canonical answer', () => {
       if (!/thumb|пальц/i.test(name) || !name.endsWith('.md')) continue;
       const body = readFileSync(resolve(process.cwd(), 'docs', name), 'utf8');
       if (`docs/${name}` === CANONICAL) continue;
-      expect(body, name).toContain('BANSAX_THUMB_HOLES_RESEARCH.md');
+      expect(body, name).toContain('THUMB_HOLES.md');
     }
   });
 
