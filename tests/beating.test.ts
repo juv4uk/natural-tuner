@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   beatingBetween,
   criticalBandwidthHz,
+  intervalBeatingDisplay,
   wolfMap,
 } from '../src/core/beating';
 
@@ -136,5 +137,46 @@ describe('the ratio set must know the intervals that matter', () => {
     expect(pair.nearestRatio).toBe('81/80');
     expect(pair.deviationCents).toBeCloseTo(0, 1);
     expect(pair.cents).toBeCloseTo(21.51, 1);
+  });
+});
+
+describe('what the interval panel should show', () => {
+  it('replaces 216 Hz of "beating" with the truth: none at all', () => {
+    const display = intervalBeatingDisplay(432, 648);
+    expect(display.fundamentalGapHz).toBeCloseTo(216, 6);
+    expect(display.beatHz).toBeNull();
+    expect(display.text).toContain('немає');
+  });
+
+  it('reports a real rate for a stretched fifth', () => {
+    const stretched = 432 * Math.pow(2, 715 / 1200);
+    const display = intervalBeatingDisplay(432, stretched);
+    expect(display.beatHz).toBeGreaterThan(1);
+    expect(display.text).toMatch(/Гц/);
+  });
+
+  it('keeps the old answer for a detuned unison, where it was right', () => {
+    const display = intervalBeatingDisplay(440, 442);
+    expect(display.beatHz).toBeCloseTo(2, 6);
+    expect(display.fundamentalGapHz).toBeCloseTo(2, 6);
+  });
+});
+
+describe('the reference pitch changes no interval', () => {
+  it('gives identical interval sizes at A=432 and A=440', () => {
+    // The whole 432-versus-440 argument is about absolute pitch, not about tuning:
+    // the ratios are the same, so every interval in cents is the same.
+    for (const [n, d] of RATIOS.map(([, n, d]) => [n, d])) {
+      const at432 = 1200 * Math.log2((432 * n / d) / 432);
+      const at440 = 1200 * Math.log2((440 * n / d) / 440);
+      expect(at432).toBeCloseTo(at440, 9);
+    }
+  });
+
+  it('changes only the absolute frequency, by the ratio of the references', () => {
+    const shift = 1200 * Math.log2(440 / 432);
+    expect(shift).toBeCloseTo(31.77, 1);
+    // A semitone is 100 cents: the two references are a third of a semitone apart.
+    expect(shift / 100).toBeCloseTo(0.3177, 3);
   });
 });
