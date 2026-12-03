@@ -103,6 +103,14 @@ describe('ізольований UX-прототип режимів візуал
     expect(html).toContain('мікрофон не активний');
   });
 
+  it('keeps a permanent illustrative note, F0 and cents readout', () => {
+    expect(html).toContain('id="tuning-readout"');
+    expect(html).toContain('id="readout-note"');
+    expect(html).toContain('id="readout-frequency"');
+    expect(html).toContain('id="readout-cents"');
+    expect(html).toContain('не live-вимірювання');
+  });
+
   it('описує візуальний знак як макет, а не як реальне вимірювання', () => {
     expect(html).toContain('Макет · синтетичний перегляд');
     expect(html.toLowerCase()).toContain('умовний знак');
