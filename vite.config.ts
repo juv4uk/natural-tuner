@@ -11,6 +11,7 @@ export default defineConfig({
         bansaxLab: resolve(process.cwd(), 'bansax-lab.html'),
         bansaxAnalysis: resolve(process.cwd(), 'bansax-analysis.html'),
         soundViews: resolve(process.cwd(), 'experiments/sound-views/index.html'),
+        atlas: resolve(process.cwd(), 'prototypes/atlas.html'),
       },
     },
   },
