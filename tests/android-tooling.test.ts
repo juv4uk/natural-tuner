@@ -36,6 +36,14 @@ describe('Android Capacitor toolchain', () => {
     expect(versionName).toBe(packageJson.version);
   });
 
+  it('uses a positive Android versionCode and guards monotonic increases in release CI', () => {
+    const versionCode = Number(androidBuild.match(/versionCode\s+(\d+)/u)?.[1]);
+    expect(Number.isSafeInteger(versionCode) && versionCode > 0).toBe(true);
+    const releaseWorkflow = read('.github/workflows/release.yml');
+    expect(releaseWorkflow).toContain('versionCode must increase');
+    expect(releaseWorkflow).toContain('versionCode <= previousCode');
+  });
+
   it('provides working scripts for sync, open and a cross-platform debug build', () => {
     expect(packageJson.scripts['cap:sync']).toBe('npm run build && cap sync android');
     expect(packageJson.scripts['cap:open']).toBe('cap open android');
