@@ -10,7 +10,7 @@
 export type VisualFamily = 'pitch' | 'waveform' | 'timbre';
 
 /** What a renderer needs before it can draw anything. */
-export type VisualInput = 'pitch-samples' | 'pcm' | 'harmonics';
+export type VisualInput = 'pitch-samples' | 'pcm' | 'spectrum' | 'harmonics';
 
 export interface VisualModeEntry {
   /** Stable id, used by the shell and by saved settings. */
@@ -74,7 +74,7 @@ export const VISUAL_MODES: VisualModeEntry[] = [
     id: 'spectrogram',
     family: 'timbre',
     label: 'Спектрограма',
-    input: 'harmonics',
+    input: 'spectrum',
     module: 'src/core/spectrogram.ts',
     entry: 'pushSpectrum',
     status: 'ready',

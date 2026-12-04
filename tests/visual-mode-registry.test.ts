@@ -32,7 +32,7 @@ describe('реєстр режимів візуалізації', () => {
   it('кожен режим належить до відомої родини й має вхід', () => {
     for (const mode of VISUAL_MODES) {
       expect(['pitch', 'waveform', 'timbre']).toContain(mode.family);
-      expect(['pitch-samples', 'pcm', 'harmonics']).toContain(mode.input);
+      expect(['pitch-samples', 'pcm', 'spectrum', 'harmonics']).toContain(mode.input);
       expect(mode.question.length).toBeGreaterThan(10);
     }
   });
@@ -47,6 +47,10 @@ describe('реєстр режимів візуалізації', () => {
     for (const mode of readyModes()) {
       expect(mode.module, mode.id).not.toContain('/prototypes/');
     }
+  });
+
+  it('спектрограма отримує готовий Spectrum, а не гармонічний список', () => {
+    expect(findVisualMode('spectrogram')?.input).toBe('spectrum');
   });
 
   it('пошук за id працює і не вигадує неіснуючих', () => {
