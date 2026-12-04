@@ -278,12 +278,45 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   filter: drop-shadow(0 8px 12px rgba(0,0,0,.22));
 }
 
-.dial-note {
+.dial-mini-disc {
+  fill: rgba(255,255,255,.035);
+  stroke: rgba(220,235,240,.64);
+  stroke-width: 1.6;
+}
+
+.dial-mini-value {
   fill: var(--text);
-  font-size: clamp(2.2rem, 7vw, 3.35rem);
+  font-size: 14px;
   font-weight: 800;
-  letter-spacing: -.055em;
   font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.dial-mini-caption {
+  fill: var(--muted);
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.dial-frequency {
+  fill: var(--text);
+  font-size: 31px;
+  font-weight: 800;
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.dial-frequency-unit {
+  fill: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .04em;
   text-anchor: middle;
   dominant-baseline: middle;
 }
@@ -337,15 +370,6 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   margin: 0;
   font-size: .74rem;
   font-variant-numeric: tabular-nums;
-}
-
-.live-readout .cents-readout {
-  justify-content: center;
-  margin: 0;
-}
-
-.live-readout .cents-readout strong {
-  font-size: clamp(1.15rem, 3.5vw, 1.55rem);
 }
 
 .meter-wrap > .analysis-line {

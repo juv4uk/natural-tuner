@@ -51,6 +51,14 @@ describe('UI contract', () => {
     expect(main).toContain('frequencyToDialAngle(frequencyHz, dialReferenceC4Hz)');
   });
 
+  it('places the live frequency, cents and octave in the dial centre', () => {
+    expect(html).toMatch(/<g class="dial-center"[^>]*>[\s\S]*id="measured-frequency" class="dial-frequency"/);
+    expect(html).toMatch(/<g class="dial-center"[^>]*>[\s\S]*id="cents-value" class="dial-mini-value"/);
+    expect(html).toContain('id="dial-octave"');
+    expect(html).not.toContain('id="dial-note"');
+    expect(main).toContain('Math.floor(tempered.midi / 12) - 1');
+  });
+
   it('provides profile JSON import and export controls', () => {
     expect(html).toContain('id="export-profile"');
     expect(html).toContain('id="import-profile"');
