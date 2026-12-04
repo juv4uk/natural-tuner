@@ -12,6 +12,25 @@ export interface RationalRatio {
   denominator: number;
 }
 
+/**
+ * Форма системи — окрема вісь від доказового статусу.
+ *
+ * Пункт A2 плану етапу 2 прямо вимагає не змішувати ці дві речі: перше каже, **як
+ * влаштована** система, друге — **наскільки** конкретне твердження підкріплене. Тому
+ * `measured` не має стояти серед форм: вимірювання — це доказ, а не конструкція.
+ *
+ * Масив, а не одне значення: ADR дозволяє комбінації — яванський gamelan одночасно
+ * `instrument-defined` і `equal-division` (як наближення першого порядку).
+ */
+export type PitchModelKind =
+  | 'ratio-set'
+  | 'equal-division'
+  | 'generated-cycle'
+  | 'topology'
+  | 'zone-practice'
+  | 'no-fixed-pitch'
+  | 'instrument-defined';
+
 export type ConstructionMethod =
   | 'rational-set'
   | 'equal-division'
@@ -35,6 +54,11 @@ export interface AtlasDegree {
    * реконструкцію схожою на факт.
    */
   topological?: true;
+  /**
+   * Діапазон, а не точка. Обов'язковий для систем типу `zone-practice`: у maqam і rāga
+   * ступінь має зону інтонації, і одне число тут було б вигадкою.
+   */
+  centsRange?: { min: number; max: number };
 }
 
 export interface AtlasReference {
@@ -67,6 +91,10 @@ export interface AtlasCard {
   degrees: AtlasDegree[];
   reference?: AtlasReference;
   construction: { method: ConstructionMethod; divisions?: number; description?: string };
+  /** Форма системи. Масив, бо ADR дозволяє поєднання. */
+  pitchModel?: PitchModelKind[];
+  /** Конкретний інструмент або ансамбль; обов'язковий для `instrument-defined`. */
+  instrument?: string;
   sources: AtlasSource[];
   evidence?: AtlasEvidence;
   openQuestions?: string[];
@@ -138,6 +166,35 @@ export function validateCard(card: AtlasCard, options: ValidateOptions = {}): Ca
         }
       }
     });
+  }
+
+  if (card.pitchModel) {
+    if (card.pitchModel.length === 0) {
+      push('pitchModel', 'порожній перелік форм нічого не описує');
+    }
+    const seen = new Set<string>();
+    for (const kind of card.pitchModel) {
+      if (seen.has(kind)) push('pitchModel', `форма «${kind}» повторюється`);
+      seen.add(kind);
+    }
+    // Запис «слендро = 240 центів» хибний; правильний — про конкретний набір.
+    if (seen.has('instrument-defined') && !card.instrument) {
+      push('instrument', 'форма instrument-defined вимагає назви інструмента або ансамблю');
+    }
+    if (seen.has('zone-practice')) {
+      const withRange = card.degrees?.some((degree) => degree.centsRange) ?? false;
+      if (!withRange) {
+        push('degrees', 'форма zone-practice вимагає бодай одного ступеня з діапазоном');
+      }
+    }
+  }
+
+  for (const [index, degree] of (card.degrees ?? []).entries()) {
+    if (!degree.centsRange) continue;
+    const { min, max } = degree.centsRange;
+    if (!(min <= max)) {
+      push(`degrees[${index}].centsRange`, `мінімум ${min} більший за максимум ${max}`);
+    }
   }
 
   if (card.reference) {
