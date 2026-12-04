@@ -129,6 +129,9 @@
     const minHz = Math.max(MIN_HZ, data.frequencyMinHz);
     const maxHz = Math.min(MAX_HZ, data.frequencyMaxHz);
     const ratio = maxHz / minHz;
+    const yForFrequency = (frequencyHz) => Math.round(
+      (Math.log(maxHz / frequencyHz) / Math.log(ratio)) * (height - 1),
+    );
 
     for (let y = 0; y < height; y += 1) {
       const fractionY = y / Math.max(1, height - 1);
@@ -153,8 +156,8 @@
     context2d.fillStyle = '#f3f6f7';
     context2d.font = '12px system-ui, sans-serif';
     context2d.fillText('12 кГц', 16, 24);
-    context2d.fillText('2 кГц', 16, Math.round(height * .42));
-    context2d.fillText('500 Гц', 16, Math.round(height * .68));
+    context2d.fillText('2 кГц', 16, yForFrequency(2_000));
+    context2d.fillText('500 Гц', 16, yForFrequency(500));
     context2d.fillText('50 Гц', 16, height - 12);
     context2d.fillStyle = 'rgba(0, 0, 0, .62)';
     context2d.fillRect(width - 172, 8, 164, 25);
@@ -244,6 +247,7 @@
         },
       });
       audioContext = new AudioContext();
+      await audioContext.resume();
       const source = audioContext.createMediaStreamSource(mediaStream);
       const analyser = audioContext.createAnalyser();
       analyser.fftSize = WINDOW_SIZE;
