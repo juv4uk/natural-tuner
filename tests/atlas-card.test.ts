@@ -154,3 +154,69 @@ describe('схема на реальних даних репозиторію', (
     expect(Array.isArray(ratios)).toBe(true);
   });
 });
+
+/**
+ * Форма системи й доказовий статус — різні осі (пункт A2 плану етапу 2).
+ *
+ * Ці тести фіксують, що `pitchModel` описує **будову**, а не ступінь довіри, і що форми,
+ * які вимагають додаткових даних, без цих даних не проходять.
+ */
+describe('таксономія форм системи', () => {
+  const base = {
+    id: 'test-card',
+    names: { uk: 'Тестова картка' },
+    degrees: [{ id: 'sa', label: 'Sa', cents: 0 }],
+    construction: { method: 'rational-set' as const },
+    // Картка без джерел не входить до атласу — фікстура мусить бути чинною, інакше
+    // тест перевіряв би не ту проблему, яку шукає.
+    sources: [{ citation: 'тестове джерело', supports: 'нічого, це фікстура' }],
+  };
+
+  it('приймає поєднання форм — ADR це дозволяє', () => {
+    const problems = validateCard({
+      ...base,
+      pitchModel: ['instrument-defined', 'equal-division'],
+      instrument: 'гамелан Kyahi Mendung',
+    });
+    expect(problems).toEqual([]);
+  });
+
+  it('вимагає інструмент для instrument-defined', () => {
+    const problems = validateCard({ ...base, pitchModel: ['instrument-defined'] });
+    expect(problems.map((p) => p.path)).toContain('instrument');
+  });
+
+  it('вимагає діапазон для zone-practice', () => {
+    const problems = validateCard({ ...base, pitchModel: ['zone-practice'] });
+    expect(problems.map((p) => p.path)).toContain('degrees');
+  });
+
+  it('приймає zone-practice, коли діапазон є', () => {
+    const problems = validateCard({
+      ...base,
+      degrees: [{ id: 'sa', label: 'Sa', cents: 0, centsRange: { min: -12, max: 14 } }],
+      pitchModel: ['zone-practice'],
+    });
+    expect(problems).toEqual([]);
+  });
+
+  it('ловить перевернутий діапазон', () => {
+    const problems = validateCard({
+      ...base,
+      degrees: [{ id: 'sa', label: 'Sa', cents: 0, centsRange: { min: 14, max: -12 } }],
+      pitchModel: ['zone-practice'],
+    });
+    expect(problems.map((p) => p.path)).toContain('degrees[0].centsRange');
+  });
+
+  it('не приймає порожній перелік і повторення', () => {
+    expect(validateCard({ ...base, pitchModel: [] }).map((p) => p.path)).toContain('pitchModel');
+    expect(validateCard({ ...base, pitchModel: ['ratio-set', 'ratio-set'] }).map((p) => p.path)).toContain(
+      'pitchModel',
+    );
+  });
+
+  it('не вимагає pitchModel — старі картки лишаються чинними', () => {
+    expect(validateCard(base)).toEqual([]);
+  });
+});
