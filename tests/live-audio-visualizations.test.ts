@@ -1,0 +1,166 @@
+import { describe, expect, it } from 'vitest';
+import { computeSpectrum } from '../src/audio/spectrum';
+import {
+  SpectrogramHistory,
+  removePcmDcOffset,
+  timedSamplesFromPcm,
+} from '../src/ui/live-audio-visualizations';
+import { rowForFrequency } from '../src/core/spectrogram';
+import {
+  normalisePeak,
+  phaseLockedWaveform,
+  removeDc,
+  traceDistance,
+} from '../src/core/circular-waveform';
+
+const SAMPLE_RATE = 48_000;
+const FFT_SIZE = 8_192;
+
+function tone(frequencyHz: number, amplitude = 0.5): Float32Array {
+  const samples = new Float32Array(FFT_SIZE);
+  for (let index = 0; index < samples.length; index += 1) {
+    samples[index] = amplitude * Math.sin((2 * Math.PI * frequencyHz * index) / SAMPLE_RATE);
+  }
+  return samples;
+}
+
+describe('live PCM preparation', () => {
+  it('removes a constant DC offset before the FFT path', () => {
+    const samples = new Float32Array(2_000);
+    for (let index = 0; index < samples.length; index += 1) {
+      samples[index] = 0.25 + 0.5 * Math.sin((2 * Math.PI * 440 * index) / 16_000);
+    }
+    const centred = removePcmDcOffset(samples);
+    const mean = centred.reduce((sum, value) => sum + value, 0) / centred.length;
+    expect(mean).toBeCloseTo(0, 6);
+    expect(centred.some((value) => Math.abs(value) > 0.1)).toBe(true);
+  });
+
+  it('keeps DC offset out of the low FFT bins for a 440 Hz tone', () => {
+    const sampleRate = 48_000;
+    const samples = Float32Array.from(
+      { length: FFT_SIZE },
+      (_, index) => 0.25 + 0.5 * Math.sin((2 * Math.PI * 440 * index) / sampleRate),
+    );
+    const spectrum = computeSpectrum(removePcmDcOffset(samples), sampleRate);
+    expect(spectrum).not.toBeNull();
+    const fundamentalBin = Math.round(440 / spectrum!.binHz);
+    const peak = Math.max(
+      spectrum!.magnitudes[fundamentalBin - 2]!,
+      spectrum!.magnitudes[fundamentalBin - 1]!,
+      spectrum!.magnitudes[fundamentalBin]!,
+      spectrum!.magnitudes[fundamentalBin + 1]!,
+      spectrum!.magnitudes[fundamentalBin + 2]!,
+    );
+    expect(spectrum!.magnitudes[1]).toBeLessThan(peak * 0.01);
+  });
+
+  it('keeps a steady note phase-locked across adjacent overlapping PCM windows', () => {
+    const sampleRate = 17_600;
+    const frequency = 440;
+    const startA = 1.25;
+    const startB = startA + 53 / sampleRate;
+    const makeWindow = (start: number) => Float32Array.from(
+      { length: 2_000 },
+      (_, index) => Math.sin(2 * Math.PI * frequency * (start + index / sampleRate)),
+    );
+    const pointsFor = (start: number) => {
+      const pcm = makeWindow(start);
+      const timed = timedSamplesFromPcm(pcm, sampleRate, start);
+      return phaseLockedWaveform(normalisePeak(removeDc(timed)), frequency);
+    };
+    const a = pointsFor(startA);
+    const b = pointsFor(startB);
+    expect(a).toHaveLength(b.length);
+    // The first point must advance by the real phase elapsed between window starts.
+    const angle = (point: { x: number; y: number }) => Math.atan2(point.y, point.x);
+    const wrapped = (radians: number) => Math.atan2(Math.sin(radians), Math.cos(radians));
+    const expectedOffset = 2 * Math.PI * frequency * (startB - startA);
+    expect(wrapped(angle(b[0]!) - angle(a[0]!))).toBeCloseTo(wrapped(expectedOffset), 5);
+
+    // Compare the closed geometric traces, not array indices. A stride coprime with
+    // the 40 samples/period visits every phase rather than aliasing four positions.
+    expect(traceDistance(a, b, 3)).toBeLessThan(1e-3);
+  });
+
+  it('rejects invalid PCM time bases', () => {
+    expect(() => timedSamplesFromPcm(new Float32Array(32), 0, 0)).toThrow(RangeError);
+    expect(() => timedSamplesFromPcm(new Float32Array(32), 16_000, -1)).toThrow(RangeError);
+  });
+});
+
+describe('live spectrogram adapter', () => {
+  it('maps a 440 Hz sine to the logarithmic row nearest 440 Hz', () => {
+    const spectrum = computeSpectrum(tone(440), SAMPLE_RATE);
+    expect(spectrum).not.toBeNull();
+    const history = new SpectrogramHistory();
+    history.push(spectrum!);
+    const buffer = history.buffer;
+    const column = (buffer.cursor - 1 + buffer.width) % buffer.width;
+    const offset = column * buffer.height;
+    let strongest = 0;
+    for (let row = 1; row < buffer.height; row += 1) {
+      if (buffer.data[offset + row]! > buffer.data[offset + strongest]!) strongest = row;
+    }
+    expect(Math.abs(rowForFrequency(buffer, 440) - strongest)).toBeLessThanOrEqual(1);
+  });
+
+  it('uses the shared buffer dimensions and a relative-to-peak level scale', () => {
+    const history = new SpectrogramHistory(12, {
+      rows: 96,
+      minFrequencyHz: 80,
+      maxFrequencyHz: 1_500,
+      floorDb: -72,
+    });
+    history.push(computeSpectrum(tone(660), SAMPLE_RATE)!);
+    expect(history.buffer.width).toBe(12);
+    expect(history.buffer.height).toBe(96);
+    expect(history.buffer.minDb).toBe(-72);
+    expect(history.buffer.maxDb).toBe(0);
+    expect(history.buffer.data.some((value) => value === 0)).toBe(true);
+  });
+
+  it('rejects invalid display ranges through the canonical core', () => {
+    expect(() => new SpectrogramHistory(12, { minFrequencyHz: 0 })).toThrow(RangeError);
+    expect(() => new SpectrogramHistory(12, { minFrequencyHz: 1_000, maxFrequencyHz: 900 })).toThrow(RangeError);
+    expect(() => new SpectrogramHistory(0)).toThrow(RangeError);
+  });
+
+  it('bounds memory and preserves chronological order when the ring wraps', () => {
+    const history = new SpectrogramHistory(2, { rows: 128 });
+    const frames = [440, 660, 880].map((frequency) => computeSpectrum(tone(frequency), SAMPLE_RATE)!);
+    for (const frame of frames) history.push(frame);
+
+    expect(history.size).toBe(2);
+    expect(history.buffer.overwritten).toBe(1);
+    const width = history.buffer.width;
+    const height = history.buffer.height;
+    const firstColumn = (history.buffer.cursor - history.size + width) % width;
+    const strongestFrequency = (columnIndex: number) => {
+      const offset = columnIndex * height;
+      let strongest = 0;
+      for (let row = 1; row < height; row += 1) {
+        if (history.buffer.data[offset + row]! > history.buffer.data[offset + strongest]!) strongest = row;
+      }
+      return history.buffer.minHz * Math.pow(
+        history.buffer.maxHz / history.buffer.minHz,
+        strongest / (height - 1),
+      );
+    };
+    const firstHz = strongestFrequency(firstColumn);
+    const secondHz = strongestFrequency((firstColumn + 1) % width);
+    expect(Math.abs(firstHz - 660) / 660).toBeLessThan(0.06);
+    expect(Math.abs(secondHz - 880) / 880).toBeLessThan(0.06);
+  });
+
+  it('clears the canonical waterfall without retaining stale frames', () => {
+    const history = new SpectrogramHistory();
+    history.push(computeSpectrum(tone(440), SAMPLE_RATE)!);
+    history.clear();
+    expect(history.size).toBe(0);
+    expect(history.buffer.filled).toBe(0);
+    expect(history.buffer.overwritten).toBe(0);
+    expect(history.buffer.data.every((value) => value === history.buffer.minDb)).toBe(true);
+  });
+});
+
