@@ -155,13 +155,15 @@
 
 | Український хроматичний UI, фільтрація альтернатив у звичайному виборі, окремі Stop для опорного тону/інтервалу/акорду | `src/main.ts`, `index.html`, `src/core/tuner-selection.ts`, `src/audio/tone.ts`, `tests/tone-player.test.ts`, `tests/tuner-selection.test.ts`, `tests/ui-contract.test.ts` | PR #84 | готово · PR #84 злитий `4e46ee0`; 12 півтонів за замовчуванням, усі позиції 22 шруті збережені; повторні PR #64/#86/#87 закриті як застарілі · 2026-12-03 |
 | Android keep-screen-on: не гасити дисплей, поки тюнер відкритий | `android/app/src/main/java/com/juv4uk/naturaltuner/MainActivity.java`, `tests/android-keep-screen-on.test.ts`, `android/app/build.gradle` | PR #249 | готово · PR #249 злитий `a77715b`; реліз v0.5.2 опублікований · 2026-12-03 |
-| Великі підписи нот циферблата в усіх режимах | `src/styles.css`, `scripts/screenshots.mjs` | PR #250 | готується до релізу 0.5.3: 16 px desktop / 14 px mobile, фактичний розмір перевіряє screenshot acceptance |
+| Великі підписи нот циферблата в усіх режимах | `src/styles.css`, `scripts/screenshots.mjs` | PR #250 | готово · включено до релізу v0.5.3; фактичний розмір перевіряє screenshot acceptance |
 
 ## Поточний стан
 
-- Версія: `0.5.5`.
-- Кандидат на реліз: попередній реліз v0.5.4 опублікований; PR #340 додає виробничі історію висоти, кругову осцилограму та спектрограму, інтегровані в один аудіопотік.
-- CI на `main`: успішні `npm ci`, `npm test`, `npm run build`, `npm run build:pages`.
+- Версія коду: `0.5.6` — patch-кандидат; останній опублікований реліз: [v0.5.5](https://github.com/juv4uk/natural-tuner/releases/tag/v0.5.5).
+- Виправлення сумісності WebView інтегроване в `main` комітом [`98082bd`](https://github.com/juv4uk/natural-tuner/commit/98082bdaa5f97b5954c734ee48c468c2145d643d): у shipped `src/` немає викликів `.at()`, а `journey:smoke` примусово вимикає `Array.prototype.at`.
+- CI на `main` після інтеграції `2d90648`: `verify`, UI smoke, journey smoke, dial acceptance та Bansax analysis — success; Pages deploy і Android debug APK — success.
+- Кеш Gradle інтегровано PR [#445](https://github.com/juv4uk/natural-tuner/pull/445); PR CI, Android debug APK та post-merge CI/Pages/Android — success. Перша холодна збірка раніше вперлася в HTTP 429 Maven Central; повтор пройшов.
+- Перед оголошенням Android повністю прийнятим потрібен тест на фізичному пристрої: дозвіл, живий мікрофон, тривала сесія та повторний запуск після Stop.
 - Блоки 1–2 (ядро строю, хроматика, FFT-гармоніки, MPM, біття) готові.
 - Блок 3: історія/експорт вимірювань і профілів JSON готові; довільний CSV-імпорт ще відкритий.
 - Блок 4: двонотне/триголосе порівняння й три оцінювачі готові. PWA shell та base-path build готові.

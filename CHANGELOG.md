@@ -1,5 +1,22 @@
 # Зміни
 
+## 0.5.6 — 2026-12-04
+
+### Виправлено
+
+- **Сумісність Android WebView** — production audio/runtime більше не потребує `Array.prototype.at`, якого може не бути в старіших System WebView. Це усуває відому причину помилки `o.at is not a function` у шляху живого вимірювання.
+
+### Перевірено
+
+- Наскрізний Chromium `journey:smoke` запускається з навмисно вимкненим `Array.prototype.at` і проходить шлях синтетичного мікрофона, вимірювання висоти, запису траєкторії та побудови графіка.
+- CI: unit tests, TypeScript, production build, GitHub Pages build, UI smoke, screenshot acceptance та Bansax analysis smoke.
+- Android debug APK успішно зібрано в GitHub Actions на PR-кандидаті та повторно після інтеграції в `main`; Gradle dependency cache увімкнено для Android і release workflow.
+
+### Межі
+
+- Синтетичний мікрофонний сигнал не замінює перевірку фізичного мікрофона на конкретному Android-пристрої.
+- APK у цьому процесі debug-signed для sideload/ADB; це не релізний підпис для Google Play.
+
 ## 0.5.5 — 2026-12-04
 
 ### Додано
