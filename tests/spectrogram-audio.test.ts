@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { computeSpectrum } from '../src/audio/spectrum';
 import {
   computeSpectrogramFrame,
+  spectrogramFrameFromSpectrum,
   SpectrogramHistory,
 } from '../src/audio/spectrogram';
 
@@ -75,6 +77,21 @@ describe('computeSpectrogramFrame', () => {
   });
 });
 
+describe('spectrogramFrameFromSpectrum', () => {
+  it('reuses an existing FFT result and preserves absolute dBFS', () => {
+    const spectrum = computeSpectrum(tone(440), SAMPLE_RATE, { maxSize: FFT_SIZE });
+    expect(spectrum).not.toBeNull();
+    const frame = spectrogramFrameFromSpectrum(spectrum!, SAMPLE_RATE, 80);
+    expect(frame).not.toBeNull();
+    expect(peakNear(frame!, 440)).toBeCloseTo(-6, 0);
+
+    const history = new SpectrogramHistory({ maxFrames: 2 });
+    const stored = history.pushSpectrum(spectrum!, SAMPLE_RATE, 80);
+    expect(stored?.magnitudesDb).toEqual(frame!.magnitudesDb);
+    expect(history.getFrames()).toHaveLength(1);
+  });
+});
+
 describe('SpectrogramHistory', () => {
   it('retains only the newest frames in chronological order', () => {
     const history = new SpectrogramHistory({ maxFrames: 3 });
@@ -84,6 +101,14 @@ describe('SpectrogramHistory', () => {
 
     expect(history.frameCount).toBe(3);
     expect(history.getFrames().map((frame) => frame.atMs)).toEqual([80, 120, 160]);
+  });
+
+  it('accepts precomputed spectra with the same monotonic timestamp contract', () => {
+    const spectrum = computeSpectrum(tone(440), SAMPLE_RATE, { maxSize: FFT_SIZE });
+    expect(spectrum).not.toBeNull();
+    const history = new SpectrogramHistory();
+    history.pushSpectrum(spectrum!, SAMPLE_RATE, 100);
+    expect(() => history.pushSpectrum(spectrum!, SAMPLE_RATE, 100)).toThrow(RangeError);
   });
 
   it('clears incompatible frequency grids instead of mixing them', () => {
