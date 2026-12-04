@@ -44,7 +44,7 @@
 | [INDIAN-TUNING.md](INDIAN-TUNING.md) | індійське настроювання |
 | [CHINESE-TUNING.md](CHINESE-TUNING.md) | **китайська музична математика: 三分損益, 十二律, 新法密率 1584** |
 | [WORLD-TUNING.md](WORLD-TUNING.md) | **макам, макам і гамелан: теорія проти вимірювань** |
-| [PERSIAN-TUNING.md](PERSIAN-TUNING.md) | **перський dastgah: вісім вимірювань одного інтервалу** |
+| [PERSIAN-TUNING.md](PERSIAN-TUNING.md) | **перський dastgāh: вісім різнорідних оцінок нейтральної секунди** |
 | [JAPANESE-TUNING.md](JAPANESE-TUNING.md) | **японське кото: десять настроїв, піфагорійський півтон** |
 | [KOREAN-TUNING.md](KOREAN-TUNING.md) | **корейський sanjo: виміряні пари jing–ttang, nong-hyun і джерельні обмеження** |
 | [THEORY-VS-MEASUREMENT.md](THEORY-VS-MEASUREMENT.md) | **зведення: теорія проти вимірювання в п'яти традиціях** |
@@ -112,6 +112,7 @@
 | [research/ATLAS-E-ACOUSTICS-DATA.md](research/ATLAS-E-ACOUSTICS-DATA.md) | напрям E — акустика, вимірювання та модель даних |
 | [research/ATLAS-STAGE-1-CHECKS.md](research/ATLAS-STAGE-1-CHECKS.md) | незалежна перевірка числових тверджень етапу 1 |
 | [research/FIRST_CYCLE_EVIDENCE_LEDGER.md](research/FIRST_CYCLE_EVIDENCE_LEDGER.md) | реєстр тверджень A–E, джерел, вимірювань і меж доказів |
+| [research/PERSIAN-02-POORHAYDARI-CORPORA.md](research/PERSIAN-02-POORHAYDARI-CORPORA.md) | окремі корпуси: опитування виконавців, фото ладків і вокальні записи Shur |
 | [PR-OWNERSHIP-AUDIT.md](PR-OWNERSHIP-AUDIT.md) | чотири PR на ту саму функцію і що це блокує |
 | [ECOSYSTEM-REUSE.md](ECOSYSTEM-REUSE.md) | що беремо з інших репозиторіїв |
 
