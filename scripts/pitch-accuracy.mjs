@@ -150,7 +150,7 @@ for (const target of TARGETS) {
     //  1) перші кадри — перехідний процес, поки медіанне згладжування не
     //     набрало буфер (на 432 Гц перший відлік був 432,8);
     //  2) кінець файлу — якщо читати ближче до петлі, стик дає стрибок.
-    // Тому читаємо кілька разів після прогріву й беремо останній відлік.
+    // Тому після прогріву читаємо три відліки й беремо їхню медіану.
     const readings = [];
     for (let attempt = 0; attempt < 3; attempt += 1) {
       await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -171,9 +171,8 @@ for (const target of TARGETS) {
       .map((text) => Number((text.match(/(\d+(?:[.,]\d+)?)/) ?? [])[1]?.replace(',', '.')))
       .filter((value) => Number.isFinite(value) && value > 0)
       .sort((a, b) => a - b);
-    const measured = parsed.length === 0
-      ? Number.NaN
-      : parsed[Math.floor((parsed.length - 1) / 2)];
+    check(parsed.length === 3, target.label + ': очікувалося три валідні відліки, отримано ' + parsed.length);
+    const measured = parsed.length === 3 ? parsed[1] : Number.NaN;
     const cents = measured > 0 ? 1200 * Math.log2(measured / target.expectHz) : Number.NaN;
 
     results.push({ ...target, measured, cents, note: readout.note.trim(), errors: errors.length });
