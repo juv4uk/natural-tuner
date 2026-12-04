@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { computeSpectrum } from '../src/audio/spectrum';
-import { SpectrogramHistory, spectrumToLogDbColumn } from '../src/ui/live-audio-visualizations';
+import {
+  SpectrogramHistory,
+  removePcmDcOffset,
+  spectrumToLogDbColumn,
+  timedSamplesFromPcm,
+} from '../src/ui/live-audio-visualizations';
+import { normalisePeak, phaseLockedWaveform, removeDc } from '../src/prototypes/circular-waveform';
 
 const SAMPLE_RATE = 48_000;
 const FFT_SIZE = 8_192;
@@ -24,6 +30,46 @@ function strongestRow(column: Float32Array): number {
 function rowFrequency(row: number, rows: number, minHz = 65, maxHz = 2_000): number {
   return minHz * Math.pow(maxHz / minHz, row / (rows - 1));
 }
+
+describe('live PCM preparation', () => {
+  it('removes a constant DC offset before the FFT path', () => {
+    const samples = new Float32Array(2_000);
+    for (let index = 0; index < samples.length; index += 1) {
+      samples[index] = 0.25 + 0.5 * Math.sin((2 * Math.PI * 440 * index) / 16_000);
+    }
+    const centred = removePcmDcOffset(samples);
+    const mean = centred.reduce((sum, value) => sum + value, 0) / centred.length;
+    expect(mean).toBeCloseTo(0, 6);
+    expect(centred.some((value) => Math.abs(value) > 0.1)).toBe(true);
+  });
+
+  it('keeps a steady note phase-locked across adjacent overlapping PCM windows', () => {
+    const sampleRate = 17_600;
+    const frequency = 440;
+    const startA = 1.25;
+    const startB = startA + 53 / sampleRate;
+    const makeWindow = (start: number) => Float32Array.from(
+      { length: 2_000 },
+      (_, index) => Math.sin(2 * Math.PI * frequency * (start + index / sampleRate)),
+    );
+    const pointsFor = (start: number) => {
+      const pcm = makeWindow(start);
+      const timed = timedSamplesFromPcm(pcm, sampleRate, start);
+      return phaseLockedWaveform(normalisePeak(removeDc(timed)), frequency);
+    };
+    const a = pointsFor(startA);
+    const b = pointsFor(startB);
+    expect(a).toHaveLength(b.length);
+    for (let index = 0; index < a.length; index += 1) {
+      expect(Math.hypot(a[index]!.x - b[index]!.x, a[index]!.y - b[index]!.y)).toBeLessThan(1e-4);
+    }
+  });
+
+  it('rejects invalid PCM time bases', () => {
+    expect(() => timedSamplesFromPcm(new Float32Array(32), 0, 0)).toThrow(RangeError);
+    expect(() => timedSamplesFromPcm(new Float32Array(32), 16_000, -1)).toThrow(RangeError);
+  });
+});
 
 describe('live spectrogram mapping', () => {
   it('maps a 440 Hz sine to the logarithmic row nearest 440 Hz', () => {
