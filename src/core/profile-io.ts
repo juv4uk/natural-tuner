@@ -15,19 +15,19 @@ function assertOnlyKeys(
 ): void {
   const unexpected = Object.keys(value).filter((key) => !allowed.includes(key));
   if (unexpected.length > 0) {
-    throw new TypeError(`${label} contains unsupported field(s): ${unexpected.join(', ')}.`);
+    throw new TypeError(`${label}: непідтримувані поля — ${unexpected.join(', ')}.`);
   }
 }
 
 function assertNonEmptyString(value: unknown, label: string): asserts value is string {
   if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new TypeError(`${label} must be a non-empty string.`);
+    throw new TypeError(`${label}: очікується непорожній рядок.`);
   }
 }
 
 function assertPositiveInteger(value: unknown, label: string): asserts value is number {
   if (!Number.isSafeInteger(value) || (value as number) <= 0) {
-    throw new TypeError(`${label} must be a positive safe integer.`);
+    throw new TypeError(`${label}: очікується додатне ціле число.`);
   }
 }
 
@@ -43,18 +43,18 @@ function greatestCommonDivisor(first: number, second: number): number {
 }
 
 function parseRatio(value: unknown, label: string): RationalRatio {
-  if (!isRecord(value)) throw new TypeError(`${label} must be a ratio object.`);
+  if (!isRecord(value)) throw new TypeError(`${label}: очікується обʼєкт відношення.`);
   assertOnlyKeys(value, ['numerator', 'denominator'], label);
   assertPositiveInteger(value.numerator, `${label}.numerator`);
   assertPositiveInteger(value.denominator, `${label}.denominator`);
   if (greatestCommonDivisor(value.numerator, value.denominator) !== 1) {
-    throw new TypeError(`${label} must be reduced to lowest terms.`);
+    throw new TypeError(`${label}: дріб мусить бути скороченим до найменших членів.`);
   }
   return { numerator: value.numerator, denominator: value.denominator };
 }
 
 function validateDefinition(value: unknown): ProfileDefinition {
-  if (!isRecord(value)) throw new TypeError('Profile document must be a JSON object.');
+  if (!isRecord(value)) throw new TypeError('Документ профілю мусить бути JSON-обʼєктом.');
   assertOnlyKeys(
     value,
     ['id', 'name', 'description', 'tonicLabel', 'anchor', 'source', 'notes', 'movableSa'],
@@ -71,41 +71,41 @@ function validateDefinition(value: unknown): ProfileDefinition {
   // present it must be a boolean: a profile either follows the player's Sa or it
   // does not, and "maybe" is not a state the tuner can render.
   if (value.movableSa !== undefined && typeof value.movableSa !== 'boolean') {
-    throw new TypeError('profile.movableSa must be a boolean when present.');
+    throw new TypeError('profile.movableSa: очікується булеве значення.');
   }
 
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value.id)) {
-    throw new TypeError('profile.id must use lowercase kebab-case.');
+    throw new TypeError('profile.id: очікується kebab-case з малих літер.');
   }
 
   const anchor = parseRatio(value.anchor, 'profile.anchor');
   if (!Array.isArray(value.notes) || value.notes.length === 0) {
-    throw new TypeError('profile.notes must contain at least one note.');
+    throw new TypeError('profile.notes мусить містити бодай одну ноту.');
   }
 
   const ids = new Set<string>();
   const notes = value.notes.map((item, index): ProfileNoteDefinition => {
     const label = `profile.notes[${index}]`;
-    if (!isRecord(item)) throw new TypeError(`${label} must be an object.`);
+    if (!isRecord(item)) throw new TypeError(`${label}: очікується обʼєкт.`);
     assertOnlyKeys(item, ['id', 'degree', 'label', 'octave', 'ratio', 'context', 'isAlternative'], label);
     assertNonEmptyString(item.id, `${label}.id`);
     assertNonEmptyString(item.degree, `${label}.degree`);
     assertNonEmptyString(item.label, `${label}.label`);
 
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(item.id)) {
-      throw new TypeError(`${label}.id must use lowercase kebab-case.`);
+      throw new TypeError(`${label}.id: очікується kebab-case з малих літер.`);
     }
-    if (ids.has(item.id)) throw new TypeError(`Duplicate note id: ${item.id}.`);
+    if (ids.has(item.id)) throw new TypeError(`Повторений id ноти: ${item.id}.`);
     ids.add(item.id);
 
     if (!Number.isSafeInteger(item.octave) || (item.octave as number) < 0 || (item.octave as number) > 10) {
-      throw new TypeError(`${label}.octave must be an integer from 0 through 10.`);
+      throw new TypeError(`${label}.octave: очікується ціле число від 0 до 10.`);
     }
     if (item.context !== undefined && typeof item.context !== 'string') {
-      throw new TypeError(`${label}.context must be a string when supplied.`);
+      throw new TypeError(`${label}.context: очікується рядок.`);
     }
     if (item.isAlternative !== undefined && typeof item.isAlternative !== 'boolean') {
-      throw new TypeError(`${label}.isAlternative must be a boolean when supplied.`);
+      throw new TypeError(`${label}.isAlternative: очікується булеве значення.`);
     }
 
     return {
@@ -158,17 +158,17 @@ export function parseProfileDefinition(json: string): ProfileDefinition {
     document = JSON.parse(json) as unknown;
   } catch (error) {
     const detail = error instanceof Error ? error.message : 'unknown JSON parse error';
-    throw new SyntaxError(`Invalid profile JSON: ${detail}`);
+    throw new SyntaxError(`Некоректний JSON — ${detail}`);
   }
 
-  if (!isRecord(document)) throw new TypeError('Profile document must be a JSON object.');
+  if (!isRecord(document)) throw new TypeError('Документ профілю мусить бути JSON-обʼєктом.');
   assertOnlyKeys(
     document,
     ['format', 'version', 'id', 'name', 'description', 'tonicLabel', 'anchor', 'source', 'notes', 'movableSa'],
     'document',
   );
-  if (document.format !== FORMAT_ID) throw new TypeError(`Unsupported profile format: ${String(document.format)}.`);
-  if (document.version !== FORMAT_VERSION) throw new TypeError(`Unsupported profile format version: ${String(document.version)}.`);
+  if (document.format !== FORMAT_ID) throw new TypeError(`Непідтримуваний формат профілю: ${String(document.format)}.`);
+  if (document.version !== FORMAT_VERSION) throw new TypeError(`Непідтримувана версія формату профілю: ${String(document.version)}.`);
 
   const { format: _format, version: _version, ...definition } = document;
   return validateDefinition(definition);
