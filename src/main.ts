@@ -192,6 +192,7 @@ const audioStatus = byId<HTMLSpanElement>('audio-status');
 const connectionStatus = byId<HTMLElement>('connection-status');
 const measuredFrequency = byId<HTMLDivElement>('measured-frequency');
 const measuredNote = byId<HTMLDivElement>('measured-note');
+const detectedNote = byId<HTMLDivElement>('detected-note');
 const swaraLine = byId<HTMLDivElement>('swara-readout');
 const centsValue = byId<HTMLElement>('cents-value');
 const pitchAnnouncementRegion = byId<HTMLParagraphElement>('pitch-announcement');
@@ -1045,6 +1046,7 @@ function renderPitch(frequencyHz: number | null) {
   if (frequencyHz === null) {
     measuredFrequency.innerHTML = '—.— <small>Hz</small>';
     measuredNote.textContent = 'Очікування сигналу';
+    detectedNote.textContent = '';
     measuredNote.classList.remove('is-out-of-profile');
   swaraLine.textContent = '';
     centsValue.textContent = '—';
@@ -1094,6 +1096,7 @@ function renderPitch(frequencyHz: number | null) {
 
   const tempered = nearestEqualTemperedPitch(frequencyHz, profile.referenceFrequencyHz);
   dialNote.textContent = tempered.label;
+  detectedNote.textContent = `12-TET Δ ${formatCents(tempered.cents)}¢`;
 
   // Свара-відлік: для індійських профілів — назва ступеня й регістр відносно
   // Са, бо «F♯4» гравцеві нічого не каже. Для західних профілів рядок
