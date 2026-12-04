@@ -19,9 +19,9 @@ Natural Tuner досліджує числа, їхні властивості т�
 | B | Індійська музика та śruti | Аудит наявного корпусу; наступний крок — перевірка першоджерел і окремий Carnatic корпус | [INDIAN_SYSTEMS_AUDIT.md](INDIAN_SYSTEMS_AUDIT.md) · [SHRUTI-22-REFERENCE.md](../SHRUTI-22-REFERENCE.md) |
 | C | Китайська музична математика | Початковий огляд 12 люй, sanfen sunyi, wusheng та Чжу Цзайюя | [CHINESE_MUSIC_MATHEMATICS.md](CHINESE_MUSIC_MATHEMATICS.md) |
 | D | Інші музичні традиції | Порівняльна карта + окремі кейси; прогалини явно позначені | [GLOBAL_TRADITIONS_SURVEY.md](GLOBAL_TRADITIONS_SURVEY.md) · [WORLD_TUNING_CASE_STUDIES.md](WORLD_TUNING_CASE_STUDIES.md) |
-| E | Акустика та модель даних | Канонічна модель картки вже є в main; окремо описано протокол акустичних спостережень | [ATLAS_DATA_MODEL.md](../ATLAS_DATA_MODEL.md) · [ACOUSTICS_AND_DATA_ARCHITECTURE.md](ACOUSTICS_AND_DATA_ARCHITECTURE.md) · [ACOUSTICS_AND_DATA_MODEL.md](ACOUSTICS_AND_DATA_MODEL.md) |
+| E | Акустика та модель даних | Канонічна модель картки вже є в main (PR #351); окремо описано протокол акустичних спостережень | [ATLAS_DATA_MODEL.md](../ATLAS_DATA_MODEL.md) · [ACOUSTICS_AND_DATA_ARCHITECTURE.md](ACOUSTICS_AND_DATA_ARCHITECTURE.md) · [ACOUSTICS_AND_DATA_MODEL.md](ACOUSTICS_AND_DATA_MODEL.md) |
 
-Це розподіл дослідницьких потоків, а не твердження, що в системі існують п'ять автономних віддалених агентів. Координаційний issue: [#349](https://github.com/juv4uk/natural-tuner/issues/349). Початковий оглядовий пакет проходить Draft PR [#348](https://github.com/juv4uk/natural-tuner/pull/348). Формальну програму й п'ять класів тверджень уже зафіксовано в [ATLAS-PROGRAM.md](ATLAS-PROGRAM.md); канонічну схему даних і її код реалізовано та злито в main через PR #351.
+Це розподіл дослідницьких потоків, а не твердження, що в системі існують п'ять автономних віддалених агентів. Координаційний issue: [#349](https://github.com/juv4uk/natural-tuner/issues/349). Початковий оглядовий пакет проходить Draft PR [#348](https://github.com/juv4uk/natural-tuner/pull/348). Формальну програму й п'ять класів тверджень зафіксовано в [ATLAS-PROGRAM.md](ATLAS-PROGRAM.md); канонічну схему даних і її код реалізовано та злито в main через PR #351. Твердження першого циклу з джерелами, ID та обмеженнями висновків зібрано в [FIRST_CYCLE_EVIDENCE_LEDGER.md](FIRST_CYCLE_EVIDENCE_LEDGER.md).
 
 У потоці A два документи цього пакета мають різні рівні подання: `MATHEMATICAL_FOUNDATIONS.md` — короткий навчальний вступ; `MATHEMATICAL_MUSIC_RELATIONS.md` — розгорнута карта типів відношень, циклів і математичних моделей. Точні алгоритмічні обчислення, script і тести — окремий потік PR #352; наші документи не замінюють їх і не дублюють код.
 
@@ -39,6 +39,8 @@ Natural Tuner досліджує числа, їхні властивості т�
 Ці матеріали слід розвивати; не створювати дублікати й не замінювати їх неперевіреними таблицями.
 
 ## 4. Перевірені перші спостереження
+
+Для відтворюваної перевірки кожне твердження першого циклу має ID у [FIRST_CYCLE_EVIDENCE_LEDGER.md](FIRST_CYCLE_EVIDENCE_LEDGER.md).
 
 1. Раціональні інтервали та ірраціональні темперації мають однакове право бути точними математичними моделями. 12-TET використовує 2^(1/12), а не раціональний дріб.
 2. В індійських джерелах слід відрізняти 22 śruti як історичну теоретичну організацію від пізніших фіксованих числових реконструкцій і сучасних вимірювань.
