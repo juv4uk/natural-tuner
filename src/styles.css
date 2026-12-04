@@ -337,6 +337,12 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   font-weight: 700;
 }
 
+.live-readout .detected-note {
+  margin: 0;
+  font-size: .74rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .live-readout .cents-readout {
   justify-content: center;
   margin: 0;
