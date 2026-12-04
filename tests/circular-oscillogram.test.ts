@@ -351,3 +351,52 @@ describe('the renderer contract: no reading, no picture', () => {
   });
 });
 
+
+/**
+ * The invariants the application now depends on.
+ *
+ * `src/ui/live-audio-visualizations.ts` (PR #325) feeds these functions from live PCM: it
+ * passes the real capture rate, the detector's reading, and samples stamped with absolute
+ * time. Each of those three choices fixes a bug that was already made once, so each gets a
+ * test that fails if someone quietly reverts it.
+ */
+describe('contract with the live shell', () => {
+  const rate = 44_100;
+
+  /** One period of a steady tone, stamped from an arbitrary absolute start. */
+  const windowAt = (startSeconds: number, count = 300): { t: number; value: number }[] =>
+    Array.from({ length: count }, (_, index) => {
+      const t = startSeconds + index / rate;
+      return { t, value: 0.5 * Math.sin(2 * Math.PI * 440 * t) };
+    });
+
+  it('a steady note looks the same wherever the window starts', () => {
+    // The angle must come from absolute time. Taken from the sample index instead, the
+    // picture rotates by itself and a perfectly steady note reads as drift — the exact
+    // failure this mode exists to rule out.
+    const first = phaseLockedWaveform(windowAt(0.1), 440);
+    const second = phaseLockedWaveform(windowAt(0.317), 440);
+    expect(traceDistance(first, second)).toBeLessThan(0.02);
+  });
+
+  it('a drifting note does move, so the test above is not vacuous', () => {
+    const steady = phaseLockedWaveform(windowAt(0.1), 440);
+    const sharp = phaseLockedWaveform(windowAt(0.1), 445);
+    expect(traceDistance(steady, sharp)).toBeGreaterThan(0.05);
+  });
+
+  it('the quarter-period delay follows the capture rate it is given', () => {
+    // The browser ran at 44.1 kHz while the code assumed 48 kHz — a 9 % error in the
+    // delay, enough to turn a circle into a loop that looks like distortion.
+    // The delay is a whole number of samples: 44 100 / (4 × 440) = 25.06 → 25.
+    expect(quarterPeriodDelay(440, 44_100)).toBe(25);
+    expect(quarterPeriodDelay(440, 48_000)).toBe(27);
+    expect(quarterPeriodDelay(440, 44_100)).not.toBe(quarterPeriodDelay(440, 48_000));
+  });
+
+  it('no reading means no picture, in every mode', () => {
+    for (const mode of ['polar', 'locked', 'portrait'] as const) {
+      expect(oscillogram({ mode, samples: windowAt(0), fundamentalHz: null, sampleRateHz: rate })).toBeNull();
+    }
+  });
+});
