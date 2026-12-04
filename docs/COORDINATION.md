@@ -285,3 +285,21 @@
 Це змінює рішення: закривати їх як «застарілі» **неправильно**. Правильно — попросити авторів зробити rebase, або зробити його за домовленістю, зберігши авторство.
 
 Коментарі з цим результатом лишив у кожному з чотирьох PR.
+
+
+## Глобальна програма музичних чисел та інтонацій · 2026-12-04
+
+Канонічна задача: [#347](https://github.com/juv4uk/natural-tuner/issues/347).
+
+| Напрям | Канонічний документ / база | Статус |
+|---|---|---|
+| A — математичні відношення | [TUNING_MODEL.md](TUNING_MODEL.md), [SCALE-STEPS.md](SCALE-STEPS.md), [INTERVAL_COMPARISON.md](INTERVAL_COMPARISON.md), [BEATING_AND_WOLF_MAP.md](BEATING_AND_WOLF_MAP.md) | База вже є; не створювати дублі, працювати над аудитом джерел і меж застосування |
+| B — Індія | [INDIAN-TUNING.md](INDIAN-TUNING.md), [SHRUTI-22-REFERENCE.md](SHRUTI-22-REFERENCE.md), [RAGA_PRACTICE.md](RAGA_PRACTICE.md) | Є корпус; не зводити 22 śruti до універсальної сталої таблиці |
+| C — Китай | [CHINESE-MUSIC-MATHEMATICS.md](CHINESE-MUSIC-MATHEMATICS.md) | Первинний корпус створено; потрібна звірка з критичними виданнями, повними працями та матеріальними вимірюваннями |
+| D — інші традиції | [WORLD-MUSIC-INTONATION-ATLAS.md](WORLD-MUSIC-INTONATION-ATLAS.md) | Початкові кейси: арабський maqām та яванський gamelan; решта позначені як черга, не як завершені дослідження |
+| E — акустика й модель даних | [ARCHITECTURE.md](ARCHITECTURE.md), [MEASUREMENT_HISTORY.md](MEASUREMENT_HISTORY.md), [SOUND_VIEWS.md](SOUND_VIEWS.md), [AIR_COLUMN_MEASUREMENT.md](AIR_COLUMN_MEASUREMENT.md) | Інвентаризація існуючих модулів; окремий формат дослідницьких тверджень ще треба спроєктувати |
+
+Повний контракт: [MUSIC-NUMBERS-RESEARCH-PROGRAM.md](MUSIC-NUMBERS-RESEARCH-PROGRAM.md).
+
+**Спільне правило:** кожне твердження маркується як математичний факт, історичне свідчення, музична практика, акустичне вимірювання або гіпотеза/реконструкція. Не переносити реконструйовані ratios у production profiles без provenance. Не змінювати production DSP/UI і не запускати реліз лише на підставі desk research.
+
