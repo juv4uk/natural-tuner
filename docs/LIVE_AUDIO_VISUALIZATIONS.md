@@ -3,6 +3,18 @@
 The live panel reuses the tuner's existing microphone capture and pitch tracker. It does not
 create another `AudioContext`, `AnalyserNode`, or pitch detector.
 
+## Pitch history on the dial
+
+The dial overlays the canonical `RadialPitchHistory` trace on the same octave map as the live
+needle. Angle represents measured pitch, radius represents age within a five-second window, and
+segment colour records the target-relative deviation captured at that moment. A later target
+change does not recolour earlier samples. Gaps over 180 ms and octave-index changes break the
+path rather than drawing a misleading continuous line. The in-memory buffer is bounded and is
+cleared when the microphone session resets or the dial origin changes.
+
+This view shows note movement and short-term stability; the circular PCM modes below show signal
+shape. The two must not be interpreted as interchangeable measurements.
+
 ## Circular oscillogram
 
 The selector exposes three distinct views of the same PCM snapshot:
@@ -30,7 +42,7 @@ microphone acceptance, and mobile frame-rate/latency still need measurement on d
 
 The dedicated `Live audio visualizations` workflow runs two complementary checks:
 
-- `scripts/live-audio-visualizations-smoke.mjs` drives the existing capture path with Chromium's fake microphone, checks the three oscillogram modes, visible spectrogram history, responsive layouts and Stop/reset behaviour.
+- `scripts/live-audio-visualizations-smoke.mjs` drives the existing capture path with Chromium's fake microphone, checks live pitch-history samples, the three oscillogram modes, visible spectrogram history, responsive layouts and Stop/reset behaviour.
 - `npm run spectrogram:smoke` feeds synthetic 440/880 Hz spectra through the canonical `computeSpectrum → pushSpectrum → renderSpectrogram` path and writes a PNG proof alongside the browser screenshots.
 
 Both checks are deterministic CI evidence. They are not a substitute for a physical instrument, desktop microphone or Android handset acceptance.
@@ -43,7 +55,7 @@ The live loop separates browser paint cadence from audio-analysis cadence: `requ
 - **Phase-locked waveform** folds the samples onto one period using the current confident tracker estimate and absolute capture time. A steady note should hold its shape and orientation across adjacent windows.
 - **Phase portrait** plots a sample against a quarter-period-delayed sample. The delay is calculated from the actual capture sample rate, not an assumed 48 kHz.
 
-All three circular views are peak-normalised for shape comparison. They intentionally do not distinguish octave: a 220 Hz and a 440 Hz tone can have the same one-period shape. Use the measured-pitch readout or pitch-history graph for note and octave information. With no confident pitch reading, phase-locked modes show no trace rather than inventing A4.
+All three circular views are peak-normalised for shape comparison. They intentionally do not distinguish octave: a 220 Hz and a 440 Hz tone can have the same one-period shape. Use the measured-pitch readout or the live pitch-history trace for note and octave information. With no confident pitch reading, phase-locked modes show no trace rather than inventing A4.
 
 ## Capture cadence and bounded work
 
