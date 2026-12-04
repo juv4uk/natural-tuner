@@ -10,7 +10,7 @@
 export type VisualFamily = 'pitch' | 'waveform' | 'timbre';
 
 /** What a renderer needs before it can draw anything. */
-export type VisualInput = 'pitch-samples' | 'pcm' | 'harmonics';
+export type VisualInput = 'pitch-samples' | 'pcm' | 'spectrum' | 'harmonics';
 
 export interface VisualModeEntry {
   /** Stable id, used by the shell and by saved settings. */
@@ -74,7 +74,7 @@ export const VISUAL_MODES: VisualModeEntry[] = [
     id: 'spectrogram',
     family: 'timbre',
     label: 'Спектрограма',
-    input: 'harmonics',
+    input: 'spectrum',
     module: 'src/core/spectrogram.ts',
     entry: 'pushSpectrum',
     status: 'ready',
@@ -85,9 +85,9 @@ export const VISUAL_MODES: VisualModeEntry[] = [
     family: 'waveform',
     label: 'Полярна осцилограма',
     input: 'pcm',
-    module: 'src/prototypes/circular-waveform.ts',
+    module: 'src/core/circular-waveform.ts',
     entry: 'polarWaveform',
-    status: 'prototype',
+    status: 'ready',
     question: 'Як виглядає сигнал, розкладений по колу',
   },
   {
@@ -95,9 +95,9 @@ export const VISUAL_MODES: VisualModeEntry[] = [
     family: 'waveform',
     label: 'Осцилограма, прив’язана до фази',
     input: 'pcm',
-    module: 'src/prototypes/circular-waveform.ts',
+    module: 'src/core/circular-waveform.ts',
     entry: 'phaseLockedWaveform',
-    status: 'prototype',
+    status: 'ready',
     question: 'Яка форма одного періоду ноти',
   },
   {
@@ -105,9 +105,9 @@ export const VISUAL_MODES: VisualModeEntry[] = [
     family: 'waveform',
     label: 'Фазовий портрет',
     input: 'pcm',
-    module: 'src/prototypes/circular-waveform.ts',
+    module: 'src/core/circular-waveform.ts',
     entry: 'phasePortrait',
-    status: 'prototype',
+    status: 'ready',
     question: 'Як співвідносяться сусідні семпли',
   },
 ];

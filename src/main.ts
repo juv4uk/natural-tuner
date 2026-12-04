@@ -39,6 +39,7 @@ import { analyzePitchContourComponents, type PitchContourComponents } from './co
 import { summarizePhrase } from './core/phrase-summary';
 import { PitchTraceRecorder, serializePitchTraceCsv } from './core/trace-recorder';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
+import { RadialPitchHistory } from './core/radial-pitch-history';
 import { buildDrone } from './core/drone';
 import { buildRagaPracticeLink } from './core/raga-practice-link';
 import { measureSa, type MeasuredSa, type SaFrame } from './core/sa';
@@ -53,7 +54,14 @@ import {
 import { detectPitchYin } from './audio/yin';
 import { detectPitchMpm } from './audio/mpm';
 import { detectPitchAutocorrelation } from './audio/autocorrelation';
-import { computeSpectrum, findHarmonics } from './audio/spectrum';
+import { computeSpectrum, findHarmonics, mergeSpectrumMaximum, type Spectrum } from './audio/spectrum';
+import {
+  SpectrogramHistory,
+  drawCircularOscillogram,
+  drawSpectrogram,
+  removePcmDcOffset,
+  type OscillogramMode,
+} from './ui/live-audio-visualizations';
 import { TonePlayer } from './audio/tone';
 import { PcmAudioRecorder } from './audio/pcm-recorder';
 import {
@@ -198,6 +206,13 @@ const dialMarkers = byId<SVGGElement>('dial-note-markers');
 const dialNeedle = byId<SVGGElement>('dial-needle');
 const dialNote = byId<HTMLDivElement>('dial-note');
 const dialDescription = byId<SVGDescElement>('dial-description');
+const pitchHistoryLayer = byId<SVGGElement>('pitch-history-layer');
+const pitchHistoryInTune = byId<SVGPathElement>('pitch-history-in-tune');
+const pitchHistoryNear = byId<SVGPathElement>('pitch-history-near');
+const pitchHistoryOff = byId<SVGPathElement>('pitch-history-off');
+const pitchHistoryLatest = byId<SVGCircleElement>('pitch-history-latest');
+const pitchHistoryLatestTitle = byId<SVGTitleElement>('pitch-history-latest-title');
+const pitchHistory = new RadialPitchHistory({ innerRadius: 104, outerRadius: 131 });
 const errorMessage = byId<HTMLParagraphElement>('error-message');
 const log = byId<HTMLDivElement>('measurement-log');
 const measurementCount = byId<HTMLElement>('measurement-count');
@@ -229,6 +244,16 @@ const estimatorNote = byId<HTMLElement>('estimator-note');
 const beatReadout = byId<HTMLElement>('beat-readout');
 const spectrumStatus = byId<HTMLParagraphElement>('spectrum-status');
 const harmonicsTable = byId<HTMLDivElement>('harmonics-table');
+const oscillogramCanvas = byId<HTMLCanvasElement>('oscillogram-canvas');
+const oscillogramModeSelect = byId<HTMLSelectElement>('oscillogram-mode');
+const oscillogramStatus = byId<HTMLParagraphElement>('oscillogram-status');
+const spectrogramCanvas = byId<HTMLCanvasElement>('spectrogram-canvas');
+const spectrogramStatus = byId<HTMLParagraphElement>('spectrogram-status');
+const spectrogramHistory = new SpectrogramHistory(144, {
+  rows: 128,
+  minFrequencyHz: 65,
+  maxFrequencyHz: 2_000,
+});
 
 const tonePlayer = new TonePlayer();
 let tonePlaybackGeneration = 0;
@@ -364,7 +389,12 @@ let lastMpmFrequency: number | null = null;
 let lastAutocorrelationFrequency: number | null = null;
 let lastAutocorrelationPeriodicity = 0;
 let lastAnalysisAt = 0;
-let frameCounter = 0;
+let lastSpectrogramAt = 0;
+let latestSpectrum: Spectrum | null = null;
+let pendingSpectrogramSpectrum: Spectrum | null = null;
+const MIN_SPECTRUM_PEAK = 0.0002;
+let lastPitchHistoryRenderAt = 0;
+let analysisFrameCounter = 0;
 
 function saOptions(): { saFrequencyHz?: number; saSource?: 'manual' | 'measured' } {
   return manualSaHz === null ? {} : { saFrequencyHz: manualSaHz, saSource: manualSaSource };
@@ -732,7 +762,12 @@ function svgElement<K extends keyof SVGElementTagNameMap>(name: K): SVGElementTa
 function renderDialProfile() {
   const profile = activeProfile();
   const displayProfile = { ...profile, notes: selectableNotes(profile) };
+  const previousDialReferenceHz = dialReferenceC4Hz;
   dialReferenceC4Hz = findDialOriginFrequency(displayProfile);
+  if (previousDialReferenceHz !== null &&
+      (dialReferenceC4Hz === null || Math.abs(dialReferenceC4Hz - previousDialReferenceHz) > 1e-9)) {
+    pitchHistory.clear();
+  }
   dialTicks.replaceChildren();
   dialMarkers.replaceChildren();
 
@@ -752,6 +787,7 @@ function renderDialProfile() {
   if (dialReferenceC4Hz === null) {
     dialDescription.textContent = `Профіль ${profile.name} не містить позиції C4; кутову карту C4–C5 побудувати неможливо.`;
     dialNote.textContent = 'Немає C4';
+    renderPitchHistory();
     return;
   }
 
@@ -836,9 +872,10 @@ function renderDialProfile() {
   }
 
   dialDescription.textContent =
-    `Повна октава ${profile.tonicLabel}–${profile.tonicLabel}×2 профілю ${profile.name}. ${profile.tonicLabel} = ${formatHz(dialReferenceC4Hz, 3)} Hz, октава вище = ${formatHz(dialReferenceC4Hz * 2, 3)} Hz. Нотні мітки розташовані за частотами активного профілю, не рівномірними півтонами.`;
+    `Повна октава ${profile.tonicLabel}–${profile.tonicLabel}×2 профілю ${profile.name}. ${profile.tonicLabel} = ${formatHz(dialReferenceC4Hz, 3)} Hz, октава вище = ${formatHz(dialReferenceC4Hz * 2, 3)} Hz. Нотні мітки розташовані за частотами активного профілю, не рівномірними півтонами. Слід показує виміряну висоту за останні пʼять секунд: кут відповідає частоті, радіус — давності, колір — відхиленню від активної цілі в момент виміру. Розриви означають пропуск сигналу або перехід октави.`;
   highlightDialTarget();
   syncDialTabStop();
+  renderPitchHistory();
 }
 
 /**
@@ -889,6 +926,46 @@ function moveDialNeedle(frequencyHz: number | null) {
   }
   const angle = frequencyToDialAngle(frequencyHz, dialReferenceC4Hz);
   dialNeedle.style.transform = `rotate(${angle.toFixed(3)}deg)`;
+}
+
+/** Paint the last five seconds of measured pitch over the existing octave dial. */
+function renderPitchHistory(nowMs = performance.now()): void {
+  if (dialReferenceC4Hz === null) {
+    pitchHistoryInTune.setAttribute('d', '');
+    pitchHistoryNear.setAttribute('d', '');
+    pitchHistoryOff.setAttribute('d', '');
+    pitchHistoryLatest.setAttribute('visibility', 'hidden');
+    pitchHistoryLayer.dataset.sampleCount = '0';
+    pitchHistoryLayer.dataset.breakCount = '0';
+    return;
+  }
+
+  const geometry = pitchHistory.getGeometry(nowMs, dialReferenceC4Hz);
+  pitchHistoryInTune.setAttribute('d', geometry.paths['in-tune']);
+  pitchHistoryNear.setAttribute('d', geometry.paths.near);
+  pitchHistoryOff.setAttribute('d', geometry.paths.off);
+  pitchHistoryLayer.dataset.sampleCount = String(geometry.points.length);
+  pitchHistoryLayer.dataset.breakCount = String(geometry.breakCount);
+
+  const latest = geometry.latestPoint;
+  if (latest === null) {
+    pitchHistoryLatest.setAttribute('visibility', 'hidden');
+    pitchHistoryLayer.dataset.latestCents = '';
+    return;
+  }
+
+  pitchHistoryLatest.setAttribute('cx', latest.x.toFixed(2));
+  pitchHistoryLatest.setAttribute('cy', latest.y.toFixed(2));
+  pitchHistoryLatest.setAttribute('visibility', 'visible');
+  pitchHistoryLayer.dataset.latestCents = latest.centsDeviation.toFixed(2);
+  pitchHistoryLatest.classList.toggle('is-in-tune', Math.abs(latest.centsDeviation) <= 12);
+  pitchHistoryLatest.classList.toggle(
+    'is-near',
+    Math.abs(latest.centsDeviation) > 12 && Math.abs(latest.centsDeviation) <= 35,
+  );
+  pitchHistoryLatest.classList.toggle('is-off', Math.abs(latest.centsDeviation) > 35);
+  pitchHistoryLatestTitle.textContent =
+    `Останній вимір: ${formatHz(latest.frequencyHz, 2)} Hz · ${formatCents(latest.centsDeviation)}¢ до цілі`;
 }
 
 
@@ -1652,11 +1729,46 @@ function renderEstimators(measuredHz: number | null) {
   beatReadout.textContent = beat <= 0.02 ? 'биття ≈ 0' : beat < 20 ? `биття ${beat.toFixed(2)} Hz` : '';
 }
 
-function renderHarmonics(samples: Float32Array, sampleRate: number, fundamentalHz: number | null) {
-  const spectrum = computeSpectrum(samples, sampleRate);
+function renderLiveOscillogram(samples: Float32Array, sampleRate: number, fundamentalHz: number | null): void {
+  const mode = oscillogramModeSelect.value as OscillogramMode;
+  const frameStartTimeSeconds = audioContext
+    ? Math.max(0, audioContext.currentTime - samples.length / sampleRate)
+    : 0;
+  const rendered = drawCircularOscillogram(
+    oscillogramCanvas,
+    samples,
+    sampleRate,
+    fundamentalHz,
+    mode,
+    frameStartTimeSeconds,
+  );
+  if (rendered) {
+    oscillogramStatus.textContent =
+      mode === 'polar'
+        ? 'Часове вікно розгорнуте по колу; радіус показує знак і форму амплітуди.'
+        : mode === 'phase-locked'
+          ? 'Фаза прив’язана до впевненої виміряної основної частоти.'
+          : 'Фазовий портрет: x[n] проти x[n + затримка чверті періоду].';
+  } else if (mode !== 'polar' && (fundamentalHz === null || fundamentalHz <= 0)) {
+    oscillogramStatus.textContent = 'Режим потребує впевненої виміряної f₀; тюнер зараз не заблокований.';
+  } else {
+    oscillogramStatus.textContent = 'Сигнал відсутній або нижчий за поріг відображення.';
+  }
+}
+
+function renderHarmonics(spectrum: Spectrum | null, fundamentalHz: number | null): void {
   if (!spectrum) {
     harmonicsTable.replaceChildren();
     spectrumStatus.textContent = 'Кадр закороткий для спектра.';
+    return;
+  }
+  let framePeak = 0;
+  for (let bin = 1; bin < spectrum.magnitudes.length; bin += 1) {
+    framePeak = Math.max(framePeak, spectrum.magnitudes[bin]!);
+  }
+  if (framePeak < MIN_SPECTRUM_PEAK) {
+    harmonicsTable.replaceChildren();
+    spectrumStatus.textContent = 'Сигнал відсутній або нижчий за поріг відображення.';
     return;
   }
   if (fundamentalHz === null || fundamentalHz <= 0) {
@@ -1705,6 +1817,7 @@ function renderHarmonics(samples: Float32Array, sampleRate: number, fundamentalH
 
   const weakFundamental = peaks[0]!.relativeDb < -20;
   spectrumStatus.textContent = `${peaks.length} парціалів · f₀ ${formatHz(fundamentalHz)} Hz · ${spectrum.binHz.toFixed(1)} Hz/бін${weakFundamental ? ' · основний тон слабкий' : ''}`;
+  return;
 }
 
 function clearAnalysis() {
@@ -1712,10 +1825,21 @@ function clearAnalysis() {
   lastAutocorrelationFrequency = null;
   lastAutocorrelationPeriodicity = 0;
   lastYinPeriodicity = 0;
-  frameCounter = 0;
+  analysisFrameCounter = 0;
   lastAnalysisAt = 0;
+  lastSpectrogramAt = 0;
+  latestSpectrum = null;
+  pendingSpectrogramSpectrum = null;
+  lastPitchHistoryRenderAt = 0;
+  pitchHistory.clear();
+  renderPitchHistory();
+  spectrogramCanvas.dataset.frameCount = '0';
   harmonicsTable.replaceChildren();
   spectrumStatus.textContent = 'Увімкни мікрофон, щоб побачити парціали виміряного тону.';
+  spectrogramHistory.clear();
+  drawSpectrogram(spectrogramCanvas, spectrogramHistory);
+  renderLiveOscillogram(new Float32Array(0), 48_000, null);
+  spectrogramStatus.textContent = 'Увімкни мікрофон, щоб накопичити часову історію спектра.';
   renderEstimators(null);
 }
 
@@ -1726,11 +1850,11 @@ function tick() {
     void stopOrnamentRecording();
   }
   analyser.getFloatTimeDomainData(sampleBuffer);
-  frameCounter += 1;
   const now = Date.now();
 
   if (now - lastAnalysisAt >= 30) {
     lastAnalysisAt = now;
+    analysisFrameCounter += 1;
     const sampleRate = audioContext.sampleRate;
     const analysisSamples =
       sampleBuffer.length > 4096 ? sampleBuffer.subarray(sampleBuffer.length - 4096) : sampleBuffer;
@@ -1759,7 +1883,11 @@ function tick() {
       renderPitch(smoothed);
       const match = autoTarget ? nearestDegree(selectableNotes(activeProfile()), smoothed) : null;
       const note = match ? match.note : selectedNote();
+      const pitchHistoryTargetHz = match ? match.targetFrequencyHz : note.frequencyHz;
       const cents = match ? match.cents : centsBetween(smoothed, note.frequencyHz);
+      if (dialReferenceC4Hz !== null) {
+        pitchHistory.add(performance.now(), smoothed, pitchHistoryTargetHz);
+      }
       try {
         addLog(makeMeasurementRecord(smoothed, cents, note));
       } catch (error) {
@@ -1773,16 +1901,14 @@ function tick() {
       renderPitch(null);
     }
 
-    if (frameCounter % 2 === 0) {
-      const mpm = detectPitchMpm(analysisSamples, sampleRate, {
-        minFrequencyHz: 65,
-        maxFrequencyHz: 1000,
-      });
-      lastMpmFrequency = mpm ? mpm.frequencyHz : null;
-      renderEstimators(liveFrequency ?? lastStableFrequency);
-    }
+    const mpm = detectPitchMpm(analysisSamples, sampleRate, {
+      minFrequencyHz: 65,
+      maxFrequencyHz: 1000,
+    });
+    lastMpmFrequency = mpm ? mpm.frequencyHz : null;
+    renderEstimators(liveFrequency ?? lastStableFrequency);
 
-    if (frameCounter % 4 === 0) {
+    if (analysisFrameCounter % 2 === 0) {
       const autocorrelation = detectPitchAutocorrelation(analysisSamples, sampleRate, {
         minFrequencyHz: 65,
         maxFrequencyHz: 1000,
@@ -1793,13 +1919,48 @@ function tick() {
       renderEstimators(liveFrequency ?? lastStableFrequency);
     }
 
-    if (frameCounter % 8 === 0) {
-      renderHarmonics(sampleBuffer, sampleRate, liveFrequency ?? lastStableFrequency);
+    renderLiveOscillogram(sampleBuffer, sampleRate, liveFrequency ?? lastStableFrequency);
+
+    // One FFT per 30 ms analysis frame. Keep a per-bin maximum until the 100 ms
+    // waterfall clock flushes one column; a short attack between paint intervals
+    // must not disappear just because the newest frame happens to be quieter.
+    latestSpectrum = computeSpectrum(removePcmDcOffset(sampleBuffer), sampleRate);
+    pendingSpectrogramSpectrum = mergeSpectrumMaximum(pendingSpectrogramSpectrum, latestSpectrum);
+
+    // The display column clock is independent of pitch confidence. A null/quiet
+    // bucket still writes an empty column so time continues to move during silence.
+    const visualNow = performance.now();
+    if (visualNow - lastSpectrogramAt >= 100) {
+      lastSpectrogramAt = visualNow;
+      renderHarmonics(latestSpectrum, liveFrequency ?? lastStableFrequency);
+      spectrogramHistory.push(pendingSpectrogramSpectrum);
+      pendingSpectrogramSpectrum = null;
+      drawSpectrogram(spectrogramCanvas, spectrogramHistory);
+      spectrogramCanvas.dataset.frameCount = String(spectrogramHistory.size);
+      spectrogramCanvas.dataset.lastFrameAtMs = visualNow.toFixed(1);
+      delete spectrogramCanvas.dataset.lastSpectrumError;
+      spectrogramStatus.textContent =
+        'Час → праворуч · логарифмічна частота 65–2 000 Hz · пікове утримання 100 мс · кадрів: ' +
+        String(spectrogramHistory.size);
     }
+  }
+
+  const pitchHistoryNow = performance.now();
+  if (pitchHistoryNow - lastPitchHistoryRenderAt >= 80) {
+    lastPitchHistoryRenderAt = pitchHistoryNow;
+    renderPitchHistory(pitchHistoryNow);
   }
 
   animationFrame = requestAnimationFrame(tick);
 }
+
+oscillogramModeSelect.addEventListener('change', () => {
+  if (sampleBuffer && audioContext) {
+    renderLiveOscillogram(sampleBuffer, audioContext.sampleRate, lastStableFrequency);
+  } else {
+    oscillogramStatus.textContent = 'Увімкни мікрофон, щоб переглянути цей режим.';
+  }
+});
 
 function setStatus(active: boolean, message: string) {
   audioStatus.textContent = message;
