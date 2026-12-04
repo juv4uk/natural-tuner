@@ -145,6 +145,7 @@ try {
         lastRafAt: 0,
         canvases: {},
         timeDomainRms: 0,
+        timeDomainReads: 0,
       };
       Object.defineProperty(window, '__liveVisualStats', { value: stats });
       const nativeRaf = window.requestAnimationFrame.bind(window);
@@ -158,6 +159,7 @@ try {
       const analyserPrototype = AnalyserNode.prototype;
       const nativeTimeDomain = analyserPrototype.getFloatTimeDomainData;
       analyserPrototype.getFloatTimeDomainData = function(buffer) {
+        stats.timeDomainReads += 1;
         const result = nativeTimeDomain.call(this, buffer);
         let sumSquares = 0;
         for (let index = 0; index < buffer.length; index += 1) {
@@ -272,6 +274,7 @@ try {
       status: document.querySelector('#oscillogram-status')?.textContent.trim(),
       frames: Number(window.__liveVisualStats.rafFrames),
       timeDomainRms: window.__liveVisualStats.timeDomainRms,
+      timeDomainReads: window.__liveVisualStats.timeDomainReads,
       canvases: window.__liveVisualStats.canvases,
       overflow: document.documentElement.scrollWidth > window.innerWidth,
       livePanelOverflow: (() => {
@@ -312,12 +315,15 @@ try {
         rafFrames: stats.rafFrames,
         observedRafFps: Number(rate.toFixed(1)),
         timeDomainRms: stats.timeDomainRms,
+        timeDomainReads: stats.timeDomainReads,
         canvases: stats.canvases,
         spectrumStatus: document.querySelector('#spectrogram-status')?.textContent.trim(),
       };
     });
     check(metrics.rafFrames > 10,
       viewport.name + ': too few animation frames were observed');
+    check(metrics.timeDomainReads > 100,
+      viewport.name + ': audio analysis loop made too few PCM reads: ' + metrics.timeDomainReads);
     check(metrics.timeDomainRms > 0.01,
       viewport.name + ': audio input is silent during render measurement');
     check((metrics.canvases['spectrogram-canvas']?.calls ?? 0) > 1,
