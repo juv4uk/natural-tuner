@@ -432,6 +432,8 @@ try {
       viewport.name + ': spectrogram history was not cleared on capture Stop (' + (stopped.spectrumStatus ?? 'missing status') + ')');
     check(/Сигнал відсутній|Увімкни мікрофон|потребує впевненої виміряної f₀/.test(stopped.oscillogramStatus ?? ''),
       viewport.name + ': oscillogram did not return to its no-signal state');
+    check(stopped.pitchHistorySamples === 0,
+      viewport.name + ': pitch history was not cleared on capture Stop');
 
     check(pageErrors.length === 0,
       viewport.name + ': browser errors: ' + pageErrors.join(' | '));
