@@ -115,7 +115,7 @@ Kyungjo Jung (정경조) у статті 2015 року аналізує інте
 
 1. Brent Keogh, “Between theory, representation and practice of maqām: rethinking the representation of the Arabic maqāmāt,” *Analytical Approaches to World Music* 3(2), 2014: https://www.aawmjournal.com/articles/2014b/Keogh_AAWM_Vol_3_2.pdf
 2. Barış Bozkurt, M. Kemal Karaosmanoğlu et al., “Weighing Diverse Theoretical Models on Turkish Maqam Music Against Pitch Measurements,” *Journal of New Music Research* 38(1), 2009: https://doi.org/10.1080/09298210903147673
-3. Ozan Yarman and M. Kemal Karaosmanoğlu, “Yarman-36 Makam Tone-System,” *TWMS Journal of Applied and Engineering Mathematics* 4(2), 2014, 175–198.
+3. Ozan Yarman and M. Kemal Karaosmanoğlu, “Yarman-36 Makam Tone-System,” *TWMS Journal of Applied and Engineering Mathematics* 4(2), 2014, 175–198: https://dergipark.org.tr/en/pub/twmsjaem/article/761363.
 4. Hormoz Farhat, “Intervals and scales in contemporary Persian music,” in *The Dastgāh Concept in Persian Music*, Cambridge University Press, pp. 7–18: https://doi.org/10.1017/CBO9780511470233.005
 5. Jay Rahn, “Javanese Pélog Tunings Reconsidered,” *Yearbook of the International Folk Music Council* 10, 1978, 69–82: https://doi.org/10.2307/767348
 6. John Garzoli, “The Myth of Equidistance in Thai Tuning,” *Analytical Approaches to World Music* 4(2), 2015: https://www.oldaawmjournal.iftawm.org/articles/2015b/Garzoli_AAWM_Vol_4_2.html
