@@ -102,6 +102,7 @@
 | [MEASUREMENT_HISTORY.md](MEASUREMENT_HISTORY.md) | журнал вимірювань |
 | [ROADMAP.md](ROADMAP.md) | план |
 | [TESTING.md](TESTING.md) | що і як перевіряється |
+| [RELEASE-CHECK.md](RELEASE-CHECK.md) | **перевірка зібраного сайту перед релізом** |
 | [COORDINATION.md](COORDINATION.md) | хто що робить |
 | [research/ATLAS-PROGRAM.md](research/ATLAS-PROGRAM.md) | **атлас музичних систем: програма й стандарт картки** |
 | [research/ATLAS-A-MATHEMATICS.md](research/ATLAS-A-MATHEMATICS.md) | напрям A — математичні основи відношень, границі, коми, темперації |
