@@ -1080,7 +1080,8 @@ function renderPitch(frequencyHz: number | null) {
     ? `Поза профілем · найближча ціль ${reference.label}`
     : `Ціль ${reference.label}${octaveNote}`;
   measuredNote.classList.toggle('is-out-of-profile', outOfProfile);
-  centsValue.textContent = `${formatCents(cents)}¢`;
+  // The SVG caption below the value already supplies the cents unit.
+  centsValue.textContent = formatCents(cents);
 
   // Озвучується не кожен кадр, а зміна, яку варто переказати вголос.
   const announcementState: PitchAnnouncementState = {

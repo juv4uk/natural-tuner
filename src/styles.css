@@ -298,7 +298,7 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 
 .dial-mini-caption {
   fill: var(--muted);
-  font-size: 7px;
+  font-size: 9px;
   font-weight: 800;
   letter-spacing: .08em;
   text-anchor: middle;
@@ -1312,6 +1312,13 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   border: 1px solid rgba(255, 255, 255, .07);
   border-radius: 9px;
   background: #080f19;
+}
+/* The circular waveform needs a square drawing area; the spectrogram remains wide. */
+#oscillogram-canvas {
+  width: min(100%, 320px);
+  height: auto;
+  aspect-ratio: 1 / 1;
+  margin-inline: auto;
 }
 .live-visual-status {
   min-height: 2.2em;
