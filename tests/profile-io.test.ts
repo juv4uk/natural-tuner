@@ -33,30 +33,30 @@ describe('portable tuning profile JSON v1', () => {
     expect(() => parseProfileDefinition('{')).toThrow(SyntaxError);
     const document = JSON.parse(serializeProfileDefinition(profileDefinitions[0]!));
     document.version = 2;
-    expect(() => parseProfileDefinition(JSON.stringify(document))).toThrow(/version/);
+    expect(() => parseProfileDefinition(JSON.stringify(document))).toThrow(/версія/);
   });
 
   it('rejects non-reduced, unsafe, or zero rational terms', () => {
     const document = JSON.parse(serializeProfileDefinition(profileDefinitions[0]!));
     document.anchor = { numerator: 10, denominator: 6 };
-    expect(() => parseProfileDefinition(JSON.stringify(document))).toThrow(/reduced/);
+    expect(() => parseProfileDefinition(JSON.stringify(document))).toThrow(/скороченим/);
 
     document.anchor = { numerator: Number.MAX_SAFE_INTEGER + 1, denominator: 3 };
-    expect(() => parseProfileDefinition(JSON.stringify(document))).toThrow(/safe integer/);
+    expect(() => parseProfileDefinition(JSON.stringify(document))).toThrow(/ціле число/);
 
     document.anchor = { numerator: 5, denominator: 3 };
     document.notes[0].ratio = { numerator: 0, denominator: 1 };
-    expect(() => parseProfileDefinition(JSON.stringify(document))).toThrow(/positive safe integer/);
+    expect(() => parseProfileDefinition(JSON.stringify(document))).toThrow(/додатне ціле число/);
   });
 
   it('rejects duplicate note identities and unknown fields', () => {
     const document = JSON.parse(serializeProfileDefinition(profileDefinitions[0]!));
     document.notes[1].id = document.notes[0].id;
-    expect(() => parseProfileDefinition(JSON.stringify(document))).toThrow(/Duplicate note id/);
+    expect(() => parseProfileDefinition(JSON.stringify(document))).toThrow(/Повторений id ноти/);
 
     const withUnknown = JSON.parse(serializeProfileDefinition(profileDefinitions[0]!));
     withUnknown.runtimeCache = {};
-    expect(() => parseProfileDefinition(JSON.stringify(withUnknown))).toThrow(/unsupported field/);
+    expect(() => parseProfileDefinition(JSON.stringify(withUnknown))).toThrow(/непідтримувані поля/);
   });
 
   it('requires provenance and valid stable profile identities', () => {
