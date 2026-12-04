@@ -33,7 +33,15 @@ describe('гіпотеза «теорії розходяться сильніш�
     expect(summary.supported).toBe(1);
     expect(summary.refuted).toBe(1);
     expect(summary.notComparable).toBe(1);
+    expect(summary.notQuantified).toBe(1);
     expect(summary.universal).toBe(false);
+  });
+
+  it('у шруті теорія розходиться на 43 ¢, але практику не подано одним числом', () => {
+    const shruti = THEORY_PRACTICE_CASES.find((entry) => entry.id === 'shruti-22')!;
+    expect(shruti.theorySpreadCents).toBeCloseTo(42.82, 2);
+    expect(shruti.practiceSpreadCents).toBeUndefined();
+    expect(verdictFor(shruti)).toBe('practice-not-quantified');
   });
 });
 
@@ -57,14 +65,16 @@ describe('від чого залежить, чи спрацює гіпотеза
   it('жоден випадок не має від’ємного розкиду', () => {
     for (const entry of THEORY_PRACTICE_CASES) {
       expect(entry.theorySpreadCents).toBeGreaterThanOrEqual(0);
-      expect(entry.practiceSpreadCents).toBeGreaterThanOrEqual(0);
+      if (entry.practiceSpreadCents !== undefined) {
+        expect(entry.practiceSpreadCents).toBeGreaterThanOrEqual(0);
+      }
     }
   });
 });
 
 describe('межі самого тесту', () => {
-  it('три випадки — це не вибірка, і висновок не статистичний', () => {
-    expect(THEORY_PRACTICE_CASES).toHaveLength(3);
+  it('чотири випадки — це все ще не вибірка', () => {
+    expect(THEORY_PRACTICE_CASES).toHaveLength(4);
   });
 
   it('порожній список не дає «універсальної» гіпотези', () => {
