@@ -66,11 +66,19 @@ const server = createServer((request, response) => {
     return;
   }
   try {
+    // Read first: if the asset is absent, headers have not been sent and the
+    // 404 below remains valid. Writing 200 before readFileSync can throw would
+    // make the catch path attempt a second writeHead() and crash Node.
+    const body = readFileSync(filename);
     response.writeHead(200, {
       'Content-Type': contentTypes[extname(filename)] ?? 'application/octet-stream',
     });
-    response.end(readFileSync(filename));
+    response.end(body);
   } catch {
+    if (response.headersSent) {
+      response.destroy();
+      return;
+    }
     response.writeHead(404).end('Not found');
   }
 });
