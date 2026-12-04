@@ -10,7 +10,8 @@ needle. Angle represents measured pitch, radius represents age within a five-sec
 segment colour records the target-relative deviation captured at that moment. A later target
 change does not recolour earlier samples. Gaps over 180 ms and octave-index changes break the
 path rather than drawing a misleading continuous line. The in-memory buffer is bounded and is
-cleared when the microphone session resets or the dial origin changes.
+cleared when the microphone session resets or the dial origin changes. No samples are accepted
+while the active profile has no valid C4 dial origin.
 
 This view shows note movement and short-term stability; the circular PCM modes below show signal
 shape. The two must not be interpreted as interchangeable measurements.
