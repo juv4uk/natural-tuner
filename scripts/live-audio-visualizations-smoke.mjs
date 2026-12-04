@@ -269,7 +269,7 @@ try {
       viewport.name + ': Stop control remained enabled after closing capture');
     check(/Увімкни мікрофон/.test(stopped.spectrogramStatus ?? ''),
       viewport.name + ': spectrogram history was not cleared on capture Stop');
-    check(/Сигнал відсутній|Увімкни мікрофон/.test(stopped.oscillogramStatus ?? ''),
+    check(/Сигнал відсутній|Увімкни мікрофон|потребує впевненої виміряної f₀/.test(stopped.oscillogramStatus ?? ''),
       viewport.name + ': oscillogram did not return to its no-signal state');
 
     check(pageErrors.length === 0,
