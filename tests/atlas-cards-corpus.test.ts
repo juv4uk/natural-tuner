@@ -89,3 +89,64 @@ describe('Atlas card corpus', () => {
     expect(1200 * Math.log2(3 ** 12 / 2 ** 19)).toBeCloseTo(23.46, 1);
   });
 });
+
+/**
+ * Три картки, які показують межі схеми — і те, що вона їх витримує.
+ *
+ * Кожна з них описує систему, яка **не є** набором дробів, і кожна робить це
+ * по-своєму: теорія з дробами й суперечкою, рівномірна сітка без дробів,
+ * вимірювання без теорії.
+ */
+describe('Cards at the edges of the schema', () => {
+  const byId = (id: string) => ATLAS_CARDS.find((card) => card.id === id)!;
+
+  it('keeps the Arabic theory with its ratios and its dispute', () => {
+    const arabic = byId('arabic-17-safi-al-din');
+    expect(arabic.evidence?.historical).toBe('disputed');
+    // Both attributions of the neutral interval are present, because both exist.
+    const ids = arabic.degrees.map((degree) => degree.id);
+    expect(ids).toContain('neutral-zalzal');
+    expect(ids).toContain('neutral-alternative');
+
+    const zalzal = arabic.degrees.find((degree) => degree.id === 'neutral-zalzal')!;
+    expect(zalzal.ratio).toEqual({ numerator: 27, denominator: 22 });
+    expect(zalzal.cents).toBeCloseTo(354.547, 2);
+  });
+
+  it('proves the limma-plus-apotome identity that makes the system work', () => {
+    const arabic = byId('arabic-17-safi-al-din');
+    const limma = arabic.degrees.find((degree) => degree.id === 'limma')!.ratio!;
+    const apotome = arabic.degrees.find((degree) => degree.id === 'apotome')!.ratio!;
+    const product = {
+      numerator: limma.numerator * apotome.numerator,
+      denominator: limma.denominator * apotome.denominator,
+    };
+    // 256/243 · 2187/2048 = 9/8 exactly — an algebraic identity, not a measurement.
+    expect(product.numerator * 8).toBe(product.denominator * 9);
+  });
+
+  it('describes the Turkish grid as a division, with no ratios at all', () => {
+    const turkish = byId('turkish-53-comma');
+    expect(turkish.construction.method).toBe('equal-division');
+    expect(turkish.construction.divisions).toBe(53);
+    expect(turkish.degrees.every((degree) => !degree.ratio)).toBe(true);
+
+    const fifth = turkish.degrees.find((degree) => degree.id === 'koma-31')!;
+    expect(fifth.cents).toBeCloseTo(701.887, 2);
+    // Within a tenth of a cent of the pure fifth: that is why 53 is used.
+    expect(Math.abs(fifth.cents! - 701.955)).toBeLessThan(0.1);
+  });
+
+  it('marks the gamelan card as one ensemble, not as the system', () => {
+    const slendro = byId('gamelan-slendro-measured');
+    expect(slendro.construction.method).toBe('measured');
+    expect(slendro.evidence?.acoustic).toBe('measured');
+    expect(slendro.evidence?.historical).toBe('unknown');
+
+    // The measured octave does not close exactly, and the card says so instead of
+    // normalising the numbers to hide it.
+    const last = slendro.degrees[slendro.degrees.length - 1]!;
+    expect(last.cents).toBeCloseTo(1229, 0);
+    expect(slendro.openQuestions?.some((question) => question.includes('1229'))).toBe(true);
+  });
+});
