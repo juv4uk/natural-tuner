@@ -101,6 +101,7 @@
 | [FIELD-SESSION-PROTOCOL.md](FIELD-SESSION-PROTOCOL.md) | п'ятнадцять хвилин першої гри |
 | [MEASUREMENT_HISTORY.md](MEASUREMENT_HISTORY.md) | журнал вимірювань |
 | [ROADMAP.md](ROADMAP.md) | план |
+| [RELEASE-READINESS.md](RELEASE-READINESS.md) | чекліст готовності до релізу: що перевірено для 0.6.0 |
 | [TESTING.md](TESTING.md) | що і як перевіряється |
 | [RELEASE-CHECK.md](RELEASE-CHECK.md) | **перевірка зібраного сайту перед релізом** |
 | [COORDINATION.md](COORDINATION.md) | хто що робить |

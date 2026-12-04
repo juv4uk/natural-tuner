@@ -4,6 +4,7 @@
     {
       "viewport": "desktop",
       "dialPresent": true,
+      "noteLabelFontSize": 16,
       "width": 480,
       "height": 480,
       "square": true,
@@ -28,6 +29,7 @@
     {
       "viewport": "mobile",
       "dialPresent": true,
+      "noteLabelFontSize": 14,
       "width": 330,
       "height": 330,
       "square": true,
