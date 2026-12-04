@@ -199,6 +199,9 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   stroke-width: 2.4;
   pointer-events: none;
 }
+.pitch-history-latest.is-in-tune { fill: #65c98f; }
+.pitch-history-latest.is-near { fill: #e6b85e; }
+.pitch-history-latest.is-off { fill: #e27b7b; }
 
 .dial-note-marker {
   cursor: default;
