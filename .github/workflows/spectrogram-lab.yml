@@ -12,7 +12,6 @@ on:
       - 'docs/research/SPECTROGRAM_STFT_RESEARCH.md'
       - 'scripts/spectrogram-smoke.mjs'
       - '.github/workflows/spectrogram-lab.yml'
-      - 'package.json'
 
 permissions:
   contents: read
@@ -30,7 +29,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run build:pages
-      - run: npm run spectrogram:smoke
+      - run: node scripts/spectrogram-smoke.mjs
       - name: Зберегти Chromium acceptance
         if: always()
         uses: actions/upload-artifact@v4
