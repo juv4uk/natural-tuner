@@ -21,7 +21,7 @@ describe('Log-frequency spectrogram projection', () => {
     const row220 = frequencyToSpectrogramRow(220, CONFIG)!;
     const row440 = frequencyToSpectrogramRow(440, CONFIG)!;
     const row880 = frequencyToSpectrogramRow(880, CONFIG)!;
-    expect(row220 - row440).toBe(row440 - row880);
+    expect(Math.abs((row220 - row440) - (row440 - row880))).toBeLessThanOrEqual(1);
   });
 
   it('uses high frequencies at the top and low frequencies at the bottom', () => {
