@@ -3,10 +3,30 @@ name: Live audio visualizations
 on:
   pull_request:
     branches: [main]
-
-on:
-  pull_request:
+    paths:
+      - '.github/workflows/live-audio-visualizations.yml'
+      - 'index.html'
+      - 'src/**'
+      - 'scripts/live-audio-visualizations-smoke.mjs'
+      - 'scripts/spectrogram-smoke.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - '.nvmrc'
+  push:
     branches: [main]
+    paths:
+      - '.github/workflows/live-audio-visualizations.yml'
+      - 'index.html'
+      - 'src/**'
+      - 'scripts/live-audio-visualizations-smoke.mjs'
+      - 'scripts/spectrogram-smoke.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - '.nvmrc'
+  workflow_dispatch:
+
     paths:
       - '.github/workflows/live-audio-visualizations.yml'
       - 'index.html'
