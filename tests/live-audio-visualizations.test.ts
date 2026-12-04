@@ -6,7 +6,12 @@ import {
   spectrumToLogDbColumn,
   timedSamplesFromPcm,
 } from '../src/ui/live-audio-visualizations';
-import { normalisePeak, phaseLockedWaveform, removeDc } from '../src/prototypes/circular-waveform';
+import {
+  normalisePeak,
+  phaseLockedWaveform,
+  removeDc,
+  traceDistance,
+} from '../src/prototypes/circular-waveform';
 
 const SAMPLE_RATE = 48_000;
 const FFT_SIZE = 8_192;
@@ -60,9 +65,9 @@ describe('live PCM preparation', () => {
     const a = pointsFor(startA);
     const b = pointsFor(startB);
     expect(a).toHaveLength(b.length);
-    for (let index = 0; index < a.length; index += 1) {
-      expect(Math.hypot(a[index]!.x - b[index]!.x, a[index]!.y - b[index]!.y)).toBeLessThan(1e-4);
-    }
+    // Compare the closed geometric traces, not array indices: adjacent windows begin
+    // at different points on the same stable periodic curve.
+    expect(traceDistance(a, b, 10)).toBeLessThan(1e-3);
   });
 
   it('rejects invalid PCM time bases', () => {
