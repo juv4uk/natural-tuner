@@ -45,6 +45,7 @@
 | [WORLD-TUNING.md](WORLD-TUNING.md) | **макам, макам і гамелан: теорія проти вимірювань** |
 | [PERSIAN-TUNING.md](PERSIAN-TUNING.md) | **перський dastgah: вісім вимірювань одного інтервалу** |
 | [JAPANESE-TUNING.md](JAPANESE-TUNING.md) | **японське кото: десять настроїв, піфагорійський півтон** |
+| [KOREAN-TUNING.md](KOREAN-TUNING.md) | **корейська традиція: інтервали 100–200 ¢, яких немає в жодній рівній шкалі** |
 | [INDIAN_BANSURI_HYBRID_RESEARCH.md](INDIAN_BANSURI_HYBRID_RESEARCH.md) | гібрид бансурі й тростини |
 | [INTERVAL_COMPARISON.md](INTERVAL_COMPARISON.md) · [CHORD_HARMONICS.md](CHORD_HARMONICS.md) | інтервали й обертони акорду |
 | [SCALE-STEPS.md](SCALE-STEPS.md) | кроки звукоряду |
