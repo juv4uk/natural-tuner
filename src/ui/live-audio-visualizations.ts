@@ -219,7 +219,16 @@ export function drawSpectrogram(
     context.lineTo(width, y);
     context.stroke();
     const labelY = Math.min(height - 7, Math.max(7, y));
-    context.fillText(formatSpectrogramFrequency(frequencyHz), 7, labelY);
+    // Keep the top boundary label on the opposite side so it cannot collide
+    // with the nearest interior octave tick (e.g. 2 kHz vs 1.6 kHz).
+    const isTopBoundary = frequencyHz === history.maxFrequencyHz;
+    context.textAlign = isTopBoundary ? 'right' : 'left';
+    context.fillText(
+      formatSpectrogramFrequency(frequencyHz),
+      isTopBoundary ? width - 7 : 7,
+      labelY,
+    );
+    context.textAlign = 'left';
   }
 
   // Profile guides are repeated by octave, preserving each profile's real
