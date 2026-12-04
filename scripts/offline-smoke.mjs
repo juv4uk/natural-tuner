@@ -128,7 +128,7 @@ try {
   check(report.errors.length === 0, `помилки сторінки: ${report.errors.slice(0, 2).join(' | ')}`);
 
   // Кожна сторінка застосунку теж мусить відкриватися офлайн.
-  for (const path of ['raga-practice.html', 'bansax-lab.html', 'bansax-analysis.html']) {
+  for (const path of ['raga-practice.html', 'bansax-lab.html', 'bansax-analysis.html', 'prototypes/atlas.html']) {
     const opened = await page.goto(origin + path, { waitUntil: 'networkidle0', timeout: 30_000 })
       .then(() => true)
       .catch(() => false);
