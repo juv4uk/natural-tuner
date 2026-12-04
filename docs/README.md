@@ -115,24 +115,30 @@
 ## Глобальна програма дослідження музичних систем
 
 - **Програма та стандарт доказів:** [ATLAS-PROGRAM.md](research/ATLAS-PROGRAM.md)
-- **Канонічна модель каталогу:** [ATLAS_DATA_MODEL.md](ATLAS_DATA_MODEL.md)
+- **Канонічна документальна модель каталогу:** [ATLAS_DATA_MODEL.md](ATLAS_DATA_MODEL.md)
 - **Головний індекс:** [GLOBAL_MUSIC_SYSTEMS_ATLAS.md](GLOBAL_MUSIC_SYSTEMS_ATLAS.md)
-- **Реєстр перевірених тез:** [FIRST_CYCLE_EVIDENCE_LEDGER.md](research/FIRST_CYCLE_EVIDENCE_LEDGER.md)
+- **Міжнапрямний синтез:** [ATLAS-SYNTHESIS.md](research/ATLAS-SYNTHESIS.md)
+- **Реєстр доказових тверджень:** [FIRST_CYCLE_EVIDENCE_LEDGER.md](research/FIRST_CYCLE_EVIDENCE_LEDGER.md)
+- **Незалежна перевірка чисел:** [ATLAS-STAGE-1-CHECKS.md](research/ATLAS-STAGE-1-CHECKS.md)
 - **Координація:** [GLOBAL_RESEARCH_COORDINATION.md](research/GLOBAL_RESEARCH_COORDINATION.md)
-- **Головний індекс:** [GLOBAL_MUSIC_SYSTEMS_ATLAS.md](GLOBAL_MUSIC_SYSTEMS_ATLAS.md)
-- **Координація п'яти потоків:** [GLOBAL_RESEARCH_COORDINATION.md](research/GLOBAL_RESEARCH_COORDINATION.md)
 
-| Документ | Що всередині |
+| Документ | Що містить |
 | :--- | :--- |
-| [MATHEMATICAL_FOUNDATIONS.md](research/MATHEMATICAL_FOUNDATIONS.md) |
-| [FIRST_CYCLE_EVIDENCE_LEDGER.md](research/FIRST_CYCLE_EVIDENCE_LEDGER.md) | перевірені твердження, джерельні межі й прогалини першого циклу | короткий математичний вступ і контрольні дроби |
-| [MATHEMATICAL_MUSIC_RELATIONS.md](research/MATHEMATICAL_MUSIC_RELATIONS.md) | розгорнута карта відношень, циклів, ком і типів систем |
-| [CHINESE_MUSIC_MATHEMATICS.md](research/CHINESE_MUSIC_MATHEMATICS.md) | дослідницький огляд; точні таблиці й 3-limit перевірка — [ATLAS-C-CHINESE-PITCH-MATHEMATICS.md](research/ATLAS-C-CHINESE-PITCH-MATHEMATICS.md), PR #355 |
-| [INDIAN_SYSTEMS_AUDIT.md](research/INDIAN_SYSTEMS_AUDIT.md) | аудит корпусу śruti, svara, Sa та rāga; прогалини Hindustani/Carnatic |
-| [GLOBAL_TRADITIONS_SURVEY.md](research/GLOBAL_TRADITIONS_SURVEY.md) | широкий огляд регіонів і першоджерел |
-| [WORLD_TUNING_CASE_STUDIES.md](research/WORLD_TUNING_CASE_STUDIES.md) | поглиблені кейси maqām, makam, dastgāh, gamelan, тайської та корейської практик |
-| [ACOUSTICS_AND_DATA_ARCHITECTURE.md](research/ACOUSTICS_AND_DATA_ARCHITECTURE.md) | акустичні вимоги, межі runtime-моделі й вплив спектра/інструмента на дані |
-| [ACOUSTICS_AND_DATA_MODEL.md](research/ACOUSTICS_AND_DATA_MODEL.md) | вимоги до акустичних спостережень, похибки, походження й протоколу вимірювань |
+| [ATLAS-A-MATHEMATICS.md](research/ATLAS-A-MATHEMATICS.md) | Повний звіт напряму A; обчислювальний код і тести — у PR #352 |
+| [MATHEMATICAL_FOUNDATIONS.md](research/MATHEMATICAL_FOUNDATIONS.md) | Короткий навчальний вступ і контрольні дроби |
+| [MATHEMATICAL_MUSIC_RELATIONS.md](research/MATHEMATICAL_MUSIC_RELATIONS.md) | Розгорнута карта відношень, циклів, ком і типів систем |
+| [ATLAS-B-INDIA.md](research/ATLAS-B-INDIA.md) | Детальний огляд індійських систем, реконструкцій і практики |
+| [INDIAN_SYSTEMS_AUDIT.md](research/INDIAN_SYSTEMS_AUDIT.md) | Аудит наявного корпусу śruti, svara, Sa та rāga; прогалини Hindustani/Carnatic |
+| [ATLAS-C-CHINA.md](research/ATLAS-C-CHINA.md) | Детальний звіт про 十二律, 三分損益, 五聲, 旋宮, Чжу Цзайюй та інструменти |
+| [CHINESE_MUSIC_MATHEMATICS.md](research/CHINESE_MUSIC_MATHEMATICS.md) | Пояснювальний огляд китайської музичної математики |
+| [ATLAS-C-CHINESE-PITCH-MATHEMATICS.md](research/ATLAS-C-CHINESE-PITCH-MATHEMATICS.md) | Точна таблиця 12 люй, 3-limit та тринадцята генерація; PR #355 |
+| [ATLAS-D-WORLD.md](research/ATLAS-D-WORLD.md) | Робочий порівняльний огляд дев'яти традицій; ще не завершений корпус D |
+| [ATLAS-D-ANDES-TANBUR-ADDENDUM.md](research/ATLAS-D-ANDES-TANBUR-ADDENDUM.md) | Окремі кейси Nasca antaras, парних siku та tanbûr |
+| [GLOBAL_TRADITIONS_SURVEY.md](research/GLOBAL_TRADITIONS_SURVEY.md) | Широкий географічний огляд систем і дослідницьких прогалин |
+| [WORLD_TUNING_CASE_STUDIES.md](research/WORLD_TUNING_CASE_STUDIES.md) | Поглиблені кейси maqām, makam, dastgāh, gamelan та інших практик |
+| [ATLAS-E-ACOUSTICS-DATA.md](research/ATLAS-E-ACOUSTICS-DATA.md) | Детальний звіт про f₀, часткові, биття, вимірювання та модель даних |
+| [ACOUSTICS_AND_DATA_ARCHITECTURE.md](research/ACOUSTICS_AND_DATA_ARCHITECTURE.md) | Акустичні вимоги, межі runtime-моделі й вплив спектра/інструмента на дані |
+| [ACOUSTICS_AND_DATA_MODEL.md](research/ACOUSTICS_AND_DATA_MODEL.md) | Протокол запису, вимірювальної сесії, похибки й походження спостережень |
 
 ## Дані
 
