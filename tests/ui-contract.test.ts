@@ -475,8 +475,8 @@ describe('Live radial pitch history', () => {
 
   it('uses the existing stabilized tracker and the target captured with each sample', () => {
     expect(main).toContain("import { RadialPitchHistory } from './core/radial-pitch-history'");
-    expect(main).toContain('const pitchHistory = new RadialPitchHistory()');
-    expect(main).toContain('pitchHistory.add(performance.now(), smoothed, note.frequencyHz)');
+    expect(main).toContain('const pitchHistory = new RadialPitchHistory({ innerRadius: 104, outerRadius: 131 })');
+    expect(main).toContain('if (dialReferenceC4Hz !== null) {\n        pitchHistory.add(performance.now(), smoothed, note.frequencyHz);\n      }');
     expect(main).toContain('pitchHistory.getGeometry(nowMs, dialReferenceC4Hz)');
     expect(main).toContain('pitchHistory.clear()');
   });
