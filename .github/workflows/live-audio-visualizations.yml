@@ -27,36 +27,12 @@ on:
       - '.nvmrc'
   workflow_dispatch:
 
-    paths:
-      - '.github/workflows/live-audio-visualizations.yml'
-      - 'index.html'
-      - 'src/**'
-      - 'scripts/live-audio-visualizations-smoke.mjs'
-      - 'scripts/spectrogram-smoke.ts'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'vite.config.ts'
-      - '.nvmrc'
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/live-audio-visualizations.yml'
-      - 'index.html'
-      - 'src/**'
-      - 'scripts/live-audio-visualizations-smoke.mjs'
-      - 'scripts/spectrogram-smoke.ts'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'vite.config.ts'
-      - '.nvmrc'
-  workflow_dispatch:
-
 permissions:
   contents: read
 
 jobs:
   live-audio-visualizations:
-    # Run the fake-microphone UI pipeline for all relevant application changes.
+    # Run the fake-microphone UI pipeline for every relevant application change.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
