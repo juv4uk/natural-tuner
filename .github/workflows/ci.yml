@@ -11,11 +11,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Validate release version and Android update code
+        run: node scripts/verify-release-version.mjs
       - run: npm test
       - run: npm run build
       - run: npm run build:pages
@@ -126,5 +130,30 @@ jobs:
         with:
           name: offline-smoke
           path: .offline-smoke/
+          include-hidden-files: true
+          if-no-files-found: warn
+
+  pitch-accuracy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CHROMIUM_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Verify Chromium is available
+        run: google-chrome --version
+      - name: Verify 432, 440 and 880 Hz within two cents
+        run: npm run pitch:accuracy
+      - name: Keep pitch-accuracy evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pitch-accuracy
+          path: .pitch-accuracy/
           include-hidden-files: true
           if-no-files-found: warn
