@@ -161,7 +161,7 @@ function fundamentalFor(kind, t) {
   return 440;
 }
 
-// ---------- geometry (mirrors src/core/circular-waveform.ts) ----------
+// ---------- geometry (mirrors src/prototypes/circular-waveform.ts) ----------
 const BASELINE = 0.75, SWING = 0.25;
 function pointAt(angle, value) {
   const r = BASELINE + SWING * Math.max(-1, Math.min(1, value));
@@ -402,7 +402,7 @@ micButton.addEventListener('click', async () => {
     return;
   }
   try {
-    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     const audio = new AudioContext();
     captureRate = audio.sampleRate;
     const source = audio.createMediaStreamSource(micStream);
