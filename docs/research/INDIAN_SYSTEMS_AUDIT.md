@@ -85,5 +85,6 @@ Rāga не зводиться до невпорядкованого набору
 3. R. N. Iyengar, “Concept of Śruti, Svara and Rāga of Classical Music in Sanskrit Texts,” *Indian Journal of History of Science* 53(2), 2018: https://insa.nic.in/writereaddata/UpLoadedFiles/IJHS/Vol53_2_2018__Art01.pdf
 4. Komaragiri, “On the Tenability of the Ancient Śruti Scheme…,” Music Academy, 2010: http://www.madhumohan.com/Articles/Music%20Academy%202010%20Paper.pdf
 5. Bel, “A Mathematical Discussion of the Ancient Theory of Scales According to Nāṭyaśāstra”: https://bolprocessor.org/wp-content/uploads/Bharata-paper.pdf
+6. N. A. Jairazbhoy & A. W. Stone, “Intonation in Present-day North Indian Classical Music,” *Bulletin of the School of Oriental and African Studies* 26(1), 1963, pp. 119–132. DOI: https://doi.org/10.1017/S0041977X00074309 — історичне дослідження сучасної авторам інтонаційної практики Північної Індії; не є прямим доказом частот для давніх śruti.
 
 **Статус:** попередній аудит завершено. Це не нова універсальна таблиця й не завершене дослідження обох індійських класичних традицій; наступний крок — джерельна верифікація й окремий Carnatic корпус.
