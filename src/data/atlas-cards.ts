@@ -237,10 +237,166 @@ const SHRUTI_22_TOPOLOGY: AtlasCard = {
   ],
 };
 
+
+/**
+ * Арабська 17-тонова система Сафі ад-Діна.
+ *
+ * Тут є справжні дроби — і саме тому картка можлива. Але жоден із них не є
+ * «виміряною висотою»: це історична теорія, і в рукописах різних авторів
+ * нейтральний інтервал записаний по-різному.
+ */
+const ARABIC_17: AtlasCard = {
+  id: 'arabic-17-safi-al-din',
+  names: {
+    uk: 'Арабська 17-тонова система (Сафі ад-Дін)',
+    native: 'كتاب الأدوار',
+    transliteration: 'Kitāb al-Adwār',
+  },
+  culture: { region: 'Близький Схід', period: 'XIII ст. (теорія)' },
+  tonic: { label: 'опора ладу', role: 'movable' },
+  degrees: [
+    { id: 'tonic', label: '1/1 (опора)', ratio: { numerator: 1, denominator: 1 }, cents: 0 },
+    { id: 'limma', label: 'ліма 256/243', ratio: { numerator: 256, denominator: 243 }, cents: 90.225 },
+    { id: 'apotome', label: 'апота 2187/2048', ratio: { numerator: 2187, denominator: 2048 }, cents: 113.685 },
+    {
+      id: 'whole-tone',
+      label: 'ліма + апота = 9/8',
+      ratio: { numerator: 9, denominator: 8 },
+      cents: 203.91,
+    },
+    {
+      id: 'neutral-zalzal',
+      label: 'вуста Зальзаля 27/22',
+      ratio: { numerator: 27, denominator: 22 },
+      cents: 354.547,
+    },
+    {
+      id: 'neutral-alternative',
+      label: 'інша атрибуція нейтрального 39/32',
+      ratio: { numerator: 39, denominator: 32 },
+      cents: 342.483,
+    },
+  ],
+  construction: {
+    method: 'other',
+    description:
+      'сімнадцять позицій в октаві, побудованих комбінацією ліми й апотоми; точний порядок у джерелах відрізняється',
+  },
+  sources: [
+    {
+      kind: 'primary',
+      citation: 'Сафі ад-Дін аль-Урмаві, «Кітаб аль-Адвар» (пом. 1292)',
+      supports: 'зведення системи до 17 тонів через ліму 256/243 і апотому 2187/2048',
+    },
+    {
+      kind: 'specialist',
+      citation: 'ATLAS-D-WORLD.md, розділ 1',
+      supports: 'вуста Зальзаля 27/22 і альтернативна атрибуція 39/32; застереження про пізніші копії',
+    },
+  ],
+  evidence: { mathematical: 'fact', historical: 'disputed', practice: 'reported', acoustic: 'none' },
+  openQuestions: [
+    'Точний порядок сімнадцяти позицій у різних рукописах відрізняється',
+    'Нейтральний інтервал має щонайменше дві атрибуції: 27/22 і 39/32',
+    'Сучасна практика макаму не лягає на цю теорію: вимірювання дають зони, а не точки',
+  ],
+};
+
+/**
+ * Турецька 53-комова сітка.
+ *
+ * Це **рівномірний поділ**, а не набір відношень: крок `2^(1/53)` ірраціональний.
+ * Тому в картці немає жодного дробу, і це властивість системи, а не пропуск.
+ */
+const TURKISH_53: AtlasCard = {
+  id: 'turkish-53-comma',
+  names: { uk: 'Турецька 53-комова сітка', native: 'Arel–Ezgi–Uzdek', transliteration: 'koma' },
+  culture: { region: 'Туреччина', period: 'XX ст. (теорія АЕУ)' },
+  tonic: { label: 'опора ладу', role: 'movable' },
+  degrees: [
+    { id: 'koma-0', label: '0 ком', cents: 0 },
+    { id: 'koma-4', label: '4 коми (≈ півтон)', cents: 90.566 },
+    { id: 'koma-5', label: '5 ком (мала секунда)', cents: 113.208 },
+    { id: 'koma-8', label: '8 ком (нейтральна секунда)', cents: 181.132 },
+    { id: 'koma-9', label: '9 ком (велика секунда)', cents: 203.774 },
+    { id: 'koma-13', label: '13 ком (нейтральна терція)', cents: 294.34 },
+    { id: 'koma-14', label: '14 ком (мала терція)', cents: 316.981 },
+    { id: 'koma-22', label: '22 коми (квінта)', cents: 498.113 },
+    { id: 'koma-31', label: '31 кома (квінта 2^(31/53))', cents: 701.887 },
+    { id: 'koma-53', label: '53 коми (октава)', cents: 1200 },
+  ],
+  construction: {
+    method: 'equal-division',
+    divisions: 53,
+    description: 'октава поділена на 53 рівні частини; крок 2^(1/53) = 22.6415 ¢ (кома Холдера)',
+  },
+  sources: [
+    {
+      kind: 'specialist',
+      citation: 'Теорія Арела–Езґі–Узділека (XX ст.); виклад у ATLAS-D-WORLD.md, розділ 2',
+      supports: 'поділ октави на 53 коми й педагогічна норма',
+    },
+    {
+      kind: 'specialist',
+      citation: 'ATLAS-D-WORLD.md, розділ 2',
+      supports: 'квінта 2^(31/53) = 701.887 ¢ відрізняється від чистої 3/2 менш ніж на 0.07 ¢',
+    },
+  ],
+  evidence: { mathematical: 'fact', historical: 'attested', practice: 'documented', acoustic: 'modelled' },
+  openQuestions: [
+    'Теорія описова чи приписова: виміряна практика не лягає на сітку рівно',
+    'Скільки ком у реальних ладах — джерела дають 24, 41, 53 і 79',
+  ],
+};
+
+/**
+ * Слендро як **вимірювання**, а не як система.
+ *
+ * Це принципово: наведені інтервали описують один конкретний набір
+ * інструментів, а не «слендро взагалі». Кожен ґамелан настроєний окремо, і
+ * переносити ці числа на інший ансамбль некоректно.
+ */
+const GAMELAN_SLENDRO_MEASURED: AtlasCard = {
+  id: 'gamelan-slendro-measured',
+  names: { uk: 'Слендро: виміряні інтервали одного набору', transliteration: 'sléndro' },
+  culture: { region: 'Індонезія (Ява)', period: 'вимірювання XX–XXI ст.' },
+  tonic: { label: 'опора набору', role: 'movable' },
+  degrees: (() => {
+    const intervals = [260, 254, 229, 243, 243];
+    const out: AtlasCard['degrees'] = [{ id: 'step-0', label: 'опора', cents: 0 }];
+    let total = 0;
+    intervals.forEach((interval, index) => {
+      total += interval;
+      out.push({ id: `step-${index + 1}`, label: `+${interval} ¢`, cents: Math.round(total * 1000) / 1000 });
+    });
+    return out;
+  })(),
+  construction: {
+    method: 'measured',
+    description: 'п’ять нерівних інтервалів, виміряних в одному наборі; не рівномірний поділ',
+  },
+  sources: [
+    {
+      kind: 'measurement',
+      citation: 'ATLAS-D-WORLD.md, розділ 4 (вимірювання Інституту мистецтв Індонезії, Джок’якарта)',
+      supports: 'послідовні інтервали 260, 254, 229, 243, 243 ¢',
+    },
+  ],
+  evidence: { mathematical: 'fact', historical: 'unknown', practice: 'documented', acoustic: 'measured' },
+  openQuestions: [
+    'Це один набір, а не слендро взагалі: інші ансамблі настроєні інакше, і це принцип',
+    'Сума інтервалів 1229 ¢, а не 1200: чи це округлення, чи вимірювана розстройка октав',
+    'Слендро не є 5-EDO: рівні кроки були б по 240 ¢, а тут розкид від 229 до 260',
+  ],
+};
+
 export const ATLAS_CARDS: readonly AtlasCard[] = [
   PYTHAGOREAN,
   JUST_5LIMIT,
   CHINESE_LU,
   EQUAL_12,
   SHRUTI_22_TOPOLOGY,
+  ARABIC_17,
+  TURKISH_53,
+  GAMELAN_SLENDRO_MEASURED,
 ];
