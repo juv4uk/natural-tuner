@@ -303,6 +303,15 @@ try {
       check(false, viewport.name + ': live spectrum history did not advance: ' + JSON.stringify(diagnostics));
     }
 
+    const frequencyAxis = await page.$eval('#spectrogram-canvas', (canvas) => ({
+      orientation: canvas.dataset.frequencyAxisOrientation,
+      profileGuideCount: Number(canvas.dataset.profileGuideCount ?? 0),
+    }));
+    check(frequencyAxis.orientation === 'low-bottom-high-top-log',
+      viewport.name + ': spectrogram frequency orientation is not explicit: ' + JSON.stringify(frequencyAxis));
+    check(frequencyAxis.profileGuideCount > 0,
+      viewport.name + ': active profile frequency guides were not drawn');
+
     try {
       await page.waitForFunction(() => {
         const layer = document.querySelector('#pitch-history-layer');
