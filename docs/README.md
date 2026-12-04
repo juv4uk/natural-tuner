@@ -102,6 +102,7 @@
 | [research/ATLAS-A-MATHEMATICS.md](research/ATLAS-A-MATHEMATICS.md) | напрям A — математичні основи відношень, границі, коми, темперації |
 | [research/ATLAS-B-INDIA.md](research/ATLAS-B-INDIA.md) | напрям B — індійські śruti, svara, Sa та rāga |
 | [research/ATLAS-C-CHINA.md](research/ATLAS-C-CHINA.md) | напрям C — китайська музична математика |
+| [research/CHINA-09-RAO-1987-CHU-BELLS.md](research/CHINA-09-RAO-1987-CHU-BELLS.md) | напрям C/E — окремі вимірювання 13 дзвонів Чу та звірка пар sui–gu |
 | [research/ATLAS-D-WORLD.md](research/ATLAS-D-WORLD.md) | напрям D — світові музичні традиції та локальні кейси |
 | [research/ATLAS-D-ANDES-TANBUR-ADDENDUM.md](research/ATLAS-D-ANDES-TANBUR-ADDENDUM.md) | напрям D — виміри Nasca antaras, парні siku ira–arka та гармоніки/ладки центральноазійського tanbûr |
 | [research/ATLAS-E-ACOUSTICS-DATA.md](research/ATLAS-E-ACOUSTICS-DATA.md) | напрям E — акустика, вимірювання та модель даних |
