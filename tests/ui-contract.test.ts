@@ -484,7 +484,7 @@ describe('Live radial pitch history', () => {
   it('keeps path aging on a monotonic display clock, not a second microphone loop', () => {
     expect(main).toContain('const pitchHistoryNow = performance.now()');
     expect(main).toContain('pitchHistoryNow - lastPitchHistoryRenderAt >= 80');
-    expect(main.match(/new AudioContext\\(\\)/g) ?? []).toHaveLength(1);
+    expect(main.split('new AudioContext()')).toHaveLength(2);
   });
 });
 
