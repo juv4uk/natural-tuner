@@ -17,6 +17,7 @@
 | [AKUSTYKA-OTVORIV-25MM.pdf](AKUSTYKA-OTVORIV-25MM.pdf) | повне дослідження отворів, 13 сторінок |
 | [AIR_COLUMN_MEASUREMENT.md](AIR_COLUMN_MEASUREMENT.md) | вимірювання повітряного стовпа |
 | [BEATING_AND_WOLF_MAP.md](BEATING_AND_WOLF_MAP.md) | биття й вовки |
+| [ATLAS_DATA_MODEL.md](ATLAS_DATA_MODEL.md) | формат каталогу ладів: відношення, опора, докази |
 | [ERIK-THE-FLUTEMAKER.md](ERIK-THE-FLUTEMAKER.md) | корпус Еріка: аплікатура бансурі плюс саксофонний мундштук |
 | [BANSAX.md](BANSAX.md) · [BANSAX_RESEARCH.md](BANSAX_RESEARCH.md) | конструкція й дослідження бансакса |
 | [BANSAX-OVERTONE.md](BANSAX-OVERTONE.md) · [OVERTONE_FLUTE_PRINCIPLE.md](OVERTONE_FLUTE_PRINCIPLE.md) | обертоновий режим |
@@ -88,11 +89,11 @@
 | [COORDINATION.md](COORDINATION.md) | хто що робить |
 | [research/ATLAS-PROGRAM.md](research/ATLAS-PROGRAM.md) | **атлас музичних систем: програма й стандарт картки** |
 | [research/ATLAS-A-MATHEMATICS.md](research/ATLAS-A-MATHEMATICS.md) | напрям A — математичні основи відношень, границі, коми, темперації |
-| [research/ATLAS-B-INDIA.md](research/ATLAS-B-INDIA.md) | напрям B — індійські шруті, сварa, са, раґа |
-| [research/ATLAS-C-CHINA.md](research/ATLAS-C-CHINA.md) | напрям C — китайська музична математика: люй, сань фень сунь ї, Чжу Цзайюй |
-| [research/ATLAS-D-WORLD.md](research/ATLAS-D-WORLD.md) | напрям D — макам, макам, дастгях, гамелан, Африка, Америка, Азія |
-| [research/ATLAS-E-ACOUSTICS-DATA.md](research/ATLAS-E-ACOUSTICS-DATA.md) | напрям E — акустика, вимірювання, схема каталогу |
-| [research/ATLAS-STAGE-1-CHECKS.md](research/ATLAS-STAGE-1-CHECKS.md) | **що з етапу 1 перевірено обчисленням, а що ні** |
+| [research/ATLAS-B-INDIA.md](research/ATLAS-B-INDIA.md) | напрям B — індійські śruti, svara, Sa та rāga |
+| [research/ATLAS-C-CHINA.md](research/ATLAS-C-CHINA.md) | напрям C — китайська музична математика |
+| [research/ATLAS-D-WORLD.md](research/ATLAS-D-WORLD.md) | напрям D — світові музичні традиції та локальні кейси |
+| [research/ATLAS-E-ACOUSTICS-DATA.md](research/ATLAS-E-ACOUSTICS-DATA.md) | напрям E — акустика, вимірювання та модель даних |
+| [research/ATLAS-STAGE-1-CHECKS.md](research/ATLAS-STAGE-1-CHECKS.md) | незалежна перевірка числових тверджень етапу 1 |
 | [PR-OWNERSHIP-AUDIT.md](PR-OWNERSHIP-AUDIT.md) | чотири PR на ту саму функцію і що це блокує |
 | [ECOSYSTEM-REUSE.md](ECOSYSTEM-REUSE.md) | що беремо з інших репозиторіїв |
 
@@ -100,6 +101,7 @@
 
 | Документ | Що всередині |
 | :--- | :--- |
+| [research/ATLAS-A-MATEMATICAL-FOUNDATIONS.md](research/ATLAS-A-MATEMATICAL-FOUNDATIONS.md) | атлас музичних чисел, напрям A: коми, межі множників, цикли квінт |
 | [research/THUMB-HOLES-RESEARCH.md](research/THUMB-HOLES-RESEARCH.md) | задні отвори: зібрана підстава |
 | [research/THUMB-HOLE-ACOUSTICS.md](research/THUMB-HOLE-ACOUSTICS.md) | акустика одного заднього отвору |
 | [CIRCULAR_WAVEFORM_AGENT2_AUDIT.md](https://github.com/juv4uk/natural-tuner/blob/research/circular-waveform-current-main-2026-12-03/docs/research/CIRCULAR_WAVEFORM_AGENT2_AUDIT.md) | аудит PCM-обробки та обмежень |
