@@ -1,5 +1,11 @@
 import type { Spectrum } from '../audio/spectrum';
 import {
+  createSpectrogramBuffer,
+  pushSpectrum,
+  renderSpectrogram,
+  type SpectrogramBuffer,
+} from '../core/spectrogram';
+import {
   normalisePeak,
   phaseLockedWaveform,
   phasePortrait,
@@ -19,124 +25,45 @@ export interface SpectrogramOptions {
   floorDb?: number;
 }
 
-const PALETTE: readonly (readonly [number, number, number])[] = [
-  [5, 10, 22],
-  [20, 49, 91],
-  [23, 112, 143],
-  [54, 177, 145],
-  [220, 188, 83],
-  [255, 246, 211],
-];
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
-/** Map one FFT frame to logarithmically spaced dBFS rows (row 0 is the lowest frequency). */
-export function spectrumToLogDbColumn(
-  spectrum: Spectrum,
-  options: SpectrogramOptions = {},
-): Float32Array {
-  const rows = options.rows ?? 128;
-  const minFrequencyHz = options.minFrequencyHz ?? 65;
-  const requestedMaxHz = options.maxFrequencyHz ?? 2_000;
-  const floorDb = options.floorDb ?? -100;
-
-  if (!Number.isInteger(rows) || rows < 16 || rows > 512) {
-    throw new RangeError('Кількість рядків спектрограми має бути від 16 до 512.');
-  }
-  if (!Number.isFinite(spectrum.binHz) || spectrum.binHz <= 0 || spectrum.magnitudes.length < 2) {
-    throw new RangeError('FFT-кадр має містити щонайменше два коректні біни.');
-  }
-  if (!Number.isFinite(minFrequencyHz) || minFrequencyHz <= 0 ||
-      !Number.isFinite(requestedMaxHz) || requestedMaxHz <= minFrequencyHz) {
-    throw new RangeError('Діапазон частот спектрограми некоректний.');
-  }
-  if (!Number.isFinite(floorDb) || floorDb >= 0) {
-    throw new RangeError('Нижня межа dBFS має бути скінченною та меншою за 0.');
-  }
-
-  const lastBin = spectrum.magnitudes.length - 1;
-  const nyquist = lastBin * spectrum.binHz;
-  const maxFrequencyHz = Math.min(requestedMaxHz, nyquist);
-  const column = new Float32Array(rows);
-  column.fill(floorDb);
-  if (maxFrequencyHz <= minFrequencyHz) return column;
-
-  const logSpan = Math.log(maxFrequencyHz / minFrequencyHz);
-  for (let row = 0; row < rows; row += 1) {
-    const fraction = row / (rows - 1);
-    const frequencyHz = minFrequencyHz * Math.exp(logSpan * fraction);
-    const bin = clamp(Math.round(frequencyHz / spectrum.binHz), 0, lastBin);
-    const magnitude = spectrum.magnitudes[bin] ?? 0;
-    const db = 20 * Math.log10(Math.max(Number.isFinite(magnitude) ? magnitude : 0, 1e-9));
-    column[row] = Math.max(floorDb, db);
-  }
-  return column;
-}
-
-/** Bounded chronological history. Each stored column owns its small Float32Array. */
+/** One adapter around the canonical bounded spectrogram buffer from src/core. */
 export class SpectrogramHistory {
+  readonly buffer: SpectrogramBuffer;
   readonly rows: number;
   readonly minFrequencyHz: number;
   readonly maxFrequencyHz: number;
-  private readonly capacity: number;
-  private readonly floorDb: number;
-  private readonly columns: Array<Float32Array | null>;
-  private nextIndex = 0;
-  private count = 0;
 
   constructor(
     maxColumns = 144,
     options: SpectrogramOptions = {},
   ) {
-    if (!Number.isInteger(maxColumns) || maxColumns < 1 || maxColumns > 2_000) {
-      throw new RangeError('Історія спектрограми має містити від 1 до 2000 колонок.');
-    }
-    this.capacity = maxColumns;
     this.rows = options.rows ?? 128;
     this.minFrequencyHz = options.minFrequencyHz ?? 65;
     this.maxFrequencyHz = options.maxFrequencyHz ?? 2_000;
-    this.floorDb = options.floorDb ?? -100;
-    // Validate configuration before accepting any audio frames.
-    spectrumToLogDbColumn(
-      { binHz: 1, fftSize: 2, magnitudes: new Float64Array(3) },
-      { rows: this.rows, minFrequencyHz: this.minFrequencyHz, maxFrequencyHz: this.maxFrequencyHz, floorDb: this.floorDb },
-    );
-    this.columns = Array.from({ length: maxColumns }, () => null);
+    const floorDb = options.floorDb ?? -80;
+    this.buffer = createSpectrogramBuffer({
+      width: maxColumns,
+      height: this.rows,
+      minHz: this.minFrequencyHz,
+      maxHz: this.maxFrequencyHz,
+      minDb: floorDb,
+      maxDb: 0,
+      logFrequency: true,
+    });
   }
 
   get size(): number {
-    return this.count;
+    return this.buffer.filled;
   }
 
-  push(spectrum: Spectrum): void {
-    const column = spectrumToLogDbColumn(spectrum, {
-      rows: this.rows,
-      minFrequencyHz: this.minFrequencyHz,
-      maxFrequencyHz: this.maxFrequencyHz,
-      floorDb: this.floorDb,
-    });
-    this.columns[this.nextIndex] = column;
-    this.nextIndex = (this.nextIndex + 1) % this.capacity;
-    this.count = Math.min(this.capacity, this.count + 1);
-  }
-
-  /** Returns oldest-to-newest columns; the newest frame is always last. */
-  snapshot(): readonly Float32Array[] {
-    const result: Float32Array[] = [];
-    const firstIndex = (this.nextIndex - this.count + this.capacity) % this.capacity;
-    for (let index = 0; index < this.count; index += 1) {
-      const column = this.columns[(firstIndex + index) % this.capacity];
-      if (column) result.push(column);
-    }
-    return result;
+  push(spectrum: Spectrum | null): void {
+    pushSpectrum(this.buffer, spectrum);
   }
 
   clear(): void {
-    this.columns.fill(null);
-    this.nextIndex = 0;
-    this.count = 0;
+    this.buffer.data.fill(this.buffer.minDb);
+    this.buffer.cursor = 0;
+    this.buffer.filled = 0;
+    this.buffer.overwritten = 0;
   }
 }
 
@@ -162,46 +89,32 @@ function canvasContext(
   return { context, width, height, dpr };
 }
 
-function colourAt(intensity: number): readonly [number, number, number] {
-  const position = clamp(intensity, 0, 1) * (PALETTE.length - 1);
-  const start = Math.floor(position);
-  const end = Math.min(PALETTE.length - 1, start + 1);
-  const fraction = position - start;
-  const a = PALETTE[start]!;
-  const b = PALETTE[end]!;
-  return [
-    Math.round(a[0] + (b[0] - a[0]) * fraction),
-    Math.round(a[1] + (b[1] - a[1]) * fraction),
-    Math.round(a[2] + (b[2] - a[2]) * fraction),
-  ];
-}
+const spectrogramRasterCanvases = new WeakMap<SpectrogramHistory, HTMLCanvasElement>();
 
-/** Paint the rolling log-frequency waterfall. Newest frames appear on the right. */
+/** Paint the canonical rolling log-frequency waterfall. Newest frames appear on the right. */
 export function drawSpectrogram(canvas: HTMLCanvasElement, history: SpectrogramHistory): void {
   const metrics = canvasContext(canvas, 900, 240);
   if (!metrics) return;
   const { context, width, height } = metrics;
-  const pixelWidth = canvas.width;
-  const pixelHeight = canvas.height;
-  const columns = history.snapshot();
-  const image = context.createImageData(pixelWidth, pixelHeight);
+  const buffer = history.buffer;
 
-  for (let x = 0; x < pixelWidth; x += 1) {
-    const column = columns.length === 0
-      ? null
-      : columns[Math.min(columns.length - 1, Math.floor((x / pixelWidth) * columns.length))]!;
-    for (let y = 0; y < pixelHeight; y += 1) {
-      const row = Math.round((1 - y / Math.max(1, pixelHeight - 1)) * (history.rows - 1));
-      const db = column?.[row] ?? -100;
-      const colour = colourAt((db + 100) / 100);
-      const offset = (y * pixelWidth + x) * 4;
-      image.data[offset] = colour[0];
-      image.data[offset + 1] = colour[1];
-      image.data[offset + 2] = colour[2];
-      image.data[offset + 3] = 255;
-    }
+  // Keep the spectral image at its small data resolution; scale it once for the
+  // display instead of allocating and recomputing a full-DPR ImageData each frame.
+  let raster = spectrogramRasterCanvases.get(history);
+  if (!raster) {
+    raster = document.createElement('canvas');
+    spectrogramRasterCanvases.set(history, raster);
   }
-  context.putImageData(image, 0, 0);
+  if (raster.width !== buffer.width || raster.height !== buffer.height) {
+    raster.width = buffer.width;
+    raster.height = buffer.height;
+  }
+  const rasterContext = raster.getContext('2d', { alpha: false });
+  if (!rasterContext) return;
+  const pixels = renderSpectrogram(buffer);
+  rasterContext.putImageData(new ImageData(pixels, buffer.width, buffer.height), 0, 0);
+  context.imageSmoothingEnabled = true;
+  context.drawImage(raster, 0, 0, width, height);
 
   context.save();
   context.strokeStyle = 'rgba(230, 240, 246, 0.22)';
@@ -212,7 +125,8 @@ export function drawSpectrogram(canvas: HTMLCanvasElement, history: SpectrogramH
   const logSpan = Math.log(history.maxFrequencyHz / history.minFrequencyHz);
   for (const frequencyHz of [100, 200, 400, 800, 1_600]) {
     if (frequencyHz < history.minFrequencyHz || frequencyHz > history.maxFrequencyHz) continue;
-    const y = (Math.log(history.maxFrequencyHz / frequencyHz) / logSpan) * height;
+    const fraction = Math.log(frequencyHz / history.minFrequencyHz) / logSpan;
+    const y = (1 - fraction) * height;
     context.beginPath();
     context.moveTo(0, y);
     context.lineTo(width, y);
