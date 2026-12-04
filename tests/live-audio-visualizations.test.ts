@@ -65,9 +65,15 @@ describe('live PCM preparation', () => {
     const a = pointsFor(startA);
     const b = pointsFor(startB);
     expect(a).toHaveLength(b.length);
-    // Compare the closed geometric traces, not array indices: adjacent windows begin
-    // at different points on the same stable periodic curve.
-    expect(traceDistance(a, b, 10)).toBeLessThan(1e-3);
+    // The first point must advance by the real phase elapsed between window starts.
+    const angle = (point: { x: number; y: number }) => Math.atan2(point.y, point.x);
+    const wrapped = (radians: number) => Math.atan2(Math.sin(radians), Math.cos(radians));
+    const expectedOffset = 2 * Math.PI * frequency * (startB - startA);
+    expect(wrapped(angle(b[0]!) - angle(a[0]!))).toBeCloseTo(wrapped(expectedOffset), 5);
+
+    // Compare the closed geometric traces, not array indices. A stride coprime with
+    // the 40 samples/period visits every phase rather than aliasing four positions.
+    expect(traceDistance(a, b, 3)).toBeLessThan(1e-3);
   });
 
   it('rejects invalid PCM time bases', () => {
