@@ -107,7 +107,8 @@
 
 | Документ | Що всередині |
 | :--- | :--- |
-| [MATHEMATICAL_FOUNDATIONS.md](research/MATHEMATICAL_FOUNDATIONS.md) | короткий математичний вступ і контрольні дроби |
+| [MATHEMATICAL_FOUNDATIONS.md](research/MATHEMATICAL_FOUNDATIONS.md) |
+| [FIRST_CYCLE_EVIDENCE_LEDGER.md](research/FIRST_CYCLE_EVIDENCE_LEDGER.md) | перевірені твердження, джерельні межі й прогалини першого циклу | короткий математичний вступ і контрольні дроби |
 | [MATHEMATICAL_MUSIC_RELATIONS.md](research/MATHEMATICAL_MUSIC_RELATIONS.md) | розгорнута карта відношень, циклів, ком і типів систем |
 | [CHINESE_MUSIC_MATHEMATICS.md](research/CHINESE_MUSIC_MATHEMATICS.md) | 十二律, sanfen sunyi, п'ять ступенів і Чжу Цзайюй |
 | [INDIAN_SYSTEMS_AUDIT.md](research/INDIAN_SYSTEMS_AUDIT.md) | аудит корпусу śruti, svara, Sa та rāga; прогалини Hindustani/Carnatic |
