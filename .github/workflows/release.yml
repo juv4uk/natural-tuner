@@ -58,6 +58,15 @@ jobs:
           npm run build
           npm run build:pages
 
+      - name: Verify offline PWA in Chromium
+        run: npm run offline:smoke
+
+      - name: Verify live microphone views with synthetic audio
+        run: node scripts/live-audio-visualizations-smoke.mjs
+
+      - name: Verify canonical spectrogram renderer
+        run: npm run spectrogram:smoke -- --out .release-smoke/spectrogram.png
+
       - name: Build Android debug APK
         run: npm run android:debug
 
