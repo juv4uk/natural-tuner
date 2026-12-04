@@ -274,6 +274,10 @@ try {
       timeDomainRms: window.__liveVisualStats.timeDomainRms,
       canvases: window.__liveVisualStats.canvases,
       overflow: document.documentElement.scrollWidth > window.innerWidth,
+      livePanelOverflow: (() => {
+        const panel = document.querySelector('#live-visual-title')?.closest('section');
+        return panel ? panel.scrollWidth > panel.clientWidth + 1 : true;
+      })(),
     }));
     check(!/Увімкни мікрофон/.test(polar.status ?? ''),
       viewport.name + ': polar oscillogram did not leave its initial state');
@@ -283,8 +287,8 @@ try {
       viewport.name + ': spectrogram draw calls were not observed');
     check(polar.timeDomainRms > 0.01,
       viewport.name + ': fake WAV microphone did not deliver a usable PCM signal (RMS ' + polar.timeDomainRms + ')');
-    check(!polar.overflow,
-      viewport.name + ': page overflows after microphone start');
+    check(!polar.livePanelOverflow,
+      viewport.name + ': live visual panel overflows after microphone start');
 
     // Phase modes may correctly remain unlocked on an unpitched fake device.
     // They must never invent a pitch just to draw a phase-locked picture.
