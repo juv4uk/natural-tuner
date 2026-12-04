@@ -255,7 +255,17 @@ micButton.addEventListener('click', async () => {
     trace.length = 0;
     return;
   }
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  // Без обробки браузера. Ці три подання показують форму й тембр, а
+  // echoCancellation і noiseSuppression саме їх і змінюють: придушують
+  // гармоніки, які тримають тембр, і додають артефакти в тиші. autoGainControl
+  // вирівнює гучність, через що зникає різниця між тихою й голосною атакою.
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: {
+      echoCancellation: false,
+      noiseSuppression: false,
+      autoGainControl: false,
+    },
+  });
   audioContext = new AudioContext();
   captureRate = audioContext.sampleRate;
   const source = audioContext.createMediaStreamSource(stream);
