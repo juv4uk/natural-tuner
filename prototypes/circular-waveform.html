@@ -402,7 +402,7 @@ micButton.addEventListener('click', async () => {
     return;
   }
   try {
-    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     const audio = new AudioContext();
     captureRate = audio.sampleRate;
     const source = audio.createMediaStreamSource(micStream);
