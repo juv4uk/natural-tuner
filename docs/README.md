@@ -109,6 +109,8 @@
 | [research/MATHEMATICAL_MUSIC_RELATIONS.md](research/MATHEMATICAL_MUSIC_RELATIONS.md) | розгорнута математична карта: відношення між ступенями, точна арифметика й класи систем |
 | [research/CHINESE_MUSIC_MATHEMATICS.md](research/CHINESE_MUSIC_MATHEMATICS.md) | 12 люй, sanfen sunyi, п'ять ступенів і Чжу Цзайюй |
 | [research/GLOBAL_TRADITIONS_SURVEY.md](research/GLOBAL_TRADITIONS_SURVEY.md) | Індія, арабські maqāmāt, турецькі makam, gamelan, Африка та Японія |
+| [research/INDIAN_SYSTEMS_AUDIT.md](research/INDIAN_SYSTEMS_AUDIT.md) | аудит наявного корпусу śruti, svara, Sa та rāga; прогалини Hindustani/Carnatic |
+| [research/WORLD_TUNING_CASE_STUDIES.md](research/WORLD_TUNING_CASE_STUDIES.md) | окремі кейси maqām, makam, dastgāh, gamelan, тайської, африканської та корейської практик |
 | [research/ACOUSTICS_AND_DATA_ARCHITECTURE.md](research/ACOUSTICS_AND_DATA_ARCHITECTURE.md) | акустичні спостереження, pitch contour, ансамблеве биття та модель даних |
 
 
