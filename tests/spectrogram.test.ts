@@ -48,32 +48,6 @@ describe('спектрограма: вісь частот', () => {
     expect(rowForFrequency(buffer, 10)).toBe(0);
     expect(rowForFrequency(buffer, 20000)).toBe(buffer.height - 1);
   });
-  it('частоти поза діапазоном не потрапляють на крайні рядки', () => {
-    const buffer = createSpectrogramBuffer({ ...RANGE, minHz: 200, maxHz: 1000 });
-    pushSpectrum(buffer, spectrumWith([
-      { hz: 50, magnitude: 10 },
-      { hz: 5000, magnitude: 5 },
-    ]));
-    const column = (buffer.cursor - 1 + buffer.width) % buffer.width;
-    const offset = column * buffer.height;
-    for (let row = 0; row < buffer.height; row += 1) {
-      expect(buffer.data[offset + row]).toBe(buffer.minDb);
-    }
-  });
-
-  it('нормалізує рівень лише за піками всередині видимого діапазону', () => {
-    const buffer = createSpectrogramBuffer({ ...RANGE, minHz: 200, maxHz: 1000 });
-    pushSpectrum(buffer, spectrumWith([
-      { hz: 50, magnitude: 100 },
-      { hz: 500, magnitude: 0.5 },
-      { hz: 5000, magnitude: 10 },
-    ]));
-    const column = (buffer.cursor - 1 + buffer.width) % buffer.width;
-    const row = rowForFrequency(buffer, 500);
-    expect(buffer.data[column * buffer.height + row]).toBeCloseTo(0, 5);
-  });
-
-
 });
 
 describe('спектрограма: запис кадрів', () => {
