@@ -255,6 +255,14 @@
                 <circle class="dial-ring dial-ring-outer" cx="180" cy="180" r="154" />
                 <circle class="dial-ring dial-ring-inner" cx="180" cy="180" r="132" />
                 <g id="dial-ticks" aria-hidden="true"></g>
+                <g id="pitch-history-layer" data-sample-count="0" aria-hidden="true">
+                  <path id="pitch-history-in-tune" class="pitch-history-path is-in-tune" />
+                  <path id="pitch-history-near" class="pitch-history-path is-near" />
+                  <path id="pitch-history-off" class="pitch-history-path is-off" />
+                  <circle id="pitch-history-latest" class="pitch-history-latest" r="3.8" visibility="hidden">
+                    <title id="pitch-history-latest-title">Останній вимір висоти</title>
+                  </circle>
+                </g>
                 <g id="dial-note-markers"></g>
                 <g id="dial-needle" class="dial-needle" aria-hidden="true">
                   <line class="dial-needle-line" x1="180" y1="180" x2="180" y2="38" />
@@ -683,7 +691,7 @@
               <p id="spectrogram-status" class="live-visual-status" role="status">Увімкни мікрофон, щоб накопичити часову історію спектра.</p>
             </div>
           </div>
-          <p class="profile-source">Осцилограма показує форму PCM, а не висоту ноти. Усі три кругові режими нормалізують один період, тому самі по собі не розрізняють 220 і 440 Гц — для цього дивись на показ виміряної висоти. Фазово-замкнені режими доступні лише за впевненої виміряної f₀. Спектрограма показує зміну енергії в часі; це не таблиця гармонік і не абсолютний вимір гучності.</p>
+          <p class="profile-source">Слід на циферблаті: кут = виміряна висота, радіус = давність за 5 секунд; розриви означають тишу або перехід октави. Осцилограма показує форму PCM, а не висоту ноти. Фазово-замкнені режими доступні лише за впевненої виміряної f₀. Спектрограма показує зміну енергії в часі; це не таблиця гармонік і не абсолютний вимір гучності.</p>
         </section>
         <section class="panel profile-panel" aria-labelledby="profile-title">
           <div class="panel-heading">
