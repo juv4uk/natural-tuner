@@ -169,7 +169,7 @@ function resampleUniform(
 
     // Preserve the exact final observation even when the duration is not an
     // integer multiple of the uniform interval.
-    if (durationMs > 0 && timeMs.at(-1)! < last.timeMs) {
+    if (durationMs > 0 && timeMs[timeMs.length - 1]! < last.timeMs) {
       timeMs.push(last.timeMs);
       timeSeconds.push((last.timeMs - points[0]!.timeMs) / 1000);
       cents.push(centsBetween(last.frequencyHz, referenceHz));
@@ -466,10 +466,10 @@ export function analyzeOrnamentTrace(
   }
 
   const trace = resampleUniform(points, options.maxInterpolationGapMs);
-  const durationMs = points.at(-1)!.timeMs - points[0]!.timeMs;
+  const durationMs = points[points.length - 1]!.timeMs - points[0]!.timeMs;
   const regression = linearRegression(trace.timeSeconds, trace.cents);
   const firstFrequencyHz = points[0]!.frequencyHz;
-  const lastFrequencyHz = points.at(-1)!.frequencyHz;
+  const lastFrequencyHz = points[points.length - 1]!.frequencyHz;
   const intervalCents = centsBetween(lastFrequencyHz, firstFrequencyHz);
   const direction: GlideDirection = intervalCents > 3
     ? 'ascending'
