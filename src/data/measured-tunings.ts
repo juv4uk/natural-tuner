@@ -1,74 +1,81 @@
 /**
- * Виміряні строї: те, що дає вимірювання, а не модель (напрям E + D).
+ * Виміряні строї: окремі спостереження та порівняльні межі (напрям E + D).
  *
- * Попереднє порівняння (`docs/ATLAS-COMPARISON.md`) показало сім спільних висот у
- * чотирьох модельних системах. Тут — перевірка, чи переживає ця структура зустріч
- * із виміряними інструментами.
- *
- * Джерела чисел — у коментарях до кожного поля. Це не «приблизно так», це
- * конкретні публікації з конкретними сторінками.
+ * Це дослідницькі дані/аналіз, не runtime-модель тюнера.
  */
 
 export interface MeasuredRange {
-  /** Мінімум у центах. */
+  /** Мінімум у центах у явно вказаній вибірці. */
   minCents: number;
-  /** Максимум у центах. */
+  /** Максимум у центах у явно вказаній вибірці. */
   maxCents: number;
+  /** Кількість шкал/об'єктів, з яких узято межі, якщо відомо. */
+  sampleCount: number;
+  /** Одиниця вибірки, наприклад окрема sléndro scale. */
+  sampleUnit: string;
   /** Що саме виміряно. */
   what: string;
   source: string;
 }
 
+export interface AboveReferenceObservation {
+  /** Порівняльний еталон, не мінімум виміряної вибірки. */
+  referenceCents: number;
+  /** Кількість шкал, що перевищують еталон. */
+  countAboveReference: number;
+  /** Загальна кількість шкал у джерельному рисунку. */
+  sampleCount: number;
+  /** Найбільше наведене значення. */
+  maxCents: number;
+  /** Ідентифікатор шкали з максимальним значенням. */
+  maxSampleId: string;
+  what: string;
+  source: string;
+}
+
 /**
- * Кроки яванського sléndro за вимірюваннями 76 гамеланів Центральної Яви.
+ * Межі кроків у десяти шкалах G.1–G.10, показаних у Figure 1 Li (2006).
  *
- * Первинне джерело: Surjodiningrat, Sudarjana & Susanto, *Tone Measurements of
- * Outstanding Javanese Gamelans in Yogyakarta and Surakarta*, Gadjah Mada
- * University Press, 1972 (2-ге вид. 1993), таблиці на с. 50–51.
- *
- * Діапазон 214–275 ¢ наведено за публікацією, що відтворює ці таблиці
- * (WSEAS 2006, «The Effect of Inharmonic and Harmonic Spectra in Javanese Gamelan
- * Tuning», рис. 1: «214c (найменший інтервал у sléndro G.3) … 275c (найбільший
- * у sléndro G.9)»).
- *
- * Теоретична рівноп'ятиступенева величина — 240 ¢.
+ * Li відтворює вимірювання Surjodiningrat et al. (1993, pp. 50–51).
+ * Це не повна вибірка з 76 ансамблів і не сирі Hz-дані.
  */
 export const SLENDRO_STEP: MeasuredRange = {
   minCents: 214,
   maxCents: 275,
+  sampleCount: 10,
+  sampleUnit: 'sléndro scales G.1–G.10 у Figure 1',
   what: 'крок між сусідніми тонами sléndro',
-  source: 'Surjodiningrat et al. 1972/1993, с. 50–51; відтворено у WSEAS 2006, рис. 1',
+  source: 'Li 2006, Figure 1, після Surjodiningrat et al. 1993, pp. 50–51',
 };
 
 /**
- * Розмір октави в яванських гамеланах: 1200 ¢ — «універсальна», виміряна — більша.
+ * Октавні спостереження з тих самих десяти рядків Figure 1.
  *
- * Той самий рис. 1: «сім sléndro мають октави більші за звичайну (1200 ¢), а в
- * G.9 октава 1231 ¢ — більше третини півтону».
+ * У джерелі сказано, що сім із десяти масштабів мають октаву понад 1200 ¢;
+ * найбільше значення — G.9 = 1231 ¢. 1200 ¢ тут лише еталон порівняння,
+ * а не заявлений мінімум вибірки.
  */
-export const GAMELAN_OCTAVE: MeasuredRange = {
-  minCents: 1200,
+export const GAMELAN_OCTAVE: AboveReferenceObservation = {
+  referenceCents: 1200,
+  countAboveReference: 7,
+  sampleCount: 10,
   maxCents: 1231,
-  what: 'розмір октави',
-  source: 'Surjodiningrat et al. 1972/1993; WSEAS 2006, рис. 1',
+  maxSampleId: 'G.9',
+  what: 'октавна відстань у десяти sléndro scales G.1–G.10',
+  source: 'Li 2006, Figure 1, після Surjodiningrat et al. 1993, pp. 50–51',
 };
 
 /**
  * Pélog і дев'ятиступеневий поділ.
  *
- * Braun (2002) проаналізував 27 гамеланів pélog із тих самих таблиць: одинарний
- * крок ≈ 133 ¢, подвійний ≈ 267 ¢, тобто модель 9-EDO; зсув статистично
- * значущий на рівні 0,02, і чотири з 22 типів інтервалів кластеряться біля
- * теоретичних значень 9-EDO.
- *
- * Це **гіпотеза про модель**, а не доведений факт: сам Braun називає її
- * «однією з можливостей».
+ * Braun (2002) аналізує окремий корпус pélog scales; це гіпотеза про модель,
+ * а не вимірювання тієї самої десятиелементної sléndro-вибірки Figure 1.
  */
 export const PELOG_NINE_EDO = {
   singleStepCents: 133,
   doubleStepCents: 267,
   theoreticalSingleStep: 1200 / 9,
-  source: 'Braun 2002, аналіз 27 гамеланів pélog за Surjodiningrat et al. 1972',
+  source: 'Braun 2002, гіпотеза 9-EDO для окремого корпусу pélog',
 } as const;
 
 /** Відхилення виміряного кроку від рівномірно-п'ятиступеневого ідеалу (240 ¢). */
@@ -76,7 +83,13 @@ export function slendroDeviation(stepCents: number): number {
   return stepCents - 240;
 }
 
-/** Чи вкладається виміряна октава в допуск, у якому «октава однакова скрізь». */
-export function octaveWithinTolerance(octaveCents: number, toleranceCents = 25): boolean {
+/**
+ * Порівняльний тест із явно заданим порогом.
+ * Поріг — параметр аналітика, не властивість даних і не універсальний JND.
+ */
+export function octaveWithinTolerance(octaveCents: number, toleranceCents: number): boolean {
+  if (!Number.isFinite(octaveCents) || !Number.isFinite(toleranceCents) || toleranceCents < 0) {
+    throw new RangeError('Значення октави має бути скінченним, поріг — невід' + "'" + 'ємним і скінченним.');
+  }
   return Math.abs(octaveCents - 1200) <= toleranceCents;
 }
