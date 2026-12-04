@@ -71,7 +71,7 @@ export class PitchTraceRecorder {
   }
 
   get durationMs(): number {
-    return this.points.at(-1)?.timeMs ?? 0;
+    return this.points.length > 0 ? this.points[this.points.length - 1]!.timeMs : 0;
   }
 
   /** Start a fresh trace, discarding any previous one. */
@@ -108,7 +108,8 @@ export class PitchTraceRecorder {
     if (this.firstAcceptedAtMs === null) {
       this.firstAcceptedAtMs = timeMs;
     } else {
-      const lastAcceptedAtMs = this.firstAcceptedAtMs + this.points.at(-1)!.timeMs;
+      const lastAcceptedPoint = this.points[this.points.length - 1]!;
+      const lastAcceptedAtMs = this.firstAcceptedAtMs + lastAcceptedPoint.timeMs;
       if (timeMs - lastAcceptedAtMs < this.options.minSampleIntervalMs) return false;
     }
 

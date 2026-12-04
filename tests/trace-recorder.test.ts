@@ -10,6 +10,7 @@ describe('PitchTraceRecorder', () => {
   it('records accepted readings on a relative time axis', () => {
     const recorder = new PitchTraceRecorder({ minSampleIntervalMs: 10 });
     recorder.start();
+    expect(recorder.durationMs).toBe(0);
 
     expect(recorder.add(1_000, 440)).toBe(true);
     expect(recorder.add(1_010, 442)).toBe(true);

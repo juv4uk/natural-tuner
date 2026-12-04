@@ -177,7 +177,7 @@ function splitAtGaps(
       });
       segments.push([]);
     }
-    segments.at(-1)!.push(current);
+    segments[segments.length - 1]!.push(current);
   }
 
   return { segments, gaps };
@@ -186,7 +186,7 @@ function splitAtGaps(
 function resampleSegment(points: readonly PitchTracePoint[], referenceHz: number): UniformPitchTrace {
   const intervals = points.slice(1).map((point, index) => point.timeMs - points[index]!.timeMs);
   const intervalMs = median(intervals);
-  const durationMs = points.at(-1)!.timeMs - points[0]!.timeMs;
+  const durationMs = points[points.length - 1]!.timeMs - points[0]!.timeMs;
   const count = Math.floor(durationMs / intervalMs) + 1;
   const timeMs: number[] = [];
   const frequencyHz: number[] = [];

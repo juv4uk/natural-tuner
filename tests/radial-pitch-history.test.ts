@@ -2,6 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { RadialPitchHistory } from '../src/core/radial-pitch-history';
 
 describe('RadialPitchHistory', () => {
+  it('renders an empty history without requiring an Array.prototype.at implementation', () => {
+    const history = new RadialPitchHistory();
+
+    const geometry = history.getGeometry(0, 440);
+
+    expect(geometry.points).toEqual([]);
+    expect(geometry.latestPoint).toBeNull();
+    expect(geometry.breakCount).toBe(0);
+  });
+
   it('maps the dial origin to twelve o’clock and preserves octave identity', () => {
     const history = new RadialPitchHistory();
     history.add(0, 440, 440);

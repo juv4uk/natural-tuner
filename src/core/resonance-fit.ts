@@ -226,7 +226,7 @@ export function rankSeriesFits(
     .sort((a, b) => a - b);
   const clusters: number[][] = [];
   for (const logHz of sortedLogCandidates) {
-    const current = clusters.at(-1);
+    const current = clusters[clusters.length - 1];
     if (!current) {
       clusters.push([logHz]);
       continue;
