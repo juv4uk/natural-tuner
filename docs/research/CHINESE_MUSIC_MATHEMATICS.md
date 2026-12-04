@@ -50,6 +50,23 @@
 
 Потрібно окремо дослідити, як у китайських джерелах описували проблему циклічного замикання, як застосовували висоти й транспозиції на практиці, і як різні епохи трактували відхилення.
 
+### 3.1. Не змішувати «Гуаньцзи» й генерацію дванадцяти люй
+
+У джерельному звіті [ATLAS-C-CHINESE-PITCH-MATHEMATICS.md](ATLAS-C-CHINESE-PITCH-MATHEMATICS.md) є важливе уточнення, якого не було в початковому огляді.
+
+У главі «Dìyuán» 地員 трактату *Guanzi* 管子 зустрічається послідовність чисел **81 → 108 → 72 → 96 → 64**, пов'язана з п'ятьма звуковими категоріями gōng, zhǐ, shāng, yǔ, jué. Спеціалізоване дослідження Zhuqing Hu трактує її як пропорції п'яти звуків на **струнах**. Датування цієї глави та її історичне прочитання потребують обережності.
+
+Це не та сама послідовність, що в обчислювальній моделі дванадцяти pitch-pipes за 三分損益: **81 → 54 → 72 → 48 → 64** для перших п'яти довжин труб. Обидва ряди мають спільні числа, але їх породжує різна операція, і вони стосуються різних фізичних носіїв у джерельному описі.
+
+Тому в Natural Tuner слід зберігати окремо:
+- п'ятизвукові пропорції з *Guanzi* як окрему історичну модель струн;
+- ланцюг дванадцяти lǜ як модель довжин pitch-pipes;
+- співвідношення п'яти ступенів із дванадцятьма стандартами лише там, де його прямо встановлює конкретне джерело.
+
+Не переносити числа з *Guanzi* безпосередньо до таблиці дванадцяти труб і не називати одну послідовність «точною копією» іншої.
+
+**Джерельний орієнтир:** Zhuqing Hu, *From Ut Re Mi to Fourteen-Tone Temperament: The Global Acoustemologies of an Early Modern Chinese Tuning Reform* (2019), ch. 5, pp. 357–359, DOI: https://doi.org/10.6082/uchicago.1844. Додатковий контекст щодо статусу lǜ і Jing Fang: Noa Hegesh, “Mind the Gap: Acoustical Answers to Cosmological Concerns in First-Century B.C.E. China,” *Isis* 112(4), 2021, 645–669, DOI: https://doi.org/10.1086/717069.
+
 ## 4. 五聲 — wǔ shēng: п'ять ступенів
 
 П'ять основних ступенів мають назви:
@@ -163,6 +180,8 @@ r=2^{1/12}.
 
 ## Джерела першого циклу
 
+- Zhuqing Hu, *From Ut Re Mi to Fourteen-Tone Temperament: The Global Acoustemologies of an Early Modern Chinese Tuning Reform*, PhD dissertation, University of Chicago, 2019, ch. 5, pp. 357–359. DOI: https://doi.org/10.6082/uchicago.1844 — розрізнення Guanzi string ratios і пізніших тлумачень відношень pitch-pipes.
+- Noa Hegesh, “Mind the Gap: Acoustical Answers to Cosmological Concerns in First-Century B.C.E. China,” *Isis* 112(4), 2021, 645–669. DOI: https://doi.org/10.1086/717069 — термінологічний статус lǜ та контекст Jing Fang.
 - Jonathan Service, “Chinese Music Theory”, Harvard Sounding China: https://soundingchina.fas.harvard.edu/Service.html — вступ до числової організації, 12 люй, п'яти ступенів і huángzhōng.
 - Alexander Rehding, “Fine-Tuning a Global History of Music Theory: Divergences, Zhu Zaiyu, and Music-Theoretical Instruments”, Music Theory Spectrum 44(2), 2022: https://doi.org/10.1093/mts/mtac004 — Чжу Цзайюй, qin та глобальна історія теорії темперації.
 - “On the Western reception of Prince Zhu Zaiyu’s music theory from the eighteenth to the twentieth century”, 2023: https://doi.org/10.1007/s40636-023-00272-w — рецепція трактатів і математичного поділу октави.
