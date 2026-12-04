@@ -22,7 +22,7 @@ function steppedTone(): Float32Array {
 }
 
 function brightestRow(buffer: ReturnType<typeof createSpectrogramBuffer>, column: number): number {
-  let brightest = 0;
+  let brightest = Number.NEGATIVE_INFINITY;
   let row = 0;
   for (let index = 0; index < buffer.height; index += 1) {
     const value = buffer.data[column * buffer.height + index]!;

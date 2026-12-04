@@ -75,7 +75,6 @@
   import { computeSpectrum } from '/src/audio/spectrum.ts';
   import {
     createSpectrogramBuffer,
-    frequencyForRow,
     pushSpectrum,
     renderSpectrogram,
     rowForFrequency,
@@ -220,7 +219,7 @@
     const count = feedPcm(samples, RATE, HOP_SIZE);
     render();
     statusNode.textContent = scenario === 'silence'
-      ? 'Синтетична тиша · колонки залишаються на спектральній підлозі.'
+      ? 'Тиша: синтетичний сигнал · колонки залишаються на спектральній підлозі.'
       : 'Синтетичний сигнал: ' + scenarioNode.selectedOptions[0].textContent + '.';
     statusNode.dataset.frames = String(count);
   }
