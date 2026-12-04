@@ -218,8 +218,9 @@ try {
       status: document.querySelector('#audio-status')?.textContent.trim(),
       oscillogram: document.querySelector('#oscillogram-status')?.textContent.trim(),
       spectrogram: document.querySelector('#spectrogram-status')?.textContent.trim(),
+      pitchHistorySamples: Number(document.querySelector('#pitch-history-layer')?.dataset.sampleCount ?? 0),
       overflow: document.documentElement.scrollWidth > window.innerWidth,
-      canvases: Boolean(document.querySelector('#oscillogram-canvas') && document.querySelector('#spectrogram-canvas')),
+      canvases: Boolean(document.querySelector('#oscillogram-canvas') && document.querySelector('#spectrogram-canvas') && document.querySelector('#pitch-history-layer')),
       overflowElements: [...document.querySelectorAll('body *')]
         .filter((element) => {
           const rect = element.getBoundingClientRect();
@@ -248,6 +249,8 @@ try {
 
     check(initial.canvases,
       viewport.name + ': live visual canvases are missing');
+    check(initial.pitchHistorySamples === 0,
+      viewport.name + ': pitch history must start empty');
     check(/Увімкни мікрофон/.test(initial.oscillogram ?? '') &&
       /Увімкни мікрофон/.test(initial.spectrogram ?? ''),
     viewport.name + ': initial no-signal guidance is missing');
@@ -283,6 +286,20 @@ try {
         };
       });
       check(false, viewport.name + ': live spectrum history did not advance: ' + JSON.stringify(diagnostics));
+    }
+
+    try {
+      await page.waitForFunction(() => {
+        const layer = document.querySelector('#pitch-history-layer');
+        return Number(layer?.dataset.sampleCount ?? 0) >= 3;
+      }, { timeout: 8_000 });
+    } catch {
+      const history = await page.evaluate(() => ({
+        count: document.querySelector('#pitch-history-layer')?.dataset.sampleCount ?? 'missing',
+        latestCents: document.querySelector('#pitch-history-layer')?.dataset.latestCents ?? 'missing',
+        audioStatus: document.querySelector('#audio-status')?.textContent,
+      }));
+      check(false, viewport.name + ': live pitch history did not advance: ' + JSON.stringify(history));
     }
 
     // Check the polar mode first (it needs signal, not a pitch lock).
@@ -407,6 +424,7 @@ try {
       spectrumStatus: document.querySelector('#spectrogram-status')?.textContent.trim(),
       oscillogramStatus: document.querySelector('#oscillogram-status')?.textContent.trim(),
       stopDisabled: document.querySelector('#stop-button')?.disabled,
+      pitchHistorySamples: Number(document.querySelector('#pitch-history-layer')?.dataset.sampleCount ?? 0),
     }));
     check(stopped.stopDisabled === true,
       viewport.name + ': Stop control remained enabled after closing capture');
