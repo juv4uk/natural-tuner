@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <title>Natural Tuner — спектрограма</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #101820;
+      color: #eef4f7;
+      --panel: #182630; --muted: #a3b5c0; --line: #354854; --accent: #7dd3c7;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: radial-gradient(circle at 50% -10%, #1e3441, #101820 48rem); }
+    main { width: min(100% - 24px, 1120px); margin: 0 auto; padding: 26px 0 40px; }
+    header { margin: 0 0 18px; }
+    .eyebrow { margin: 0 0 7px; color: var(--accent); font-size: .7rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(1.55rem, 5vw, 2.5rem); letter-spacing: -.045em; }
+    .lede { max-width: 72ch; color: var(--muted); line-height: 1.55; margin: 9px 0 0; }
+    .panel { padding: clamp(14px, 2.5vw, 22px); margin: 14px 0; border: 1px solid var(--line); border-radius: 16px; background: rgba(24,38,48,.94); box-shadow: 0 16px 44px rgba(0,0,0,.18); }
+    .controls { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; align-items: end; }
+    label { display: grid; gap: 7px; min-width: 0; color: var(--muted); font-size: .78rem; font-weight: 650; }
+    select, button { width: 100%; min-width: 0; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; background: #101c24; color: #eef4f7; font: inherit; }
+    button { cursor: pointer; border-color: transparent; background: var(--accent); color: #10231f; font-weight: 800; }
+    button.secondary { background: #273a46; border-color: var(--line); color: #eef4f7; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .actions { display: flex; gap: 9px; }
+    .status-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .status { color: var(--accent); font-weight: 750; font-size: .9rem; }
+    .substatus { color: var(--muted); font-size: .78rem; }
+    .visualization { display: grid; grid-template-columns: 58px minmax(0,1fr); gap: 9px; align-items: stretch; }
+    .frequency-axis { display: flex; flex-direction: column; justify-content: space-between; padding: 4px 0 22px; color: var(--muted); font-size: .68rem; text-align: right; }
+    .plot-column { min-width: 0; }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 900 / 360; border: 1px solid #3c5361; border-radius: 7px; background: #071019; image-rendering: auto; }
+    .time-axis { display: flex; justify-content: space-between; padding-top: 7px; color: var(--muted); font-size: .68rem; }
+    .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 14px; color: var(--muted); font-size: .74rem; }
+    .gradient { width: min(180px, 48vw); height: 9px; border-radius: 99px; background: linear-gradient(90deg,#071019,#254b83,#278f9b,#6bc76b,#f7dc65,#fff2ce); }
+    .metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
+    .metric { min-width: 0; padding: 10px; border-radius: 10px; background: rgba(4,13,20,.3); }
+    .metric span { display:block; color:var(--muted); font-size:.7rem; }
+    .metric strong { display:block; margin-top:5px; font-size: .95rem; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+    .note { color: var(--muted); font-size: .8rem; line-height: 1.6; }
+    .note strong { color: #eef4f7; }
+    @media (max-width: 720px) {
+      .controls { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    }
+    @media (max-width: 390px) {
+      main { width: min(100% - 16px, 1120px); padding-top: 18px; }
+      .panel { padding: 12px; }
+      .visualization { grid-template-columns: 43px minmax(0,1fr); gap: 6px; }
+      .frequency-axis, .time-axis { font-size: .61rem; }
+      .actions { flex-direction: column; }
+      .metric strong { font-size: .85rem; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Time · Frequency · Amplitude</p>
+    <h1>Спектрограма звуку</h1>
+    <p class="lede">Часова карта спектра: горизонталь — останні FFT-кадри, вертикаль — логарифмічна частота, яскравість — відносний рівень компонента. Це аналіз тембру, не визначення ноти.</p>
+  </header>
+
+  <section class="panel controls" aria-label="Налаштування спектрограми">
+    <label>Тестовий сигнал
+      <select id="scenario">
+        <option value="harmonics">Багаті гармоніки · 440 Гц</option>
+        <option value="pure">Чистий тон · 440 Гц</option>
+        <option value="sweep">Частотний sweep · 110–1760 Гц</option>
+        <option value="silence">Тиша</option>
+      </select>
+    </label>
+    <label>Розмір FFT
+      <select id="fft-size">
+        <option value="1024">1024 · швидка реакція</option>
+        <option value="2048" selected>2048 · баланс</option>
+        <option value="4096">4096 · краща роздільність</option>
+        <option value="8192">8192 · вузькі піки</option>
+      </select>
+    </label>
+    <label>Мінімальна частота
+      <select id="min-frequency">
+        <option value="55">55 Гц</option>
+        <option value="80" selected>80 Гц</option>
+        <option value="110">110 Гц</option>
+        <option value="220">220 Гц</option>
+      </select>
+    </label>
+    <div class="actions">
+      <button id="start-mic" type="button">Увімкнути мікрофон</button>
+      <button id="stop-mic" class="secondary" type="button" disabled>Зупинити</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="status-row">
+      <div>
+        <div class="status" id="signal-state" role="status" aria-live="polite">Генеруємо тестовий сигнал</div>
+        <div class="substatus" id="source-state">Джерело: синтетичні гармоніки · 440 Гц</div>
+      </div>
+      <div class="substatus" id="frame-state">Очікування FFT-кадрів…</div>
+    </div>
+    <div class="visualization">
+      <div class="frequency-axis" aria-hidden="true">
+        <span>6 кГц</span><span>2 кГц</span><span>1 кГц</span><span>500</span><span>250</span><span>80 Гц</span>
+      </div>
+      <div class="plot-column">
+        <canvas id="spectrogram" width="900" height="360" role="img" aria-label="Спектрограма: частота зростає знизу вгору, час рухається зліва направо"></canvas>
+        <div class="time-axis"><span>давніші кадри</span><span>теперішній момент →</span></div>
+      </div>
+    </div>
+    <div class="legend"><span>Рівень спектральної компоненти</span><span class="gradient" aria-hidden="true"></span><span>низький → високий</span></div>
+  </section>
+
+  <section class="panel metrics" aria-label="Параметри захоплення">
+    <div class="metric"><span>Джерело</span><strong id="metric-source">Синтетика</strong></div>
+    <div class="metric"><span>Частота дискретизації</span><strong id="metric-rate">48 000 Гц</strong></div>
+    <div class="metric"><span>Вікно FFT</span><strong id="metric-fft">2048 семплів</strong></div>
+    <div class="metric"><span>Крок спектра</span><strong id="metric-bin">23,44 Гц/бін</strong></div>
+  </section>
+
+  <section class="panel note">
+    <strong>Як читати карту.</strong> Горизонтальні лінії означають компоненти зі сталою частотою; похилі — зміну частоти; кратні лінії — гармоніки одного звуку. Частотна вісь логарифмічна, тому одна октава займає однакову висоту. Рівень показано відносно вікна FFT у dB. При перемиканні розміру FFT історія очищується: не змішуємо кадри з різною роздільністю.
+  </section>
+</main>
+
+<script type="module">
+import { computeSpectrum } from '/src/audio/spectrum.ts';
+import { SpectrogramHistory, spectrumToLogColumn } from '/src/prototypes/spectrogram.ts';
+
+const $ = (id) => document.getElementById(id);
+const SAMPLE_RATE = 48000;
+const WIDTH = 900;
+const HEIGHT = 256;
+const MAX_FREQUENCY = 6000;
+const canvas = $('spectrogram');
+const context = canvas.getContext('2d', { alpha: false });
+const image = context.createImageData(WIDTH, HEIGHT);
+const raster = new Uint8Array(WIDTH * HEIGHT);
+const history = new SpectrogramHistory(WIDTH, HEIGHT);
+const palette = new Uint8ClampedArray(256 * 4);
+const stops = [
+  [0, 7, 16, 25], [0.2, 31, 51, 95], [0.42, 35, 113, 142],
+  [0.64, 71, 177, 120], [0.82, 213, 205, 75], [1, 255, 242, 206],
+];
+for (let value = 0; value < 256; value += 1) {
+  const t = value / 255;
+  let stop = 0;
+  while (stop < stops.length - 2 && t > stops[stop + 1][0]) stop += 1;
+  const left = stops[stop], right = stops[stop + 1];
+  const amount = (t - left[0]) / (right[0] - left[0]);
+  const offset = value * 4;
+  for (let channel = 0; channel < 3; channel += 1) {
+    palette[offset + channel] = Math.round(left[channel + 1] + (right[channel + 1] - left[channel + 1]) * amount);
+  }
+  palette[offset + 3] = 255;
+}
+
+let fftSize = Number($('fft-size').value);
+let sampleBuffer = new Float32Array(fftSize);
+let audioContext = null;
+let mediaStream = null;
+let analyser = null;
+let sourceNode = null;
+let microphoneActive = false;
+let animationFrame = 0;
+let lastFrameAt = 0;
+let syntheticEpoch = performance.now();
+let frameCount = 0;
+let currentPreset = $('scenario').value;
+
+function setStatus(text) { $('signal-state').textContent = text; }
+function updateCaptureReadout(sampleRate, spectrum) {
+  $('metric-source').textContent = microphoneActive ? 'Мікрофон' : 'Синтетика';
+  $('metric-rate').textContent = Math.round(sampleRate).toLocaleString('uk-UA') + ' Гц';
+  $('metric-fft').textContent = fftSize.toLocaleString('uk-UA') + ' семплів';
+  $('metric-bin').textContent = spectrum ? spectrum.binHz.toFixed(2).replace('.', ',') + ' Гц/бін' : '—';
+  $('frame-state').textContent = 'Кадрів у буфері: ' + history.length + ' / ' + WIDTH;
+  $('source-state').textContent = microphoneActive
+    ? 'Джерело: фізичний мікрофон · браузерний capture'
+    : 'Джерело: синтетичний сигнал · ' + currentPreset;
+}
+
+function phaseCycles(timeSeconds, preset) {
+  if (preset === 'sweep') {
+    const slope = (1760 - 110) / 8;
+    const clamped = Math.min(8, Math.max(0, timeSeconds));
+    return 110 * clamped + 0.5 * slope * clamped * clamped +
+      (timeSeconds > 8 ? 1760 * (timeSeconds - 8) : 0);
+  }
+  return 440 * timeSeconds;
+}
+
+function fillSyntheticFrame(buffer, endTimeSeconds, preset) {
+  const startTime = endTimeSeconds - buffer.length / SAMPLE_RATE;
+  for (let index = 0; index < buffer.length; index += 1) {
+    const time = startTime + index / SAMPLE_RATE;
+    if (preset === 'silence') {
+      buffer[index] = 0;
+      continue;
+    }
+    const phase = 2 * Math.PI * phaseCycles(time, preset);
+    if (preset === 'harmonics') {
+      buffer[index] = 0.62 * Math.sin(phase) + 0.29 * Math.sin(2 * phase + 0.2) +
+        0.18 * Math.sin(3 * phase + 0.5) + 0.11 * Math.sin(4 * phase + 0.8) +
+        0.07 * Math.sin(5 * phase + 0.1);
+    } else {
+      buffer[index] = 0.8 * Math.sin(phase);
+    }
+  }
+}
+
+function renderRaster() {
+  history.snapshot(raster);
+  for (let pixel = 0; pixel < raster.length; pixel += 1) {
+    const colorOffset = raster[pixel] * 4;
+    const target = pixel * 4;
+    image.data[target] = palette[colorOffset];
+    image.data[target + 1] = palette[colorOffset + 1];
+    image.data[target + 2] = palette[colorOffset + 2];
+    image.data[target + 3] = 255;
+  }
+  context.putImageData(image, 0, 0);
+}
+
+function rebuildCaptureBuffer() {
+  fftSize = Number($('fft-size').value);
+  sampleBuffer = new Float32Array(fftSize);
+  if (analyser) analyser.fftSize = fftSize;
+  history.clear();
+  frameCount = 0;
+  syntheticEpoch = performance.now();
+}
+
+function processFrame(now) {
+  const sampleRate = microphoneActive && audioContext ? audioContext.sampleRate : SAMPLE_RATE;
+  if (microphoneActive && analyser) {
+    analyser.getFloatTimeDomainData(sampleBuffer);
+  } else {
+    fillSyntheticFrame(sampleBuffer, (now - syntheticEpoch) / 1000, currentPreset);
+  }
+  const spectrum = computeSpectrum(sampleBuffer, sampleRate, { maxSize: fftSize });
+  if (!spectrum) {
+    setStatus('Замало семплів для FFT-вікна.');
+    return;
+  }
+  const minFrequencyHz = Number($('min-frequency').value);
+  const column = spectrumToLogColumn(spectrum, sampleRate, {
+    minFrequencyHz,
+    maxFrequencyHz: MAX_FREQUENCY,
+    height: HEIGHT,
+    floorDb: -90,
+    ceilingDb: -12,
+  });
+  history.push(column);
+  renderRaster();
+  frameCount += 1;
+  document.documentElement.dataset.frames = String(frameCount);
+  $('spectrogram').dataset.frames = String(frameCount);
+  const peak = Math.max(...spectrum.magnitudes);
+  setStatus(peak < 1e-5 ? 'Сигналу немає · спектр нижче порога' : 'Аналіз спектра активний');
+  updateCaptureReadout(sampleRate, spectrum);
+}
+
+function animate(now) {
+  animationFrame = requestAnimationFrame(animate);
+  if (now - lastFrameAt < 33) return;
+  lastFrameAt = now;
+  try {
+    processFrame(now);
+  } catch (error) {
+    setStatus('Помилка аналізу: ' + (error instanceof Error ? error.message : String(error)));
+  }
+}
+
+async function startMicrophone() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    setStatus('Мікрофон недоступний: відкрийте сторінку через localhost або HTTPS.');
+    return;
+  }
+  $('start-mic').disabled = true;
+  try {
+    mediaStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+    audioContext = new AudioContext();
+    await audioContext.resume();
+    sourceNode = audioContext.createMediaStreamSource(mediaStream);
+    analyser = audioContext.createAnalyser();
+    analyser.fftSize = fftSize;
+    analyser.smoothingTimeConstant = 0;
+    sourceNode.connect(analyser);
+    sampleBuffer = new Float32Array(fftSize);
+    microphoneActive = true;
+    history.clear();
+    $('stop-mic').disabled = false;
+    $('scenario').disabled = true;
+    setStatus('Мікрофон активний · аналізуємо вхідні семпли');
+  } catch (error) {
+    if (mediaStream) mediaStream.getTracks().forEach((track) => track.stop());
+    mediaStream = null;
+    microphoneActive = false;
+    setStatus('Не вдалося відкрити мікрофон: ' + (error instanceof Error ? error.message : String(error)));
+  } finally {
+    $('start-mic').disabled = microphoneActive;
+  }
+}
+
+async function stopMicrophone() {
+  microphoneActive = false;
+  if (mediaStream) mediaStream.getTracks().forEach((track) => track.stop());
+  if (audioContext) await audioContext.close();
+  mediaStream = null;
+  audioContext = null;
+  analyser = null;
+  sourceNode = null;
+  $('start-mic').disabled = false;
+  $('stop-mic').disabled = true;
+  $('scenario').disabled = false;
+  history.clear();
+  syntheticEpoch = performance.now();
+  setStatus('Мікрофон зупинено · повернення до тестового сигналу');
+}
+
+$('start-mic').addEventListener('click', startMicrophone);
+$('stop-mic').addEventListener('click', stopMicrophone);
+$('scenario').addEventListener('change', () => {
+  currentPreset = $('scenario').value;
+  syntheticEpoch = performance.now();
+  history.clear();
+});
+$('fft-size').addEventListener('change', rebuildCaptureBuffer);
+$('min-frequency').addEventListener('change', () => history.clear());
+window.addEventListener('beforeunload', () => {
+  if (animationFrame) cancelAnimationFrame(animationFrame);
+  if (mediaStream) mediaStream.getTracks().forEach((track) => track.stop());
+  if (audioContext) void audioContext.close();
+});
+
+history.clear();
+renderRaster();
+animationFrame = requestAnimationFrame(animate);
+</script>
+</body>
+</html>

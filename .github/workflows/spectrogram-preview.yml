@@ -1,0 +1,37 @@
+name: Spectrogram preview
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/spectrogram-preview.yml'
+      - 'experiments/spectrogram/**'
+      - 'scripts/spectrogram-smoke.mjs'
+      - 'src/prototypes/spectrogram.ts'
+      - 'src/audio/spectrum.ts'
+      - 'tests/spectrogram.test.ts'
+
+permissions:
+  contents: read
+
+jobs:
+  spectrogram-preview:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'research/spectrogram-time-frequency-2026-12-04'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test -- tests/spectrogram.test.ts
+      - run: npm run build
+      - run: node scripts/spectrogram-smoke.mjs
+      - name: Зберегти спектрограму й responsive screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spectrogram-preview
+          path: .spectrogram-preview/
+          include-hidden-files: true
+          if-no-files-found: warn
