@@ -1,10 +1,13 @@
-const CACHE_NAME = 'natural-tuner-shell-v7';
+const CACHE_NAME = 'natural-tuner-shell-v8';
 const APP_ROOT = new URL('./', self.registration.scope);
 const APP_DOCUMENTS = [
   APP_ROOT.href,
   new URL('raga-practice.html', APP_ROOT).href,
   new URL('bansax-lab.html', APP_ROOT).href,
   new URL('bansax-analysis.html', APP_ROOT).href,
+  // Сторінка атласу входить у збірку релізу, тому мусить відкриватись і без мережі —
+  // інакше обіцянка «працює офлайн» стосувалась би не всіх сторінок збірки.
+  new URL('prototypes/atlas.html', APP_ROOT).href,
 ];
 
 function isInsideAppScope(url) {
