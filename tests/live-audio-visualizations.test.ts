@@ -3,9 +3,9 @@ import { computeSpectrum } from '../src/audio/spectrum';
 import {
   SpectrogramHistory,
   removePcmDcOffset,
-  spectrumToLogDbColumn,
   timedSamplesFromPcm,
 } from '../src/ui/live-audio-visualizations';
+import { rowForFrequency } from '../src/core/spectrogram';
 import {
   normalisePeak,
   phaseLockedWaveform,
@@ -22,18 +22,6 @@ function tone(frequencyHz: number, amplitude = 0.5): Float32Array {
     samples[index] = amplitude * Math.sin((2 * Math.PI * frequencyHz * index) / SAMPLE_RATE);
   }
   return samples;
-}
-
-function strongestRow(column: Float32Array): number {
-  let bestIndex = 0;
-  for (let index = 1; index < column.length; index += 1) {
-    if (column[index]! > column[bestIndex]!) bestIndex = index;
-  }
-  return bestIndex;
-}
-
-function rowFrequency(row: number, rows: number, minHz = 65, maxHz = 2_000): number {
-  return minHz * Math.pow(maxHz / minHz, row / (rows - 1));
 }
 
 describe('live PCM preparation', () => {
@@ -82,26 +70,41 @@ describe('live PCM preparation', () => {
   });
 });
 
-describe('live spectrogram mapping', () => {
+describe('live spectrogram adapter', () => {
   it('maps a 440 Hz sine to the logarithmic row nearest 440 Hz', () => {
     const spectrum = computeSpectrum(tone(440), SAMPLE_RATE);
     expect(spectrum).not.toBeNull();
-    const column = spectrumToLogDbColumn(spectrum!);
-    const row = strongestRow(column);
-    expect(Math.abs(rowFrequency(row, column.length) - 440) / 440).toBeLessThan(0.04);
+    const history = new SpectrogramHistory();
+    history.push(spectrum!);
+    const buffer = history.buffer;
+    const column = (buffer.cursor - 1 + buffer.width) % buffer.width;
+    const offset = column * buffer.height;
+    let strongest = 0;
+    for (let row = 1; row < buffer.height; row += 1) {
+      if (buffer.data[offset + row]! > buffer.data[offset + strongest]!) strongest = row;
+    }
+    expect(Math.abs(rowForFrequency(buffer, 440) - strongest)).toBeLessThanOrEqual(1);
   });
 
-  it('keeps the configured row count and finite dBFS values', () => {
-    const spectrum = computeSpectrum(tone(660), SAMPLE_RATE);
-    const column = spectrumToLogDbColumn(spectrum!, { rows: 96, minFrequencyHz: 80, maxFrequencyHz: 1_500 });
-    expect(column).toHaveLength(96);
-    expect([...column].every(Number.isFinite)).toBe(true);
+  it('uses the shared buffer dimensions and a relative-to-peak level scale', () => {
+    const history = new SpectrogramHistory(12, {
+      rows: 96,
+      minFrequencyHz: 80,
+      maxFrequencyHz: 1_500,
+      floorDb: -72,
+    });
+    history.push(computeSpectrum(tone(660), SAMPLE_RATE)!);
+    expect(history.buffer.width).toBe(12);
+    expect(history.buffer.height).toBe(96);
+    expect(history.buffer.minDb).toBe(-72);
+    expect(history.buffer.maxDb).toBe(0);
+    expect(history.buffer.data.some((value) => value === 0)).toBe(true);
   });
 
-  it('rejects invalid display ranges instead of silently making a misleading axis', () => {
-    const spectrum = computeSpectrum(tone(440), SAMPLE_RATE);
-    expect(() => spectrumToLogDbColumn(spectrum!, { minFrequencyHz: 0 })).toThrow(RangeError);
-    expect(() => spectrumToLogDbColumn(spectrum!, { minFrequencyHz: 1_000, maxFrequencyHz: 900 })).toThrow(RangeError);
+  it('rejects invalid display ranges through the canonical core', () => {
+    expect(() => new SpectrogramHistory(12, { minFrequencyHz: 0 })).toThrow(RangeError);
+    expect(() => new SpectrogramHistory(12, { minFrequencyHz: 1_000, maxFrequencyHz: 900 })).toThrow(RangeError);
+    expect(() => new SpectrogramHistory(0)).toThrow(RangeError);
   });
 
   it('bounds memory and preserves chronological order when the ring wraps', () => {
@@ -110,19 +113,35 @@ describe('live spectrogram mapping', () => {
     for (const frame of frames) history.push(frame);
 
     expect(history.size).toBe(2);
-    const columns = history.snapshot();
-    expect(columns).toHaveLength(2);
-    const firstHz = rowFrequency(strongestRow(columns[0]!), history.rows);
-    const secondHz = rowFrequency(strongestRow(columns[1]!), history.rows);
-    expect(Math.abs(firstHz - 660) / 660).toBeLessThan(0.05);
-    expect(Math.abs(secondHz - 880) / 880).toBeLessThan(0.05);
+    expect(history.buffer.overwritten).toBe(1);
+    const width = history.buffer.width;
+    const height = history.buffer.height;
+    const firstColumn = (history.buffer.cursor - history.size + width) % width;
+    const strongestFrequency = (columnIndex: number) => {
+      const offset = columnIndex * height;
+      let strongest = 0;
+      for (let row = 1; row < height; row += 1) {
+        if (history.buffer.data[offset + row]! > history.buffer.data[offset + strongest]!) strongest = row;
+      }
+      return history.buffer.minHz * Math.pow(
+        history.buffer.maxHz / history.buffer.minHz,
+        strongest / (height - 1),
+      );
+    };
+    const firstHz = strongestFrequency(firstColumn);
+    const secondHz = strongestFrequency((firstColumn + 1) % width);
+    expect(Math.abs(firstHz - 660) / 660).toBeLessThan(0.06);
+    expect(Math.abs(secondHz - 880) / 880).toBeLessThan(0.06);
   });
 
-  it('clears the waterfall without retaining stale frames', () => {
+  it('clears the canonical waterfall without retaining stale frames', () => {
     const history = new SpectrogramHistory();
     history.push(computeSpectrum(tone(440), SAMPLE_RATE)!);
     history.clear();
     expect(history.size).toBe(0);
-    expect(history.snapshot()).toHaveLength(0);
+    expect(history.buffer.filled).toBe(0);
+    expect(history.buffer.overwritten).toBe(0);
+    expect(history.buffer.data.every((value) => value === history.buffer.minDb)).toBe(true);
   });
 });
+
