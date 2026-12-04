@@ -106,8 +106,8 @@ describe('live PCM preparation', () => {
 });
 
 describe('live spectrogram adapter', () => {
-  it('maps a 440 Hz sine to the logarithmic row nearest 440 Hz', () => {
-    const spectrum = computeSpectrum(tone(440), SAMPLE_RATE);
+  it('maps the 432 Hz reference tone to its logarithmic spectrogram row', () => {
+    const spectrum = computeSpectrum(tone(432), SAMPLE_RATE);
     expect(spectrum).not.toBeNull();
     const history = new SpectrogramHistory();
     history.push(spectrum!);
@@ -118,7 +118,7 @@ describe('live spectrogram adapter', () => {
     for (let row = 1; row < buffer.height; row += 1) {
       if (buffer.data[offset + row]! > buffer.data[offset + strongest]!) strongest = row;
     }
-    expect(Math.abs(rowForFrequency(buffer, 440) - strongest)).toBeLessThanOrEqual(1);
+    expect(Math.abs(rowForFrequency(buffer, 432) - strongest)).toBeLessThanOrEqual(1);
   });
 
   it('uses the shared buffer dimensions and a relative-to-peak level scale', () => {
