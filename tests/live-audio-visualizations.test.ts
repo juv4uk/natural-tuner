@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { computeSpectrum } from '../src/audio/spectrum';
 import {
   SpectrogramHistory,
+  drawCircularOscillogram,
   removePcmDcOffset,
   timedSamplesFromPcm,
 } from '../src/ui/live-audio-visualizations';
@@ -161,6 +162,72 @@ describe('live spectrogram adapter', () => {
     expect(history.buffer.filled).toBe(0);
     expect(history.buffer.overwritten).toBe(0);
     expect(history.buffer.data.every((value) => value === history.buffer.minDb)).toBe(true);
+  });
+});
+
+describe('circular oscillogram canvas adapter', () => {
+  it('uses the actual capture sample rate for the phase-portrait delay and bounds canvas work', () => {
+    const sampleRate = 44_100;
+    const frequency = 440;
+    const pcm = Float32Array.from(
+      { length: 8_192 },
+      (_, index) => 0.5 * Math.sin((2 * Math.PI * frequency * index) / sampleRate),
+    );
+
+    const paths: Array<Array<{ x: number; y: number }>> = [];
+    let activePath: Array<{ x: number; y: number }> = [];
+    const context = {
+      setTransform() {},
+      clearRect() {},
+      beginPath() {
+        activePath = [];
+        paths.push(activePath);
+      },
+      arc() {},
+      moveTo(x: number, y: number) {
+        activePath.push({ x, y });
+      },
+      lineTo(x: number, y: number) {
+        activePath.push({ x, y });
+      },
+      stroke() {},
+      closePath() {},
+    } as unknown as CanvasRenderingContext2D;
+    const canvas = {
+      width: 960,
+      height: 320,
+      getBoundingClientRect: () => ({ width: 960, height: 320 }),
+      getContext: () => context,
+    } as unknown as HTMLCanvasElement;
+
+    vi.stubGlobal('window', { devicePixelRatio: 1 });
+    let rendered = false;
+    try {
+      rendered = drawCircularOscillogram(
+        canvas,
+        pcm,
+        sampleRate,
+        frequency,
+        'portrait',
+        1.25,
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect(rendered).toBe(true);
+    const waveform = paths.at(-1) ?? [];
+    expect(waveform.length).toBeGreaterThan(1_000);
+    expect(waveform.length).toBeLessThanOrEqual(4_096);
+
+    // A pure sine at a quarter-period delay traces a circle. If the delay is
+    // mistakenly divided by a display stride while PCM remains full-rate, this
+    // collapses into a narrow ellipse/line instead.
+    const cx = 480;
+    const cy = 160;
+    const radius = Math.min(960, 320) * 0.38;
+    const radii = waveform.map((point) => Math.hypot(point.x - cx, point.y - cy) / radius);
+    expect(Math.max(...radii) - Math.min(...radii)).toBeLessThan(0.05);
   });
 });
 
