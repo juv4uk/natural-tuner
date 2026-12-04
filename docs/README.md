@@ -118,6 +118,7 @@
 | [research/ATLAS-PHASE-2-PLAN.md](research/ATLAS-PHASE-2-PLAN.md) | актуальний план етапу 2 зі статусом джерельних PR, пріоритетами та критеріями прийняття |
 | [research/ATLAS-VERIFICATION-NOTES.md](research/ATLAS-VERIFICATION-NOTES.md) | атлас: деталі перевірки й скрипти до напрямів A, C, D |
 | [research/ATLAS-CARD-V2-ADR.md](research/ATLAS-CARD-V2-ADR.md) | пропозиція схеми AtlasCard v2 після аудиту реальних CSV і трьох контрольних кейсів |
+| [research/ATLAS-E-CSV-MIGRATION-PREVIEW.md](research/ATLAS-E-CSV-MIGRATION-PREVIEW.md) | напрям E — read-only аудит двох CSV, числова узгодженість і межі майбутньої міграції |
 | [research/BANSURI-SA-CONVENTION.md](research/BANSURI-SA-CONVENTION.md) | бансурі: де насправді Sa і чому це плутає аплікатуру |
 | [research/ATLAS-CARDS.md](research/ATLAS-CARDS.md) | атлас: перший корпус карток — п'ять систем із перевіркою |
 | [research/THUMB-HOLES-RESEARCH.md](research/THUMB-HOLES-RESEARCH.md) | задні отвори: зібрана підстава |
