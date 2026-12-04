@@ -132,6 +132,7 @@ describe('time-frequency spectrogram', () => {
     expect(() => buildSpectrogram(samples, SAMPLE_RATE, { windowSize: 1024, hopSize: 0 })).toThrow(RangeError);
     expect(() => buildSpectrogram(samples, SAMPLE_RATE, { maxFrequencyHz: SAMPLE_RATE })).toThrow(RangeError);
     expect(() => buildSpectrogram(samples, SAMPLE_RATE, { floorDb: 0, ceilingDb: -10 })).toThrow(RangeError);
+    expect(() => buildSpectrogram(samples, SAMPLE_RATE, { maxFrames: 513 })).toThrow(RangeError);
   });
 
   it('rejects non-finite PCM rather than drawing a corrupt column', () => {
