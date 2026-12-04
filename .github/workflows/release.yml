@@ -99,38 +99,7 @@ jobs:
             echo "Invalid release version: ${version}" >&2
             exit 1
           fi
-          node - "${version}" <<'NODE'
-          const fs = require('node:fs');
-          const { execFileSync } = require('node:child_process');
-          const expected = process.argv[2];
-          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-          const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
-          const gradle = fs.readFileSync('android/app/build.gradle', 'utf8');
-          if (pkg.version !== expected || lock.version !== expected || lock.packages?.['']?.version !== expected) {
-            throw new Error('package.json and package-lock.json versions must match the release tag');
-          }
-          if (!gradle.includes('versionName "' + expected + '"')) {
-            throw new Error('Android versionName must match package.json');
-          }
-          const versionCode = Number(gradle.match(/versionCode\s+(\d+)/)?.[1]);
-          if (!Number.isSafeInteger(versionCode) || versionCode < 1) {
-            throw new Error('Android versionCode must be a positive safe integer');
-          }
-          const currentTag = process.env.GITHUB_REF_TYPE === 'tag' ? process.env.GITHUB_REF_NAME : 'v' + expected;
-          const tags = execFileSync('git', ['tag', '--list', 'v*', '--sort=-version:refname'], { encoding: 'utf8' })
-            .trim().split(/\r?\n/).filter(Boolean);
-          const previousTag = tags.find((tag) => tag !== currentTag);
-          if (previousTag) {
-            const previousGradle = execFileSync('git', ['show', previousTag + ':android/app/build.gradle'], { encoding: 'utf8' });
-            const previousCode = Number(previousGradle.match(/versionCode\s+(\d+)/)?.[1]);
-            if (!Number.isSafeInteger(previousCode) || previousCode < 1) {
-              throw new Error('Could not read a valid Android versionCode from previous release ' + previousTag);
-            }
-            if (versionCode <= previousCode) {
-              throw new Error('Android versionCode must increase: ' + versionCode + ' <= ' + previousCode + ' (' + previousTag + ')');
-            }
-          }
-          NODE
+          node scripts/verify-release-version.mjs "${version}"
           awk -v version="${version}" '
             $0 ~ "^## " version " — " { found = 1; print; next }
             found && /^## / { exit }
