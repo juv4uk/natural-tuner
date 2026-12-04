@@ -89,19 +89,22 @@ export const COMMAS: { name: string; ratio: Fraction; note: string }[] = [
   { name: 'септімальна', ratio: new Fraction(36, 35), note: 'між 6/5 і 35/24' },
 ];
 
-/** Twelve steps, spelled in the order the circle of fifths produces them. */
+/** Twelve consecutive fifths, with spellings preserved before octave/pitch sorting. */
 export function pythagoreanScale(): { note: string; fifths: number; ratio: Fraction }[] {
-  const notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  // Fifth-order spellings are not interchangeable with 12-TET note names:
+  // the twelfth fifth is E♯ (521.505¢), not F (4/3 = 498.045¢).
+  const fifthNames = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'A#', 'E#'];
   const out: { note: string; fifths: number; ratio: Fraction }[] = [];
   let running = new Fraction(1, 1);
   for (let step = 0; step < 12; step += 1) {
     let ratio = running;
     while (ratio.compare(new Fraction(2, 1)) >= 0) ratio = ratio.divide(new Fraction(2, 1));
     while (ratio.compare(new Fraction(1, 1)) < 0) ratio = ratio.multiply(new Fraction(2, 1));
-    out.push({ note: notes[(step * 7) % 12]!, fifths: step, ratio });
+    out.push({ note: fifthNames[step]!, fifths: step, ratio });
     running = running.multiply(new Fraction(3, 2));
   }
-  return out.sort((a, b) => notes.indexOf(a.note) - notes.indexOf(b.note));
+  // Sort by actual pitch, not by an equal-tempered chromatic spelling table.
+  return out.sort((a, b) => a.ratio.compare(b.ratio));
 }
 
 /** Five-limit just intonation on C, as fractions of the tonic. */
