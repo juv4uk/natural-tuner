@@ -246,23 +246,26 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 }
 
 .dial-needle {
+  fill: none;
   pointer-events: none;
   transform-box: view-box;
   transform-origin: center;
   transition: transform .09s cubic-bezier(.2,.8,.2,1);
 }
 
-.dial-needle-line {
-  stroke: #fff;
-  stroke-width: 3;
+.dial-needle-outline {
+  fill: none;
+  stroke: rgba(255,255,255,.92);
+  stroke-width: 2.25;
   stroke-linecap: round;
-  filter: drop-shadow(0 1px 5px rgba(0,0,0,.55));
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 4px rgba(0,0,0,.55));
 }
 
 .dial-needle-hub {
-  fill: var(--accent-strong);
-  stroke: #fff;
-  stroke-width: 2.5;
+  fill: none;
+  stroke: rgba(255,255,255,.92);
+  stroke-width: 2;
 }
 
 /* The centre disc is an SVG circle in the dial's 360×360 viewBox.
