@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Атлас музичних систем — коло інтервалів</title>
+<style>
+  :root { color-scheme: dark; --bg:#0a0d12; --fg:#e8edf3; --muted:#8b97a6; --line:#222b36; --a:#57d9a3; --b:#e8b45a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 system-ui, sans-serif; }
+  header { padding:16px 18px; border-bottom:1px solid var(--line); }
+  h1 { margin:0 0 4px; font-size:1.05rem; }
+  .sub { color:var(--muted); font-size:.85rem; max-width:70ch; }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:18px; padding:18px; }
+  @media (max-width:900px){ main{ grid-template-columns:1fr; } }
+  canvas { width:100%; aspect-ratio:1; max-height:min(78vh, 720px); background:var(--bg); border:1px solid var(--line); border-radius:12px; }
+  .panel { display:flex; flex-direction:column; gap:12px; }
+  fieldset { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:0; }
+  legend { padding:0 6px; color:var(--muted); font-size:.8rem; }
+  select { width:100%; }
+  label { display:block; padding:3px 0; }
+  table { width:100%; border-collapse:collapse; font-size:.82rem; font-variant-numeric:tabular-nums; }
+  td, th { text-align:left; padding:3px 4px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:500; }
+  .readout { color:var(--muted); font-size:.85rem; }
+  .readout b { color:var(--fg); }
+  .key { display:flex; gap:14px; font-size:.8rem; color:var(--muted); }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Атлас музичних систем: коло інтервалів</h1>
+  <p class="sub">Кожне коло — одна октава, 1200 центів. Точка — ступінь системи. Дві системи накладаються, щоб було видно, де вони збігаються, а де розходяться. Висоти беруться з корпусу карток, а не вписані вручну.</p>
+</header>
+<main>
+  <canvas id="stage" width="760" height="760" aria-label="Коло інтервалів двох систем"></canvas>
+  <div class="panel">
+    <fieldset>
+      <legend>Системи</legend>
+      <label>Перша
+        <select id="first"></select>
+      </label>
+      <label>Друга
+        <select id="second"></select>
+      </label>
+      <div class="key">
+        <span><i class="dot" style="background:var(--a)"></i>перша</span>
+        <span><i class="dot" style="background:var(--b)"></i>друга</span>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Розбіжності</legend>
+      <div class="readout" id="summary">—</div>
+      <table id="pairs"><thead><tr><th>перша</th><th>друга</th><th>Δ ¢</th></tr></thead><tbody></tbody></table>
+    </fieldset>
+    <fieldset>
+      <legend>Доказова база</legend>
+      <div class="readout" id="evidence">—</div>
+    </fieldset>
+  </div>
+</main>
+<script>
+/* ATLAS-SNAPSHOT:START */
+const ATLAS = [
+  {
+    "id": "pythagorean-12",
+    "name": "Піфагорійський стрій, 12 ступенів",
+    "native": "Πυθαγόρειον σύστημα",
+    "construction": "generated-cycle",
+    "evidence": {
+      "mathematical": "fact",
+      "historical": "disputed",
+      "practice": "unknown",
+      "acoustic": "none"
+    },
+    "degrees": [
+      {
+        "id": "c",
+        "label": "C",
+        "cents": 0,
+        "ratio": "1/1"
+      },
+      {
+        "id": "c-sharp",
+        "label": "C♯",
+        "cents": 113.68500605771192,
+        "ratio": "2187/2048"
+      },
+      {
+        "id": "d",
+        "label": "D",
+        "cents": 203.91000173077484,
+        "ratio": "9/8"
+      },
+      {
+        "id": "e-flat",
+        "label": "E♭",
+        "cents": 317.5950077884867,
+        "ratio": "19683/16384"
+      },
+      {
+        "id": "e",
+        "label": "E",
+        "cents": 407.8200034615497,
+        "ratio": "81/64"
+      },
+      {
+        "id": "f",
+        "label": "F",
+        "cents": 498.0449991346125,
+        "ratio": "4/3"
+      },
+      {
+        "id": "f-sharp",
+        "label": "F♯",
+        "cents": 611.7300051923246,
+        "ratio": "729/512"
+      },
+      {
+        "id": "g",
+        "label": "G",
+        "cents": 701.9550008653874,
+        "ratio": "3/2"
+      },
+      {
+        "id": "g-sharp",
+        "label": "G♯",
+        "cents": 815.6400069230993,
+        "ratio": "6561/4096"
+      },
+      {
+        "id": "a",
+        "label": "A",
+        "cents": 905.8650025961623,
+        "ratio": "27/16"
+      },
+      {
+        "id": "b-flat",
+        "label": "B♭",
+        "cents": 1019.5500086538742,
+        "ratio": "59049/32768"
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "cents": 1109.775004326937,
+        "ratio": "243/128"
+      }
+    ],
+    "withoutPitch": 0
+  },
+  {
+    "id": "just-5-limit-12",
+    "name": "Чистий стрій, 5-ліміт, 12 ступенів",
+    "native": null,
+    "construction": "rational-set",
+    "evidence": {
+      "mathematical": "fact",
+      "historical": "attested",
+      "practice": "unknown",
+      "acoustic": "none"
+    },
+    "degrees": [
+      {
+        "id": "c",
+        "label": "C",
+        "cents": 0,
+        "ratio": "1/1"
+      },
+      {
+        "id": "c-sharp",
+        "label": "C♯",
+        "cents": 111.73128526977774,
+        "ratio": "16/15"
+      },
+      {
+        "id": "d",
+        "label": "D",
+        "cents": 203.91000173077484,
+        "ratio": "9/8"
+      },
+      {
+        "id": "e-flat",
+        "label": "E♭",
+        "cents": 315.64128700055255,
+        "ratio": "6/5"
+      },
+      {
+        "id": "e",
+        "label": "E",
+        "cents": 386.3137138648348,
+        "ratio": "5/4"
+      },
+      {
+        "id": "f",
+        "label": "F",
+        "cents": 498.0449991346125,
+        "ratio": "4/3"
+      },
+      {
+        "id": "f-sharp",
+        "label": "F♯",
+        "cents": 590.2237155956096,
+        "ratio": "45/32"
+      },
+      {
+        "id": "g",
+        "label": "G",
+        "cents": 701.9550008653874,
+        "ratio": "3/2"
+      },
+      {
+        "id": "g-sharp",
+        "label": "G♯",
+        "cents": 813.6862861351652,
+        "ratio": "8/5"
+      },
+      {
+        "id": "a",
+        "label": "A",
+        "cents": 884.3587129994474,
+        "ratio": "5/3"
+      },
+      {
+        "id": "b-flat",
+        "label": "B♭",
+        "cents": 1017.5962878659401,
+        "ratio": "9/5"
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "cents": 1088.2687147302222,
+        "ratio": "15/8"
+      }
+    ],
+    "withoutPitch": 0
+  },
+  {
+    "id": "chinese-shi-er-lu",
+    "name": "Дванадцять люй",
+    "native": "十二律",
+    "construction": "generated-cycle",
+    "evidence": {
+      "mathematical": "fact",
+      "historical": "attested",
+      "practice": "reported",
+      "acoustic": "none"
+    },
+    "degrees": [
+      {
+        "id": "lu-1",
+        "label": "黃鐘",
+        "cents": 0,
+        "ratio": "1/1"
+      },
+      {
+        "id": "lu-8",
+        "label": "林鐘",
+        "cents": 113.68500605771192,
+        "ratio": "2187/2048"
+      },
+      {
+        "id": "lu-3",
+        "label": "太簇",
+        "cents": 203.91000173077484,
+        "ratio": "9/8"
+      },
+      {
+        "id": "lu-10",
+        "label": "南呂",
+        "cents": 317.5950077884867,
+        "ratio": "19683/16384"
+      },
+      {
+        "id": "lu-5",
+        "label": "姑洗",
+        "cents": 407.8200034615497,
+        "ratio": "81/64"
+      },
+      {
+        "id": "lu-12",
+        "label": "應鐘",
+        "cents": 521.5050095192616,
+        "ratio": "177147/131072"
+      },
+      {
+        "id": "lu-7",
+        "label": "蕤賓",
+        "cents": 611.7300051923246,
+        "ratio": "729/512"
+      },
+      {
+        "id": "lu-2",
+        "label": "大呂",
+        "cents": 701.9550008653874,
+        "ratio": "3/2"
+      },
+      {
+        "id": "lu-9",
+        "label": "夷則",
+        "cents": 815.6400069230993,
+        "ratio": "6561/4096"
+      },
+      {
+        "id": "lu-4",
+        "label": "夾鐘",
+        "cents": 905.8650025961623,
+        "ratio": "27/16"
+      },
+      {
+        "id": "lu-11",
+        "label": "無射",
+        "cents": 1019.5500086538742,
+        "ratio": "59049/32768"
+      },
+      {
+        "id": "lu-6",
+        "label": "仲呂",
+        "cents": 1109.775004326937,
+        "ratio": "243/128"
+      }
+    ],
+    "withoutPitch": 0
+  },
+  {
+    "id": "equal-12-tet",
+    "name": "Рівномірна темперація, 12 ступенів",
+    "native": null,
+    "construction": "equal-division",
+    "evidence": {
+      "mathematical": "fact",
+      "historical": "attested",
+      "practice": "documented",
+      "acoustic": "none"
+    },
+    "degrees": [
+      {
+        "id": "step-0",
+        "label": "0",
+        "cents": 0,
+        "ratio": null
+      },
+      {
+        "id": "step-1",
+        "label": "1",
+        "cents": 100,
+        "ratio": null
+      },
+      {
+        "id": "step-2",
+        "label": "2",
+        "cents": 200,
+        "ratio": null
+      },
+      {
+        "id": "step-3",
+        "label": "3",
+        "cents": 300,
+        "ratio": null
+      },
+      {
+        "id": "step-4",
+        "label": "4",
+        "cents": 400,
+        "ratio": null
+      },
+      {
+        "id": "step-5",
+        "label": "5",
+        "cents": 500,
+        "ratio": null
+      },
+      {
+        "id": "step-6",
+        "label": "6",
+        "cents": 600,
+        "ratio": null
+      },
+      {
+        "id": "step-7",
+        "label": "7",
+        "cents": 700,
+        "ratio": null
+      },
+      {
+        "id": "step-8",
+        "label": "8",
+        "cents": 800,
+        "ratio": null
+      },
+      {
+        "id": "step-9",
+        "label": "9",
+        "cents": 900,
+        "ratio": null
+      },
+      {
+        "id": "step-10",
+        "label": "10",
+        "cents": 1000,
+        "ratio": null
+      },
+      {
+        "id": "step-11",
+        "label": "11",
+        "cents": 1100,
+        "ratio": null
+      }
+    ],
+    "withoutPitch": 0
+  },
+  {
+    "id": "shruti-22-topology",
+    "name": "Двадцять два шруті (топологія)",
+    "native": "श्रुति",
+    "construction": "other",
+    "evidence": {
+      "mathematical": "reconstruction",
+      "historical": "disputed",
+      "practice": "documented",
+      "acoustic": "none"
+    },
+    "degrees": [],
+    "withoutPitch": 8
+  },
+  {
+    "id": "arabic-17-safi-al-din",
+    "name": "Арабська 17-тонова система (Сафі ад-Дін)",
+    "native": "كتاب الأدوار",
+    "construction": "other",
+    "evidence": {
+      "mathematical": "fact",
+      "historical": "disputed",
+      "practice": "reported",
+      "acoustic": "none"
+    },
+    "degrees": [
+      {
+        "id": "tonic",
+        "label": "1/1 (опора)",
+        "cents": 0,
+        "ratio": "1/1"
+      },
+      {
+        "id": "limma",
+        "label": "ліма 256/243",
+        "cents": 90.22499567306306,
+        "ratio": "256/243"
+      },
+      {
+        "id": "apotome",
+        "label": "апота 2187/2048",
+        "cents": 113.68500605771192,
+        "ratio": "2187/2048"
+      },
+      {
+        "id": "whole-tone",
+        "label": "ліма + апота = 9/8",
+        "cents": 203.91000173077484,
+        "ratio": "9/8"
+      },
+      {
+        "id": "neutral-zalzal",
+        "label": "вуста Зальзаля 27/22",
+        "cents": 354.54706023140557,
+        "ratio": "27/22"
+      },
+      {
+        "id": "neutral-alternative",
+        "label": "інша атрибуція нейтрального 39/32",
+        "cents": 342.48266263469804,
+        "ratio": "39/32"
+      }
+    ],
+    "withoutPitch": 0
+  },
+  {
+    "id": "turkish-53-comma",
+    "name": "Турецька 53-комова сітка",
+    "native": "Arel–Ezgi–Uzdek",
+    "construction": "equal-division",
+    "evidence": {
+      "mathematical": "fact",
+      "historical": "attested",
+      "practice": "documented",
+      "acoustic": "modelled"
+    },
+    "degrees": [
+      {
+        "id": "koma-0",
+        "label": "0 ком",
+        "cents": 0,
+        "ratio": null
+      },
+      {
+        "id": "koma-4",
+        "label": "4 коми (≈ півтон)",
+        "cents": 90.566,
+        "ratio": null
+      },
+      {
+        "id": "koma-5",
+        "label": "5 ком (мала секунда)",
+        "cents": 113.208,
+        "ratio": null
+      },
+      {
+        "id": "koma-8",
+        "label": "8 ком (нейтральна секунда)",
+        "cents": 181.132,
+        "ratio": null
+      },
+      {
+        "id": "koma-9",
+        "label": "9 ком (велика секунда)",
+        "cents": 203.774,
+        "ratio": null
+      },
+      {
+        "id": "koma-13",
+        "label": "13 ком (нейтральна терція)",
+        "cents": 294.34,
+        "ratio": null
+      },
+      {
+        "id": "koma-14",
+        "label": "14 ком (мала терція)",
+        "cents": 316.981,
+        "ratio": null
+      },
+      {
+        "id": "koma-22",
+        "label": "22 коми (квінта)",
+        "cents": 498.113,
+        "ratio": null
+      },
+      {
+        "id": "koma-31",
+        "label": "31 кома (квінта 2^(31/53))",
+        "cents": 701.887,
+        "ratio": null
+      },
+      {
+        "id": "koma-53",
+        "label": "53 коми (октава)",
+        "cents": 1200,
+        "ratio": null
+      }
+    ],
+    "withoutPitch": 0
+  },
+  {
+    "id": "gamelan-slendro-measured",
+    "name": "Слендро: виміряні інтервали одного набору",
+    "native": null,
+    "construction": "measured",
+    "evidence": {
+      "mathematical": "fact",
+      "historical": "unknown",
+      "practice": "documented",
+      "acoustic": "measured"
+    },
+    "degrees": [
+      {
+        "id": "step-0",
+        "label": "опора",
+        "cents": 0,
+        "ratio": null
+      },
+      {
+        "id": "step-1",
+        "label": "+260 ¢",
+        "cents": 260,
+        "ratio": null
+      },
+      {
+        "id": "step-2",
+        "label": "+254 ¢",
+        "cents": 514,
+        "ratio": null
+      },
+      {
+        "id": "step-3",
+        "label": "+229 ¢",
+        "cents": 743,
+        "ratio": null
+      },
+      {
+        "id": "step-4",
+        "label": "+243 ¢",
+        "cents": 986,
+        "ratio": null
+      },
+      {
+        "id": "step-5",
+        "label": "+243 ¢",
+        "cents": 1229,
+        "ratio": null
+      }
+    ],
+    "withoutPitch": 0
+  }
+];
+/* ATLAS-SNAPSHOT:END */
+
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+const firstSelect = document.getElementById('first');
+const secondSelect = document.getElementById('second');
+const summary = document.getElementById('summary');
+const evidence = document.getElementById('evidence');
+const pairsBody = document.querySelector('#pairs tbody');
+
+const COLOURS = { a: '#57d9a3', b: '#e8b45a' };
+const TOLERANCE = 10;
+
+for (const card of ATLAS) {
+  const option = new Option(card.name, card.id);
+  firstSelect.add(option.cloneNode(true));
+  secondSelect.add(option);
+}
+if (ATLAS.length > 1) {
+  firstSelect.value = ATLAS[0].id;
+  secondSelect.value = ATLAS[1].id;
+}
+
+const byId = (id) => ATLAS.find((card) => card.id === id);
+
+/**
+ * Кут на колі: 0 ¢ — угорі, далі за годинниковою.
+ *
+ * Висота згортається в октаву: у виміряних системах сума кроків може не
+ * дорівнювати 1200 (слендро дає 1229), і без згортання такий ступінь виліз би
+ * за коло.
+ */
+function angle(cents) {
+  const folded = ((cents % 1200) + 1200) % 1200;
+  return (folded / 1200) * Math.PI * 2 - Math.PI / 2;
+}
+
+function point(cents, radius) {
+  const a = angle(cents);
+  return [Math.cos(a) * radius, Math.sin(a) * radius];
+}
+
+function drawRing(radius, colour, degrees, labelOffset) {
+  ctx.strokeStyle = colour;
+  ctx.fillStyle = colour;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.stroke();
+
+  for (const degree of degrees) {
+    const [x, y] = point(degree.cents, radius);
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    const [lx, ly] = point(degree.cents, radius + labelOffset);
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.textAlign = lx >= 0 ? 'left' : 'right';
+    ctx.fillText(degree.ratio ?? `${degree.cents.toFixed(0)}`, lx, ly);
+  }
+}
+
+function compare(a, b) {
+  const used = new Set();
+  const pairs = [];
+  const onlyA = [];
+  for (const left of a.degrees) {
+    let bestIndex = -1;
+    let best = Infinity;
+    b.degrees.forEach((right, index) => {
+      if (used.has(index)) return;
+      const gap = Math.abs(right.cents - left.cents);
+      if (gap <= TOLERANCE && gap < best) { best = gap; bestIndex = index; }
+    });
+    if (bestIndex === -1) { onlyA.push(left); continue; }
+    used.add(bestIndex);
+    const right = b.degrees[bestIndex];
+    pairs.push({ left, right, gap: right.cents - left.cents });
+  }
+  const onlyB = b.degrees.filter((_, index) => !used.has(index));
+  return { pairs, onlyA, onlyB };
+}
+
+function render() {
+  const a = byId(firstSelect.value);
+  const b = byId(secondSelect.value);
+  if (!a || !b) return;
+
+  const width = canvas.width;
+  const height = canvas.height;
+  const radius = Math.min(width, height) / 2 - 58;
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  ctx.translate(width / 2, height / 2);
+
+  // Сітка: кожні 100 центів, кожні 1200 — октава.
+  ctx.strokeStyle = '#1a222c';
+  ctx.lineWidth = 1;
+  for (let cents = 0; cents < 1200; cents += 100) {
+    const [x, y] = point(cents, radius);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+  }
+
+  drawRing(radius, COLOURS.a, a.degrees, 16);
+  drawRing(radius - 34, COLOURS.b, b.degrees, -14);
+
+  const result = compare(a, b);
+  const worst = result.pairs.reduce((max, pair) => Math.max(max, Math.abs(pair.gap)), 0);
+
+  summary.innerHTML =
+    `спільних <b>${result.pairs.length}</b> · ` +
+    `окремих <b>${result.onlyA.length}</b> / <b>${result.onlyB.length}</b> · ` +
+    `найбільша розбіжність <b>${worst.toFixed(1)} ¢</b>` +
+    (a.withoutPitch || b.withoutPitch
+      ? `<br>без висоти: ${a.withoutPitch} / ${b.withoutPitch} ступенів (топологічні)`
+      : '');
+
+  pairsBody.innerHTML = result.pairs
+    .slice()
+    .sort((x, y) => Math.abs(y.gap) - Math.abs(x.gap))
+    .slice(0, 8)
+    .map((pair) => `<tr><td>${pair.left.label}</td><td>${pair.right.label}</td><td>${pair.gap >= 0 ? '+' : ''}${pair.gap.toFixed(1)}</td></tr>`)
+    .join('') || '<tr><td colspan="3">спільних ступенів немає</td></tr>';
+
+  evidence.innerHTML =
+    `${a.name}: математика <b>${a.evidence.mathematical ?? '—'}</b>, ` +
+    `історія <b>${a.evidence.historical ?? '—'}</b>, вимірювання <b>${a.evidence.acoustic ?? '—'}</b>`;
+}
+
+firstSelect.onchange = render;
+secondSelect.onchange = render;
+render();
+</script>
+</body>
+</html>
