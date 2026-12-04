@@ -43,6 +43,7 @@
 | [CHINESE-TUNING.md](CHINESE-TUNING.md) | **китайська музична математика: 三分損益, 十二律, 新法密率 1584** |
 | [WORLD-TUNING.md](WORLD-TUNING.md) | **макам, макам і гамелан: теорія проти вимірювань** |
 | [PERSIAN-TUNING.md](PERSIAN-TUNING.md) | **перський dastgah: вісім вимірювань одного інтервалу** |
+| [JAPANESE-TUNING.md](JAPANESE-TUNING.md) | **японське кото: десять настроїв, піфагорійський півтон** |
 | [INDIAN_BANSURI_HYBRID_RESEARCH.md](INDIAN_BANSURI_HYBRID_RESEARCH.md) | гібрид бансурі й тростини |
 | [INTERVAL_COMPARISON.md](INTERVAL_COMPARISON.md) · [CHORD_HARMONICS.md](CHORD_HARMONICS.md) | інтервали й обертони акорду |
 | [SCALE-STEPS.md](SCALE-STEPS.md) | кроки звукоряду |
