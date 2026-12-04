@@ -62,8 +62,15 @@ function findChromium() {
 function writeSine(frequencyHz, seconds = 8) {
   const total = Math.round(SR * seconds);
   const data = Buffer.alloc(total * 2);
+  // Chromium грає файл по колу. Якщо на межі петлі сигнал обривається зі
+  // стрибком, детектор бачить широкосмуговий клац і на мить показує висоту
+  // на 10–20 центів вище. Це не похибка застосунку, а артефакт файлу — але
+  // саме він робив цю перевірку нестабільною. Тому вхід і вихід плавні.
+  const fade = Math.max(1, Math.round(0.01 * SR));
   for (let index = 0; index < total; index += 1) {
-    const value = 0.7 * Math.sin((2 * Math.PI * frequencyHz * index) / SR);
+    let value = 0.7 * Math.sin((2 * Math.PI * frequencyHz * index) / SR);
+    if (index < fade) value *= index / fade;
+    if (index >= total - fade) value *= (total - index) / fade;
     data.writeInt16LE(Math.round(value * 32000), index * 2);
   }
   const header = Buffer.alloc(44);
@@ -156,8 +163,17 @@ for (const target of TARGETS) {
       cents: document.querySelector('#cents-value')?.textContent ?? '',
     }));
 
-    const lastReading = readings[readings.length - 1] ?? readout.frequency;
-    const measured = Number((lastReading.match(/(\d+(?:[.,]\d+)?)/) ?? [])[1]?.replace(',', '.'));
+    // Беремо МЕДІАНУ трьох відліків, а не останній: один випадковий кадр може
+    // припасти на перехідний процес, і тоді перевірка падає не через дефект, а
+    // через момент читання. Музикант читає тюнер так само — оком по кількох
+    // кадрах, а не по одному.
+    const parsed = readings
+      .map((text) => Number((text.match(/(\d+(?:[.,]\d+)?)/) ?? [])[1]?.replace(',', '.')))
+      .filter((value) => Number.isFinite(value) && value > 0)
+      .sort((a, b) => a - b);
+    const measured = parsed.length === 0
+      ? Number.NaN
+      : parsed[Math.floor((parsed.length - 1) / 2)];
     const cents = measured > 0 ? 1200 * Math.log2(measured / target.expectHz) : Number.NaN;
 
     results.push({ ...target, measured, cents, note: readout.note.trim(), errors: errors.length });

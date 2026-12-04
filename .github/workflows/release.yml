@@ -4,6 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
+        # Без типового значення навмисно: попереднє («0.5.4») застарівало з
+        # кожним релізом, і перше, що бачив виконавець, була помилка перевірки.
+        # Краще змусити вписати версію явно, ніж тримати підказку, що бреше.
         description: "SemVer version without the v prefix (must match package.json)"
         required: true
         type: string
