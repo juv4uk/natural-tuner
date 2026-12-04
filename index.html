@@ -277,24 +277,31 @@
                 </g>
                 <g class="dial-center" aria-hidden="true">
                   <circle class="dial-center-disc" cx="180" cy="180" r="124" />
-                  <text id="dial-note" class="dial-note" x="180" y="180"
+                  <circle class="dial-mini-disc" cx="146" cy="130" r="24" />
+                  <circle class="dial-mini-disc" cx="214" cy="130" r="24" />
+                  <text id="cents-value" class="dial-mini-value" x="146" y="132"
                     text-anchor="middle" dominant-baseline="middle">—</text>
+                  <text class="dial-mini-caption" x="146" y="149"
+                    text-anchor="middle" dominant-baseline="middle">¢</text>
+                  <text id="dial-octave" class="dial-mini-value" x="214" y="132"
+                    text-anchor="middle" dominant-baseline="middle">—</text>
+                  <text class="dial-mini-caption" x="214" y="149"
+                    text-anchor="middle" dominant-baseline="middle">ОКТ</text>
+                  <text id="measured-frequency" class="dial-frequency" x="180" y="202"
+                    text-anchor="middle" dominant-baseline="middle">—.—</text>
+                  <text class="dial-frequency-unit" x="180" y="229"
+                    text-anchor="middle" dominant-baseline="middle">Hz</text>
                 </g>
               </svg>
             </div>
             <div class="live-readout" aria-live="off">
               <div class="live-readout-primary">
-                <div id="measured-frequency" class="frequency">—.— <small>Hz</small></div>
                 <div id="measured-note" class="measured-note">Очікування сигналу</div>
               </div>
               <div class="live-readout-secondary">
                 <!-- Свара-відлік доступний лише для індійських профілів. -->
                 <div id="swara-readout" class="swara-readout"></div>
                 <div id="detected-note" class="detected-note"></div>
-                <div class="cents-readout">
-                  <strong id="cents-value">—</strong>
-                  <span>¢</span>
-                </div>
               </div>
             </div>
             <!-- Озвучення висоти. Окремий регіон, а не сам показник: показник

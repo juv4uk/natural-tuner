@@ -152,7 +152,9 @@ try {
       const noteLabel = stage.querySelector('.dial-note-label');
       const centreDisc = stage.querySelector('.dial-center-disc');
       const centreBounds = centreDisc?.getBBox();
-      const centreNote = stage.querySelector('.dial-center #dial-note');
+      const centreFrequency = stage.querySelector('.dial-center #measured-frequency');
+      const centreCents = stage.querySelector('.dial-center #cents-value');
+      const centreOctave = stage.querySelector('.dial-center #dial-octave');
       return {
         dialPresent: true,
         noteLabelFontSize: noteLabel
@@ -166,10 +168,16 @@ try {
         centreDiscSquare: Boolean(centreBounds)
           && Math.abs(centreBounds.width - centreBounds.height) <= 0.01,
         centreDiscRadius: Number(centreDisc?.getAttribute('r') ?? 0),
-        centreNoteIsSingleLabel: Boolean(centreNote)
-          && centreNote.tagName.toLowerCase() === 'text'
-          && centreNote.getAttribute('x') === '180'
-          && centreNote.getAttribute('y') === '180',
+        centreFrequencyIsCentered: Boolean(centreFrequency)
+          && centreFrequency.tagName.toLowerCase() === 'text'
+          && centreFrequency.getAttribute('x') === '180'
+          && centreFrequency.getAttribute('y') === '202',
+        centreCentsPresent: Boolean(centreCents)
+          && centreCents.tagName.toLowerCase() === 'text'
+          && centreCents.getAttribute('x') === '146',
+        centreOctavePresent: Boolean(centreOctave)
+          && centreOctave.tagName.toLowerCase() === 'text'
+          && centreOctave.getAttribute('x') === '214',
         markers: document.querySelectorAll('.dial-note-dot').length,
         labels: [...document.querySelectorAll('.dial-note-label')].map((el) =>
           el.textContent.trim(),
@@ -218,8 +226,11 @@ if (process.argv.includes('--assert')) {
     if (!entry.centreDiscPresent || !entry.centreDiscSquare || entry.centreDiscRadius !== 124) {
       failures.push(`${where}: the centre disc is missing or not a 124-unit SVG circle`);
     }
-    if (!entry.centreNoteIsSingleLabel) {
-      failures.push(`${where}: the centre must contain one note label at (180, 180)`);
+    if (!entry.centreFrequencyIsCentered) {
+      failures.push(`${where}: the centre must contain the measured frequency at (180, 202)`);
+    }
+    if (!entry.centreCentsPresent || !entry.centreOctavePresent) {
+      failures.push(`${where}: the centre must show cents and octave indicators`);
     }
     if (entry.markers !== 12) failures.push(`${where}: expected 12 chromatic markers, found ${entry.markers}`);
     const minimumLabelSize = where === 'mobile' ? 14 : 16;

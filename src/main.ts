@@ -190,11 +190,11 @@ const startButton = byId<HTMLButtonElement>('start-button');
 const stopButton = byId<HTMLButtonElement>('stop-button');
 const audioStatus = byId<HTMLSpanElement>('audio-status');
 const connectionStatus = byId<HTMLElement>('connection-status');
-const measuredFrequency = byId<HTMLDivElement>('measured-frequency');
+const measuredFrequency = byId<SVGTextElement>('measured-frequency');
 const measuredNote = byId<HTMLDivElement>('measured-note');
 const detectedNote = byId<HTMLDivElement>('detected-note');
 const swaraLine = byId<HTMLDivElement>('swara-readout');
-const centsValue = byId<HTMLElement>('cents-value');
+const centsValue = byId<SVGTextElement>('cents-value');
 const pitchAnnouncementRegion = byId<HTMLParagraphElement>('pitch-announcement');
 let lastAnnouncedPitch: PitchAnnouncementState | null = null;
 const targetFrequency = byId<HTMLElement>('target-frequency');
@@ -204,7 +204,7 @@ const referenceFrequency = byId<HTMLElement>('reference-frequency');
 const dialTicks = byId<SVGGElement>('dial-ticks');
 const dialMarkers = byId<SVGGElement>('dial-note-markers');
 const dialNeedle = byId<SVGGElement>('dial-needle');
-const dialNote = byId<SVGTextElement>('dial-note');
+const dialOctave = byId<SVGTextElement>('dial-octave');
 const dialDescription = byId<SVGDescElement>('dial-description');
 const pitchHistoryLayer = byId<SVGGElement>('pitch-history-layer');
 const pitchHistoryInTune = byId<SVGPathElement>('pitch-history-in-tune');
@@ -786,7 +786,7 @@ function renderDialProfile() {
 
   if (dialReferenceC4Hz === null) {
     dialDescription.textContent = `Профіль ${profile.name} не містить позиції C4; кутову карту C4–C5 побудувати неможливо.`;
-    dialNote.textContent = 'Немає C4';
+    dialOctave.textContent = '—';
     renderPitchHistory();
     return;
   }
@@ -1044,7 +1044,7 @@ const REGISTER_VERDICT_LABEL: Record<string, string> = {
 
 function renderPitch(frequencyHz: number | null) {
   if (frequencyHz === null) {
-    measuredFrequency.innerHTML = '—.— <small>Hz</small>';
+    measuredFrequency.textContent = '—.—';
     measuredNote.textContent = 'Очікування сигналу';
     detectedNote.textContent = '';
     measuredNote.classList.remove('is-out-of-profile');
@@ -1052,7 +1052,7 @@ function renderPitch(frequencyHz: number | null) {
     centsValue.textContent = '—';
     lastAnnouncedPitch = null;
     pitchAnnouncementRegion.textContent = '';
-    dialNote.textContent = dialReferenceC4Hz === null ? 'Немає C4' : '—';
+    dialOctave.textContent = '—';
     moveDialNeedle(null);
     renderEstimators(null);
     return;
@@ -1071,7 +1071,7 @@ function renderPitch(frequencyHz: number | null) {
   lastPlayedTargetHz = targetHz;
   const reference = currentTarget;
   const outOfProfile = match !== null && Math.abs(cents) > 50;
-  measuredFrequency.innerHTML = `${formatHz(frequencyHz)} <small>Hz</small>`;
+  measuredFrequency.textContent = formatHz(frequencyHz);
   const octaveNote =
     match && match.octaveShift !== 0
       ? ` · октава ${match.octaveShift > 0 ? '+' : ''}${match.octaveShift}`
@@ -1095,7 +1095,7 @@ function renderPitch(frequencyHz: number | null) {
   }
 
   const tempered = nearestEqualTemperedPitch(frequencyHz, profile.referenceFrequencyHz);
-  dialNote.textContent = tempered.label;
+  dialOctave.textContent = String(Math.floor(tempered.midi / 12) - 1);
   detectedNote.textContent = `12-TET Δ ${formatCents(tempered.cents)}¢`;
 
   // Свара-відлік: для індійських профілів — назва ступеня й регістр відносно
