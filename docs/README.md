@@ -20,7 +20,7 @@
 | [ATLAS_DATA_MODEL.md](ATLAS_DATA_MODEL.md) | формат каталогу ладів: відношення, опора, докази |
 | [ATLAS-COMPARISON.md](ATLAS-COMPARISON.md) | що спільного між традиціями: пораховано |
 | [MEASURED-TUNINGS.md](MEASURED-TUNINGS.md) | виміряні строї: де спільна структура ламається |
-| [OCTAVE-STRETCH.md](OCTAVE-STRETCH.md) | чому октава гамелану розтягнута: перевірка гіпотези |
+| [OCTAVE-STRETCH.md](OCTAVE-STRETCH.md) | гамелан: виправлення моделі мод бруса та межі висновку про розтяг октави |
 | [MAQAM-INTONATION.md](MAQAM-INTONATION.md) | маками: дві теорії розходяться сильніше за практику |
 | [THEORY-VS-PRACTICE.md](THEORY-VS-PRACTICE.md) | чи розходяться теорії сильніше за практику: перевірка на трьох випадках |
 | [ATLAS-RANGES.md](ATLAS-RANGES.md) | діапазони, а не ширини: чи попадає теорія в практику |
