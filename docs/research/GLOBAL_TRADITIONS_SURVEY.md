@@ -38,10 +38,10 @@
 - повторюваність висот усередині конкретної традиції;
 - емпіричну відповідність або невідповідність запропонованих ratio-таблиць реальним записам.
 
-Академічне дослідження Jairazbhoy та Stone про сучасну північноіндійську інтонацію фіксує різні інтерпретації śruti; дослідження Stephens про мікротони Nāṭyaśāstra підкреслює, що текст не дає безпосередньо акустично перевірних розмірів для кожного кроку.
+Стаття N. A. Jairazbhoy та A. W. Stone про сучасну північноіндійську інтонацію фіксує різні інтерпретації śruti й показує, чому не можна автоматично вважати кожну теоретичну позицію сталою частотою. Це робота 1963 року; дата її онлайн-публікації на Cambridge Core — 2009. Дослідження Stephens про мікротони Nāṭyaśāstra підкреслює, що текст не дає безпосередньо акустично перевірних розмірів для кожного кроку.
 
 Джерела:
-- https://www.cambridge.org/core/journals/bulletin-of-the-school-of-oriental-and-african-studies/article/abs/intonation-in-presentday-north-indian-classical-music/851448755AFE8696A906F70609A5BD1C
+- N. A. Jairazbhoy & A. W. Stone, “Intonation in Present-day North Indian Classical Music”, *Bulletin of the School of Oriental and African Studies* 26(1), 1963, pp. 119–132. DOI: https://doi.org/10.1017/S0041977X00074309
 - https://iftawm.org/journal/oldsite/articles/2017c/Stephens_AAWM_Vol_6_1.pdf
 - https://mtg.upf.edu/files/publications/jserra11ismir_icmtuning.pdf
 
@@ -64,7 +64,7 @@
 Автори повідомляють про помітні відхилення від рівномірної темперації, особливо в нейтральних і мікротональних ступенях у Râst, Bayâtî, Sîkâh та Hijâz; ʿAjam і Nahawand у цьому конкретному записуваному прикладі ближчі до мажорних/мінорних схем. Це case study одного виконавця, а не статистично повна карта всіх арабських шкіл і не доказ перцептивного ефекту.
 
 Джерело:
-- Al-Derbi & Al Matani, “A frequency-based comparative analysis of Arabic maqâmât and the Western equal-tempered system”, Rast Musicology Journal, 2026: https://doi.org/10.12975/rastmd.20261425
+- Mohammed Al-Derbi & Ayat Al Matani, “A frequency-based comparative analysis of Arabic maqâmât and the Western equal-tempered system: Interval structure and psychoacoustic implications”, *Rast Musicology Journal* 14(2), 2026, pp. 313–349. Accepted 17 June and published in the issue 30 June 2026; DOI: https://doi.org/10.12975/rastmd.20261425. Sultan Qaboos University records the contribution as peer-reviewed.
 
 ### Турецький makam
 
@@ -88,7 +88,7 @@ Java та Bali не можна зводити до однієї таблиці.
 Дослідження про ombak у балійському gamelan аналізує парне налаштування, частотну різницю між відповідними унісонами та розтягування/стискання октав на даних дев'яти повних ансамблів. Це важлива поправка до моделі «кожна ступінь = одна частота»: у цій традиції спектральне биття може бути бажаною частиною звукового ідеалу.
 
 Матеріали:
-- “Ombak and octave stretching in Balinese gamelan”, 2020: https://doi.org/10.1080/17459737.2020.1812128
+- William A. Sethares & Wayne Vitale, “Ombak and octave stretching in Balinese gamelan”, *Journal of Mathematics and Music* 16(1), 2022, pp. 1–17 (first published online 20 September 2020). DOI: https://doi.org/10.1080/17459737.2020.1812128
 - Sumarsam, “Introduction to Javanese Gamelan”: https://sumarsam.faculty.wesleyan.edu/files/2023/01/1_Introduction_to_Javanese_Gamelan.pdf
 - Devon Tipp, dissertation research on gamelan tuning: https://d-scholarship.pitt.edu/44368/31/Tipp%20-%20ETD%20-%20Final.pdf
 
