@@ -185,12 +185,27 @@
       }
     }
 
-    function frameMagnitudeAt(frame, frequencyHz) {
-      const position = frequencyHz / frame.binHz - frame.firstBin;
-      if (position < 0 || position > frame.magnitudesDb.length - 1) return FLOOR_DB;
-      const lower = Math.floor(position);
+    let frequencyBinPositions = null;
+    let frequencyGridKey = '';
+
+    function ensureFrequencyBinPositions(frame) {
+      const nextKey = [frame.sampleRateHz, frame.fftSize, frame.binHz].join(':');
+      if (nextKey === frequencyGridKey && frequencyBinPositions) return;
+      frequencyGridKey = nextKey;
+      frequencyBinPositions = new Float32Array(PLOT.height);
+      const denominator = Math.max(1, PLOT.height - 1);
+      const ratio = MIN_HZ / MAX_HZ;
+      for (let y = 0; y < PLOT.height; y += 1) {
+        const frequencyHz = MAX_HZ * ratio ** (y / denominator);
+        frequencyBinPositions[y] = frequencyHz / frame.binHz - frame.firstBin;
+      }
+    }
+
+    function frameMagnitudeAt(frame, binPosition) {
+      if (binPosition < 0 || binPosition > frame.magnitudesDb.length - 1) return FLOOR_DB;
+      const lower = Math.floor(binPosition);
       const upper = Math.min(frame.magnitudesDb.length - 1, lower + 1);
-      const fraction = position - lower;
+      const fraction = binPosition - lower;
       return frame.magnitudesDb[lower] * (1 - fraction) + frame.magnitudesDb[upper] * fraction;
     }
 
@@ -204,15 +219,16 @@
       context.fillStyle = '#0b111b';
       context.fillRect(0, 0, canvas.width, canvas.height);
       if (frames.length > 0) {
+        ensureFrequencyBinPositions(frames[frames.length - 1]);
         const image = context.createImageData(PLOT.width, PLOT.height);
         const data = image.data;
+        const lastFrameIndex = Math.max(1, frames.length - 1);
         for (let x = 0; x < PLOT.width; x += 1) {
-          const frameIndex = Math.round((x / Math.max(1, PLOT.width - 1)) * (frames.length - 1));
+          const frameIndex = Math.round((x / Math.max(1, PLOT.width - 1)) * lastFrameIndex);
           const frame = frames[frameIndex];
           if (!frame) continue;
           for (let y = 0; y < PLOT.height; y += 1) {
-            const frequencyHz = MAX_HZ * (MIN_HZ / MAX_HZ) ** (y / Math.max(1, PLOT.height - 1));
-            const db = frameMagnitudeAt(frame, frequencyHz);
+            const db = frameMagnitudeAt(frame, frequencyBinPositions[y]);
             const level = Math.max(0, Math.min(1, (db - FLOOR_DB) / -FLOOR_DB));
             const colourIndex = Math.round(level * 255) * 3;
             const pixel = (y * PLOT.width + x) * 4;
