@@ -54,7 +54,7 @@ import {
 import { detectPitchYin } from './audio/yin';
 import { detectPitchMpm } from './audio/mpm';
 import { detectPitchAutocorrelation } from './audio/autocorrelation';
-import { computeSpectrum, findHarmonics, type Spectrum } from './audio/spectrum';
+import { computeSpectrum, findHarmonics, mergeSpectrumMaximum, type Spectrum } from './audio/spectrum';
 import {
   SpectrogramHistory,
   drawCircularOscillogram,
@@ -390,6 +390,9 @@ let lastAutocorrelationFrequency: number | null = null;
 let lastAutocorrelationPeriodicity = 0;
 let lastAnalysisAt = 0;
 let lastSpectrogramAt = 0;
+let latestSpectrum: Spectrum | null = null;
+let pendingSpectrogramSpectrum: Spectrum | null = null;
+const MIN_SPECTRUM_PEAK = 0.0002;
 let lastPitchHistoryRenderAt = 0;
 let analysisFrameCounter = 0;
 
@@ -1753,28 +1756,32 @@ function renderLiveOscillogram(samples: Float32Array, sampleRate: number, fundam
   }
 }
 
-function renderHarmonics(
-  samples: Float32Array,
-  sampleRate: number,
-  fundamentalHz: number | null,
-): Spectrum | null {
-  const spectrum = computeSpectrum(removePcmDcOffset(samples), sampleRate);
+function renderHarmonics(spectrum: Spectrum | null, fundamentalHz: number | null): void {
   if (!spectrum) {
     harmonicsTable.replaceChildren();
     spectrumStatus.textContent = 'Кадр закороткий для спектра.';
-    return null;
+    return;
+  }
+  let framePeak = 0;
+  for (let bin = 1; bin < spectrum.magnitudes.length; bin += 1) {
+    framePeak = Math.max(framePeak, spectrum.magnitudes[bin]!);
+  }
+  if (framePeak < MIN_SPECTRUM_PEAK) {
+    harmonicsTable.replaceChildren();
+    spectrumStatus.textContent = 'Сигнал відсутній або нижчий за поріг відображення.';
+    return;
   }
   if (fundamentalHz === null || fundamentalHz <= 0) {
     harmonicsTable.replaceChildren();
     spectrumStatus.textContent = 'Немає стабільної висоти — парціали не з чим порівнювати.';
-    return spectrum;
+    return;
   }
 
   const peaks = findHarmonics(spectrum, fundamentalHz, 8);
   harmonicsTable.replaceChildren();
   if (peaks.length === 0) {
     spectrumStatus.textContent = 'Піків не знайдено.';
-    return spectrum;
+    return;
   }
 
   for (const peak of peaks) {
@@ -1810,7 +1817,7 @@ function renderHarmonics(
 
   const weakFundamental = peaks[0]!.relativeDb < -20;
   spectrumStatus.textContent = `${peaks.length} парціалів · f₀ ${formatHz(fundamentalHz)} Hz · ${spectrum.binHz.toFixed(1)} Hz/бін${weakFundamental ? ' · основний тон слабкий' : ''}`;
-  return spectrum;
+  return;
 }
 
 function clearAnalysis() {
@@ -1821,6 +1828,8 @@ function clearAnalysis() {
   analysisFrameCounter = 0;
   lastAnalysisAt = 0;
   lastSpectrogramAt = 0;
+  latestSpectrum = null;
+  pendingSpectrogramSpectrum = null;
   lastPitchHistoryRenderAt = 0;
   pitchHistory.clear();
   renderPitchHistory();
@@ -1912,24 +1921,27 @@ function tick() {
 
     renderLiveOscillogram(sampleBuffer, sampleRate, liveFrequency ?? lastStableFrequency);
 
-    // Spectral history has its own clock. It must not depend on how many
-    // pitch-analysis frames happened to be accepted: silence, low confidence and
-    // tracker cadence must not freeze the time-frequency picture.
+    // One FFT per 30 ms analysis frame. Keep a per-bin maximum until the 100 ms
+    // waterfall clock flushes one column; a short attack between paint intervals
+    // must not disappear just because the newest frame happens to be quieter.
+    latestSpectrum = computeSpectrum(removePcmDcOffset(sampleBuffer), sampleRate);
+    pendingSpectrogramSpectrum = mergeSpectrumMaximum(pendingSpectrogramSpectrum, latestSpectrum);
+
+    // The display column clock is independent of pitch confidence. A null/quiet
+    // bucket still writes an empty column so time continues to move during silence.
     const visualNow = performance.now();
     if (visualNow - lastSpectrogramAt >= 100) {
       lastSpectrogramAt = visualNow;
-      const spectrum = renderHarmonics(sampleBuffer, sampleRate, liveFrequency ?? lastStableFrequency);
-      if (spectrum) {
-        spectrogramHistory.push(spectrum);
-        drawSpectrogram(spectrogramCanvas, spectrogramHistory);
-        spectrogramCanvas.dataset.frameCount = String(spectrogramHistory.size);
-        spectrogramCanvas.dataset.lastFrameAtMs = visualNow.toFixed(1);
-        spectrogramStatus.textContent =
-          'Час → праворуч · логарифмічна частота 65–2 000 Hz · рівень відносно піку кадру · кадрів: ' +
-          String(spectrogramHistory.size);
-      } else {
-        spectrogramCanvas.dataset.lastSpectrumError = 'unavailable';
-      }
+      renderHarmonics(latestSpectrum, liveFrequency ?? lastStableFrequency);
+      spectrogramHistory.push(pendingSpectrogramSpectrum);
+      pendingSpectrogramSpectrum = null;
+      drawSpectrogram(spectrogramCanvas, spectrogramHistory);
+      spectrogramCanvas.dataset.frameCount = String(spectrogramHistory.size);
+      spectrogramCanvas.dataset.lastFrameAtMs = visualNow.toFixed(1);
+      delete spectrogramCanvas.dataset.lastSpectrumError;
+      spectrogramStatus.textContent =
+        'Час → праворуч · логарифмічна частота 65–2 000 Hz · пікове утримання 100 мс · кадрів: ' +
+        String(spectrogramHistory.size);
     }
   }
 
