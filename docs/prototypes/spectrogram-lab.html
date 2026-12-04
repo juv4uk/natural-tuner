@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:,">
+  <title>Natural Tuner — часова спектрограма</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --bg: #101820;
+      --panel: #192832;
+      --line: #30434f;
+      --text: #edf4f6;
+      --muted: #a2b4bd;
+      --accent: #7dd3c7;
+      --warning: #f0c17b;
+    }
+    * { box-sizing: border-box; }
+    html { min-width: 320px; background: var(--bg); }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      padding: max(env(safe-area-inset-top), 12px) max(env(safe-area-inset-right), 12px)
+        max(env(safe-area-inset-bottom), 12px) max(env(safe-area-inset-left), 12px);
+      color: var(--text);
+      background: radial-gradient(circle at 50% -10%, #213946 0, var(--bg) 48rem);
+    }
+    button, select { font: inherit; }
+    button:focus-visible, select:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    .shell { width: min(100%, 1120px); margin: 0 auto; padding: 10px 0 34px; }
+    header { margin: 0 0 18px; }
+    .eyebrow { margin: 0 0 8px; color: var(--accent); font-size: .7rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2.3rem); line-height: 1.12; letter-spacing: -.04em; }
+    .lead { max-width: 78ch; margin: 9px 0 0; color: var(--muted); font-size: .9rem; line-height: 1.55; }
+    .warning { margin: 12px 0 0; padding: 10px 12px; border-left: 3px solid var(--warning); border-radius: 0 9px 9px 0; background: rgba(150,93,21,.13); color: #ffdda9; font-size: .8rem; line-height: 1.5; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(250px, .65fr); gap: 16px; align-items: start; }
+    .card { min-width: 0; padding: 17px; border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(145deg, rgba(29,45,56,.98), rgba(21,33,42,.98)); }
+    h2 { margin: 0 0 13px; font-size: 1rem; }
+    .plot-shell { position: relative; min-width: 0; padding-left: 48px; }
+    .plot { display: block; width: 100%; height: clamp(250px, 37vw, 430px); border: 1px solid rgba(125,211,199,.14); border-radius: 8px; background: #08131c; image-rendering: auto; }
+    .frequency-labels { position: absolute; inset: 0 auto 0 0; width: 43px; color: var(--muted); font-size: .66rem; font-variant-numeric: tabular-nums; }
+    .frequency-labels span { position: absolute; right: 4px; transform: translateY(-50%); white-space: nowrap; }
+    .axis-caption { display: flex; justify-content: space-between; gap: 10px; margin: 8px 0 0 48px; color: var(--muted); font-size: .68rem; }
+    .status { min-height: 2.8em; margin: 13px 0 0; color: var(--muted); font-size: .82rem; line-height: 1.45; }
+    .status[data-state="signal"] { color: var(--accent); }
+    .status[data-state="error"] { color: #ff9a9a; }
+    .controls { display: grid; gap: 12px; }
+    .button-row { display: grid; gap: 8px; }
+    button { min-height: 46px; padding: 9px 12px; border: 1px solid #4a6471; border-radius: 10px; background: #223845; color: var(--text); cursor: pointer; text-align: left; }
+    button.primary { border-color: #32968d; background: #165e5b; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .field { display: grid; gap: 6px; }
+    .field label { color: var(--muted); font-size: .78rem; font-weight: 650; }
+    select { width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid #425966; border-radius: 9px; background: #111e27; color: var(--text); }
+    .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .stat { min-width: 0; padding: 10px; border: 1px solid rgba(125,211,199,.13); border-radius: 10px; background: rgba(8,19,28,.4); }
+    .stat small { display: block; color: var(--muted); font-size: .68rem; }
+    .stat strong { display: block; margin-top: 4px; font-size: .95rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .legend { display: flex; align-items: center; gap: 10px; margin-top: 13px; color: var(--muted); font-size: .7rem; }
+    .gradient { flex: 1; height: 9px; border-radius: 99px; background: linear-gradient(90deg, #08131c, #173f76, #1cb8b5, #ffd58a, #fff5dc); }
+    .notes { margin: 15px 0 0; padding-left: 18px; color: var(--muted); font-size: .76rem; line-height: 1.55; }
+    .notes li + li { margin-top: 5px; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); clip-path: inset(50%); white-space: nowrap; }
+    @media (max-width: 760px) {
+      .shell { padding-top: 4px; }
+      .layout { grid-template-columns: 1fr; }
+      .card { padding: 13px; }
+      .plot { height: clamp(245px, 68vw, 380px); }
+    }
+    @media (max-width: 420px) {
+      body { padding-inline: 9px; }
+      .card { padding: 11px; }
+      .plot-shell { padding-left: 42px; }
+      .frequency-labels { width: 38px; font-size: .61rem; }
+      .axis-caption { margin-left: 42px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <p class="eyebrow">NATURAL TUNER / AUDIO ANALYSIS LAB</p>
+      <h1>Часова спектрограма</h1>
+      <p class="lead">Частота по вертикалі, час по горизонталі. Нові спектральні кадри додаються праворуч; логарифмічна шкала дає однакову відстань для кожної октави.</p>
+      <p class="warning">Дослідницька лабораторія, не production-режим тюнера. Синтетичні сигнали потрібні для перевірки геометрії; мікрофонний тест залежить від дозволу браузера та реального пристрою.</p>
+    </header>
+
+    <div class="layout">
+      <section class="card" aria-labelledby="plot-title">
+        <h2 id="plot-title">Час × частота</h2>
+        <div class="plot-shell">
+          <div class="frequency-labels" aria-hidden="true">
+            <span style="top:13.2%">4 кГц</span>
+            <span style="top:26.4%">2 кГц</span>
+            <span style="top:39.6%">1 кГц</span>
+            <span style="top:52.8%">500 Гц</span>
+            <span style="top:66%">250 Гц</span>
+            <span style="top:79.2%">125 Гц</span>
+            <span style="top:92.4%">63 Гц</span>
+          </div>
+          <canvas id="spectrogram" class="plot" width="240" height="112" role="img" aria-label="Спектрограма: логарифмічна частотна шкала та історія спектральної енергії"></canvas>
+        </div>
+        <div class="axis-caption"><span>← старі кадри</span><span>час · нові кадри →</span></div>
+        <div class="legend" aria-label="Шкала рівня сигналу">
+          <span>−100 dB</span><span class="gradient"></span><span>−20 dB</span>
+        </div>
+        <p id="source-status" class="status" role="status" aria-live="polite" data-state="idle">Запусти синтетичний сигнал або дозволь доступ до мікрофона.</p>
+      </section>
+
+      <aside class="card controls" aria-label="Керування спектрограмою">
+        <h2>Джерело звуку</h2>
+        <div class="button-row">
+          <button id="start-tone" class="primary" type="button">Гармонічний тон · 220 Гц</button>
+          <button id="start-sweep" type="button">Частотний sweep · 110–880 Гц</button>
+          <button id="start-mic" type="button">Увімкнути мікрофон</button>
+          <button id="stop" type="button">Зупинити й очистити</button>
+        </div>
+        <div class="field">
+          <label for="smoothing">Часове згладжування FFT</label>
+          <select id="smoothing">
+            <option value="0">0 · без згладжування</option>
+            <option value="0.25">0,25 · легке</option>
+            <option value="0.6" selected>0,60 · помірне</option>
+            <option value="0.85">0,85 · сильне</option>
+          </select>
+        </div>
+        <div class="stats">
+          <div class="stat"><small>Кадри в історії</small><strong id="frames">0 / 240</strong></div>
+          <div class="stat"><small>Частота дискретизації</small><strong id="sample-rate">—</strong></div>
+          <div class="stat"><small>FFT size</small><strong>8192</strong></div>
+          <div class="stat"><small>Вікно історії</small><strong>≈ 9,6 с</strong></div>
+        </div>
+        <ul class="notes">
+          <li>Колір показує локальну енергію спектральної смуги, не точність настроювання.</li>
+          <li>Панель «Гармоніки» в основному застосунку показує піки одного кадру; тут видно їхній рух у часі.</li>
+          <li>Висока гармоніка може бути яскравішою за фундамент — спектрограма сама не визначає F₀.</li>
+        </ul>
+      </aside>
+    </div>
+  </main>
+
+  <script type="module">
+    import {
+      appendSpectrogramColumn,
+      clearSpectrogramHistory,
+      createSpectrogramHistory,
+      projectSpectrumColumn,
+      snapshotSpectrogram,
+    } from '../../src/audio/spectrogram.ts';
+
+    const FFT_SIZE = 8192;
+    const COLUMNS = 240;
+    const ROWS = 112;
+    const PROJECTION = {
+      rows: ROWS,
+      minFrequencyHz: 45,
+      maxFrequencyHz: 8000,
+      minDecibels: -100,
+      maxDecibels: -20,
+    };
+    const canvas = document.querySelector('#spectrogram');
+    const context = canvas.getContext('2d', { alpha: false });
+    const image = context.createImageData(COLUMNS, ROWS);
+    const frequencyData = new Float32Array(FFT_SIZE / 2);
+    const frameReadout = document.querySelector('#frames');
+    const sampleRateReadout = document.querySelector('#sample-rate');
+    const sourceStatus = document.querySelector('#source-status');
+    const smoothingSelect = document.querySelector('#smoothing');
+
+    let history = createSpectrogramHistory(COLUMNS, ROWS);
+    let audioContext = null;
+    let analyser = null;
+    let mediaStream = null;
+    let mediaSource = null;
+    let oscillators = [];
+    let sweepTimer = 0;
+    let animationFrame = 0;
+    let lastColumnAt = 0;
+    let sourceKind = 'idle';
+
+    function setStatus(message, state) {
+      sourceStatus.textContent = message;
+      sourceStatus.dataset.state = state;
+    }
+
+    function clearHistory() {
+      clearSpectrogramHistory(history);
+      drawImage();
+    }
+
+    function colorize(value) {
+      const amount = value / 255;
+      const blue = Math.max(0, Math.min(1, (amount - 0.02) / 0.42));
+      const cyan = Math.max(0, Math.min(1, (amount - 0.32) / 0.38));
+      const warm = Math.max(0, Math.min(1, (amount - 0.7) / 0.3));
+      return [
+        Math.round(8 + 25 * blue + 222 * warm),
+        Math.round(18 + 68 * blue + 150 * cyan + 79 * warm),
+        Math.round(28 + 160 * blue + 58 * cyan - 35 * warm),
+      ];
+    }
+
+    function drawImage() {
+      const snapshot = snapshotSpectrogram(history);
+      let energy = 0;
+      for (let index = 0; index < snapshot.pixels.length; index += 1) {
+        const value = snapshot.pixels[index];
+        const rgb = colorize(value);
+        const output = index * 4;
+        image.data[output] = rgb[0];
+        image.data[output + 1] = rgb[1];
+        image.data[output + 2] = rgb[2];
+        image.data[output + 3] = 255;
+        energy += value;
+      }
+      context.putImageData(image, 0, 0);
+      context.save();
+      context.strokeStyle = 'rgba(215,235,239,0.18)';
+      context.lineWidth = 0.35;
+      for (const fraction of [0.132, 0.264, 0.396, 0.528, 0.66, 0.792, 0.924]) {
+        const y = Math.round(fraction * ROWS) + 0.5;
+        context.beginPath();
+        context.moveTo(0, y);
+        context.lineTo(COLUMNS, y);
+        context.stroke();
+      }
+      for (let x = 40; x < COLUMNS; x += 40) {
+        context.beginPath();
+        context.moveTo(x + 0.5, 0);
+        context.lineTo(x + 0.5, ROWS);
+        context.stroke();
+      }
+      context.restore();
+      frameReadout.textContent = snapshot.count + ' / ' + COLUMNS;
+      canvas.dataset.columns = String(snapshot.count);
+      canvas.dataset.signalEnergy = String(energy);
+      canvas.dataset.source = sourceKind;
+    }
+
+    async function stopSession(shouldClear) {
+      if (animationFrame) cancelAnimationFrame(animationFrame);
+      animationFrame = 0;
+      if (sweepTimer) window.clearInterval(sweepTimer);
+      sweepTimer = 0;
+      for (const oscillator of oscillators) {
+        try { oscillator.stop(); } catch { /* already stopped */ }
+        try { oscillator.disconnect(); } catch { /* already disconnected */ }
+      }
+      oscillators = [];
+      if (mediaSource) {
+        try { mediaSource.disconnect(); } catch { /* already disconnected */ }
+      }
+      mediaSource = null;
+      if (mediaStream) {
+        for (const track of mediaStream.getTracks()) track.stop();
+      }
+      mediaStream = null;
+      if (audioContext) {
+        try { await audioContext.close(); } catch { /* already closed */ }
+      }
+      audioContext = null;
+      analyser = null;
+      sourceKind = 'idle';
+      if (shouldClear) {
+        history = createSpectrogramHistory(COLUMNS, ROWS);
+        drawImage();
+      }
+    }
+
+    async function prepareAnalyser() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) throw new Error('Цей браузер не підтримує Web Audio API.');
+      audioContext = new AudioContextClass();
+      await audioContext.resume();
+      analyser = audioContext.createAnalyser();
+      analyser.fftSize = FFT_SIZE;
+      analyser.minDecibels = -100;
+      analyser.maxDecibels = -20;
+      analyser.smoothingTimeConstant = Number(smoothingSelect.value);
+      const silentGain = audioContext.createGain();
+      silentGain.gain.value = 0;
+      analyser.connect(silentGain);
+      silentGain.connect(audioContext.destination);
+      history = createSpectrogramHistory(COLUMNS, ROWS);
+      lastColumnAt = 0;
+      sampleRateReadout.textContent = Math.round(audioContext.sampleRate / 1000) + ' kHz';
+      drawImage();
+    }
+
+    function startFrames() {
+      const tick = function(now) {
+        if (analyser && audioContext) {
+          if (now - lastColumnAt >= 40) {
+            analyser.getFloatFrequencyData(frequencyData);
+            const column = projectSpectrumColumn(
+              frequencyData,
+              audioContext.sampleRate,
+              analyser.fftSize,
+              PROJECTION,
+            );
+            appendSpectrogramColumn(history, column, now);
+            lastColumnAt = now;
+            drawImage();
+          }
+          animationFrame = requestAnimationFrame(tick);
+        }
+      };
+      animationFrame = requestAnimationFrame(tick);
+    }
+
+    function addOscillator(frequencyHz, gainValue) {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.value = frequencyHz;
+      gain.gain.value = gainValue;
+      oscillator.connect(gain);
+      gain.connect(analyser);
+      oscillator.start();
+      oscillators.push(oscillator);
+      return oscillator;
+    }
+
+    function scheduleSweep(oscillator) {
+      const start = audioContext.currentTime + 0.05;
+      oscillator.frequency.cancelScheduledValues(start);
+      oscillator.frequency.setValueAtTime(110, start);
+      oscillator.frequency.exponentialRampToValueAtTime(880, start + 8);
+      oscillator.frequency.exponentialRampToValueAtTime(110, start + 16);
+    }
+
+    async function startSynthetic(kind) {
+      await stopSession(true);
+      try {
+        await prepareAnalyser();
+        if (kind === 'tone') {
+          addOscillator(220, 0.22);
+          addOscillator(440, 0.12);
+          addOscillator(660, 0.08);
+          addOscillator(880, 0.05);
+          sourceKind = 'synthetic-tone';
+          setStatus('Синтетичний гармонічний сигнал: 220, 440, 660 і 880 Гц. Це контрольний вхід, не вимірювання інструмента.', 'signal');
+        } else {
+          const oscillator = addOscillator(110, 0.24);
+          scheduleSweep(oscillator);
+          sweepTimer = window.setInterval(function() {
+            if (audioContext && oscillator) scheduleSweep(oscillator);
+          }, 15950);
+          sourceKind = 'synthetic-sweep';
+          setStatus('Синтетичний sweep: частота плавно проходить 110–880 Гц. Слід рухається по вертикалі.', 'signal');
+        }
+        canvas.dataset.source = sourceKind;
+        startFrames();
+      } catch (error) {
+        await stopSession(true);
+        setStatus(error instanceof Error ? error.message : String(error), 'error');
+      }
+    }
+
+    async function startMicrophone() {
+      await stopSession(true);
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('Мікрофон доступний лише в захищеному контексті HTTPS або localhost.');
+        }
+        await prepareAnalyser();
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaSource = audioContext.createMediaStreamSource(mediaStream);
+        mediaSource.connect(analyser);
+        sourceKind = 'microphone';
+        canvas.dataset.source = sourceKind;
+        setStatus('Мікрофон активний. Висота й тембр показані як спектральні смуги, без автоматичного висновку про F₀.', 'signal');
+        startFrames();
+      } catch (error) {
+        await stopSession(true);
+        setStatus(error instanceof Error ? error.message : String(error), 'error');
+      }
+    }
+
+    document.querySelector('#start-tone').addEventListener('click', function() { startSynthetic('tone'); });
+    document.querySelector('#start-sweep').addEventListener('click', function() { startSynthetic('sweep'); });
+    document.querySelector('#start-mic').addEventListener('click', startMicrophone);
+    document.querySelector('#stop').addEventListener('click', async function() {
+      await stopSession(true);
+      sampleRateReadout.textContent = '—';
+      setStatus('Зупинено. Історію очищено; тиша не відображається як сигнал.', 'idle');
+    });
+    smoothingSelect.addEventListener('change', function() {
+      if (analyser) analyser.smoothingTimeConstant = Number(smoothingSelect.value);
+    });
+    window.addEventListener('pagehide', function() { stopSession(false); });
+    drawImage();
+    window.spectrogramLab = {
+      getState: function() {
+        return {
+          source: sourceKind,
+          count: history.count,
+          energy: Number(canvas.dataset.signalEnergy || 0),
+        };
+      },
+    };
+  </script>
+</body>
+</html>
