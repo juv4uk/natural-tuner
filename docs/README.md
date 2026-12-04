@@ -108,6 +108,7 @@
 | [research/ATLAS-A-MATEMATICAL-FOUNDATIONS.md](research/ATLAS-A-MATEMATICAL-FOUNDATIONS.md) | атлас музичних чисел, напрям A: коми, межі множників, цикли квінт |
 | [research/ATLAS-C-CHINESE-PITCH-MATHEMATICS.md](research/ATLAS-C-CHINESE-PITCH-MATHEMATICS.md) | атлас, напрям C: 三分損益, дванадцять люй, Чжу Цзайюй |
 | [research/ATLAS-SYNTHESIS.md](research/ATLAS-SYNTHESIS.md) | атлас: синтез напрямів A, B, C, E і наступна черга |
+| [research/ATLAS-PHASE-2-PLAN.md](research/ATLAS-PHASE-2-PLAN.md) | план другого етапу: координація A–E, аудит CSV, рев'ю PR і джерельні дослідження |
 | [research/BANSURI-SA-CONVENTION.md](research/BANSURI-SA-CONVENTION.md) | бансурі: де насправді Sa і чому це плутає аплікатуру |
 | [research/THUMB-HOLES-RESEARCH.md](research/THUMB-HOLES-RESEARCH.md) | задні отвори: зібрана підстава |
 | [research/THUMB-HOLE-ACOUSTICS.md](research/THUMB-HOLE-ACOUSTICS.md) | акустика одного заднього отвору |
