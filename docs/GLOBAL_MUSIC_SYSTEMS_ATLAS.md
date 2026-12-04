@@ -16,11 +16,11 @@ Issue координації: https://github.com/juv4uk/natural-tuner/issues/349
 
 | Напрям | Дослідження | Поточний звіт |
 |---|---|---|
-| A · Математичні основи | раціональні p/q, prime limits, коми, квінтові цикли, історичні темперації, EDO | [MATHEMATICAL_FOUNDATIONS.md](research/MATHEMATICAL_FOUNDATIONS.md) · [MATHEMATICAL_MUSIC_RELATIONS.md](research/MATHEMATICAL_MUSIC_RELATIONS.md) · [PR #352: обчислення та тести](https://github.com/juv4uk/natural-tuner/pull/352) |
-| B · Індійські системи | śruti, svara, рухома Sa, rāga, Hindustani та Carnatic; аудит наявних джерел | [INDIAN_SYSTEMS_AUDIT.md](research/INDIAN_SYSTEMS_AUDIT.md) |
-| C · Китайська музична математика | 十二律, 黃鐘, 三分損益, 五聲, Zhu Zaiyu, трубки, дзвони та qin | [CHINESE_MUSIC_MATHEMATICS.md](research/CHINESE_MUSIC_MATHEMATICS.md) · [точні обчислення 12 люй / PR #355](research/ATLAS-C-CHINESE-PITCH-MATHEMATICS.md) |
-| D · Інші традиції | широкий географічний огляд і поглиблені кейси maqām, makam, dastgāh, gamelan, тайської, африканської та азійської практик | [GLOBAL_TRADITIONS_SURVEY.md](research/GLOBAL_TRADITIONS_SURVEY.md) · [WORLD_TUNING_CASE_STUDIES.md](research/WORLD_TUNING_CASE_STUDIES.md) |
-| E · Акустика й дані | акустичний протокол, f₀, часткові, спектрограми, похибка та походження вимірів | [ATLAS_DATA_MODEL.md](ATLAS_DATA_MODEL.md) · [ACOUSTICS_AND_DATA_ARCHITECTURE.md](research/ACOUSTICS_AND_DATA_ARCHITECTURE.md) · [ACOUSTICS_AND_DATA_MODEL.md](research/ACOUSTICS_AND_DATA_MODEL.md) |
+| A · Математичні основи | раціональні p/q, prime limits, коми, квінтові цикли, історичні темперації, EDO | [ATLAS-A-MATHEMATICS.md](research/ATLAS-A-MATHEMATICS.md) · [MATHEMATICAL_FOUNDATIONS.md](research/MATHEMATICAL_FOUNDATIONS.md) · [MATHEMATICAL_MUSIC_RELATIONS.md](research/MATHEMATICAL_MUSIC_RELATIONS.md) · [PR #352: обчислення та тести](https://github.com/juv4uk/natural-tuner/pull/352) |
+| B · Індійські системи | śruti, svara, рухома Sa, rāga, Hindustani та Carnatic; аудит наявних джерел | [ATLAS-B-INDIA.md](research/ATLAS-B-INDIA.md) · [INDIAN_SYSTEMS_AUDIT.md](research/INDIAN_SYSTEMS_AUDIT.md) |
+| C · Китайська музична математика | 十二律, 黃鐘, 三分損益, 五聲, Zhu Zaiyu, трубки, дзвони та qin | [ATLAS-C-CHINA.md](research/ATLAS-C-CHINA.md) · [CHINESE_MUSIC_MATHEMATICS.md](research/CHINESE_MUSIC_MATHEMATICS.md) · [точні обчислення 12 люй / PR #355](research/ATLAS-C-CHINESE-PITCH-MATHEMATICS.md) |
+| D · Інші традиції | широкий географічний огляд і поглиблені кейси maqām, makam, dastgāh, gamelan, тайської, африканської та азійської практик | [ATLAS-D-WORLD.md](research/ATLAS-D-WORLD.md) · [ATLAS-D-ANDES-TANBUR-ADDENDUM.md](research/ATLAS-D-ANDES-TANBUR-ADDENDUM.md) · [GLOBAL_TRADITIONS_SURVEY.md](research/GLOBAL_TRADITIONS_SURVEY.md) · [WORLD_TUNING_CASE_STUDIES.md](research/WORLD_TUNING_CASE_STUDIES.md) |
+| E · Акустика й дані | акустичний протокол, f₀, часткові, спектрограми, похибка та походження вимірів | [ATLAS-E-ACOUSTICS-DATA.md](research/ATLAS-E-ACOUSTICS-DATA.md) · [ATLAS_DATA_MODEL.md](ATLAS_DATA_MODEL.md) · [ACOUSTICS_AND_DATA_ARCHITECTURE.md](research/ACOUSTICS_AND_DATA_ARCHITECTURE.md) · [ACOUSTICS_AND_DATA_MODEL.md](research/ACOUSTICS_AND_DATA_MODEL.md) |
 
 Це розподіл досліджень, а не твердження, що кожен регіон чи традиція вже повністю охоплені. Програмний стандарт п'яти типів тверджень і обов'язкової картки — [ATLAS-PROGRAM.md](research/ATLAS-PROGRAM.md); канонічна документальна модель картки — [ATLAS_DATA_MODEL.md](ATLAS_DATA_MODEL.md); її runtime-реалізація поки часткова: AtlasCard не має типізованих practice/acoustics, а валідатор іще не перевіряє safe integers та скорочення дробів. Реєстр тез із джерелами та обмеженнями висновків — [FIRST_CYCLE_EVIDENCE_LEDGER.md](research/FIRST_CYCLE_EVIDENCE_LEDGER.md). Координація потоків ведеться в [GLOBAL_RESEARCH_COORDINATION.md](research/GLOBAL_RESEARCH_COORDINATION.md). Парні звіти мають різні ролі: короткий математичний вступ проти розгорнутої карти; широкий географічний огляд проти кейсів; загальна акустична архітектура проти конкретного протоколу спостережень.
 
@@ -40,7 +40,11 @@ Issue координації: https://github.com/juv4uk/natural-tuner/issues/349
 
 Вимоги до змісту картки та п'яти типів тверджень визначені в [ATLAS-PROGRAM.md](research/ATLAS-PROGRAM.md). Документальна структура полів — точні дроби, окрема опора, метод побудови, практика, джерела й рівні доказовості — визначена в [ATLAS_DATA_MODEL.md](ATLAS_DATA_MODEL.md); runtime-покриття часткове, а відкриті розбіжності перелічені в акустичному звіті. Цей індекс не вводить паралельної схеми: він зводить дослідницькі напрями, наявні корпуси та посилання на їхні звіти.
 
-## 5. Реєстр і межі початкових висновків
+## 5. Незалежна перевірка першого етапу
+
+[ATLAS-STAGE-1-CHECKS.md](research/ATLAS-STAGE-1-CHECKS.md) містить незалежні обчислювальні звірки заявлених чисел напрямів A–D та перелік тверджень, які перевірка не підтвердила через відсутність першоджерел чи вихідних аудіозаписів.
+
+## 6. Реєстр і межі початкових висновків
 
 Поточні конкретні твердження мають сталі ID та обмеження у [FIRST_CYCLE_EVIDENCE_LEDGER.md](research/FIRST_CYCLE_EVIDENCE_LEDGER.md). Нижче — тільки синтез найважливіших методологічних результатів.
 
