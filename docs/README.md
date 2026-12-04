@@ -40,6 +40,7 @@
 | [PROFILE_FORMAT.md](PROFILE_FORMAT.md) | формат профілів |
 | [TUNING_MODEL.md](TUNING_MODEL.md) | модель строю |
 | [**DIGITAL-ROOT-9.md**](DIGITAL-ROOT-9.md) | **«магія дев'ятки»: перевірено, пояснено й обмежено** |
+| [432_RESEARCH_PROGRAM.md](432_RESEARCH_PROGRAM.md) | дослідницька рамка числа 432: арифметика, музика, акустика, сприйняття та символіка |
 
 ## Дослідження відео FaaR
 
