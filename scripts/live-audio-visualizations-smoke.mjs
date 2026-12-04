@@ -192,12 +192,13 @@ try {
       };
 
       const prototype = CanvasRenderingContext2D.prototype;
-      for (const method of ['stroke', 'putImageData', 'drawImage']) {
+      for (const method of ['stroke', 'putImageData', 'drawImage', 'lineTo']) {
         const nativeMethod = prototype[method];
         prototype[method] = function(...args) {
           const id = this.canvas?.id || 'other';
           const record = stats.canvases[id] || (stats.canvases[id] = {
             calls: 0,
+            lineToCalls: 0,
             totalMs: 0,
             maxMs: 0,
           });
@@ -206,7 +207,8 @@ try {
             return nativeMethod.apply(this, args);
           } finally {
             const elapsed = performance.now() - started;
-            record.calls += 1;
+            if (method === 'lineTo') record.lineToCalls += 1;
+            else record.calls += 1;
             record.totalMs += elapsed;
             record.maxMs = Math.max(record.maxMs, elapsed);
           }
@@ -236,6 +238,15 @@ try {
       pitchHistorySamples: Number(document.querySelector('#pitch-history-layer')?.dataset.sampleCount ?? 0),
       overflow: document.documentElement.scrollWidth > window.innerWidth,
       canvases: Boolean(document.querySelector('#oscillogram-canvas') && document.querySelector('#spectrogram-canvas') && document.querySelector('#pitch-history-layer')),
+      oscillogramCanvas: (() => {
+        const canvas = document.querySelector('#oscillogram-canvas');
+        const rect = canvas?.getBoundingClientRect();
+        return rect ? { width: rect.width, height: rect.height } : null;
+      })(),
+      dialCaptionHeight: (() => {
+        const caption = document.querySelector('.dial-mini-caption');
+        return caption?.getBoundingClientRect().height ?? 0;
+      })(),
       overflowElements: [...document.querySelectorAll('body *')]
         .filter((element) => {
           const rect = element.getBoundingClientRect();
@@ -264,6 +275,12 @@ try {
 
     check(initial.canvases,
       viewport.name + ': live visual canvases are missing');
+    check(initial.oscillogramCanvas &&
+      Math.abs(initial.oscillogramCanvas.width - initial.oscillogramCanvas.height) <= 1.5 &&
+      initial.oscillogramCanvas.width >= 160,
+    viewport.name + ': circular oscillogram canvas must be square and large enough: ' + JSON.stringify(initial.oscillogramCanvas));
+    check(initial.dialCaptionHeight >= 6,
+      viewport.name + ': cents/octave dial captions are too small to read: ' + initial.dialCaptionHeight + ' CSS px');
     check(initial.pitchHistorySamples === 0,
       viewport.name + ': pitch history must start empty');
     check(/Увімкни мікрофон/.test(initial.oscillogram ?? '') &&
@@ -361,6 +378,7 @@ try {
       timeDomainRms: window.__liveVisualStats.timeDomainRms,
       timeDomainReads: window.__liveVisualStats.timeDomainReads,
       canvases: window.__liveVisualStats.canvases,
+      oscillogramLineToCalls: Number(window.__liveVisualStats.canvases['oscillogram-canvas']?.lineToCalls ?? 0),
       overflow: document.documentElement.scrollWidth > window.innerWidth,
       livePanelOverflow: (() => {
         const panel = document.querySelector('#live-visual-title')?.closest('section');
@@ -371,6 +389,8 @@ try {
       viewport.name + ': polar oscillogram did not leave its initial state');
     check((polar.canvases['oscillogram-canvas']?.calls ?? 0) > 0,
       viewport.name + ': oscillogram draw calls were not observed');
+    check(polar.oscillogramLineToCalls > 100,
+      viewport.name + ': polar mode rendered axes but no visible waveform trace (' + polar.oscillogramLineToCalls + ' line segments)');
     check((polar.canvases['spectrogram-canvas']?.calls ?? 0) > 0,
       viewport.name + ': spectrogram draw calls were not observed');
     check(polar.timeDomainRms > 0.01,
@@ -378,17 +398,28 @@ try {
     check(!polar.livePanelOverflow,
       viewport.name + ': live visual panel overflows after microphone start');
 
-    // Phase modes may correctly remain unlocked on an unpitched fake device.
-    // They must never invent a pitch just to draw a phase-locked picture.
+    // The fixture is a stable 432 Hz tone and the assertions above require the
+    // detector to have locked. Each phase mode must therefore draw its own trace,
+    // not merely switch the status message while leaving axes on the canvas.
     const modeResults = [];
     for (const mode of ['phase-locked', 'portrait']) {
+      const before = await page.evaluate(() =>
+        Number(window.__liveVisualStats.canvases['oscillogram-canvas']?.lineToCalls ?? 0));
       await page.select('#oscillogram-mode', mode);
       await new Promise((resolve) => setTimeout(resolve, 180));
-      const state = await page.$eval('#oscillogram-status', (node) => node.textContent.trim());
-      const allowed = /Фаза прив’язана|Фазовий портрет|потребує впевненої виміряної f₀/.test(state);
-      check(allowed,
-        viewport.name + ': ' + mode + ' has an unexpected state: ' + state);
-      modeResults.push({ mode, status: state });
+      const state = await page.evaluate(() => ({
+        status: document.querySelector('#oscillogram-status')?.textContent.trim() ?? '',
+        lineToCalls: Number(window.__liveVisualStats.canvases['oscillogram-canvas']?.lineToCalls ?? 0),
+      }));
+      const expectedStatus = mode === 'phase-locked'
+        ? /Фаза прив’язана до впевненої виміряної основної частоти/
+        : /Фазовий портрет:/;
+      check(expectedStatus.test(state.status),
+        viewport.name + ': ' + mode + ' did not enter its confident-pitch state: ' + state.status);
+      const traceSegments = state.lineToCalls - before;
+      check(traceSegments > 100,
+        viewport.name + ': ' + mode + ' did not draw a waveform/portrait trace (' + traceSegments + ' line segments)');
+      modeResults.push({ mode, status: state.status, traceSegments });
     }
 
     await new Promise((resolve) => setTimeout(resolve, 1_000));

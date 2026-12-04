@@ -170,7 +170,7 @@ try {
     };
   };
   const desktopDialLayout = await page.evaluate(inspectDialCentre);
-  check(desktopDialLayout.discRadius === 124
+  check(desktopDialLayout.discRadius > 84 && desktopDialLayout.discRadius < 104
     && Math.abs(desktopDialLayout.discWidth - desktopDialLayout.discHeight) <= 0.01,
     `the SVG dial centre disc is not a true circle at desktop size: ${desktopDialLayout.discWidth}×${desktopDialLayout.discHeight}`);
   check(desktopDialLayout.frequencyTag === 'text' && desktopDialLayout.frequencyX === 180
@@ -183,8 +183,9 @@ try {
   for (const viewport of [{ width: 768, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 720 }]) {
     await page.setViewport(viewport);
     const mobileDialLayout = await page.evaluate(inspectDialCentre);
-    check(Math.abs(mobileDialLayout.discWidth - mobileDialLayout.discHeight) <= 0.01,
-      `the SVG centre disc is not circular at ${viewport.width}px: ${mobileDialLayout.discWidth}×${mobileDialLayout.discHeight}`);
+    check(mobileDialLayout.discRadius > 84 && mobileDialLayout.discRadius < 104
+      && Math.abs(mobileDialLayout.discWidth - mobileDialLayout.discHeight) <= 0.01,
+      `the SVG centre disc must remain compact and circular at ${viewport.width}px: r=${mobileDialLayout.discRadius}, ${mobileDialLayout.discWidth}×${mobileDialLayout.discHeight}`);
     check(mobileDialLayout.frequencyTag === 'text' && mobileDialLayout.frequencyX === 180
       && mobileDialLayout.frequencyY === 202,
       `the frequency is not precisely centred at ${viewport.width}px`);
@@ -201,6 +202,7 @@ try {
     equalTemperedOffset: document.querySelector('#detected-note')?.textContent?.trim() ?? '',
     centreFrequency: document.querySelector('.dial-center #measured-frequency')?.textContent?.trim() ?? '',
     centreCents: document.querySelector('.dial-center #cents-value')?.textContent?.trim() ?? '',
+    centreCentsUnit: document.querySelector('.dial-center .dial-mini-caption')?.textContent?.trim() ?? '',
     centreOctave: document.querySelector('.dial-center #dial-octave')?.textContent?.trim() ?? '',
     noteLabels: document.querySelectorAll('.dial-note-label').length,
   }));
@@ -208,7 +210,8 @@ try {
   check(/\d/.test(listening.frequency), 'no frequency was measured while audio was playing');
   check(listening.equalTemperedOffset.includes('12-TET Δ'), 'the 12-TET offset is missing from the supporting readout');
   check(/\d/.test(listening.centreFrequency), 'the dial centre does not show the measured frequency');
-  check(/^[+-]?\d+(?:\.\d+)?¢$/.test(listening.centreCents), 'the dial centre does not show cents deviation');
+  check(/^[+-]?\d+(?:\.\d+)?$/.test(listening.centreCents) && listening.centreCentsUnit === '¢',
+    'the dial centre must show a numeric cents value and its separate unit caption: ' + listening.centreCents + ' ' + listening.centreCentsUnit);
   check(/^-?\d+$/.test(listening.centreOctave), 'the dial centre does not show the octave');
   check(listening.noteLabels > 0, 'note names are missing from the dial face');
 
