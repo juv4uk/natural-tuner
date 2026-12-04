@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <title>Спектрограма · Natural Tuner Lab</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, system-ui, sans-serif; background:#101820; color:#eef3f6; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:24px; }
+    main { max-width:1080px; margin:0 auto; }
+    h1 { margin:0 0 8px; font-size:clamp(1.6rem,4vw,2.3rem); }
+    p { color:#b9c7d0; line-height:1.5; }
+    .lede { max-width:760px; margin:0 0 20px; }
+    .toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:18px 0 12px; }
+    label { display:grid; gap:5px; color:#cbd6dd; font-size:.88rem; }
+    select, button { min-height:44px; border:1px solid #536573; border-radius:9px; background:#1a2934; color:#f4f7f9; padding:9px 13px; font:inherit; }
+    button { cursor:pointer; font-weight:650; }
+    button:disabled { opacity:.48; cursor:not-allowed; }
+    button.primary { background:#244c65; border-color:#5685a1; }
+    .panel { border:1px solid #344957; border-radius:14px; background:#15222c; padding:12px; }
+    .canvas-wrap { position:relative; width:100%; }
+    canvas { display:block; width:100%; height:420px; border-radius:8px; background:#050a12; }
+    .axis-row { display:flex; justify-content:space-between; gap:10px; padding:8px 2px 0; color:#9eb0bc; font-size:.8rem; }
+    #status { min-height:1.5em; margin:10px 2px 0; color:#d7e3e9; }
+    .legend { display:flex; flex-wrap:wrap; gap:18px; color:#b8c5cc; font-size:.82rem; margin-top:8px; }
+    .swatch { display:inline-block; width:26px; height:8px; border-radius:4px; vertical-align:middle; margin-right:6px; background:linear-gradient(90deg,#050a12,#164f91,#1ca6a0,#f2bb4a,#fff4db); }
+    .note { margin-top:16px; padding:12px 14px; border-left:3px solid #6c91a7; background:#172833; border-radius:4px; color:#c6d3da; font-size:.9rem; }
+    @media (max-width:560px) {
+      body { padding:14px; }
+      .toolbar { align-items:stretch; }
+      .toolbar label { flex:1 1 100%; }
+      .toolbar select, .toolbar button { width:100%; }
+      canvas { height:340px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Спектрограма звуку</h1>
+  <p class="lede">Час іде зліва направо, частота — знизу вгору. Яскравість показує рівень компонента. На відміну від звичайного FFT-спектра, тут видно, як гармоніки рухаються, з'являються та зникають у часі.</p>
+
+  <div class="toolbar">
+    <label for="signal">Тестовий сигнал
+      <select id="signal">
+        <option value="pure">Чистий тон 440 Гц</option>
+        <option value="reed">Багатий гармоніками тембр</option>
+        <option value="gliss">Глісандо вгору</option>
+        <option value="vibrato">Вібрато</option>
+        <option value="silence">Тиша</option>
+      </select>
+    </label>
+    <button id="generate" class="primary">Побудувати</button>
+    <button id="microphone">Увімкнути мікрофон</button>
+    <button id="stop" disabled>Зупинити</button>
+  </div>
+
+  <section class="panel" aria-label="Часо-частотна діаграма">
+    <div class="canvas-wrap">
+      <canvas id="plot" width="960" height="420" role="img" aria-label="Спектрограма: частота по вертикалі, час по горизонталі"></canvas>
+    </div>
+    <div class="axis-row"><span>← старіші кадри</span><span>Час →</span><span>свіжіші кадри →</span></div>
+    <div class="legend"><span><i class="swatch"></i>від слабкого до сильного рівня</span><span>Шкала частоти: логарифмічна, 50 Гц — 12 кГц</span><span>Вікно FFT: 4096 семплів · Hann</span></div>
+    <p id="status" role="status" aria-live="polite">Готую лабораторію…</p>
+  </section>
+
+  <p class="note"><strong>Межа інтерпретації.</strong> Спектрограма показує енергію частотних компонентів, але сама не визначає ноту чи основну частоту. Для цього Natural Tuner має використовувати свій чинний YIN/MPM/AC tracker. Мікрофонний режим у цій сторінці — окремий дослідницький шлях, не production-інтеграція.</p>
+</main>
+
+<script type="module">
+  import { buildSpectrogram, spectrogramIntensity } from '../../src/audio/spectrogram.ts';
+
+  const SAMPLE_RATE = 48_000;
+  const WINDOW_SIZE = 4096;
+  const HOP_SIZE = 1024;
+  const MIN_HZ = 50;
+  const MAX_HZ = 12_000;
+  const FLOOR_DB = -90;
+  const CEILING_DB = 0;
+  const MAX_COLUMNS = 240;
+
+  const canvas = document.querySelector('#plot');
+  const context2d = canvas.getContext('2d', { alpha: false });
+  const signalSelect = document.querySelector('#signal');
+  const generateButton = document.querySelector('#generate');
+  const microphoneButton = document.querySelector('#microphone');
+  const stopButton = document.querySelector('#stop');
+  const status = document.querySelector('#status');
+
+  let audioContext = null;
+  let mediaStream = null;
+  let captureTimer = null;
+  let liveFrames = [];
+  let liveMetadata = null;
+
+  const palette = [
+    [5, 10, 18],
+    [18, 49, 91],
+    [24, 116, 151],
+    [28, 166, 160],
+    [242, 187, 74],
+    [255, 244, 219],
+  ];
+
+  function heatColor(intensity) {
+    const position = Math.max(0, Math.min(1, intensity)) * (palette.length - 1);
+    const index = Math.min(palette.length - 2, Math.floor(position));
+    const fraction = position - index;
+    const from = palette[index];
+    const to = palette[index + 1];
+    return [
+      Math.round(from[0] + (to[0] - from[0]) * fraction),
+      Math.round(from[1] + (to[1] - from[1]) * fraction),
+      Math.round(from[2] + (to[2] - from[2]) * fraction),
+    ];
+  }
+
+  function drawSpectrogram(data, label) {
+    const width = Math.max(320, Math.round(canvas.clientWidth * window.devicePixelRatio));
+    const height = Math.max(260, Math.round(canvas.clientHeight * window.devicePixelRatio));
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+
+    const image = context2d.createImageData(width, height);
+    const frames = data.frames;
+    const minHz = Math.max(MIN_HZ, data.frequencyMinHz);
+    const maxHz = Math.min(MAX_HZ, data.frequencyMaxHz);
+    const ratio = maxHz / minHz;
+
+    for (let y = 0; y < height; y += 1) {
+      const fractionY = y / Math.max(1, height - 1);
+      const frequencyHz = maxHz / Math.pow(ratio, fractionY);
+      const bin = Math.round(frequencyHz / data.binHz) - data.firstBin;
+      for (let x = 0; x < width; x += 1) {
+        const frameIndex = Math.min(frames.length - 1, Math.floor((x / width) * frames.length));
+        const db = frames[frameIndex]?.magnitudesDb[bin] ?? FLOOR_DB;
+        const intensity = spectrogramIntensity(db, FLOOR_DB, CEILING_DB);
+        const [red, green, blue] = heatColor(intensity);
+        const pixel = (y * width + x) * 4;
+        image.data[pixel] = red;
+        image.data[pixel + 1] = green;
+        image.data[pixel + 2] = blue;
+        image.data[pixel + 3] = 255;
+      }
+    }
+    context2d.putImageData(image, 0, 0);
+
+    context2d.fillStyle = 'rgba(0, 0, 0, .58)';
+    context2d.fillRect(8, 8, 92, 72);
+    context2d.fillStyle = '#f3f6f7';
+    context2d.font = '12px system-ui, sans-serif';
+    context2d.fillText('12 кГц', 16, 24);
+    context2d.fillText('2 кГц', 16, Math.round(height * .42));
+    context2d.fillText('500 Гц', 16, Math.round(height * .68));
+    context2d.fillText('50 Гц', 16, height - 12);
+    context2d.fillStyle = 'rgba(0, 0, 0, .62)';
+    context2d.fillRect(width - 172, 8, 164, 25);
+    context2d.fillStyle = '#f3f6f7';
+    context2d.fillText(label, width - 164, 25);
+  }
+
+  function makeSyntheticSignal(kind, durationSeconds = 4) {
+    const length = Math.round(SAMPLE_RATE * durationSeconds);
+    const samples = new Float32Array(length);
+    let phase = 0;
+    const partials = kind === 'reed' ? [0.18, 0.62, 0.4, 0.24, 0.13, 0.08] : [0.55];
+
+    for (let index = 0; index < length; index += 1) {
+      const time = index / SAMPLE_RATE;
+      let fundamentalHz = 440;
+      if (kind === 'gliss') fundamentalHz = 220 * Math.pow(2, time / durationSeconds);
+      if (kind === 'vibrato') fundamentalHz = 440 * Math.pow(2, (22 * Math.sin(2 * Math.PI * 5 * time)) / 1200);
+      if (kind === 'silence') fundamentalHz = 0;
+
+      phase += (2 * Math.PI * fundamentalHz) / SAMPLE_RATE;
+      let value = 0;
+      if (kind !== 'silence') {
+        for (let partial = 0; partial < partials.length; partial += 1) {
+          value += partials[partial] * Math.sin((partial + 1) * phase);
+        }
+      }
+      samples[index] = value;
+    }
+    return samples;
+  }
+
+  function options() {
+    return {
+      windowSize: WINDOW_SIZE,
+      hopSize: HOP_SIZE,
+      minFrequencyHz: MIN_HZ,
+      maxFrequencyHz: MAX_HZ,
+      floorDb: FLOOR_DB,
+      ceilingDb: CEILING_DB,
+      maxFrames: MAX_COLUMNS,
+    };
+  }
+
+  async function stopCapture() {
+    if (captureTimer !== null) window.clearInterval(captureTimer);
+    captureTimer = null;
+    if (mediaStream) mediaStream.getTracks().forEach((track) => track.stop());
+    mediaStream = null;
+    if (audioContext) await audioContext.close().catch(() => {});
+    audioContext = null;
+    liveFrames = [];
+    liveMetadata = null;
+    microphoneButton.disabled = false;
+    generateButton.disabled = false;
+    stopButton.disabled = true;
+  }
+
+  async function generate() {
+    await stopCapture();
+    const kind = signalSelect.value;
+    const samples = makeSyntheticSignal(kind);
+    const data = buildSpectrogram(samples, SAMPLE_RATE, options());
+    if (!data) {
+      status.textContent = 'Недостатньо PCM-даних для повного FFT-вікна.';
+      return;
+    }
+    drawSpectrogram(data, 'СИНТЕТИЧНИЙ СИГНАЛ');
+    status.textContent = 'Синтетичний сценарій · ' + data.frames.length + ' часових кадрів · ' +
+      data.binHz.toFixed(2) + ' Гц на бін · без визначення висоти тону.';
+  }
+
+  async function startMicrophone() {
+    await stopCapture();
+    if (!navigator.mediaDevices?.getUserMedia) {
+      status.textContent = 'Цей браузер не надає getUserMedia. Відкрийте сторінку через localhost або HTTPS.';
+      return;
+    }
+
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+        },
+      });
+      audioContext = new AudioContext();
+      const source = audioContext.createMediaStreamSource(mediaStream);
+      const analyser = audioContext.createAnalyser();
+      analyser.fftSize = WINDOW_SIZE;
+      analyser.smoothingTimeConstant = 0;
+      source.connect(analyser);
+      const pcm = new Float32Array(analyser.fftSize);
+      const startedAt = audioContext.currentTime;
+      const history = [];
+      microphoneButton.disabled = true;
+      generateButton.disabled = true;
+      stopButton.disabled = false;
+      status.textContent = 'Мікрофон активний · аналіз PCM, без pitch detector…';
+
+      captureTimer = window.setInterval(() => {
+        if (!audioContext) return;
+        analyser.getFloatTimeDomainData(pcm);
+        let energy = 0;
+        for (let index = 0; index < pcm.length; index += 1) energy += pcm[index] * pcm[index];
+        const rms = Math.sqrt(energy / pcm.length);
+        const current = buildSpectrogram(pcm, audioContext.sampleRate, {
+          ...options(),
+          hopSize: WINDOW_SIZE,
+          maxFrames: 1,
+        });
+        if (current && current.frames.length > 0) {
+          const frame = {
+            ...current.frames[0],
+            timeSeconds: audioContext.currentTime - startedAt,
+          };
+          history.push(frame);
+          if (history.length > MAX_COLUMNS) history.shift();
+          liveMetadata = current;
+          liveFrames = history;
+          drawSpectrogram({ ...current, frames: history }, 'МІКРОФОН');
+        }
+        status.textContent = rms < 0.002
+          ? 'Мікрофон активний · сигнал нижче порога · RMS ' + rms.toFixed(4) + ' · ' + history.length + ' кадрів'
+          : 'Мікрофон активний · RMS ' + rms.toFixed(4) + ' · ' + history.length + ' кадрів · ' + audioContext.sampleRate + ' Гц';
+      }, 80);
+    } catch (error) {
+      await stopCapture();
+      const message = error instanceof Error ? error.message : String(error);
+      status.textContent = 'Не вдалося відкрити мікрофон: ' + message;
+    }
+  }
+
+  generateButton.addEventListener('click', () => void generate());
+  microphoneButton.addEventListener('click', () => void startMicrophone());
+  stopButton.addEventListener('click', () => {
+    void stopCapture().then(() => { status.textContent = 'Мікрофон зупинено.'; });
+  });
+  window.addEventListener('pagehide', () => void stopCapture());
+
+  void generate();
+</script>
+</body>
+</html>
