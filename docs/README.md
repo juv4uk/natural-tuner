@@ -95,6 +95,7 @@
 | [research/ATLAS-D-ANDES-TANBUR-ADDENDUM.md](research/ATLAS-D-ANDES-TANBUR-ADDENDUM.md) | напрям D — виміри Nasca antaras, парні siku ira–arka та гармоніки/ладки центральноазійського tanbûr |
 | [research/ATLAS-E-ACOUSTICS-DATA.md](research/ATLAS-E-ACOUSTICS-DATA.md) | напрям E — акустика, вимірювання та модель даних |
 | [research/ATLAS-STAGE-1-CHECKS.md](research/ATLAS-STAGE-1-CHECKS.md) | незалежна перевірка числових тверджень етапу 1 |
+| [research/ATLAS-SYNTHESIS.md](research/ATLAS-SYNTHESIS.md) | **синтез: спільні структури й відмінності між культурами** |
 | [PR-OWNERSHIP-AUDIT.md](PR-OWNERSHIP-AUDIT.md) | чотири PR на ту саму функцію і що це блокує |
 | [ECOSYSTEM-REUSE.md](ECOSYSTEM-REUSE.md) | що беремо з інших репозиторіїв |
 
