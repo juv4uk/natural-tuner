@@ -36,3 +36,17 @@ The dedicated `Live audio visualizations` workflow runs two complementary checks
 Both checks are deterministic CI evidence. They are not a substitute for a physical instrument, desktop microphone or Android handset acceptance.
 
 The live loop separates browser paint cadence from audio-analysis cadence: `requestAnimationFrame` reads PCM continuously, while the pitch/FFT analysis is throttled to a monotonic 30 ms gate. `analysisFrameCounter` advances only inside that gate; the autocorrelation and spectrogram intervals are measured in analysed frames, not display frames. This prevents 60/90/120 Hz display refresh rates from starving the spectral history. `tests/ui-contract.test.ts` pins this contract.
+
+## Reading the circular views
+
+- **Polar waveform** unwraps the complete PCM window around the circle. It can show a signal without a pitch lock, but it does not identify the note.
+- **Phase-locked waveform** folds the samples onto one period using the current confident tracker estimate and absolute capture time. A steady note should hold its shape and orientation across adjacent windows.
+- **Phase portrait** plots a sample against a quarter-period-delayed sample. The delay is calculated from the actual capture sample rate, not an assumed 48 kHz.
+
+All three circular views are peak-normalised for shape comparison. They intentionally do not distinguish octave: a 220 Hz and a 440 Hz tone can have the same one-period shape. Use the measured-pitch readout or pitch-history graph for note and octave information. With no confident pitch reading, phase-locked modes show no trace rather than inventing A4.
+
+## Capture cadence and bounded work
+
+The shared microphone path reads PCM once per animation frame. Pitch analysis is throttled to its existing analysis cadence; the time-frequency history is sampled on its own 100 ms clock so it continues to advance independently of pitch-detector confidence. The spectrogram retains at most 144 columns and the canvas adapter scales a low-resolution raster instead of allocating a full display-sized pixel buffer on every update.
+
+These are deterministic design limits, not device performance claims. A physical instrument, desktop microphone and Android handset still need manual acceptance for phase stability, audio-route lifecycle, latency and frame rate.
