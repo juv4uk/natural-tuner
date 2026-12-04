@@ -869,7 +869,7 @@ function renderDialProfile() {
   }
 
   dialDescription.textContent =
-    `Повна октава ${profile.tonicLabel}–${profile.tonicLabel}×2 профілю ${profile.name}. ${profile.tonicLabel} = ${formatHz(dialReferenceC4Hz, 3)} Hz, октава вище = ${formatHz(dialReferenceC4Hz * 2, 3)} Hz. Нотні мітки розташовані за частотами активного профілю, не рівномірними півтонами.`;
+    `Повна октава ${profile.tonicLabel}–${profile.tonicLabel}×2 профілю ${profile.name}. ${profile.tonicLabel} = ${formatHz(dialReferenceC4Hz, 3)} Hz, октава вище = ${formatHz(dialReferenceC4Hz * 2, 3)} Hz. Нотні мітки розташовані за частотами активного профілю, не рівномірними півтонами. Слід показує виміряну висоту за останні пʼять секунд: кут відповідає частоті, радіус — давності, колір — відхиленню від активної цілі в момент виміру. Розриви означають пропуск сигналу або перехід октави.`;
   highlightDialTarget();
   syncDialTabStop();
   renderPitchHistory();
