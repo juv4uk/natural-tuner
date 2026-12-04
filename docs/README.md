@@ -48,6 +48,7 @@
 | [JAPANESE-TUNING.md](JAPANESE-TUNING.md) | **японське кото: десять настроїв, піфагорійський півтон** |
 | [KOREAN-TUNING.md](KOREAN-TUNING.md) | **корейський sanjo: виміряні пари jing–ttang, nong-hyun і джерельні обмеження** |
 | [THEORY-VS-MEASUREMENT.md](THEORY-VS-MEASUREMENT.md) | **зведення: теорія проти вимірювання в п'яти традиціях** |
+| [AFRICAN-TUNING.md](AFRICAN-TUNING.md) | **африканські рівнокрокові строї: одна шкала на двох континентах** |
 | [INDIAN_BANSURI_HYBRID_RESEARCH.md](INDIAN_BANSURI_HYBRID_RESEARCH.md) | гібрид бансурі й тростини |
 | [INTERVAL_COMPARISON.md](INTERVAL_COMPARISON.md) · [CHORD_HARMONICS.md](CHORD_HARMONICS.md) | інтервали й обертони акорду |
 | [SCALE-STEPS.md](SCALE-STEPS.md) | кроки звукоряду |
