@@ -2,7 +2,7 @@
 
 <!-- SPDX-License-Identifier: SEE LICENSE IN LICENSE -->
 
-**Сторінка:** `prototypes/atlas.html` — відкривається як файл, без збірки.
+**Сторінка:** `prototypes/atlas.html` — відкривається як самодостатній файл і входить до Pages-збірки за адресою [juv4uk.github.io/natural-tuner/prototypes/atlas.html](https://juv4uk.github.io/natural-tuner/prototypes/atlas.html). Це дослідницький переглядач, не production-екран і не має посилання в основному UI.
 
 Дослідження дало вісім карток у коді, але побачити їх було ніде. Ця сторінка показує корпус як **коло інтервалів**: кожне коло — одна октава, 1200 центів, точка — ступінь системи.
 
