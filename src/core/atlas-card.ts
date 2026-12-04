@@ -46,6 +46,8 @@ export interface AtlasSource {
   kind: 'primary' | 'peer-reviewed' | 'specialist' | 'institutional' | 'measurement' | 'other';
   citation: string;
   locator?: string;
+  /** DOI або інший постійний ідентифікатор, якщо джерело його має. */
+  doi?: string;
   /** Що саме джерело підтверджує. Без цього посилання стає мертвим. */
   supports: string;
 }
