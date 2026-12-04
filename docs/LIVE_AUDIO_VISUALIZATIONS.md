@@ -43,8 +43,8 @@ microphone acceptance, and mobile frame-rate/latency still need measurement on d
 
 The dedicated `Live audio visualizations` workflow runs two complementary checks:
 
-- `scripts/live-audio-visualizations-smoke.mjs` drives the existing capture path with Chromium's fake microphone, checks live pitch-history samples, the three oscillogram modes, visible spectrogram history, responsive layouts and Stop/reset behaviour.
-- `npm run spectrogram:smoke` feeds synthetic 440/880 Hz spectra through the canonical `computeSpectrum → pushSpectrum → renderSpectrogram` path and writes a PNG proof alongside the browser screenshots.
+- `scripts/live-audio-visualizations-smoke.mjs` drives the existing capture path with Chromium's fake microphone tuned to the project's A4 = 432 Hz reference (with an 864 Hz second harmonic), checks that the measured fundamental is actually 432 Hz, then verifies silence handling, the three oscillogram modes, visible spectrogram history, responsive layouts and Stop/reset behaviour.
+- `npm run spectrogram:smoke` feeds synthetic 432/864 Hz spectra through the canonical `computeSpectrum → pushSpectrum → renderSpectrogram` path and writes a PNG proof alongside the browser screenshots.
 
 Both checks are deterministic CI evidence. They are not a substitute for a physical instrument, desktop microphone or Android handset acceptance.
 
