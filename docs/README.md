@@ -124,6 +124,7 @@
 | [research/ATLAS-E-CSV-MIGRATION-PREVIEW.md](research/ATLAS-E-CSV-MIGRATION-PREVIEW.md) | напрям E — read-only аудит двох CSV, числова узгодженість і межі майбутньої міграції |
 | [research/BANSURI-SA-CONVENTION.md](research/BANSURI-SA-CONVENTION.md) | бансурі: де насправді Sa і чому це плутає аплікатуру |
 | [research/ATLAS-CARDS.md](research/ATLAS-CARDS.md) | атлас: перший корпус карток — п'ять систем із перевіркою |
+| [research/ATLAS-PAGE.md](research/ATLAS-PAGE.md) | атлас: сторінка-візуалізація корпусу на колі інтервалів |
 | [research/THUMB-HOLES-RESEARCH.md](research/THUMB-HOLES-RESEARCH.md) | задні отвори: зібрана підстава |
 | [research/THUMB-HOLE-ACOUSTICS.md](research/THUMB-HOLE-ACOUSTICS.md) | акустика одного заднього отвору |
 | [CIRCULAR_WAVEFORM_AGENT2_AUDIT.md](https://github.com/juv4uk/natural-tuner/blob/research/circular-waveform-current-main-2026-12-03/docs/research/CIRCULAR_WAVEFORM_AGENT2_AUDIT.md) | аудит PCM-обробки та обмежень |
