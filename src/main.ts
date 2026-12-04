@@ -192,7 +192,6 @@ const audioStatus = byId<HTMLSpanElement>('audio-status');
 const connectionStatus = byId<HTMLElement>('connection-status');
 const measuredFrequency = byId<HTMLDivElement>('measured-frequency');
 const measuredNote = byId<HTMLDivElement>('measured-note');
-const detectedNote = byId<HTMLDivElement>('detected-note');
 const swaraLine = byId<HTMLDivElement>('swara-readout');
 const centsValue = byId<HTMLElement>('cents-value');
 const pitchAnnouncementRegion = byId<HTMLParagraphElement>('pitch-announcement');
@@ -1047,7 +1046,6 @@ function renderPitch(frequencyHz: number | null) {
     measuredFrequency.innerHTML = '—.— <small>Hz</small>';
     measuredNote.textContent = 'Очікування сигналу';
     measuredNote.classList.remove('is-out-of-profile');
-    detectedNote.textContent = '';
   swaraLine.textContent = '';
     centsValue.textContent = '—';
     lastAnnouncedPitch = null;
@@ -1077,8 +1075,8 @@ function renderPitch(frequencyHz: number | null) {
       ? ` · октава ${match.octaveShift > 0 ? '+' : ''}${match.octaveShift}`
       : '';
   measuredNote.textContent = outOfProfile
-    ? `Поза профілем · найближчий ${reference.label} ${formatCents(cents)}¢`
-    : `Ціль ${reference.label} · ${formatHz(targetHz, 3)} Hz${octaveNote}`;
+    ? `Поза профілем · найближча ціль ${reference.label}`
+    : `Ціль ${reference.label}${octaveNote}`;
   measuredNote.classList.toggle('is-out-of-profile', outOfProfile);
   centsValue.textContent = `${formatCents(cents)}¢`;
 
@@ -1096,7 +1094,6 @@ function renderPitch(frequencyHz: number | null) {
 
   const tempered = nearestEqualTemperedPitch(frequencyHz, profile.referenceFrequencyHz);
   dialNote.textContent = tempered.label;
-  detectedNote.textContent = `12-TET: ${tempered.label} ${formatCents(tempered.cents)}¢ · ${reference.label} ${formatCents(cents)}¢`;
 
   // Свара-відлік: для індійських профілів — назва ступеня й регістр відносно
   // Са, бо «F♯4» гравцеві нічого не каже. Для західних профілів рядок
