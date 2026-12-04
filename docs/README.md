@@ -105,7 +105,8 @@
 | Документ | Що всередині |
 | :--- | :--- |
 | [research/GLOBAL_RESEARCH_COORDINATION.md](research/GLOBAL_RESEARCH_COORDINATION.md) | координація глобальної програми та статус п'яти дослідницьких потоків |
-| [research/MATHEMATICAL_MUSIC_RELATIONS.md](research/MATHEMATICAL_MUSIC_RELATIONS.md) | раціональні відношення, prime limits, коми й ірраціональні темперації |
+| [research/MATHEMATICAL_FOUNDATIONS.md](research/MATHEMATICAL_FOUNDATIONS.md) | навчальний вступ: базові формули, контрольні дроби, prime limits і коми |
+| [research/MATHEMATICAL_MUSIC_RELATIONS.md](research/MATHEMATICAL_MUSIC_RELATIONS.md) | розгорнута математична карта: відношення між ступенями, точна арифметика й класи систем |
 | [research/CHINESE_MUSIC_MATHEMATICS.md](research/CHINESE_MUSIC_MATHEMATICS.md) | 12 люй, sanfen sunyi, п'ять ступенів і Чжу Цзайюй |
 | [research/GLOBAL_TRADITIONS_SURVEY.md](research/GLOBAL_TRADITIONS_SURVEY.md) | Індія, арабські maqāmāt, турецькі makam, gamelan, Африка та Японія |
 | [research/ACOUSTICS_AND_DATA_ARCHITECTURE.md](research/ACOUSTICS_AND_DATA_ARCHITECTURE.md) | акустичні спостереження, pitch contour, ансамблеве биття та модель даних |
