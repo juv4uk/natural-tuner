@@ -48,7 +48,7 @@ describe('computeSpectrogramFrame', () => {
     expect(peakNear(loud!, 440) - peakNear(quiet!, 440)).toBeCloseTo(20, 0);
   });
 
-  it('keeps a DC offset out of the displayed bins', () => {
+  it('removes a DC offset before the Hann window', () => {
     const frame = computeSpectrogramFrame(tone(440, 0.5, 0.4), SAMPLE_RATE, 0);
     expect(frame).not.toBeNull();
     expect(peakNear(frame!, 440)).toBeGreaterThan(-8);
@@ -64,7 +64,7 @@ describe('computeSpectrogramFrame', () => {
   it('returns null for an unusable PCM window and rejects invalid display settings', () => {
     expect(computeSpectrogramFrame(new Float32Array(256), SAMPLE_RATE, 0)).toBeNull();
     expect(computeSpectrogramFrame(tone(440), 0, 0)).toBeNull();
-    expect(computeSpectrogramFrame(tone(440), SAMPLE_RATE, 0, { floorDb: 0 })).toBeNull();
+    expect(() => computeSpectrogramFrame(tone(440), SAMPLE_RATE, 0, { floorDb: 0 })).toThrow(RangeError);
   });
 
   it('rejects timestamps and non-finite samples rather than poisoning the FFT', () => {
