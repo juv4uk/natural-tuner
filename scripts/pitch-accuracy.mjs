@@ -164,6 +164,8 @@ for (const target of TARGETS) {
       note: document.querySelector('#measured-note')?.textContent ?? '',
       cents: document.querySelector('#cents-value')?.textContent ?? '',
     }));
+    check(!readout.cents.includes('¢'),
+      target.label + ': cents value must not duplicate the unit already shown below the SVG indicator (' + readout.cents + ')');
 
     // Беремо МЕДІАНУ трьох відліків, а не останній: один випадковий кадр може
     // припасти на перехідний процес, і тоді перевірка падає не через дефект, а
