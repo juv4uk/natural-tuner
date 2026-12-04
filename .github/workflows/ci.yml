@@ -11,11 +11,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Validate release version and Android update code
+        run: node scripts/verify-release-version.mjs
       - run: npm test
       - run: npm run build
       - run: npm run build:pages
