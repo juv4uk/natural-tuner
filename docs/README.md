@@ -68,7 +68,9 @@
 | [RADIAL_PITCH_HISTORY.md](RADIAL_PITCH_HISTORY.md) | радіальна історія висоти, геометрія сліду та розриви сигналу |
 | [HOLD_RING_LIVE_INTEGRATION.md](HOLD_RING_LIVE_INTEGRATION.md) | кільце утримання, часовий відсоток і межі live-адаптера |
 | [CIRCULAR_WAVEFORM_RESEARCH.md](CIRCULAR_WAVEFORM_RESEARCH.md) | кругова осцилограма (режим B) |
-| [../waveform-lab.html](../waveform-lab.html) | жива сторінка «Форми звуку»: графік висоти, кругова осцилограма, спектрограма |
+| [../waveform-lab.html](../waveform-lab.html) | **робоча** сторінка «Форми звуку»: графік висоти, кругова осцилограма, спектрограма |
+| [../prototypes/sound-views.html](../prototypes/sound-views.html) | прототип тих самих трьох подань (дизайн-джерело) |
+| [SOUND_VIEWS.md](SOUND_VIEWS.md) | опис трьох подань і дизайн-рішення |
 | [ALT_VISUAL_MODES.md](ALT_VISUAL_MODES.md) · [VISUAL_MODES_COMPARISON.md](VISUAL_MODES_COMPARISON.md) | альтернативні режими й порівняння |
 | [STROBE.md](STROBE.md) | стробо-показ: принцип і межі |
 | [SCREENSHOTS.md](SCREENSHOTS.md) | скриншоти й перевірка циферблата |
