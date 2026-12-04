@@ -1,0 +1,32 @@
+name: Spectrogram lab
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  spectrogram-lab:
+    if: ${{ github.head_ref == 'feat/spectrogram-time-frequency-lab-2026-12-04' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm run build:pages
+      - run: npm run spectrogram:smoke
+      - name: Зберегти скриншоти спектрограми
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spectrogram-lab
+          path: .spectrogram-smoke/
+          include-hidden-files: true
+          if-no-files-found: warn
