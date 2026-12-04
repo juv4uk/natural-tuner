@@ -102,7 +102,7 @@ open_questions:
 
 | Напрям | Тема | Документ |
 | :--- | :--- | :--- |
-| **A** | математичні основи: відношення, prime limits, коми, темперації | `ATLAS-A-MATHEMATICS.md` |
+| **A** | математичні основи: відношення, prime limits, коми, темперації | [ATLAS-A-MATEMATICAL-FOUNDATIONS.md](ATLAS-A-MATEMATICAL-FOUNDATIONS.md) — короткий чинний огляд у main; детальне розширення в PR #354 потребує узгодження |
 | **B** | індійські системи: шруті, sa, raga | `ATLAS-B-INDIA.md` |
 | **C** | китайська музична математика: люй, сань фень сунь ї, Чжу Цзайюй | `ATLAS-C-CHINA.md` |
 | **D** | інші традиції: maqam, makam, dastgah, гамелан, Африка, Америка, Азія | `ATLAS-D-WORLD.md` |
