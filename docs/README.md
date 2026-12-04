@@ -96,6 +96,8 @@
 | [CIRCULAR_WAVEFORM_AGENT2_RESEARCH.md](https://github.com/juv4uk/natural-tuner/blob/research/circular-waveform-current-main-2026-12-03/docs/research/CIRCULAR_WAVEFORM_AGENT2_RESEARCH.md) | дослідження трьох кругових режимів |
 | [CIRCULAR_WAVEFORM_CANONICAL_MATRIX.md](https://github.com/juv4uk/natural-tuner/blob/research/circular-waveform-current-main-2026-12-03/docs/research/CIRCULAR_WAVEFORM_CANONICAL_MATRIX.md) | матриця канонічних сценаріїв і перевірок |
 
+| [LIVE_AUDIO_VISUALIZATIONS.md](LIVE_AUDIO_VISUALIZATIONS.md) | live-кругова осцилограма та часо-частотна спектрограма |
+
 ## Дані
 
 - [data/nat-tuning-table.csv](data/nat-tuning-table.csv) — 13 нот, 10 октав, база A4 = 432
