@@ -132,6 +132,11 @@ try {
   const page = await browser.newPage();
   await page.setViewport({ width: 1280, height: 900 });
   const errors = [];
+  // Emulate Android WebViews that do not implement Array.prototype.at.
+  // The microphone start path must still initialise and analyse a synthetic input.
+  await page.evaluateOnNewDocument(() => {
+    Array.prototype.at = undefined;
+  });
   page.on('pageerror', (error) => errors.push(String(error)));
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
