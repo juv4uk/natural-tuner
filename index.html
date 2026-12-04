@@ -22,7 +22,7 @@
           <span class="brand-mark">N</span>
           <span>Natural Tuner</span>
         </a>
-        <div class="topbar-meta"><span id="connection-status" class="connection-status" role="status" aria-live="polite">Онлайн</span><span class="version">prototype 0.6.1</span></div>
+        <div class="topbar-meta"><span id="connection-status" class="connection-status" role="status" aria-live="polite">Онлайн</span><span class="version">prototype 0.6.2</span></div>
       </header>
       <main class="layout">
         <section class="intro">
@@ -252,6 +252,13 @@
               >
                 <title id="pitch-dial-title">Кругова карта натурального строю</title>
                 <desc id="dial-description">Повне коло від C4 до C5. Положення нот визначаються частотними відношеннями активного профілю.</desc>
+                <defs>
+                  <radialGradient id="dial-center-gradient" cx="50%" cy="44%" r="66%">
+                    <stop offset="0%" stop-color="#22323c" />
+                    <stop offset="82%" stop-color="#18242e" />
+                    <stop offset="100%" stop-color="#13202a" />
+                  </radialGradient>
+                </defs>
                 <circle class="dial-ring dial-ring-outer" cx="180" cy="180" r="154" />
                 <circle class="dial-ring dial-ring-inner" cx="180" cy="180" r="132" />
                 <g id="dial-ticks" aria-hidden="true"></g>
@@ -261,11 +268,14 @@
                   <path id="pitch-history-off" class="pitch-history-path is-off" />
                   <circle id="pitch-history-latest" class="pitch-history-latest" r="3.8" visibility="hidden">
                     <title id="pitch-history-latest-title">Останній вимір висоти</title>
-                  </circle>
+            <g class="dial-center" aria-hidden="true">
+                  <circle class="dial-center-disc" cx="180" cy="180" r="124" />
+                  <text id="dial-note" class="dial-note" x="180" y="180"
+                    text-anchor="middle" dominant-baseline="middle">—</text>
                 </g>
-                <g id="dial-note-markers"></g>
-                <g id="dial-needle" class="dial-needle" aria-hidden="true">
-                  <line class="dial-needle-line" x1="180" y1="180" x2="180" y2="38" />
+              </svg>
+            </div>
+                             <line class="dial-needle-line" x1="180" y1="180" x2="180" y2="38" />
                   <circle class="dial-needle-hub" cx="180" cy="180" r="8" />
                 </g>
               </svg>
@@ -792,7 +802,7 @@
           <div id="measurement-log" class="log-empty">Після запуску мікрофона тут з'являться вимірювання.</div>
         </section>
         <footer class="footer">
-          <span>Natural Tuner · 0.6.1</span>
+          <span>Natural Tuner · 0.6.2</span>
           <span>Показання — вимірювання, не автоматична корекція звуку.</span>
         </footer>
       </main>
