@@ -18,6 +18,7 @@
 | [AIR_COLUMN_MEASUREMENT.md](AIR_COLUMN_MEASUREMENT.md) | вимірювання повітряного стовпа |
 | [BEATING_AND_WOLF_MAP.md](BEATING_AND_WOLF_MAP.md) | биття й вовки |
 | [ATLAS_DATA_MODEL.md](ATLAS_DATA_MODEL.md) | формат каталогу ладів: відношення, опора, докази |
+| [ATLAS-COMPARISON.md](ATLAS-COMPARISON.md) | що спільного між традиціями: пораховано |
 | [ERIK-THE-FLUTEMAKER.md](ERIK-THE-FLUTEMAKER.md) | корпус Еріка: аплікатура бансурі плюс саксофонний мундштук |
 | [BANSAX.md](BANSAX.md) · [BANSAX_RESEARCH.md](BANSAX_RESEARCH.md) | конструкція й дослідження бансакса |
 | [CHALUMEAU.md](CHALUMEAU.md) | шалюмо, зафун і бансакс: один акустичний клас |
