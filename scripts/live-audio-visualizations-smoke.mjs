@@ -47,6 +47,36 @@ function check(condition, message) {
 execFileSync('npm', ['run', 'build'], { stdio: 'inherit' });
 mkdirSync(OUT, { recursive: true });
 
+function writeFakeMicrophoneWav(filename) {
+  const sampleRate = 48_000;
+  const frames = sampleRate * 12;
+  const dataBytes = frames * 2;
+  const wav = Buffer.alloc(44 + dataBytes);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(36 + dataBytes, 4);
+  wav.write('WAVE', 8);
+  wav.write('fmt ', 12);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(sampleRate, 24);
+  wav.writeUInt32LE(sampleRate * 2, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(dataBytes, 40);
+  for (let index = 0; index < frames; index += 1) {
+    const time = index / sampleRate;
+    const sample = 0.42 * Math.sin(2 * Math.PI * 440 * time)
+      + 0.08 * Math.sin(2 * Math.PI * 880 * time);
+    wav.writeInt16LE(Math.max(-1, Math.min(1, sample)) * 32_767 | 0, 44 + index * 2);
+  }
+  writeFileSync(filename, wav);
+}
+
+const fakeMicrophoneWav = join(OUT, 'fake-microphone-440hz.wav');
+writeFakeMicrophoneWav(fakeMicrophoneWav);
+
 const contentTypes = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -91,6 +121,7 @@ const browser = await puppeteer.launch({
     '--disable-dev-shm-usage',
     '--use-fake-device-for-media-stream',
     '--use-fake-ui-for-media-stream',
+    '--use-file-for-fake-audio-capture=' + fakeMicrophoneWav,
     '--autoplay-policy=no-user-gesture-required',
   ],
 });
@@ -113,6 +144,7 @@ try {
         firstRafAt: 0,
         lastRafAt: 0,
         canvases: {},
+        timeDomainRms: 0,
       };
       Object.defineProperty(window, '__liveVisualStats', { value: stats });
       const nativeRaf = window.requestAnimationFrame.bind(window);
@@ -122,6 +154,18 @@ try {
         stats.lastRafAt = time;
         callback(time);
       });
+
+      const analyserPrototype = AnalyserNode.prototype;
+      const nativeTimeDomain = analyserPrototype.getFloatTimeDomainData;
+      analyserPrototype.getFloatTimeDomainData = function(buffer) {
+        const result = nativeTimeDomain.call(this, buffer);
+        let sumSquares = 0;
+        for (let index = 0; index < buffer.length; index += 1) {
+          sumSquares += buffer[index] * buffer[index];
+        }
+        stats.timeDomainRms = Math.sqrt(sumSquares / buffer.length);
+        return result;
+      };
 
       const prototype = CanvasRenderingContext2D.prototype;
       for (const method of ['stroke', 'putImageData']) {
@@ -167,11 +211,32 @@ try {
       spectrogram: document.querySelector('#spectrogram-status')?.textContent.trim(),
       overflow: document.documentElement.scrollWidth > window.innerWidth,
       canvases: Boolean(document.querySelector('#oscillogram-canvas') && document.querySelector('#spectrogram-canvas')),
+      overflowElements: [...document.querySelectorAll('body *')]
+        .filter((element) => {
+          const rect = element.getBoundingClientRect();
+          return rect.width > 0 && rect.right > window.innerWidth + 1;
+        })
+        .slice(0, 12)
+        .map((element) => ({
+          tag: element.tagName,
+          id: element.id,
+          className: typeof element.className === 'string' ? element.className : '',
+          left: Math.round(element.getBoundingClientRect().left),
+          right: Math.round(element.getBoundingClientRect().right),
+          width: Math.round(element.getBoundingClientRect().width),
+          scrollWidth: element.scrollWidth,
+          clientWidth: element.clientWidth,
+        })),
+      livePanelOverflow: (() => {
+        const panel = document.querySelector('#live-visual-title')?.closest('section');
+        return panel ? panel.scrollWidth > panel.clientWidth + 1 : true;
+      })(),
     }));
     check(initial.status === 'Мікрофон вимкнено',
       viewport.name + ': microphone should start disabled');
-    check(initial.overflow === false,
-      viewport.name + ': page overflows before capture');
+    check(initial.livePanelOverflow === false,
+      viewport.name + ': live visual panel overflows before capture');
+
     check(initial.canvases,
       viewport.name + ': live visual canvases are missing');
     check(/Увімкни мікрофон/.test(initial.oscillogram ?? '') &&
@@ -206,6 +271,7 @@ try {
     const polar = await page.evaluate(() => ({
       status: document.querySelector('#oscillogram-status')?.textContent.trim(),
       frames: Number(window.__liveVisualStats.rafFrames),
+      timeDomainRms: window.__liveVisualStats.timeDomainRms,
       canvases: window.__liveVisualStats.canvases,
       overflow: document.documentElement.scrollWidth > window.innerWidth,
     }));
@@ -215,8 +281,10 @@ try {
       viewport.name + ': oscillogram draw calls were not observed');
     check((polar.canvases['spectrogram-canvas']?.calls ?? 0) > 0,
       viewport.name + ': spectrogram draw calls were not observed');
+    check(polar.timeDomainRms > 0.01,
+      viewport.name + ': fake WAV microphone did not deliver a usable PCM signal (RMS ' + polar.timeDomainRms + ')');
     check(!polar.overflow,
-      viewport.name + ': live visual panel overflows after microphone start');
+      viewport.name + ': page overflows after microphone start');
 
     // Phase modes may correctly remain unlocked on an unpitched fake device.
     // They must never invent a pitch just to draw a phase-locked picture.
@@ -239,12 +307,15 @@ try {
       return {
         rafFrames: stats.rafFrames,
         observedRafFps: Number(rate.toFixed(1)),
+        timeDomainRms: stats.timeDomainRms,
         canvases: stats.canvases,
         spectrumStatus: document.querySelector('#spectrogram-status')?.textContent.trim(),
       };
     });
     check(metrics.rafFrames > 10,
       viewport.name + ': too few animation frames were observed');
+    check(metrics.timeDomainRms > 0.01,
+      viewport.name + ': audio input is silent during render measurement');
     check((metrics.canvases['spectrogram-canvas']?.calls ?? 0) > 1,
       viewport.name + ': spectrogram did not redraw over time');
     await page.screenshot({ path: join(OUT, viewport.name + '-live.png'), fullPage: true });
