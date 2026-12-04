@@ -231,8 +231,9 @@ if (process.argv.includes('--assert')) {
     const where = entry.viewport;
     if (!entry.dialPresent) failures.push(`${where}: the dial is missing from the page`);
     if (!entry.square) failures.push(`${where}: the dial is ${entry.width}x${entry.height}, not a circle`);
-    if (!entry.centreDiscPresent || !entry.centreDiscSquare || entry.centreDiscRadius !== 124) {
-      failures.push(`${where}: the centre disc is missing or not a 124-unit SVG circle`);
+    if (!entry.centreDiscPresent || !entry.centreDiscSquare
+      || entry.centreDiscRadius <= 84 || entry.centreDiscRadius >= 104) {
+      failures.push(`${where}: the centre disc must be a compact circle that stays clear of the radial history track (84 < r < 104)`);
     }
     if (!entry.centreFrequencyIsCentered) {
       failures.push(`${where}: the centre must contain the measured frequency at (180, 202)`);
