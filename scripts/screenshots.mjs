@@ -150,6 +150,9 @@ try {
       if (!stage) return { dialPresent: false };
       const box = stage.getBoundingClientRect();
       const noteLabel = stage.querySelector('.dial-note-label');
+      const centreDisc = stage.querySelector('.dial-center-disc');
+      const centreBounds = centreDisc?.getBBox();
+      const centreNote = stage.querySelector('.dial-center #dial-note');
       return {
         dialPresent: true,
         noteLabelFontSize: noteLabel
@@ -157,8 +160,16 @@ try {
           : 0,
         width: Math.round(box.width),
         height: Math.round(box.height),
-        // Acceptance criterion 6: the circle stays a circle on a narrow screen.
+        // The outer dial and its SVG centre must both remain true circles.
         square: Math.abs(box.width - box.height) <= 1,
+        centreDiscPresent: Boolean(centreDisc),
+        centreDiscSquare: Boolean(centreBounds)
+          && Math.abs(centreBounds.width - centreBounds.height) <= 0.01,
+        centreDiscRadius: Number(centreDisc?.getAttribute('r') ?? 0),
+        centreNoteIsSingleLabel: Boolean(centreNote)
+          && centreNote.tagName.toLowerCase() === 'text'
+          && centreNote.getAttribute('x') === '180'
+          && centreNote.getAttribute('y') === '180',
         markers: document.querySelectorAll('.dial-note-dot').length,
         labels: [...document.querySelectorAll('.dial-note-label')].map((el) =>
           el.textContent.trim(),
@@ -204,6 +215,12 @@ if (process.argv.includes('--assert')) {
     const where = entry.viewport;
     if (!entry.dialPresent) failures.push(`${where}: the dial is missing from the page`);
     if (!entry.square) failures.push(`${where}: the dial is ${entry.width}x${entry.height}, not a circle`);
+    if (!entry.centreDiscPresent || !entry.centreDiscSquare || entry.centreDiscRadius !== 124) {
+      failures.push(`${where}: the centre disc is missing or not a 124-unit SVG circle`);
+    }
+    if (!entry.centreNoteIsSingleLabel) {
+      failures.push(`${where}: the centre must contain one note label at (180, 180)`);
+    }
     if (entry.markers !== 12) failures.push(`${where}: expected 12 chromatic markers, found ${entry.markers}`);
     const minimumLabelSize = where === 'mobile' ? 14 : 16;
     if (entry.noteLabelFontSize < minimumLabelSize) {
