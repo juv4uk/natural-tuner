@@ -67,12 +67,10 @@ function writeFakeMicrophoneWav(filename) {
   wav.writeUInt32LE(dataBytes, 40);
   for (let index = 0; index < frames; index += 1) {
     const time = index / sampleRate;
-    // Three seconds of the harmonic tone, then three seconds of true digital
-    // silence, then two seconds of tone. This proves the waterfall keeps advancing
-    // when the pitch tracker has no confident f0; silence must not freeze time.
-    const phase = time % 8;
-    const silent = phase >= 3 && phase < 6;
-    const sample = silent ? 0 : (
+    // Keep the fixture continuously voiced. The test injects a deterministic
+    // silence transition into the analyser after a fixed number of PCM reads below;
+    // relying on the WAV playback clock made parallel viewport runs race each other.
+    const sample = (
       0.42 * Math.sin(2 * Math.PI * 440 * time)
       + 0.08 * Math.sin(2 * Math.PI * 880 * time)
     );
@@ -176,6 +174,13 @@ try {
       analyserPrototype.getFloatTimeDomainData = function(buffer) {
         stats.timeDomainReads += 1;
         const result = nativeTimeDomain.call(this, buffer);
+        // Inject silence only after the UI has had ample time to lock onto 440 Hz.
+        // This is deliberately per-page and read-count based: all viewport runs get
+        // the same voiced -> silent transition regardless of browser scheduling.
+        if (stats.timeDomainReads >= 600) {
+          buffer.fill(0);
+          stats.silenceInjected = true;
+        }
         let sumSquares = 0;
         for (let index = 0; index < buffer.length; index += 1) {
           sumSquares += buffer[index] * buffer[index];
