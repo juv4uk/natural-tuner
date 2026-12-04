@@ -36,6 +36,15 @@ describe('Android Capacitor toolchain', () => {
     expect(versionName).toBe(packageJson.version);
   });
 
+  it('increments Android versionCode beyond the last published APK', () => {
+    // The published v0.5.5 APK used versionCode 7; Android updates must be monotonic.
+    const lastPublishedVersionCode = 7;
+    const versionCode = Number(androidBuild.match(/versionCode\s+(\d+)/u)?.[1]);
+
+    expect(Number.isSafeInteger(versionCode)).toBe(true);
+    expect(versionCode).toBeGreaterThan(lastPublishedVersionCode);
+  });
+
   it('provides working scripts for sync, open and a cross-platform debug build', () => {
     expect(packageJson.scripts['cap:sync']).toBe('npm run build && cap sync android');
     expect(packageJson.scripts['cap:open']).toBe('cap open android');
