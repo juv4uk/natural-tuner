@@ -15,11 +15,11 @@ Natural Tuner досліджує числа, їхні властивості т�
 
 | Потік | Предмет | Стан першого циклу | Основний документ |
 |---|---|---|---|
-| A | Математика відношень і темперацій | Короткий вступ і порівняльна карта сформовані; точні обчислення, скрипт і тести ведуться окремо | [MATHEMATICAL_FOUNDATIONS.md](MATHEMATICAL_FOUNDATIONS.md) · [MATHEMATICAL_MUSIC_RELATIONS.md](MATHEMATICAL_MUSIC_RELATIONS.md) · [PR #352](https://github.com/juv4uk/natural-tuner/pull/352) |
-| B | Індійська музика та śruti | Аудит наявного корпусу; наступний крок — перевірка першоджерел і окремий Carnatic корпус | [INDIAN_SYSTEMS_AUDIT.md](INDIAN_SYSTEMS_AUDIT.md) · [SHRUTI-22-REFERENCE.md](../SHRUTI-22-REFERENCE.md) |
-| C | Китайська музична математика | Огляд сформовано; точні 12 люй, 3-limit та тринадцяту генерацію обчислено в main через PR #355; виміри bianzhong ще відкриті | [CHINESE_MUSIC_MATHEMATICS.md](CHINESE_MUSIC_MATHEMATICS.md) · [ATLAS-C-CHINESE-PITCH-MATHEMATICS.md](ATLAS-C-CHINESE-PITCH-MATHEMATICS.md) · [scripts/atlas-lu.ts](../../scripts/atlas-lu.ts) |
-| D | Інші музичні традиції | Порівняльна карта + окремі кейси; прогалини явно позначені | [GLOBAL_TRADITIONS_SURVEY.md](GLOBAL_TRADITIONS_SURVEY.md) · [WORLD_TUNING_CASE_STUDIES.md](WORLD_TUNING_CASE_STUDIES.md) |
-| E | Акустика та модель даних | Канонічна документальна модель картки є в main (PR #351), але runtime AtlasCard ще не має typed practice/acoustics, перевірки safe integers і скорочення дробів; окремо описано протокол акустичних спостережень | [ATLAS_DATA_MODEL.md](../ATLAS_DATA_MODEL.md) · [ACOUSTICS_AND_DATA_ARCHITECTURE.md](ACOUSTICS_AND_DATA_ARCHITECTURE.md) · [ACOUSTICS_AND_DATA_MODEL.md](ACOUSTICS_AND_DATA_MODEL.md) |
+| A | Математика відношень і темперацій | Повний звіт напряму A та незалежна перевірка чисел; кодові перевірки — у PR #352 | [ATLAS-A-MATHEMATICS.md](ATLAS-A-MATHEMATICS.md) · [MATHEMATICAL_FOUNDATIONS.md](MATHEMATICAL_FOUNDATIONS.md) · [MATHEMATICAL_MUSIC_RELATIONS.md](MATHEMATICAL_MUSIC_RELATIONS.md) · [ATLAS-STAGE-1-CHECKS.md](ATLAS-STAGE-1-CHECKS.md) · [PR #352](https://github.com/juv4uk/natural-tuner/pull/352) |
+| B | Індійська музика та śruti | Розгорнутий огляд конкуруючих реконструкцій, історії й практики; джерельні прогалини збережено | [ATLAS-B-INDIA.md](ATLAS-B-INDIA.md) · [INDIAN_SYSTEMS_AUDIT.md](INDIAN_SYSTEMS_AUDIT.md) · [SHRUTI-22-REFERENCE.md](../SHRUTI-22-REFERENCE.md) |
+| C | Китайська музична математика | Повний звіт про 12 люй, 3-limit, 五聲, 旋宮, Чжу Цзайюй та інструменти; незалежно перевірені 12 відношень; археоакустичні виміри ще відкриті | [ATLAS-C-CHINA.md](ATLAS-C-CHINA.md) · [CHINESE_MUSIC_MATHEMATICS.md](CHINESE_MUSIC_MATHEMATICS.md) · [ATLAS-C-CHINESE-PITCH-MATHEMATICS.md](ATLAS-C-CHINESE-PITCH-MATHEMATICS.md) · [scripts/atlas-lu.ts](../../scripts/atlas-lu.ts) |
+| D | Інші музичні традиції | Огляд арабських, турецьких, перських, яванських, африканських, американських, азійських та локальних традицій; Nasca, siku і tanbûr — окремий додаток | [ATLAS-D-WORLD.md](ATLAS-D-WORLD.md) · [ATLAS-D-ANDES-TANBUR-ADDENDUM.md](ATLAS-D-ANDES-TANBUR-ADDENDUM.md) · [GLOBAL_TRADITIONS_SURVEY.md](GLOBAL_TRADITIONS_SURVEY.md) · [WORLD_TUNING_CASE_STUDIES.md](WORLD_TUNING_CASE_STUDIES.md) |
+| E | Акустика та модель даних | Повний теоретичний звіт про спектр/часткові, f₀, биття, виміри й модель; документальна модель картки в main, runtime-поля practice/acoustics і сувора валідація ще відкриті | [ATLAS-E-ACOUSTICS-DATA.md](ATLAS-E-ACOUSTICS-DATA.md) · [ATLAS_DATA_MODEL.md](../ATLAS_DATA_MODEL.md) · [ACOUSTICS_AND_DATA_ARCHITECTURE.md](ACOUSTICS_AND_DATA_ARCHITECTURE.md) · [ACOUSTICS_AND_DATA_MODEL.md](ACOUSTICS_AND_DATA_MODEL.md) |
 
 Це розподіл дослідницьких потоків, а не твердження, що в системі існують п'ять автономних віддалених агентів. Координаційний issue: [#349](https://github.com/juv4uk/natural-tuner/issues/349). Початковий оглядовий пакет проходить Draft PR [#348](https://github.com/juv4uk/natural-tuner/pull/348). Формальну програму й п'ять класів тверджень зафіксовано в [ATLAS-PROGRAM.md](ATLAS-PROGRAM.md); документальну схему даних злито в main через PR #351; runtime-реалізація часткова й потребує practice/acoustics та посилення валідації дробів. Твердження першого циклу з джерелами, ID та обмеженнями висновків зібрано в [FIRST_CYCLE_EVIDENCE_LEDGER.md](FIRST_CYCLE_EVIDENCE_LEDGER.md).
 
@@ -53,17 +53,17 @@ Natural Tuner досліджує числа, їхні властивості т�
 
 ## 5. Методологічний стандарт
 
-Кожне твердження має мати один із класів:
+Кожне твердження має належати рівно до одного з п'яти класів, визначених у [ATLAS-PROGRAM.md](ATLAS-PROGRAM.md):
 
-- математичний факт;
-- історичне свідчення;
-- теоретична інтерпретація;
-- практичне правило виконання;
-- акустичне вимірювання;
-- реконструкція;
-- гіпотеза.
+- **математичний факт (math)** — обчислено або доведено;
+- **історичне свідчення (history)** — підтверджено першоджерелом або рецензованим дослідженням;
+- **музична практика (practice)** — описує задокументовані дії виконавців, педагогіку або традицію;
+- **акустичне вимірювання (measurement)** — отримано з реального сигналу чи інструмента із зазначенням методу й умов;
+- **гіпотеза або реконструкція (hypothesis)** — сучасне тлумачення, яке потребує перевірки.
 
-Джерела мають бути вказані поруч із твердженням. Для вимірювань додавати запис, виконавця/інструмент, метод, параметри, похибку й контекст. Для реконструкцій називати автора, метод та альтернативи.
+«Теоретична інтерпретація» може бути поясненням, але не є шостим класом доказу. Реконструкцію не можна підвищувати до історичного свідчення; математичний результат не доводить, що саме так звучала чи виконувалася музика.
+
+Незалежну перевірку чисел напряму A та китайського ланцюга 三分損益 зафіксовано у [ATLAS-STAGE-1-CHECKS.md](ATLAS-STAGE-1-CHECKS.md). Звіт прямо відрізняє те, що відтворено обчисленням, від того, чого не вдалося перевірити без першоджерел або вихідних аудіозаписів.
 
 ## 6. Наступна черга досліджень
 
