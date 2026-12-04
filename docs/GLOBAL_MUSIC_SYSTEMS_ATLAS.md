@@ -18,7 +18,7 @@ Issue координації: https://github.com/juv4uk/natural-tuner/issues/349
 |---|---|---|
 | A · Математичні основи | раціональні p/q, prime limits, коми, квінтові цикли, історичні темперації, EDO | [MATHEMATICAL_FOUNDATIONS.md](research/MATHEMATICAL_FOUNDATIONS.md) · [MATHEMATICAL_MUSIC_RELATIONS.md](research/MATHEMATICAL_MUSIC_RELATIONS.md) · [PR #352: обчислення та тести](https://github.com/juv4uk/natural-tuner/pull/352) |
 | B · Індійські системи | śruti, svara, рухома Sa, rāga, Hindustani та Carnatic; аудит наявних джерел | [INDIAN_SYSTEMS_AUDIT.md](research/INDIAN_SYSTEMS_AUDIT.md) |
-| C · Китайська музична математика | 十二律, 黃鐘, 三分損益, 五聲, Zhu Zaiyu, трубки, дзвони та qin | [CHINESE_MUSIC_MATHEMATICS.md](research/CHINESE_MUSIC_MATHEMATICS.md) |
+| C · Китайська музична математика | 十二律, 黃鐘, 三分損益, 五聲, Zhu Zaiyu, трубки, дзвони та qin | [CHINESE_MUSIC_MATHEMATICS.md](research/CHINESE_MUSIC_MATHEMATICS.md) · [точні обчислення 12 люй / PR #355](research/ATLAS-C-CHINESE-PITCH-MATHEMATICS.md) |
 | D · Інші традиції | широкий географічний огляд і поглиблені кейси maqām, makam, dastgāh, gamelan, тайської, африканської та азійської практик | [GLOBAL_TRADITIONS_SURVEY.md](research/GLOBAL_TRADITIONS_SURVEY.md) · [WORLD_TUNING_CASE_STUDIES.md](research/WORLD_TUNING_CASE_STUDIES.md) |
 | E · Акустика й дані | акустичний протокол, f₀, часткові, спектрограми, похибка та походження вимірів | [ATLAS_DATA_MODEL.md](ATLAS_DATA_MODEL.md) · [ACOUSTICS_AND_DATA_ARCHITECTURE.md](research/ACOUSTICS_AND_DATA_ARCHITECTURE.md) · [ACOUSTICS_AND_DATA_MODEL.md](research/ACOUSTICS_AND_DATA_MODEL.md) |
 
