@@ -35,6 +35,7 @@
 | [INDIAN_SHRUTI.md](INDIAN_SHRUTI.md) | 22 шруті в застосунку |
 | [SHRUTI-22-REFERENCE.md](SHRUTI-22-REFERENCE.md) | повний довідник із джерелом на кожне твердження |
 | [INDIAN-TUNING.md](INDIAN-TUNING.md) | індійське настроювання |
+| [CHINESE-TUNING.md](CHINESE-TUNING.md) | **китайська музична математика: 三分損益, 十二律, 新法密率 1584** |
 | [INDIAN_BANSURI_HYBRID_RESEARCH.md](INDIAN_BANSURI_HYBRID_RESEARCH.md) | гібрид бансурі й тростини |
 | [INTERVAL_COMPARISON.md](INTERVAL_COMPARISON.md) · [CHORD_HARMONICS.md](CHORD_HARMONICS.md) | інтервали й обертони акорду |
 | [SCALE-STEPS.md](SCALE-STEPS.md) | кроки звукоряду |
