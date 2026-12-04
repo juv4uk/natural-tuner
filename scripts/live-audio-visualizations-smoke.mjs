@@ -153,7 +153,15 @@ try {
         canvases: {},
         timeDomainRms: 0,
         timeDomainReads: 0,
+        audioContextConstructions: 0,
       };
+      const NativeAudioContext = window.AudioContext;
+      window.AudioContext = new Proxy(NativeAudioContext, {
+        construct(target, args, newTarget) {
+          stats.audioContextConstructions += 1;
+          return Reflect.construct(target, args, newTarget);
+        },
+      });
       Object.defineProperty(window, '__liveVisualStats', { value: stats });
       const nativeRaf = window.requestAnimationFrame.bind(window);
       window.requestAnimationFrame = (callback) => nativeRaf((time) => {
@@ -301,6 +309,23 @@ try {
       }));
       check(false, viewport.name + ': live pitch history did not advance: ' + JSON.stringify(history));
     }
+    const pitchHistoryPaint = await page.evaluate(() => {
+      const layer = document.querySelector('#pitch-history-layer');
+      const paths = ['pitch-history-in-tune', 'pitch-history-near', 'pitch-history-off']
+        .map((id) => document.getElementById(id)?.getAttribute('d') ?? '');
+      return {
+        count: Number(layer?.dataset.sampleCount ?? 0),
+        latestVisible: document.querySelector('#pitch-history-latest')?.getAttribute('visibility') === 'visible',
+        latestCents: Number(layer?.dataset.latestCents),
+        paintedSegments: paths.some((path) => path.includes('M')),
+        audioContextConstructions: window.__liveVisualStats.audioContextConstructions,
+      };
+    });
+    check(pitchHistoryPaint.count >= 3 && pitchHistoryPaint.latestVisible &&
+      Number.isFinite(pitchHistoryPaint.latestCents) && pitchHistoryPaint.paintedSegments,
+      viewport.name + ': live pitch history points were not actually painted: ' + JSON.stringify(pitchHistoryPaint));
+    check(pitchHistoryPaint.audioContextConstructions === 1,
+      viewport.name + ': expected exactly one capture AudioContext, got ' + pitchHistoryPaint.audioContextConstructions);
 
     // Check the polar mode first (it needs signal, not a pitch lock).
     await page.select('#oscillogram-mode', 'polar');
