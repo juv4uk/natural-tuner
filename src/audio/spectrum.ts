@@ -156,3 +156,39 @@ export function findHarmonics(
   }
   return peaks;
 }
+
+/**
+ * Peak-hold accumulator for spectra collected inside one visual column interval.
+ *
+ * The accumulator owns its copied magnitude array. Subsequent frames update that
+ * array in place, retaining the strongest value in every bin without allocating a
+ * new FFT buffer for each frame. A change in FFT geometry starts a new bucket.
+ */
+export function mergeSpectrumMaximum(
+  pending: Spectrum | null,
+  incoming: Spectrum | null,
+): Spectrum | null {
+  if (incoming === null) return pending;
+
+  if (
+    pending === null ||
+    pending.binHz !== incoming.binHz ||
+    pending.fftSize !== incoming.fftSize ||
+    pending.magnitudes.length !== incoming.magnitudes.length
+  ) {
+    return {
+      binHz: incoming.binHz,
+      fftSize: incoming.fftSize,
+      magnitudes: incoming.magnitudes.slice(),
+    };
+  }
+
+  for (let bin = 0; bin < incoming.magnitudes.length; bin += 1) {
+    const value = incoming.magnitudes[bin]!;
+    if (Number.isFinite(value) && value > pending.magnitudes[bin]!) {
+      pending.magnitudes[bin] = value;
+    }
+  }
+  return pending;
+}
+

@@ -40,6 +40,7 @@
 | [PROFILE_FORMAT.md](PROFILE_FORMAT.md) | формат профілів |
 | [TUNING_MODEL.md](TUNING_MODEL.md) | модель строю |
 | [**DIGITAL-ROOT-9.md**](DIGITAL-ROOT-9.md) | **«магія дев'ятки»: перевірено, пояснено й обмежено** |
+| [432_RESEARCH_PROGRAM.md](432_RESEARCH_PROGRAM.md) | дослідницька рамка числа 432: арифметика, музика, акустика, сприйняття та символіка |
 
 ## Дослідження відео FaaR
 
@@ -69,6 +70,7 @@
 | [RADIAL_PITCH_HISTORY.md](RADIAL_PITCH_HISTORY.md) | радіальна історія висоти, геометрія сліду та розриви сигналу |
 | [HOLD_RING_LIVE_INTEGRATION.md](HOLD_RING_LIVE_INTEGRATION.md) | кільце утримання, часовий відсоток і межі live-адаптера |
 | [CIRCULAR_WAVEFORM_RESEARCH.md](CIRCULAR_WAVEFORM_RESEARCH.md) | кругова осцилограма (режим B) |
+| [LIVE_AUDIO_VISUALIZATIONS.md](LIVE_AUDIO_VISUALIZATIONS.md) | live-кругова осцилограма й часо-частотна спектрограма |
 | [ALT_VISUAL_MODES.md](ALT_VISUAL_MODES.md) · [VISUAL_MODES_COMPARISON.md](VISUAL_MODES_COMPARISON.md) | альтернативні режими й порівняння |
 | [STROBE.md](STROBE.md) | стробо-показ: принцип і межі |
 | [SCREENSHOTS.md](SCREENSHOTS.md) | скриншоти й перевірка циферблата |

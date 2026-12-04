@@ -24,7 +24,7 @@ import {
 
 const RATE = 22_050;
 const FFT_SIZE = 2048;
-const TONE_HZ = 440;
+const TONE_HZ = 432;
 const SECONDS = 1.2;
 
 const outIndex = process.argv.indexOf('--out');

@@ -14,7 +14,7 @@
 | [#289](https://github.com/juv4uk/natural-tuner/pull/289) | Radial pitch-history core + readout-safe preview | злитий `9af2f88`; 9 сценаріїв, gaps/octave/dropout, 6 viewport |
 | [#292](https://github.com/juv4uk/natural-tuner/pull/292) | UX navigation «сімейство → режим» | злитий `4a5db2c`; 3 сімейства, 7 режимів, responsive native select, keyboard/Chromium acceptance |
 | [#291](https://github.com/juv4uk/natural-tuner/pull/291) | Ізольований YIN microphone spike + `HoldRingSession` | Draft; head `0d3e93c`, 8/8 автоматичних перевірок success на main `0be18f7`: verify/UI/journey/dial/bansax/overlap/fake-mic Chromium/Android debug. Fake WAV, не фізичний інструмент чи Android mic |
-| [#303](https://github.com/juv4uk/natural-tuner/pull/303) | Єдина PCM lab на canonical circular renderer | Draft; head `621b9d0`, 8/8 jobs success на main `0be18f7`. Chromium lab-smoke: 93 результати, 0 failures; PNG 320/390/1280 оглянуті. Використовує `src/prototypes/circular-waveform.ts` + окремий PCM layer, без дубльованої геометрії |
+| [#303](https://github.com/juv4uk/natural-tuner/pull/303) | Єдина PCM lab на canonical circular renderer | Draft; head `621b9d0`, 8/8 jobs success на main `0be18f7`. Chromium lab-smoke: 93 результати, 0 failures; PNG 320/390/1280 оглянуті. Використовує `src/core/circular-waveform.ts` + окремий PCM layer, без дубльованої геометрії |
 | [#298](https://github.com/juv4uk/natural-tuner/pull/298) | Fail-closed `check-already-done` tooling guard | злитий `6ef95f3`; тепер перевіряє лише `origin/main`, відсутнє джерело дає exit 3; fake-git тести ізолюють CI refs |
 | [#299](https://github.com/juv4uk/natural-tuner/pull/299) | PR triage queue | злитий `edd9b1c`; корисний огляд черги. Follow-up: метрики зараз порівнюють із main, не з довільною base PR; `truncated` tree треба перевіряти |
 | [#301](https://github.com/juv4uk/natural-tuner/pull/301) | Hygiene координаційної дошки | злитий `0fe631e`; 19 застарілих статусів виправлено, додано `tests/coordination-board.test.ts` |
@@ -159,8 +159,8 @@
 
 ## Поточний стан
 
-- Версія: `0.5.4`.
-- Базовий `main` для 0.5.4: реліз v0.5.3 опублікований; профіль непарних гармонік і актуальні дослідження Бансакса доступні в застосунку та документації.
+- Версія: `0.5.5`.
+- Кандидат на реліз: попередній реліз v0.5.4 опублікований; PR #340 додає виробничі історію висоти, кругову осцилограму та спектрограму, інтегровані в один аудіопотік.
 - CI на `main`: успішні `npm ci`, `npm test`, `npm run build`, `npm run build:pages`.
 - Блоки 1–2 (ядро строю, хроматика, FFT-гармоніки, MPM, біття) готові.
 - Блок 3: історія/експорт вимірювань і профілів JSON готові; довільний CSV-імпорт ще відкритий.

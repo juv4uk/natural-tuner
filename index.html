@@ -22,7 +22,7 @@
           <span class="brand-mark">N</span>
           <span>Natural Tuner</span>
         </a>
-        <div class="topbar-meta"><span id="connection-status" class="connection-status" role="status" aria-live="polite">Онлайн</span><span class="version">prototype 0.5.4</span></div>
+        <div class="topbar-meta"><span id="connection-status" class="connection-status" role="status" aria-live="polite">Онлайн</span><span class="version">prototype 0.5.5</span></div>
       </header>
       <main class="layout">
         <section class="intro">
@@ -255,6 +255,14 @@
                 <circle class="dial-ring dial-ring-outer" cx="180" cy="180" r="154" />
                 <circle class="dial-ring dial-ring-inner" cx="180" cy="180" r="132" />
                 <g id="dial-ticks" aria-hidden="true"></g>
+                <g id="pitch-history-layer" data-sample-count="0" aria-hidden="true">
+                  <path id="pitch-history-in-tune" class="pitch-history-path is-in-tune" />
+                  <path id="pitch-history-near" class="pitch-history-path is-near" />
+                  <path id="pitch-history-off" class="pitch-history-path is-off" />
+                  <circle id="pitch-history-latest" class="pitch-history-latest" r="3.8" visibility="hidden">
+                    <title id="pitch-history-latest-title">Останній вимір висоти</title>
+                  </circle>
+                </g>
                 <g id="dial-note-markers"></g>
                 <g id="dial-needle" class="dial-needle" aria-hidden="true">
                   <line class="dial-needle-line" x1="180" y1="180" x2="180" y2="38" />
@@ -654,6 +662,37 @@
           <div id="harmonics-table" class="harmonics-table"></div>
           <p class="profile-source">Кожен рядок — пошук піку біля <code>n × f₀</code> поточної виміряної висоти. Рівень показано відносно найсильнішого парціала в кадрі, це не абсолютна гучність. Відхилення парціалів від ідеального ряду — властивість інструмента, а не похибка тюнера.</p>
         </section>
+        <section class="panel live-visual-panel" aria-labelledby="live-visual-title">
+          <div class="panel-heading">
+            <div><p class="eyebrow">LIVE PCM</p><h2 id="live-visual-title">Осцилограма та спектрограма</h2></div>
+            <span class="tag">один аудіопотік</span>
+          </div>
+          <div class="live-visual-grid">
+            <div class="live-visual-block">
+              <div class="live-visual-heading">
+                <h3>Кругова осцилограма</h3>
+                <label class="live-visual-mode-label" for="oscillogram-mode">
+                  Режим
+                  <select id="oscillogram-mode">
+                    <option value="polar">Полярна хвиля</option>
+                    <option value="phase-locked">Фазово-замкнений цикл</option>
+                    <option value="portrait">Фазовий портрет</option>
+                  </select>
+                </label>
+              </div>
+              <canvas id="oscillogram-canvas" class="live-visual-canvas" width="960" height="320"
+                role="img" aria-label="Кругова осцилограма сирого аудіосигналу"></canvas>
+              <p id="oscillogram-status" class="live-visual-status" role="status">Увімкни мікрофон, щоб побачити форму хвилі.</p>
+            </div>
+            <div class="live-visual-block">
+              <div class="live-visual-heading"><h3>Спектрограма</h3><span class="tag">65–2 000 Hz</span></div>
+              <canvas id="spectrogram-canvas" class="live-visual-canvas" width="960" height="320"
+                role="img" aria-label="Спектрограма: час горизонтально, логарифмічна частота вертикально, колір показує рівень відносно піку кадру"></canvas>
+              <p id="spectrogram-status" class="live-visual-status" role="status">Увімкни мікрофон, щоб накопичити часову історію спектра.</p>
+            </div>
+          </div>
+          <p class="profile-source">Слід на циферблаті: кут = виміряна висота, радіус = давність за 5 секунд; зелений — до 12¢, жовтий — до 35¢, червоний — більше; розриви означають паузу або перехід октави. Осцилограма показує форму PCM, а не висоту ноти. Фазово-замкнені режими доступні лише за впевненої виміряної f₀. Спектрограма показує зміну енергії в часі; це не таблиця гармонік і не абсолютний вимір гучності.</p>
+        </section>
         <section class="panel profile-panel" aria-labelledby="profile-title">
           <div class="panel-heading">
             <div><p class="eyebrow">ACTIVE SCALE</p><h2 id="profile-title">Натуральний C-мажор</h2></div>
@@ -749,7 +788,7 @@
           <div id="measurement-log" class="log-empty">Після запуску мікрофона тут з'являться вимірювання.</div>
         </section>
         <footer class="footer">
-          <span>Natural Tuner · 0.5.4</span>
+          <span>Natural Tuner · 0.5.5</span>
           <span>Показання — вимірювання, не автоматична корекція звуку.</span>
         </footer>
       </main>
