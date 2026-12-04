@@ -151,9 +151,11 @@ for (const target of TARGETS) {
     //     набрало буфер (на 432 Гц перший відлік був 432,8);
     //  2) кінець файлу — якщо читати ближче до петлі, стик дає стрибок.
     // Тому після прогріву читаємо три відліки й беремо їхню медіану.
+    // Десять відліків по секунді: у прогонах тракт холодного браузера блукав
+    // до 22 ¢ перші 3–7 секунд. Три відліки по 1,5 с цей хвіст ще застають.
     const readings = [];
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 1500));
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       readings.push(await page.evaluate(() => document.querySelector('#measured-frequency')?.textContent ?? ''));
     }
 
@@ -167,12 +169,14 @@ for (const target of TARGETS) {
     // припасти на перехідний процес, і тоді перевірка падає не через дефект, а
     // через момент читання. Музикант читає тюнер так само — оком по кількох
     // кадрах, а не по одному.
-    const parsed = readings
+    const all = readings
       .map((text) => Number((text.match(/(\d+(?:[.,]\d+)?)/) ?? [])[1]?.replace(',', '.')))
-      .filter((value) => Number.isFinite(value) && value > 0)
-      .sort((a, b) => a - b);
-    check(parsed.length === 3, target.label + ': очікувалося три валідні відліки, отримано ' + parsed.length);
-    const measured = parsed.length === 3 ? parsed[1] : Number.NaN;
+      .filter((value) => Number.isFinite(value) && value > 0);
+    // Медіана останніх трьох: хвіст ряду — це вже встояний показ.
+    const tail = all.slice(-3).sort((a, b) => a - b);
+    check(tail.length === 3, target.label + ': очікувалося три валідні відліки в хвості, отримано ' + tail.length);
+    const measured = tail.length === 3 ? tail[1] : Number.NaN;
+    console.log(`${target.label}: ${all.map((v) => v.toFixed(2)).join(' → ')}`);
     const cents = measured > 0 ? 1200 * Math.log2(measured / target.expectHz) : Number.NaN;
 
     results.push({ ...target, measured, cents, note: readout.note.trim(), errors: errors.length });
