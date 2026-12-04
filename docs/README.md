@@ -104,6 +104,11 @@
 
 ## Глобальна програма дослідження музичних систем
 
+- **Програма та стандарт доказів:** [ATLAS-PROGRAM.md](ATLAS-PROGRAM.md)
+- **Канонічна модель каталогу:** [ATLAS_DATA_MODEL.md](ATLAS_DATA_MODEL.md)
+- **Головний індекс:** [GLOBAL_MUSIC_SYSTEMS_ATLAS.md](GLOBAL_MUSIC_SYSTEMS_ATLAS.md)
+- **Реєстр перевірених тез:** [FIRST_CYCLE_EVIDENCE_LEDGER.md](research/FIRST_CYCLE_EVIDENCE_LEDGER.md)
+- **Координація:** [GLOBAL_RESEARCH_COORDINATION.md](research/GLOBAL_RESEARCH_COORDINATION.md)
 - **Програма і стандарт картки:** [ATLAS-PROGRAM.md](ATLAS-PROGRAM.md)
 - **Канонічна технічна модель:** [ATLAS_DATA_MODEL.md](ATLAS_DATA_MODEL.md)
 - **Оглядовий індекс та координація:** [GLOBAL_MUSIC_SYSTEMS_ATLAS.md](GLOBAL_MUSIC_SYSTEMS_ATLAS.md) · [GLOBAL_RESEARCH_COORDINATION.md](research/GLOBAL_RESEARCH_COORDINATION.md)
