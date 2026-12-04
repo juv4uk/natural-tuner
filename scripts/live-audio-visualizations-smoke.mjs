@@ -12,6 +12,8 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
 const OUT = resolve('.live-audio-visualizations-smoke');
+const REFERENCE_A4_HZ = 432;
+const SECOND_HARMONIC_HZ = REFERENCE_A4_HZ * 2;
 const VIEWPORTS = [
   { name: '320', width: 320, height: 720, deviceScaleFactor: 2 },
   { name: '390', width: 390, height: 844, deviceScaleFactor: 2 },
@@ -71,8 +73,8 @@ function writeFakeMicrophoneWav(filename) {
     // silence transition into the analyser after a fixed number of PCM reads below;
     // relying on the WAV playback clock made parallel viewport runs race each other.
     const sample = (
-      0.42 * Math.sin(2 * Math.PI * 440 * time)
-      + 0.08 * Math.sin(2 * Math.PI * 880 * time)
+      0.42 * Math.sin(2 * Math.PI * REFERENCE_A4_HZ * time)
+      + 0.08 * Math.sin(2 * Math.PI * SECOND_HARMONIC_HZ * time)
     );
     wav.writeInt16LE(Math.max(-1, Math.min(1, sample)) * 32_767 | 0, 44 + index * 2);
   }
@@ -174,7 +176,7 @@ try {
       analyserPrototype.getFloatTimeDomainData = function(buffer) {
         stats.timeDomainReads += 1;
         const result = nativeTimeDomain.call(this, buffer);
-        // Inject silence only after the UI has had ample time to lock onto 440 Hz.
+        // Inject silence only after the UI has had ample time to lock onto reference A4 = 432 Hz.
         // This is deliberately per-page and read-count based: all viewport runs get
         // the same voiced -> silent transition regardless of browser scheduling.
         if (stats.timeDomainReads >= 600) {
@@ -318,10 +320,13 @@ try {
       const layer = document.querySelector('#pitch-history-layer');
       const paths = ['pitch-history-in-tune', 'pitch-history-near', 'pitch-history-off']
         .map((id) => document.getElementById(id)?.getAttribute('d') ?? '');
+      const measuredText = document.querySelector('#measured-frequency')?.textContent ?? '';
+      const measuredHz = Number(measuredText.match(/[0-9]+(?:[.,][0-9]+)?/)?.[0]?.replace(',', '.') ?? NaN);
       return {
         count: Number(layer?.dataset.sampleCount ?? 0),
         latestVisible: document.querySelector('#pitch-history-latest')?.getAttribute('visibility') === 'visible',
         latestCents: Number(layer?.dataset.latestCents),
+        measuredHz,
         paintedSegments: paths.some((path) => path.includes('M')),
         audioContextConstructions: window.__liveVisualStats.audioContextConstructions,
       };
@@ -329,6 +334,9 @@ try {
     check(pitchHistoryPaint.count >= 3 && pitchHistoryPaint.latestVisible &&
       Number.isFinite(pitchHistoryPaint.latestCents) && pitchHistoryPaint.paintedSegments,
       viewport.name + ': live pitch history points were not actually painted: ' + JSON.stringify(pitchHistoryPaint));
+    check(Number.isFinite(pitchHistoryPaint.measuredHz) &&
+      Math.abs(pitchHistoryPaint.measuredHz - REFERENCE_A4_HZ) < 1,
+      viewport.name + ': default reference A4 = 432 Hz was not measured: ' + JSON.stringify(pitchHistoryPaint));
     check(pitchHistoryPaint.audioContextConstructions === 1,
       viewport.name + ': expected exactly one capture AudioContext, got ' + pitchHistoryPaint.audioContextConstructions);
 
