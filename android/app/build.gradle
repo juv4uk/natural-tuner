@@ -13,7 +13,7 @@ android {
     defaultConfig {
         applicationId "com.juv4uk.naturaltuner"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 7
+        versionCode 8
         versionName "0.6.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
