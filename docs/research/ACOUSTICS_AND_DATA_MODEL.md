@@ -169,6 +169,6 @@
 2. “Uncertainty in tuning evaluation with low-register complex tones of orchestra instruments,” *Acta Acustica*, 2021: https://doi.org/10.1051/aacus/2021045
 3. Johanna Devaney, “New Metrics for Evaluating the Accuracy of Fundamental Frequency Estimation Approaches in Musical Signals,” ICASSP 2020: https://dihana.cps.unizar.es/proceedings/ICASSP/2020/pdfs/0000531.pdf
 4. Andrew Choi, “Real-Time Fundamental Frequency Estimation by Least-Square Fitting,” *IEEE Transactions on Speech and Audio Processing* 5(2), 1997: https://doi.org/10.1109/89.554272
-5. J. A. Beauchamp / James W. Beauchamp, “Fundamental frequency estimation of musical signals using a two-way mismatch procedure,” *Journal of the Acoustical Society of America* 95(4), 1994: https://doi.org/10.1121/1.408685
+5. Robert C. Maher and James W. Beauchamp, “Fundamental frequency estimation of musical signals using a two-way mismatch procedure,” *Journal of the Acoustical Society of America* 95(4), 1994: https://doi.org/10.1121/1.408685
 
 **Статус:** модель запропонована на концептуальному рівні. Потрібні окремий дизайн-семінар, узгодження сумісності з JSON v1 і валідація протоколу на реальних записах різних культур; наразі жодних змін до production-коду не пропонується.
