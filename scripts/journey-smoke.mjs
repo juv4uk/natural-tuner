@@ -143,6 +143,35 @@ try {
   });
 
   await page.goto(origin, { waitUntil: 'networkidle0', timeout: 60_000 });
+
+  // The centre is a true circular focal point; live measurements sit below it.
+  const desktopDialLayout = await page.evaluate(() => {
+    const center = document.querySelector('.dial-center');
+    const rect = center?.getBoundingClientRect();
+    return {
+      width: rect?.width ?? 0,
+      height: rect?.height ?? 0,
+      centerChildren: [...(center?.children ?? [])].map((node) => node.id),
+      readoutHasFrequency: Boolean(document.querySelector('.live-readout #measured-frequency')),
+      readoutHasDeviation: Boolean(document.querySelector('.live-readout #cents-value')),
+    };
+  });
+  check(Math.abs(desktopDialLayout.width - desktopDialLayout.height) <= 1.5,
+    `the dial centre is not circular at desktop size: ${desktopDialLayout.width}×${desktopDialLayout.height}`);
+  check(desktopDialLayout.centerChildren.length === 1 && desktopDialLayout.centerChildren[0] === 'dial-note',
+    'the dial centre contains duplicated readouts instead of only the note');
+  check(desktopDialLayout.readoutHasFrequency && desktopDialLayout.readoutHasDeviation,
+    'the live frequency and deviation are not shown in the readout below the dial');
+
+  await page.setViewport({ width: 390, height: 844 });
+  const mobileDialSize = await page.evaluate(() => {
+    const rect = document.querySelector('.dial-center')?.getBoundingClientRect();
+    return { width: rect?.width ?? 0, height: rect?.height ?? 0 };
+  });
+  check(Math.abs(mobileDialSize.width - mobileDialSize.height) <= 1.5,
+    `the dial centre is not circular on mobile: ${mobileDialSize.width}×${mobileDialSize.height}`);
+  await page.setViewport({ width: 1280, height: 900 });
+
   await page.select('#profile-select', 'raga-yaman-5lim');
 
   await page.click('#start-button');
