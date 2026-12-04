@@ -144,23 +144,28 @@ try {
 
   await page.goto(origin, { waitUntil: 'networkidle0', timeout: 60_000 });
 
-  // The centre is a true circular focal point; live measurements sit below it.
+  // The centre follows CarlTune's hierarchy: cents + octave badges above a large Hz readout.
   const inspectDialCentre = () => {
     const group = document.querySelector('.dial-center');
     const disc = group?.querySelector('.dial-center-disc');
-    const note = group?.querySelector('#dial-note');
+    const frequency = group?.querySelector('#measured-frequency');
+    const cents = group?.querySelector('#cents-value');
+    const octave = group?.querySelector('#dial-octave');
     const bounds = disc?.getBBox();
     return {
       discWidth: bounds?.width ?? 0,
       discHeight: bounds?.height ?? 0,
       discRadius: Number(disc?.getAttribute('r') ?? 0),
-      noteText: note?.textContent?.trim() ?? '',
-      noteTag: note?.tagName?.toLowerCase() ?? '',
-      noteX: Number(note?.getAttribute('x') ?? NaN),
-      noteY: Number(note?.getAttribute('y') ?? NaN),
-      textAnchor: note ? getComputedStyle(note).textAnchor : '',
-      readoutHasFrequency: Boolean(document.querySelector('.live-readout #measured-frequency')),
-      readoutHasDeviation: Boolean(document.querySelector('.live-readout #cents-value')),
+      frequencyTag: frequency?.tagName?.toLowerCase() ?? '',
+      frequencyX: Number(frequency?.getAttribute('x') ?? NaN),
+      frequencyY: Number(frequency?.getAttribute('y') ?? NaN),
+      frequencyText: frequency?.textContent?.trim() ?? '',
+      frequencyAnchor: frequency ? getComputedStyle(frequency).textAnchor : '',
+      centsTag: cents?.tagName?.toLowerCase() ?? '',
+      octaveTag: octave?.tagName?.toLowerCase() ?? '',
+      readoutHasFrequency: Boolean(group?.querySelector('#measured-frequency')),
+      readoutHasDeviation: Boolean(group?.querySelector('#cents-value')),
+      readoutHasOctave: Boolean(group?.querySelector('#dial-octave')),
       readoutHas12TetOffset: Boolean(document.querySelector('.live-readout #detected-note')),
     };
   };
@@ -168,19 +173,21 @@ try {
   check(desktopDialLayout.discRadius === 124
     && Math.abs(desktopDialLayout.discWidth - desktopDialLayout.discHeight) <= 0.01,
     `the SVG dial centre disc is not a true circle at desktop size: ${desktopDialLayout.discWidth}×${desktopDialLayout.discHeight}`);
-  check(desktopDialLayout.noteTag === 'text' && desktopDialLayout.noteX === 180
-    && desktopDialLayout.noteY === 180 && desktopDialLayout.textAnchor === 'middle',
-    'the centre note is not a single SVG text label positioned at the exact dial centre');
-  check(desktopDialLayout.readoutHasFrequency && desktopDialLayout.readoutHasDeviation && desktopDialLayout.readoutHas12TetOffset,
-    'the live frequency, profile deviation and 12-TET offset are not shown below the dial');
+  check(desktopDialLayout.frequencyTag === 'text' && desktopDialLayout.frequencyX === 180
+    && desktopDialLayout.frequencyY === 202 && desktopDialLayout.frequencyAnchor === 'middle',
+    'the live frequency is not centred in the SVG dial');
+  check(desktopDialLayout.readoutHasFrequency && desktopDialLayout.readoutHasDeviation
+    && desktopDialLayout.readoutHasOctave && desktopDialLayout.readoutHas12TetOffset,
+    'the central frequency, cents, octave and supporting 12-TET offset are not present');
 
   for (const viewport of [{ width: 768, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 720 }]) {
     await page.setViewport(viewport);
     const mobileDialLayout = await page.evaluate(inspectDialCentre);
     check(Math.abs(mobileDialLayout.discWidth - mobileDialLayout.discHeight) <= 0.01,
       `the SVG centre disc is not circular at ${viewport.width}px: ${mobileDialLayout.discWidth}×${mobileDialLayout.discHeight}`);
-    check(mobileDialLayout.noteTag === 'text' && mobileDialLayout.noteX === 180 && mobileDialLayout.noteY === 180,
-      `the note is not precisely centred at ${viewport.width}px`);
+    check(mobileDialLayout.frequencyTag === 'text' && mobileDialLayout.frequencyX === 180
+      && mobileDialLayout.frequencyY === 202,
+      `the frequency is not precisely centred at ${viewport.width}px`);
   }
   await page.setViewport({ width: 1280, height: 900 });
 
@@ -192,12 +199,18 @@ try {
     status: document.querySelector('#audio-status')?.textContent?.trim() ?? '',
     frequency: document.querySelector('#measured-frequency')?.textContent?.trim() ?? '',
     equalTemperedOffset: document.querySelector('#detected-note')?.textContent?.trim() ?? '',
-    centreNote: document.querySelector('#dial-note')?.textContent?.trim() ?? '',
+    centreFrequency: document.querySelector('.dial-center #measured-frequency')?.textContent?.trim() ?? '',
+    centreCents: document.querySelector('.dial-center #cents-value')?.textContent?.trim() ?? '',
+    centreOctave: document.querySelector('.dial-center #dial-octave')?.textContent?.trim() ?? '',
+    noteLabels: document.querySelectorAll('.dial-note-label').length,
   }));
   check(/активн/i.test(listening.status), `the microphone did not start: "${listening.status}"`);
   check(/\d/.test(listening.frequency), 'no frequency was measured while audio was playing');
-  check(listening.equalTemperedOffset.includes('12-TET Δ'), 'the 12-TET offset is missing from the readout below the dial');
-  check(Boolean(listening.centreNote), 'the circular dial centre does not show the detected note');
+  check(listening.equalTemperedOffset.includes('12-TET Δ'), 'the 12-TET offset is missing from the supporting readout');
+  check(/\d/.test(listening.centreFrequency), 'the dial centre does not show the measured frequency');
+  check(/^[+-]?\d+(?:\.\d+)?$/.test(listening.centreCents), 'the dial centre does not show cents deviation');
+  check(/^-?\d+$/.test(listening.centreOctave), 'the dial centre does not show the octave');
+  check(listening.noteLabels > 0, 'note names are missing from the dial face');
 
   await page.click('#ornament-record');
   await new Promise((resolve) => setTimeout(resolve, 4000));
