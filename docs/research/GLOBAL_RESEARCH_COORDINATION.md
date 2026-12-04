@@ -15,15 +15,15 @@ Natural Tuner досліджує числа, їхні властивості т�
 
 | Потік | Предмет | Стан першого циклу | Основний документ |
 |---|---|---|---|
-| A | Математика відношень і темперацій | Первинна математична карта сформована | [MATHEMATICAL_FOUNDATIONS.md](MATHEMATICAL_FOUNDATIONS.md) · [MATHEMATICAL_MUSIC_RELATIONS.md](MATHEMATICAL_MUSIC_RELATIONS.md) |
+| A | Математика відношень і темперацій | Короткий вступ і порівняльна карта сформовані; точні обчислення, скрипт і тести ведуться окремо | [MATHEMATICAL_FOUNDATIONS.md](MATHEMATICAL_FOUNDATIONS.md) · [MATHEMATICAL_MUSIC_RELATIONS.md](MATHEMATICAL_MUSIC_RELATIONS.md) · [PR #352](https://github.com/juv4uk/natural-tuner/pull/352) |
 | B | Індійська музика та śruti | Аудит наявного корпусу; наступний крок — перевірка першоджерел і окремий Carnatic корпус | [INDIAN_SYSTEMS_AUDIT.md](INDIAN_SYSTEMS_AUDIT.md) · [SHRUTI-22-REFERENCE.md](../SHRUTI-22-REFERENCE.md) |
 | C | Китайська музична математика | Початковий огляд 12 люй, sanfen sunyi, wusheng та Чжу Цзайюя | [CHINESE_MUSIC_MATHEMATICS.md](CHINESE_MUSIC_MATHEMATICS.md) |
 | D | Інші музичні традиції | Порівняльна карта + окремі кейси; прогалини явно позначені | [GLOBAL_TRADITIONS_SURVEY.md](GLOBAL_TRADITIONS_SURVEY.md) · [WORLD_TUNING_CASE_STUDIES.md](WORLD_TUNING_CASE_STUDIES.md) |
-| E | Акустика та модель даних | Перший опис протоколу вимірювань, evidence/provenance і майбутньої архітектури | [ACOUSTICS_AND_DATA_ARCHITECTURE.md](ACOUSTICS_AND_DATA_ARCHITECTURE.md) · [ACOUSTICS_AND_DATA_MODEL.md](ACOUSTICS_AND_DATA_MODEL.md) |
+| E | Акустика та модель даних | Канонічна модель картки вже є в main; окремо описано протокол акустичних спостережень | [ATLAS_DATA_MODEL.md](../ATLAS_DATA_MODEL.md) · [ACOUSTICS_AND_DATA_ARCHITECTURE.md](ACOUSTICS_AND_DATA_ARCHITECTURE.md) · [ACOUSTICS_AND_DATA_MODEL.md](ACOUSTICS_AND_DATA_MODEL.md) |
 
-Це розподіл дослідницьких потоків, а не твердження, що в системі існують п'ять автономних віддалених агентів. Результати цього циклу підготовлені як узгоджений огляд. Координаційний issue: [#349](https://github.com/juv4uk/natural-tuner/issues/349). Початковий пакет документів проходить Draft PR [#348](https://github.com/juv4uk/natural-tuner/pull/348).
+Це розподіл дослідницьких потоків, а не твердження, що в системі існують п'ять автономних віддалених агентів. Координаційний issue: [#349](https://github.com/juv4uk/natural-tuner/issues/349). Початковий оглядовий пакет проходить Draft PR [#348](https://github.com/juv4uk/natural-tuner/pull/348). Формальну програму й п'ять класів тверджень уже зафіксовано в [ATLAS-PROGRAM.md](ATLAS-PROGRAM.md); канонічну схему даних і її код реалізовано та злито в main через PR #351.
 
-У потоці A два документи мають різні рівні подання: `MATHEMATICAL_FOUNDATIONS.md` — короткий навчальний вступ і контрольні числові приклади; `MATHEMATICAL_MUSIC_RELATIONS.md` — розгорнута карта типів відношень, циклів і математичних моделей. Їхній перетин потрібно скоротити під час наступної редакторської ітерації, не дублюючи ті самі формули.
+У потоці A два документи цього пакета мають різні рівні подання: `MATHEMATICAL_FOUNDATIONS.md` — короткий навчальний вступ; `MATHEMATICAL_MUSIC_RELATIONS.md` — розгорнута карта типів відношень, циклів і математичних моделей. Точні алгоритмічні обчислення, script і тести — окремий потік PR #352; наші документи не замінюють їх і не дублюють код.
 
 ## 3. Знайдений фундамент у репозиторії
 
