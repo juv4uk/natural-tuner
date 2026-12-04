@@ -32,6 +32,8 @@
     canvas { width:100%; }
     .panel { flex-basis:100%; }
   }
+.live-toggle { display: flex; gap: 8px; align-items: center; font-size: .85rem; }
+.live-note { margin: 4px 0 10px; color: var(--muted, #8b97a6); font-size: .78rem; }
 </style>
 <style>
   .tabs { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 14px; }
@@ -56,6 +58,11 @@
   <div class="wrap">
     <canvas id="history-canvas" width="520" height="520"></canvas>
     <div class="panel">
+      <label class="live-toggle">
+        <input type="checkbox" id="live-mic" />
+        <span>Мікрофон замість синтетики</span>
+      </label>
+      <p class="live-note" id="live-note">джерело: синтетичний сигнал</p>
       <label>Сигнал
         <select id="history-signal">
           <option value="stable">стабільна нота</option>
@@ -142,6 +149,63 @@ const RATE = 44100;
 const TAU = Math.PI * 2;
 const state = { tab: 'history', frame: 0 };
 
+// ---------- live microphone ----------
+// Синтетичні сигнали показують, що подання роблять із відомим входом. Мікрофон
+// показує, що вони роблять із вашим. Без нього сторінку не можна приміряти до
+// інструмента — а саме це від неї й потрібно.
+const live = {
+  enabled: false,
+  buffer: null,       // останній кадр із мікрофона
+  rate: RATE,
+  error: '',
+};
+
+async function startMicrophone() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+    const context = new AudioContext();
+    live.rate = context.sampleRate;
+    const source = context.createMediaStreamSource(stream);
+    const processor = context.createScriptProcessor(2048, 1, 1);
+    processor.onaudioprocess = (event) => {
+      live.buffer = new Float32Array(event.inputBuffer.getChannelData(0));
+    };
+    source.connect(processor);
+    processor.connect(context.destination);
+    live.enabled = true;
+    live.error = '';
+  } catch (error) {
+    live.enabled = false;
+    live.error = error instanceof Error ? error.message : 'мікрофон недоступний';
+  }
+  updateLiveNote();
+}
+
+function stopMicrophone() {
+  live.enabled = false;
+  live.buffer = null;
+  updateLiveNote();
+}
+
+function updateLiveNote() {
+  const note = document.getElementById('live-note');
+  if (!note) return;
+  note.textContent = live.enabled
+    ? 'джерело: мікрофон'
+    : live.error
+      ? `мікрофон: ${live.error}`
+      : 'джерело: синтетичний сигнал';
+}
+
+/** Значення сигналу в момент t: з мікрофона, якщо він увімкнений, інакше синтетика. */
+function liveSampleAt(t) {
+  if (!live.buffer || live.buffer.length === 0) return 0;
+  const index = Math.floor((t * live.rate) % live.buffer.length);
+  return live.buffer[(index + live.buffer.length) % live.buffer.length] ?? 0;
+}
+
 // ---------- signals ----------
 // One generator for all three views, so the same note means the same sound everywhere.
 function centsAt(signal, t) {
@@ -163,6 +227,7 @@ function harmonicsOf(signal) {
   return [1];
 }
 function sampleAt(signal, t, baseHz = 220) {
+  if (live.enabled) return liveSampleAt(t);
   if (signal === 'pause') return 0;
   const frequency = baseHz * Math.pow(2, centsAt(signal, t) / 1200);
   const harmonics = harmonicsOf(signal);
@@ -175,6 +240,11 @@ function sampleAt(signal, t, baseHz = 220) {
   if (signal === 'noise') value = value * 0.6 + (Math.random() * 2 - 1) * 0.4;
   return value * 0.6;
 }
+
+document.getElementById('live-mic').addEventListener('change', (event) => {
+  if (event.target.checked) startMicrophone();
+  else stopMicrophone();
+});
 
 // ---------- tab switching ----------
 const tabs = [
