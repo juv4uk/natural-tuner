@@ -84,7 +84,7 @@ export function buildSpectrogram(
   }
 
   const maxFrames = options.maxFrames ?? DEFAULT_MAX_FRAMES;
-  if (!Number.isInteger(maxFrames) || maxFrames < 1 || maxFrames > 4096) {
+  if (!Number.isInteger(maxFrames) || maxFrames < 1 || maxFrames > 512) {
     throw new RangeError('maxFrames must be an integer from 1 to 4096.');
   }
 
