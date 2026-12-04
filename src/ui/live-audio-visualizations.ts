@@ -222,6 +222,42 @@ export function drawSpectrogram(canvas: HTMLCanvasElement, history: SpectrogramH
   context.restore();
 }
 
+/** Build a bounded PCM sample list with a monotonic capture-time origin. */
+export function timedSamplesFromPcm(
+  pcm: Float32Array,
+  sampleRateHz: number,
+  frameStartTimeSeconds = 0,
+): Sample[] {
+  if (!Number.isFinite(sampleRateHz) || sampleRateHz <= 0 ||
+      !Number.isFinite(frameStartTimeSeconds) || frameStartTimeSeconds < 0) {
+    throw new RangeError('Частота дискретизації та час початку кадру мають бути коректними.');
+  }
+  const step = Math.max(1, Math.floor(pcm.length / 1_024));
+  const samples: Sample[] = [];
+  for (let index = 0; index < pcm.length; index += step) {
+    const value = Number.isFinite(pcm[index]) ? pcm[index]! : 0;
+    samples.push({ t: frameStartTimeSeconds + index / sampleRateHz, value });
+  }
+  return samples;
+}
+
+/** Remove the PCM frame's mean before FFT so DC does not leak into the spectrum. */
+export function removePcmDcOffset(pcm: Float32Array): Float32Array {
+  if (pcm.length === 0) return pcm.slice();
+  let mean = 0;
+  for (let index = 0; index < pcm.length; index += 1) {
+    const value = pcm[index]!;
+    if (!Number.isFinite(value)) throw new RangeError('PCM містить нечисловий семпл.');
+    mean += value;
+  }
+  mean /= pcm.length;
+  const centred = new Float32Array(pcm.length);
+  for (let index = 0; index < pcm.length; index += 1) {
+    centred[index] = pcm[index]! - mean;
+  }
+  return centred;
+}
+
 /**
  * Draw one of the canonical circular PCM views. Display-only DC removal and peak
  * normalisation keep the shape legible; they do not alter pitch or amplitude readouts.
@@ -232,6 +268,7 @@ export function drawCircularOscillogram(
   sampleRateHz: number,
   fundamentalHz: number | null,
   mode: OscillogramMode,
+  frameStartTimeSeconds = 0,
 ): boolean {
   const metrics = canvasContext(canvas, 640, 280);
   if (!metrics) return false;
@@ -255,15 +292,11 @@ export function drawCircularOscillogram(
   context.stroke();
 
   if (pcm.length < 32 || !Number.isFinite(sampleRateHz) || sampleRateHz <= 0) return false;
-  const step = Math.max(1, Math.floor(pcm.length / 1_024));
-  const raw: Sample[] = [];
+  const raw = timedSamplesFromPcm(pcm, sampleRateHz, frameStartTimeSeconds);
   let peak = 0;
-  for (let index = 0; index < pcm.length; index += step) {
-    const value = Number.isFinite(pcm[index]) ? pcm[index]! : 0;
-    peak = Math.max(peak, Math.abs(value));
-    raw.push({ t: index / sampleRateHz, value });
-  }
+  for (const sample of raw) peak = Math.max(peak, Math.abs(sample.value));
   if (peak < 0.0002 || raw.length < 16) return false;
+  const step = Math.max(1, Math.floor(pcm.length / 1_024));
 
   const samples = normalisePeak(removeDc(raw));
   let points: Point[];
