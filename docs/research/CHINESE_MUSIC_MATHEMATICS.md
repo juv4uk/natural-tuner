@@ -134,7 +134,7 @@ r=2^{1/12}.
 - Jonathan Service, “Chinese Music Theory”, Harvard Sounding China: https://soundingchina.fas.harvard.edu/Service.html — вступ до числової організації, 12 люй, п'яти ступенів і huángzhōng.
 - Alexander Rehding, “Fine-Tuning a Global History of Music Theory: Divergences, Zhu Zaiyu, and Music-Theoretical Instruments”, Music Theory Spectrum 44(2), 2022: https://doi.org/10.1093/mts/mtac004 — Чжу Цзайюй, qin та глобальна історія теорії темперації.
 - “On the Western reception of Prince Zhu Zaiyu’s music theory from the eighteenth to the twentieth century”, 2023: https://doi.org/10.1007/s40636-023-00272-w — рецепція трактатів і математичного поділу октави.
-- “China, People’s Republic of”, Oxford Music Online / Grove Music: огляд китайської музичної теорії та історичної зміни абсолютних стандартів висоти. Пошукова копія матеріалу: https://intermusic.lmta.lt/pluginfile.php/932/mod_resource/content/3/musica%20cinese%20grove.pdf
+- Qingfan Jiang, “In Search of the ‘Oriental Origin’: Rameau, Rousseau and Chinese Music in Eighteenth-Century France,” *Eighteenth-Century Music* 19(2), 2022, 125–149. DOI: https://doi.org/10.1017/S1478570622000173 — історія французько-китайського інтелектуального обміну й західної рецепції; це не пряме джерело для реконструкції частоти huángzhōng.
 - Історичне джерело Song shi, музичний трактат: https://ctext.org/wiki.pl?chapter=665577&if=en&remap=gb — приклад пізнішого опису ротації ладового центру та дванадцяти стандартів.
 
 ## Обмеження
