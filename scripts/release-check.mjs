@@ -17,7 +17,6 @@
  *
  * Запуск: `npm run release:check` (спершу збирає обидві цілі).
  */
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
