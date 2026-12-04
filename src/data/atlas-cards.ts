@@ -62,6 +62,7 @@ const LU_DEGREES = [
 ];
 /** Дванадцять ступенів, породжених дванадцятьма квінтами від опори. */
 const PYTHAGOREAN: AtlasCard = {
+  pitchModel: ['generated-cycle', 'ratio-set'],
   id: 'pythagorean-12',
   names: {
     uk: 'Піфагорійський стрій, 12 ступенів',
@@ -91,6 +92,7 @@ const PYTHAGOREAN: AtlasCard = {
 
 /** Той самий каркас, але ступені з 5-лімітними відношеннями. */
 const JUST_5LIMIT: AtlasCard = {
+  pitchModel: ['ratio-set'],
   id: 'just-5-limit-12',
   names: { uk: 'Чистий стрій, 5-ліміт, 12 ступенів' },
   culture: { region: 'Європа', period: 'XVI–XIX ст.' },
@@ -123,6 +125,7 @@ const JUST_5LIMIT: AtlasCard = {
  * виглядають несхожими, хоч числа в них ті самі.
  */
 const CHINESE_LU: AtlasCard = {
+  pitchModel: ['generated-cycle', 'ratio-set'],
   id: 'chinese-shi-er-lu',
   names: {
     uk: 'Дванадцять люй',
@@ -165,6 +168,7 @@ const CHINESE_LU: AtlasCard = {
  * задані центами, бо 2^(1/12) не є дробом.
  */
 const EQUAL_12: AtlasCard = {
+  pitchModel: ['equal-division'],
   id: 'equal-12-tet',
   names: { uk: 'Рівномірна темперація, 12 ступенів' },
   culture: { region: 'Європа (поширена всесвітньо)', period: 'XVIII ст. — дотепер' },
@@ -198,6 +202,7 @@ const EQUAL_12: AtlasCard = {
  * дробів, ні центів — і це чесний стан, а не незаповнене поле.
  */
 const SHRUTI_22_TOPOLOGY: AtlasCard = {
+  pitchModel: ['topology'],
   id: 'shruti-22-topology',
   names: { uk: 'Двадцять два шруті (топологія)', native: 'श्रुति', transliteration: 'śruti' },
   culture: { region: 'Індія', period: 'від Нāṭyaśāstra (реконструкція)' },
@@ -246,6 +251,7 @@ const SHRUTI_22_TOPOLOGY: AtlasCard = {
  * нейтральний інтервал записаний по-різному.
  */
 const ARABIC_17: AtlasCard = {
+  pitchModel: ['generated-cycle', 'ratio-set'],
   id: 'arabic-17-safi-al-din',
   names: {
     uk: 'Арабська 17-тонова система (Сафі ад-Дін)',
@@ -309,6 +315,7 @@ const ARABIC_17: AtlasCard = {
  * Тому в картці немає жодного дробу, і це властивість системи, а не пропуск.
  */
 const TURKISH_53: AtlasCard = {
+  pitchModel: ['equal-division'],
   id: 'turkish-53-comma',
   names: { uk: 'Турецька 53-комова сітка', native: 'Arel–Ezgi–Uzdek', transliteration: 'koma' },
   culture: { region: 'Туреччина', period: 'XX ст. (теорія АЕУ)' },
@@ -357,6 +364,10 @@ const TURKISH_53: AtlasCard = {
  * переносити ці числа на інший ансамбль некоректно.
  */
 const GAMELAN_SLENDRO_MEASURED: AtlasCard = {
+  pitchModel: ['instrument-defined', 'equal-division'],
+  // Запис «слендро = 240 центів» хибний; тут — інтервали одного набору.
+  // Назву набору джерело картки не фіксує, і це сказано прямо, а не замовчано.
+  instrument: 'один набір Центральної Яви (назву джерело картки не подає)',
   id: 'gamelan-slendro-measured',
   names: { uk: 'Слендро: виміряні інтервали одного набору', transliteration: 'sléndro' },
   culture: { region: 'Індонезія (Ява)', period: 'вимірювання XX–XXI ст.' },
