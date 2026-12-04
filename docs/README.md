@@ -17,6 +17,7 @@
 | [AKUSTYKA-OTVORIV-25MM.pdf](AKUSTYKA-OTVORIV-25MM.pdf) | повне дослідження отворів, 13 сторінок |
 | [AIR_COLUMN_MEASUREMENT.md](AIR_COLUMN_MEASUREMENT.md) | вимірювання повітряного стовпа |
 | [BEATING_AND_WOLF_MAP.md](BEATING_AND_WOLF_MAP.md) | биття й вовки |
+| [ATLAS_DATA_MODEL.md](ATLAS_DATA_MODEL.md) | формат каталогу ладів: відношення, опора, докази |
 | [ERIK-THE-FLUTEMAKER.md](ERIK-THE-FLUTEMAKER.md) | корпус Еріка: аплікатура бансурі плюс саксофонний мундштук |
 | [BANSAX.md](BANSAX.md) · [BANSAX_RESEARCH.md](BANSAX_RESEARCH.md) | конструкція й дослідження бансакса |
 | [BANSAX-OVERTONE.md](BANSAX-OVERTONE.md) · [OVERTONE_FLUTE_PRINCIPLE.md](OVERTONE_FLUTE_PRINCIPLE.md) | обертоновий режим |
