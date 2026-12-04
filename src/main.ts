@@ -381,6 +381,7 @@ let lastMpmFrequency: number | null = null;
 let lastAutocorrelationFrequency: number | null = null;
 let lastAutocorrelationPeriodicity = 0;
 let lastAnalysisAt = 0;
+let lastSpectrogramAt = 0;
 let analysisFrameCounter = 0;
 
 function saOptions(): { saFrequencyHz?: number; saSource?: 'manual' | 'measured' } {
@@ -1763,6 +1764,8 @@ function clearAnalysis() {
   lastYinPeriodicity = 0;
   analysisFrameCounter = 0;
   lastAnalysisAt = 0;
+  lastSpectrogramAt = 0;
+  spectrogramCanvas.dataset.frameCount = '0';
   harmonicsTable.replaceChildren();
   spectrumStatus.textContent = 'Увімкни мікрофон, щоб побачити парціали виміряного тону.';
   spectrogramHistory.clear();
@@ -1846,14 +1849,23 @@ function tick() {
 
     renderLiveOscillogram(sampleBuffer, sampleRate, liveFrequency ?? lastStableFrequency);
 
-    if (analysisFrameCounter % 4 === 0) {
+    // Spectral history has its own clock. It must not depend on how many
+    // pitch-analysis frames happened to be accepted: silence, low confidence and
+    // tracker cadence must not freeze the time-frequency picture.
+    const visualNow = performance.now();
+    if (visualNow - lastSpectrogramAt >= 100) {
+      lastSpectrogramAt = visualNow;
       const spectrum = renderHarmonics(sampleBuffer, sampleRate, liveFrequency ?? lastStableFrequency);
       if (spectrum) {
         spectrogramHistory.push(spectrum);
         drawSpectrogram(spectrogramCanvas, spectrogramHistory);
+        spectrogramCanvas.dataset.frameCount = String(spectrogramHistory.size);
+        spectrogramCanvas.dataset.lastFrameAtMs = visualNow.toFixed(1);
         spectrogramStatus.textContent =
           'Час → праворуч · логарифмічна частота 65–2 000 Hz · рівень відносно піку кадру · кадрів: ' +
           String(spectrogramHistory.size);
+      } else {
+        spectrogramCanvas.dataset.lastSpectrumError = 'unavailable';
       }
     }
   }
