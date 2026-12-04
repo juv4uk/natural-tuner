@@ -1,139 +1,123 @@
 import { describe, expect, it } from 'vitest';
-import { computeSpectrogram } from '../src/prototypes/spectrogram';
+import type { Spectrum } from '../src/audio/spectrum';
+import {
+  createSpectrogramBuffer,
+  frequencyForRow,
+  levelToRgb,
+  pushSpectrum,
+  renderSpectrogram,
+  rowForFrequency,
+} from '../src/core/spectrogram';
 
-const RATE = 48_000;
-const FRAME = 1024;
-const HOP = 512;
-const BIN_HZ = RATE / FRAME;
+const RANGE = { minHz: 100, maxHz: 4000, width: 8, height: 16, minDb: -80, maxDb: 0 };
 
-function sine(frequencyHz: number, length: number, amplitude = 0.5): Float32Array {
-  const samples = new Float32Array(length);
-  for (let index = 0; index < length; index += 1) {
-    samples[index] = amplitude * Math.sin((2 * Math.PI * frequencyHz * index) / RATE);
+function spectrumWith(peaks: { hz: number; magnitude: number }[], binHz = 10): Spectrum {
+  const magnitudes = new Float64Array(512);
+  for (const peak of peaks) {
+    magnitudes[Math.round(peak.hz / binHz)] = peak.magnitude;
   }
-  return samples;
+  return { binHz, magnitudes, fftSize: 1024 };
 }
 
-function peakBin(levelsDb: Float32Array): number {
-  let peak = 1;
-  for (let index = 2; index < levelsDb.length; index += 1) {
-    if (levelsDb[index]! > levelsDb[peak]!) peak = index;
-  }
-  return peak;
-}
+describe('спектрограма: вісь частот', () => {
+  it('на логарифмічній осі октава займає однакову висоту', () => {
+    const buffer = createSpectrogramBuffer({ ...RANGE, logFrequency: true });
+    const low = rowForFrequency(buffer, 200) - rowForFrequency(buffer, 100);
+    const high = rowForFrequency(buffer, 800) - rowForFrequency(buffer, 400);
+    // Обидві пари — октава, тому різниця в рядках мусить бути однакова (у межах
+    // одного рядка, бо рядки дискретні).
+    expect(Math.abs(low - high)).toBeLessThanOrEqual(1);
+  });
 
-describe('computeSpectrogram', () => {
-  it('builds overlapping time columns using the shared Hann-windowed FFT', () => {
-    const result = computeSpectrogram(sine(468.75, 4096), RATE, {
-      frameSize: FRAME,
-      hopSize: HOP,
-    });
+  it('на лінійній осі октава вгорі займає менше рядків', () => {
+    const buffer = createSpectrogramBuffer({ ...RANGE, logFrequency: false });
+    const low = rowForFrequency(buffer, 200) - rowForFrequency(buffer, 100);
+    const high = rowForFrequency(buffer, 800) - rowForFrequency(buffer, 400);
+    expect(high).toBeGreaterThan(low);
+  });
 
-    expect(result).not.toBeNull();
-    expect(result!.frames).toHaveLength(7);
-    expect(result!.binHz).toBeCloseTo(BIN_HZ, 8);
-    expect(result!.frames[0]!.timeSeconds).toBeCloseTo(FRAME / (2 * RATE), 8);
-    for (let index = 1; index < result!.frames.length; index += 1) {
-      expect(result!.frames[index]!.timeSeconds).toBeGreaterThan(result!.frames[index - 1]!.timeSeconds);
-      expect(result!.frames[index]!.timeSeconds - result!.frames[index - 1]!.timeSeconds)
-        .toBeCloseTo(HOP / RATE, 8);
+  it('частота рядка обертає позицію рядка', () => {
+    const buffer = createSpectrogramBuffer({ ...RANGE, logFrequency: true });
+    for (const row of [0, 5, 10, 15]) {
+      expect(rowForFrequency(buffer, frequencyForRow(buffer, row))).toBe(row);
     }
   });
 
-  it('places a steady sine in its expected frequency bin', () => {
-    const result = computeSpectrogram(sine(468.75, FRAME), RATE, {
-      frameSize: FRAME,
-      hopSize: FRAME,
-      maxFrames: 1,
-    });
+  it('частоти поза діапазоном прилипають до країв, а не падають', () => {
+    const buffer = createSpectrogramBuffer(RANGE);
+    expect(rowForFrequency(buffer, 10)).toBe(0);
+    expect(rowForFrequency(buffer, 20000)).toBe(buffer.height - 1);
+  });
+});
 
-    expect(result).not.toBeNull();
-    const bin = peakBin(result!.frames[0]!.levelsDb);
-    expect(bin * result!.binHz).toBeCloseTo(468.75, 5);
+describe('спектрограма: запис кадрів', () => {
+  it('сильний пік освітлює рядок своєї частоти', () => {
+    const buffer = createSpectrogramBuffer({ ...RANGE, width: 4, height: 16 });
+    pushSpectrum(buffer, spectrumWith([{ hz: 1000, magnitude: 1 }]));
+    const row = rowForFrequency(buffer, 1000);
+    const column = (buffer.cursor - 1 + buffer.width) % buffer.width;
+    const value = buffer.data[column * buffer.height + row]!;
+    expect(value).toBeCloseTo(0, 5); // пік = 0 дБ відносно себе
   });
 
-  it('moves the spectral ridge when the input frequency changes', () => {
-    const samples = new Float32Array(8192);
-    let phase = 0;
-    for (let index = 0; index < samples.length; index += 1) {
-      const frequency = index < samples.length / 2 ? 468.75 : 937.5;
-      samples[index] = 0.5 * Math.sin(phase);
-      phase += (2 * Math.PI * frequency) / RATE;
-    }
-
-    const result = computeSpectrogram(samples, RATE, {
-      frameSize: FRAME,
-      hopSize: HOP,
-    });
-
-    expect(result).not.toBeNull();
-    const early = result!.frames.filter((frame) => frame.timeSeconds < 0.07);
-    const late = result!.frames.filter((frame) => frame.timeSeconds > 0.12);
-    expect(early.length).toBeGreaterThan(0);
-    expect(late.length).toBeGreaterThan(0);
-    expect(peakBin(late[late.length - 1]!.levelsDb) * result!.binHz)
-      .toBeGreaterThan(peakBin(early[0]!.levelsDb) * result!.binHz);
+  it('тихий кадр і гучний дають однакову картину: рівні відносні', () => {
+    const quiet = createSpectrogramBuffer({ ...RANGE, width: 4, height: 16 });
+    const loud = createSpectrogramBuffer({ ...RANGE, width: 4, height: 16 });
+    pushSpectrum(quiet, spectrumWith([{ hz: 1000, magnitude: 0.001 }]));
+    pushSpectrum(loud, spectrumWith([{ hz: 1000, magnitude: 1 }]));
+    expect(Array.from(quiet.data)).toEqual(Array.from(loud.data));
   });
 
-  it('keeps absolute dBFS differences instead of normalising each frame', () => {
-    const loud = computeSpectrogram(sine(468.75, FRAME, 0.5), RATE, {
-      frameSize: FRAME,
-      hopSize: FRAME,
-      maxFrames: 1,
-    });
-    const quiet = computeSpectrogram(sine(468.75, FRAME, 0.25), RATE, {
-      frameSize: FRAME,
-      hopSize: FRAME,
-      maxFrames: 1,
-    });
-
-    expect(loud).not.toBeNull();
-    expect(quiet).not.toBeNull();
-    const bin = 10;
-    expect(loud!.frames[0]!.levelsDb[bin]! - quiet!.frames[0]!.levelsDb[bin]!)
-      .toBeCloseTo(6.0206, 1);
-    expect(loud!.frames[0]!.levelsDb[bin]).toBeCloseTo(-6.0206, 1);
+  it('тиша записує порожню колонку на підлозі', () => {
+    const buffer = createSpectrogramBuffer({ ...RANGE, width: 4, height: 8 });
+    pushSpectrum(buffer, null);
+    expect(buffer.data.every((value) => value === RANGE.minDb)).toBe(true);
+    expect(buffer.filled).toBe(1);
   });
 
-  it('maps silence to the configured floor rather than a false bright note', () => {
-    const result = computeSpectrogram(new Float32Array(FRAME * 2), RATE, {
-      frameSize: FRAME,
-      hopSize: HOP,
-      minDecibels: -84,
-    });
+  it('буфер не росте: старі кадри перезаписуються', () => {
+    const buffer = createSpectrogramBuffer({ ...RANGE, width: 4, height: 8 });
+    for (let i = 0; i < 10; i += 1) pushSpectrum(buffer, null);
+    expect(buffer.filled).toBe(4);
+    expect(buffer.overwritten).toBe(6);
+    expect(buffer.data.length).toBe(4 * 8);
+  });
 
-    expect(result).not.toBeNull();
-    for (const frame of result!.frames) {
-      expect(Math.max(...frame.levelsDb)).toBe(-84);
+  it('відкидає безглузді розміри замість тихої поломки', () => {
+    expect(() => createSpectrogramBuffer({ minHz: 0, maxHz: 4000 })).toThrow(RangeError);
+    expect(() => createSpectrogramBuffer({ minHz: 400, maxHz: 100 })).toThrow(RangeError);
+    expect(() => createSpectrogramBuffer({ minHz: 100, maxHz: 400, width: 1 })).toThrow(RangeError);
+    expect(() => createSpectrogramBuffer({ minHz: 100, maxHz: 400, minDb: 0, maxDb: -10 })).toThrow(RangeError);
+  });
+});
+
+describe('спектрограма: малювання', () => {
+  it('порожній буфер майже чорний', () => {
+    const buffer = createSpectrogramBuffer({ ...RANGE, width: 4, height: 4 });
+    const pixels = renderSpectrogram(buffer);
+    expect(pixels.length).toBe(4 * 4 * 4);
+    for (let i = 0; i < pixels.length; i += 4) {
+      expect(pixels[i]).toBeLessThan(30);
     }
   });
 
-  it('retains only the newest bounded columns while preserving source time', () => {
-    const result = computeSpectrogram(sine(468.75, 8192), RATE, {
-      frameSize: FRAME,
-      hopSize: HOP,
-      maxFrames: 3,
-      startTimeSeconds: 10,
-    });
-
-    expect(result).not.toBeNull();
-    expect(result!.frames).toHaveLength(3);
-    expect(result!.frames[0]!.timeSeconds).toBeGreaterThan(10.1);
-    expect(result!.frames[2]!.timeSeconds).toBeGreaterThan(result!.frames[0]!.timeSeconds);
+  it('сильний кадр дає світлі пікселі у своєму рядку', () => {
+    const buffer = createSpectrogramBuffer({ ...RANGE, width: 2, height: 8 });
+    pushSpectrum(buffer, spectrumWith([{ hz: 1000, magnitude: 1 }]));
+    const pixels = renderSpectrogram(buffer);
+    const row = rowForFrequency(buffer, 1000);
+    const canvasRow = buffer.height - 1 - row;
+    const index = (canvasRow * buffer.width + 1) * 4;
+    expect(pixels[index]).toBeGreaterThan(150);
   });
 
-  it('returns null for an invalid sample rate or a buffer without a complete frame', () => {
-    expect(computeSpectrogram(sine(440, FRAME), 0, { frameSize: FRAME })).toBeNull();
-    expect(computeSpectrogram(sine(440, FRAME - 1), RATE, { frameSize: FRAME })).toBeNull();
-  });
-
-  it('rejects malformed STFT configuration', () => {
-    expect(() => computeSpectrogram(sine(440, FRAME), RATE, { frameSize: 1000 })).toThrow(RangeError);
-    expect(() => computeSpectrogram(sine(440, FRAME), RATE, { frameSize: FRAME, hopSize: 0 })).toThrow(RangeError);
-    expect(() => computeSpectrogram(sine(440, FRAME), RATE, {
-      frameSize: FRAME,
-      minDecibels: 0,
-      maxDecibels: -90,
-    })).toThrow(RangeError);
+  it('шкала рівнів монотонна і не виходить за межі', () => {
+    const dark = levelToRgb(-80, -80, 0);
+    const mid = levelToRgb(-40, -80, 0);
+    const bright = levelToRgb(0, -80, 0);
+    expect(dark[0]).toBeLessThan(mid[0]);
+    expect(mid[0]).toBeLessThan(bright[0]);
+    for (const channel of levelToRgb(50, -80, 0)) expect(channel).toBeLessThanOrEqual(255);
+    for (const channel of levelToRgb(-500, -80, 0)) expect(channel).toBeGreaterThanOrEqual(0);
   });
 });

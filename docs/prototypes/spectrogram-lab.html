@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="dark">
   <link rel="icon" href="data:,">
-  <title>Natural Tuner — STFT Spectrogram Lab</title>
+  <title>Natural Tuner — Spectrogram Lab</title>
   <style>
     :root { color-scheme: dark; font: 15px/1.5 system-ui, sans-serif; background: #10151a; color: #e6edf1; }
     * { box-sizing: border-box; }
@@ -26,7 +26,7 @@
     .canvas-wrap { width: 100%; min-width: 0; overflow: hidden; }
     canvas { display: block; width: 100%; height: 340px; border: 1px solid #2c3942; border-radius: 10px; background: #0c1115; }
     .legend { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 12px; color: #b9c7cf; font-size: .75rem; }
-    .gradient { width: min(100%, 240px); height: 10px; border-radius: 99px; background: linear-gradient(90deg, #111922, #263e83, #19a5a6, #f0dc63, #f46d43); }
+    .gradient { width: min(100%, 240px); height: 10px; border-radius: 99px; background: linear-gradient(90deg, #0c0c18, #5e2730, #be3c1e, #ffeca0); }
     .note { margin: 14px 0 0; font-size: .78rem; line-height: 1.55; }
     @media (max-width: 540px) {
       body { padding: 18px 10px 30px; }
@@ -42,8 +42,7 @@
 <body>
 <main>
   <h1>Спектрограма звуку</h1>
-  <p class="intro">Час іде зліва направо, частота — знизу вгору (логарифмічна шкала), колір показує рівень сигналу в dBFS. Це STFT-аналіз сирого PCM, а не графік висоти ноти.</p>
-
+  <p class="intro">Час іде зліва направо, частота — знизу вгору (логарифмічна шкала), колір показує відносний рівень часткових тонів. Це спектральний аналіз PCM, а не графік висоти ноти.</p>
   <section class="panel" aria-label="Лабораторія спектрограми">
     <div class="controls">
       <label for="scenario">Сценарій сигналу
@@ -66,22 +65,29 @@
       <canvas id="spectrogram" width="960" height="340" role="img" aria-label="Часово-частотне зображення спектра"></canvas>
     </div>
     <div class="legend">
-      <span>Рівень, dBFS</span>
-      <span>0</span><span>−30</span><span>−60</span><span>−90</span>
+      <span>Відносний рівень, dB</span><span>0</span><span>−20</span><span>−40</span><span>−60</span><span>підлога −80</span>
       <span class="gradient" aria-hidden="true"></span>
     </div>
-    <p class="note">Застосовано Hann-вікно 4096 семплів і крок 1024 семпли. Рівні не перенормовуються для кожного кадру окремо: вони відраховуються від цифрового максимуму 0 dBFS. Це не калібрований рівень звукового тиску (dB SPL). Мікрофон у цій лабораторії використовує той самий PCM-аналізатор, але не запускає окремий pitch tracker.</p>
+    <p class="note">Використовується наявний \`computeSpectrum()\` (Hann-вікно) і наявний \`SpectrogramBuffer\`; новий FFT чи окремий рендерер не додається. Рівень нормалізується відносно найсильнішої компоненти кожного кадру — так видно гармонічний склад незалежно від відстані до мікрофона, але це не вимір абсолютної гучності. Спектрограма не є dB SPL і не визначає ноту.</p>
   </section>
 </main>
 <script type="module">
-  import { computeSpectrogram } from '/src/prototypes/spectrogram.ts';
+  import { computeSpectrum } from '/src/audio/spectrum.ts';
+  import {
+    createSpectrogramBuffer,
+    frequencyForRow,
+    pushSpectrum,
+    renderSpectrogram,
+    rowForFrequency,
+  } from '/src/core/spectrogram.ts';
 
   const RATE = 48000;
-  const FRAME_SIZE = 4096;
+  const FFT_SIZE = 4096;
   const HOP_SIZE = 1024;
-  const MAX_FRAMES = 512;
-  const MIN_HZ = 60;
-  const MAX_HZ = 10000;
+  const HISTORY_WIDTH = 160;
+  const HISTORY_HEIGHT = 96;
+  const MIN_HZ = 70;
+  const MAX_HZ = 8000;
   const canvas = document.querySelector('#spectrogram');
   const ctx = canvas.getContext('2d');
   const statusNode = document.querySelector('#status');
@@ -89,13 +95,28 @@
   const scenarioNode = document.querySelector('#scenario');
   const startButton = document.querySelector('#mic-start');
   const stopButton = document.querySelector('#mic-stop');
-
+  const minDb = -80;
+  const maxDb = -10;
+  let buffer = createBuffer();
   let micStream = null;
   let audioContext = null;
   let analyser = null;
   let animationFrame = 0;
   let lastCaptureAt = 0;
-  let microphoneFrames = [];
+  let frameIntervalMs = HOP_SIZE / RATE * 1000;
+  let microphoneCount = 0;
+
+  function createBuffer() {
+    return createSpectrogramBuffer({
+      minHz: MIN_HZ,
+      maxHz: MAX_HZ,
+      width: HISTORY_WIDTH,
+      height: HISTORY_HEIGHT,
+      minDb: minDb,
+      maxDb: maxDb,
+      logFrequency: true,
+    });
+  }
 
   function syntheticSamples(scenario) {
     const duration = 3.2;
@@ -120,18 +141,7 @@
     return samples;
   }
 
-  function colour(levelDb) {
-    const value = Math.max(0, Math.min(1, (levelDb + 90) / 90));
-    const cold = Math.max(0, Math.min(1, value / 0.62));
-    const hot = Math.max(0, Math.min(1, (value - 0.45) / 0.55));
-    return [
-      Math.round(12 + 243 * hot),
-      Math.round(20 + 210 * cold),
-      Math.round(30 + 110 * (1 - hot) + 90 * hot)
-    ];
-  }
-
-  function draw(data) {
+  function render() {
     const rect = canvas.getBoundingClientRect();
     const cssWidth = Math.max(280, rect.width);
     const cssHeight = rect.height || 340;
@@ -142,45 +152,18 @@
     ctx.fillStyle = '#0c1115';
     ctx.fillRect(0, 0, cssWidth, cssHeight);
 
-    const left = 54;
+    const left = 58;
     const right = 12;
     const top = 14;
     const bottom = 32;
     const plotWidth = Math.max(20, cssWidth - left - right);
     const plotHeight = Math.max(80, cssHeight - top - bottom);
 
-    if (!data || data.frames.length === 0) {
-      ctx.fillStyle = '#aab7c0';
-      ctx.fillText('Немає повних STFT-кадрів', left + 12, top + 24);
-      return;
-    }
-
-    const imageWidth = data.frames.length;
-    const imageHeight = Math.max(100, Math.floor(plotHeight));
-    const image = ctx.createImageData(imageWidth, imageHeight);
-    const nyquist = data.sampleRateHz / 2;
-    const maxHz = Math.min(MAX_HZ, nyquist);
-    const minHz = Math.min(MIN_HZ, maxHz / 2);
-
-    for (let y = 0; y < imageHeight; y += 1) {
-      const fraction = imageHeight <= 1 ? 0 : y / (imageHeight - 1);
-      const frequency = maxHz * Math.pow(minHz / maxHz, fraction);
-      const bin = Math.max(1, Math.min(data.frames[0].levelsDb.length - 1, Math.round(frequency / data.binHz)));
-      for (let x = 0; x < imageWidth; x += 1) {
-        const level = data.frames[x].levelsDb[bin];
-        const rgb = colour(level);
-        const offset = (y * imageWidth + x) * 4;
-        image.data[offset] = rgb[0];
-        image.data[offset + 1] = rgb[1];
-        image.data[offset + 2] = rgb[2];
-        image.data[offset + 3] = 255;
-      }
-    }
-
+    const pixels = renderSpectrogram(buffer);
     const bitmap = document.createElement('canvas');
-    bitmap.width = imageWidth;
-    bitmap.height = imageHeight;
-    bitmap.getContext('2d').putImageData(image, 0, 0);
+    bitmap.width = buffer.width;
+    bitmap.height = buffer.height;
+    bitmap.getContext('2d').putImageData(new ImageData(pixels, buffer.width, buffer.height), 0, 0);
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(bitmap, left, top, plotWidth, plotHeight);
 
@@ -188,9 +171,10 @@
     ctx.fillStyle = '#b6c4cc';
     ctx.strokeStyle = 'rgba(220,235,240,.22)';
     ctx.lineWidth = 1;
-    const labels = [100, 200, 440, 880, 1760, 3520, 7040].filter((hz) => hz >= minHz && hz <= maxHz);
+    const labels = [100, 200, 440, 880, 1760, 3520, 7040].filter((hz) => hz >= MIN_HZ && hz <= MAX_HZ);
     for (const hz of labels) {
-      const y = top + Math.log(maxHz / hz) / Math.log(maxHz / minHz) * plotHeight;
+      const row = rowForFrequency(buffer, hz);
+      const y = top + (buffer.height - 1 - row) / (buffer.height - 1) * plotHeight;
       ctx.beginPath();
       ctx.moveTo(left, y);
       ctx.lineTo(left + plotWidth, y);
@@ -204,48 +188,47 @@
     ctx.lineTo(left + plotWidth, top + plotHeight);
     ctx.stroke();
     ctx.fillStyle = '#b6c4cc';
-    ctx.fillText('час →', left + plotWidth - 42, cssHeight - 8);
+    const seconds = buffer.filled > 1 ? (buffer.filled - 1) * frameIntervalMs / 1000 : 0;
+    ctx.fillText('старіше', left, cssHeight - 8);
+    ctx.fillText(seconds.toFixed(2) + ' s вікно', left + plotWidth / 2 - 30, cssHeight - 8);
+    ctx.fillText('новіше →', left + plotWidth - 52, cssHeight - 8);
     ctx.fillText('частота ↑', 4, 11);
+
+    metricsNode.textContent = buffer.filled + ' кадрів у буфері · ' +
+      seconds.toFixed(2) + ' s видимої історії · ' +
+      (frameIntervalMs).toFixed(1) + ' ms/кадр · ' +
+      buffer.width + ' × ' + buffer.height + ' пікселів спектра';
   }
 
-  function updateMetrics(data) {
-    if (!data || data.frames.length === 0) {
-      metricsNode.textContent = '';
-      return;
+  function feedPcm(samples, sampleRate, hopSize) {
+    let count = 0;
+    for (let start = 0; start + FFT_SIZE <= samples.length; start += hopSize) {
+      const frame = samples.subarray(start, start + FFT_SIZE);
+      const spectrum = computeSpectrum(frame, sampleRate, { maxSize: FFT_SIZE });
+      pushSpectrum(buffer, spectrum);
+      count += 1;
     }
-    let maximum = data.minDecibels;
-    for (const frame of data.frames) {
-      for (let bin = 1; bin < frame.levelsDb.length; bin += 1) {
-        maximum = Math.max(maximum, frame.levelsDb[bin]);
-      }
-    }
-    metricsNode.textContent = data.frames.length + ' колонок · Δt ' +
-      (data.hopSize / data.sampleRateHz * 1000).toFixed(1) + ' ms · ' +
-      data.binHz.toFixed(2) + ' Hz/бін · максимум ' + maximum.toFixed(1) + ' dBFS';
-  }
-
-  function render(data) {
-    draw(data);
-    updateMetrics(data);
+    return count;
   }
 
   function generateScenario() {
     stopMicrophone();
+    buffer = createBuffer();
     const scenario = scenarioNode.value;
     const samples = syntheticSamples(scenario);
-    const data = computeSpectrogram(samples, RATE, {
-      frameSize: FRAME_SIZE,
-      hopSize: HOP_SIZE,
-      maxFrames: MAX_FRAMES,
-    });
-    render(data);
+    frameIntervalMs = HOP_SIZE / RATE * 1000;
+    const count = feedPcm(samples, RATE, HOP_SIZE);
+    render();
     statusNode.textContent = scenario === 'silence'
-      ? 'Синтетична тиша · спектральний рівень залишається на noise floor.'
+      ? 'Синтетична тиша · колонки залишаються на спектральній підлозі.'
       : 'Синтетичний сигнал: ' + scenarioNode.selectedOptions[0].textContent + '.';
+    statusNode.dataset.frames = String(count);
   }
 
   async function startMicrophone() {
     stopMicrophone();
+    buffer = createBuffer();
+    microphoneCount = 0;
     try {
       micStream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
@@ -253,11 +236,10 @@
       audioContext = new AudioContext();
       await audioContext.resume();
       analyser = audioContext.createAnalyser();
-      analyser.fftSize = FRAME_SIZE;
+      analyser.fftSize = FFT_SIZE;
       analyser.smoothingTimeConstant = 0;
       audioContext.createMediaStreamSource(micStream).connect(analyser);
-      const samples = new Float32Array(FRAME_SIZE);
-      microphoneFrames = [];
+      const samples = new Float32Array(FFT_SIZE);
       lastCaptureAt = 0;
       startButton.disabled = true;
       stopButton.disabled = false;
@@ -266,30 +248,15 @@
       function capture(now) {
         if (!analyser || !audioContext) return;
         if (now - lastCaptureAt >= 80) {
+          frameIntervalMs = lastCaptureAt === 0 ? FFT_SIZE / audioContext.sampleRate * 1000 : now - lastCaptureAt;
           lastCaptureAt = now;
           analyser.getFloatTimeDomainData(samples);
-          const endSeconds = audioContext.currentTime;
-          const result = computeSpectrogram(samples, audioContext.sampleRate, {
-            frameSize: FRAME_SIZE,
-            hopSize: FRAME_SIZE,
-            maxFrames: 1,
-            startTimeSeconds: endSeconds - FRAME_SIZE / audioContext.sampleRate,
-          });
-          if (result && result.frames[0]) {
-            microphoneFrames.push(result.frames[0]);
-            if (microphoneFrames.length > 150) microphoneFrames.shift();
-            const history = {
-              sampleRateHz: result.sampleRateHz,
-              fftSize: result.fftSize,
-              hopSize: result.hopSize,
-              binHz: result.binHz,
-              minDecibels: result.minDecibels,
-              maxDecibels: result.maxDecibels,
-              frames: microphoneFrames,
-            };
-            render(history);
-            statusNode.textContent = 'Мікрофон активний · ' + microphoneFrames.length + ' колонок PCM.';
-          }
+          const spectrum = computeSpectrum(samples, audioContext.sampleRate, { maxSize: FFT_SIZE });
+          pushSpectrum(buffer, spectrum);
+          microphoneCount += 1;
+          render();
+          statusNode.textContent = 'Мікрофон активний · ' + microphoneCount + ' PCM-кадрів.';
+          statusNode.dataset.frames = String(microphoneCount);
         }
         animationFrame = requestAnimationFrame(capture);
       }
@@ -308,7 +275,6 @@
     if (audioContext) void audioContext.close();
     audioContext = null;
     analyser = null;
-    microphoneFrames = [];
     startButton.disabled = false;
     stopButton.disabled = true;
   }
@@ -319,14 +285,7 @@
     stopMicrophone();
     statusNode.textContent = 'Мікрофон зупинено.';
   });
-  window.addEventListener('resize', () => {
-    if (window.currentSpectrogram) render(window.currentSpectrogram);
-  });
-  const originalRender = render;
-  render = function(data) {
-    window.currentSpectrogram = data;
-    originalRender(data);
-  };
+  window.addEventListener('resize', render);
 
   generateScenario();
 </script>

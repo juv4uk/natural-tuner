@@ -76,7 +76,7 @@ async function inspect(page) {
       const r = image.data[index];
       const g = image.data[index + 1];
       const b = image.data[index + 2];
-      if (r > 20 || g > 25 || b > 35) colouredPixels += 1;
+      if (r > 20 || g > 20 || b > 28) colouredPixels += 1;
     }
     return {
       present: true,
@@ -133,13 +133,10 @@ try {
       await sleep(80);
       const frame = await inspect(page);
       check(frame.present, viewport.width + 'px / ' + scenario + ': canvas missing');
-      check(frame.metrics.includes('колонок'), viewport.width + 'px / ' + scenario + ': STFT metrics missing');
+      check(frame.metrics.includes('кадрів у буфері'), viewport.width + 'px / ' + scenario + ': frame count missing');
       check(frame.scrollWidth <= frame.clientWidth, viewport.width + 'px / ' + scenario + ': horizontal overflow');
       check(frame.colouredPixels > 10, viewport.width + 'px / ' + scenario + ': canvas appears blank');
-      if (scenario === 'silence') {
-        check(frame.status.includes('тиша'), viewport.width + 'px: silence not labelled');
-        check(frame.metrics.includes('-90.0 dBFS'), viewport.width + 'px: silence is not at the expected floor');
-      }
+      if (scenario === 'silence') check(frame.status.includes('Тиша'), viewport.width + 'px: silence not labelled');
       results.push({ viewport: viewport.width, scenario, status: frame.status, metrics: frame.metrics });
     }
 
@@ -152,13 +149,13 @@ try {
         await page.waitForFunction(() => {
           const status = document.querySelector('#status')?.textContent ?? '';
           const metrics = document.querySelector('#metrics')?.textContent ?? '';
-          return status.includes('Мікрофон активний') && metrics.includes('колонок');
+          return status.includes('Мікрофон активний') && metrics.includes('кадрів у буфері');
         }, { timeout: 10000 });
       } catch {
         failures.push('fake microphone: PCM columns did not arrive');
       }
       const micFrame = await inspect(page);
-      check(micFrame.metrics.includes('колонок'), 'fake microphone: metrics missing');
+      check(micFrame.metrics.includes('кадрів у буфері'), 'fake microphone: metrics missing');
       await page.screenshot({ path: join(OUT, 'spectrogram-fake-mic.png'), fullPage: true });
       results.push({ viewport: 1280, scenario: 'fake-microphone', status: micFrame.status, metrics: micFrame.metrics });
       await page.click('#mic-stop');

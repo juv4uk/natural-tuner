@@ -4,8 +4,10 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'src/prototypes/spectrogram.ts'
+      - 'src/core/spectrogram.ts'
+      - 'src/audio/spectrum.ts'
       - 'tests/spectrogram.test.ts'
+      - 'tests/spectrogram-stft.test.ts'
       - 'docs/prototypes/spectrogram-lab.html'
       - 'docs/research/SPECTROGRAM_STFT_RESEARCH.md'
       - 'scripts/spectrogram-smoke.mjs'
