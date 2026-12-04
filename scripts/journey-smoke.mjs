@@ -154,14 +154,15 @@ try {
       centerChildren: [...(center?.children ?? [])].map((node) => node.id),
       readoutHasFrequency: Boolean(document.querySelector('.live-readout #measured-frequency')),
       readoutHasDeviation: Boolean(document.querySelector('.live-readout #cents-value')),
+      readoutHas12TetOffset: Boolean(document.querySelector('.live-readout #detected-note')),
     };
   });
   check(Math.abs(desktopDialLayout.width - desktopDialLayout.height) <= 1.5,
     `the dial centre is not circular at desktop size: ${desktopDialLayout.width}×${desktopDialLayout.height}`);
   check(desktopDialLayout.centerChildren.length === 1 && desktopDialLayout.centerChildren[0] === 'dial-note',
     'the dial centre contains duplicated readouts instead of only the note');
-  check(desktopDialLayout.readoutHasFrequency && desktopDialLayout.readoutHasDeviation,
-    'the live frequency and deviation are not shown in the readout below the dial');
+  check(desktopDialLayout.readoutHasFrequency && desktopDialLayout.readoutHasDeviation && desktopDialLayout.readoutHas12TetOffset,
+    'the live frequency, profile deviation and 12-TET offset are not shown below the dial');
 
   await page.setViewport({ width: 390, height: 844 });
   const mobileDialSize = await page.evaluate(() => {
@@ -179,9 +180,11 @@ try {
   const listening = await page.evaluate(() => ({
     status: document.querySelector('#audio-status')?.textContent?.trim() ?? '',
     frequency: document.querySelector('#measured-frequency')?.textContent?.trim() ?? '',
+    equalTemperedOffset: document.querySelector('#detected-note')?.textContent?.trim() ?? '',
   }));
   check(/активн/i.test(listening.status), `the microphone did not start: "${listening.status}"`);
   check(/\d/.test(listening.frequency), 'no frequency was measured while audio was playing');
+  check(listening.equalTemperedOffset.includes('12-TET Δ'), 'the 12-TET offset is missing from the readout below the dial');
 
   await page.click('#ornament-record');
   await new Promise((resolve) => setTimeout(resolve, 4000));
