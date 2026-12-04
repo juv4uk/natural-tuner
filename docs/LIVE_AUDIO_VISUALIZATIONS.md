@@ -34,3 +34,5 @@ The dedicated `Live audio visualizations` workflow runs two complementary checks
 - `npm run spectrogram:smoke` feeds synthetic 440/880 Hz spectra through the canonical `computeSpectrum → pushSpectrum → renderSpectrogram` path and writes a PNG proof alongside the browser screenshots.
 
 Both checks are deterministic CI evidence. They are not a substitute for a physical instrument, desktop microphone or Android handset acceptance.
+
+The live loop separates browser paint cadence from audio-analysis cadence: `requestAnimationFrame` reads PCM continuously, while the pitch/FFT analysis is throttled to a monotonic 30 ms gate. `analysisFrameCounter` advances only inside that gate; the autocorrelation and spectrogram intervals are measured in analysed frames, not display frames. This prevents 60/90/120 Hz display refresh rates from starving the spectral history. `tests/ui-contract.test.ts` pins this contract.
