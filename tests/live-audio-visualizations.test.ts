@@ -36,6 +36,25 @@ describe('live PCM preparation', () => {
     expect(centred.some((value) => Math.abs(value) > 0.1)).toBe(true);
   });
 
+  it('keeps DC offset out of the low FFT bins for a 440 Hz tone', () => {
+    const sampleRate = 48_000;
+    const samples = Float32Array.from(
+      { length: FFT_SIZE },
+      (_, index) => 0.25 + 0.5 * Math.sin((2 * Math.PI * 440 * index) / sampleRate),
+    );
+    const spectrum = computeSpectrum(removePcmDcOffset(samples), sampleRate);
+    expect(spectrum).not.toBeNull();
+    const fundamentalBin = Math.round(440 / spectrum!.binHz);
+    const peak = Math.max(
+      spectrum!.magnitudes[fundamentalBin - 2]!,
+      spectrum!.magnitudes[fundamentalBin - 1]!,
+      spectrum!.magnitudes[fundamentalBin]!,
+      spectrum!.magnitudes[fundamentalBin + 1]!,
+      spectrum!.magnitudes[fundamentalBin + 2]!,
+    );
+    expect(spectrum!.magnitudes[1]).toBeLessThan(peak * 0.01);
+  });
+
   it('keeps a steady note phase-locked across adjacent overlapping PCM windows', () => {
     const sampleRate = 17_600;
     const frequency = 440;
