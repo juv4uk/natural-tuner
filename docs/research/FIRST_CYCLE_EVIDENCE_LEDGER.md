@@ -433,3 +433,70 @@ Marzanna Popławska, “Indonesian Music-Culture as a Personal and Research Expe
 ## 13. Корекція атрибуції джерела
 
 У попередній координаційній нотатці #349 Popławska (2019) була пов'язана з твердженням про різні налаштування ансамблів gamelan. Після перевірки доступного абстракту це формулювання надто сильне: стаття підтримує методологічну тезу про досвід/бімузичність, але не є прямим вимірювальним доказом tuning variance. Для спектральної негармонічності використовується Carterette et al. (1993), а для ombak — Sethares & Vitale (2022). Цю корекцію слід застосовувати в наступних версіях бібліографії та не повторювати первісне надмірне приписування.
+
+### AFRICA-05 — Мандінкська кора (Гамбія): два вимірювальні набори та окрема традиційна типологія настроювань
+
+**Статус:** локальний, джерельно обмежений кейс; не універсальна модель Mande / Mandinka.  
+**Типи тверджень:** [measurement] дві послідовності інтервалів одного дослідження, відтворені DaMuSc; [history] інструмент і регіональний контекст; [practice] опис настроювання; [secondary] чотири поширені типи інтонаційних конфігурацій.
+
+#### 1. Первинне дослідження й походження двох наборів
+
+B. A. Aning, “Tuning the Kora: A Case Study of the Norms of a Gambian Musician,” *Journal of African Studies* 9(3), Fall 1982, pp. 164–175, як названо у DaMuSc. Бібліографічний запис і анотація доступні в [AfricaBib](https://www.africabib.org/rec.php?RID=185547559), де заголовок подано як “Turning the Kora”; [каталог Smithsonian Libraries](https://collections.si.edu/search/results.htm?q=%22Aning%2C+B.+A%22) для тієї самої статті 1982 року наводить назву “Tuning the kora” і бібліотечний шифр `DT1 .J8585`. DaMuSc також цитує назву “Tuning the kora”. Це розходження каталогових записів, а не розв'язана перевірка друкованої титульної сторінки. Метадані [DaMuSc, sources.csv, RefID 18](https://github.com/jomimc/DaMuSc/blob/main/Metadata/sources.csv) називають інструмент вимірювання tuning forks. Анотація Aning описує серію сесій із одним виконавцем, Suso, щоб дослідити його практику настроювання та норми, засвоєні від батька. Повний текст статті й точні сторінки з таблицями в цьому аудиті не були доступні; тому не приписуємо авторові додаткових висновків поза анотацією та таблицями, відтвореними в DaMuSc.
+
+У файлі Data/measured_scales.csv DaMuSc (McBride, Passmore & Tlusty, 2023) є два записи, що посилаються на Aning (RefID=18): M0134 і M0135. Обидва мають Primary_source?=Y, Measured_type=Instrument, Instrument=Kora, Country=Gambia; Metadata/sources.csv вказує для RefID 18 пристрій **Tuning forks**. Це саме те, що позначено в структурі бази; первинний журнал калібрування або похибка вимірювання в цих записах не наведені.
+
+| DaMuSc ID / ім'я | Кількість послідовних інтервалів | Сума інтервалів | Послідовність інтервалів, cents |
+|---|---:|---:|---|
+| **M0134 / 81** | 20 | 3829 ¢ | 61; 170; 471; 386; 112; 231; 130; 121; 219; 231; 155; 142; 146; 210; 142; 173; 195; 208; 95; 231 |
+| **M0135 / 82** | 20 | 3815 ¢ | 186; 194; 333; 351; 103; 248; 165; 77; 234; 187; 169; 137; 202; 141; 143; 200; 228; 149; 137; 231 |
+
+**Інтерпретаційна межа.** Це дві записані послідовності з 20 суміжних інтервалів, загальний розмах яких становить понад три октави (3600 ¢). Вони **не** є двома 7-ступеневими «гамами», не нормалізовані до 1200 ¢ і не містять явного tonic, абсолютної опори або нотних назв. DaMuSc README окремо пояснює, що measured_scales.csv зберігає вихідні виміряні дані, а октавні подання формуються окремим алгоритмом; тому не згортаємо ці 20 інтервалів до pitch-class набору й не приписуємо їм октавну еквівалентність. Також не знаємо лише з опублікованого запису, чи 81 і 82 — два повтори, два стани одного інструмента або інша внутрішня класифікація оригінальної статті.
+
+#### 2. Чотири традиційні конфігурації: інше джерело й інший шар доказів
+
+Сторінка Harald Loquenz, [“Scales and Tunings”](https://www.kora-music.com/e/skalen.htm), © 1997, називає чотири традиційні семиступеневі налаштування з мікроінтервалами й пише, що наведені значення в центах «measured and generalized by R. King». Сторінка не описує кількість інструментів, дату й метод вимірювання, невизначеність або особу, позначену ініціалом R. Тому ці числа зберігаємо як **вторинно наведені / узагальнені конфігурації**, а не як відтворені нами вимірювання.
+
+| Назва на джерелі | Регіон / репертуар, як його описує сторінка | Сім суміжних інтервалів, ¢ |
+|---|---|---|
+| Tomora Ba / Silaba | Tiliji, західна Гамбія | 200; 185; 115; 200; 200; 185; 115 |
+| Tomora Mesengo / Tomora | Tilibo, східне Малі; також Casamance | 230; 95; 175; 200; 230; 95; 175 |
+| Hardino | переважно Tilibo, східне Малі | 185; 220; 95; 200; 185; 220; 95 |
+| Sauta | переважно Tilibo, східне Малі | 185; 220; 200; 95; 185; 220; 95 |
+
+У кожному з чотирьох наведених векторів сума дорівнює 1200 ¢; перші чотири кроки від I до V дають 700 ¢ у цій транскрипції. Це **арифметична перевірка опублікованих чисел**, не доказ, що всі користи грають із однаковою точністю або що ці вектори є універсальними стандартами. Сторінка прямо повідомляє, що фактична абсолютна база традиційних інструментів може змінюватися приблизно від E до A, а F використано як нотний якір.
+
+**Невирішена розбіжність:** DaMuSc / Rechberger (2018), measured rows M0028–M0031, відтворює перші три конфігурації з такими самими векторами, але для Sauta подає 185; 220; 203; 92; 185; 220; 95, тоді як Loquenz подає 185; 220; 200; 95; 185; 220; 95. Обидва вектори дають 1200 ¢, але не є однаковими. Не усереднювати 203/92 із 200/95 і не вибирати один варіант без перевірки джерела Rechberger та згаданого вимірювального матеріалу R. King. У рядку Hardino вебсторінка має неоднозначний підпис ноти в третьому кроці (літера E повторюється); значення cents зберігаємо як послідовність інтервалів, не виправляючи нотацію мовчки.
+
+#### 3. Практика, інструмент і культурні межі
+
+Metropolitan Museum of Art описує конкретну 19-струнну Mandinka kora з Senegambia (об'єкт 89.4.498, XIX ст.) і відокремлює її від сусідніх harp-lutes та bala-ксилофона. У музейному огляді названо чотири основні модальні конфігурації — hardino, tomoraba/silaba, sauta, tomora mesengo — та згадано зміни абсолютної висоти в сучаснішому виконанні, пов'язані, за Althea SullyCole (2022), зі зростанням вимог до вокальної віртуозності. Це джерело про конкретний інструмент і культурну історію, не вимірювальний набір для цих чотирьох конфігурацій.
+
+Loquenz (1997) описує практику як слухове навчання: користи узгоджують спільну базову висоту з іншим інструментом і голосом; варіації II та VII ступенів між індивідуальними виконавцями й регіонами можуть бути значними; належність пісні до певного налаштування не завжди є обов'язковою. Це вторинний опис практики, а не кількісна вибірка виконавців.
+
+**Не змішувати інструменти й спільноти:** Mandinka/Mande kora — 21-струнна арфа-лютня; Mande bala/balafon — окрема ксилофонна традиція, хоч музейне джерело описує зв'язки між репертуаром bala та грою на kora. Senufo ncegele з Малі, Буркіна-Фасо та Кот-д'Івуару — ще один окремий balafon-кейс, не Mande: рішення UNESCO описує його як пентатонічний ксилофон із 11–21 клавішами та нормативним поділом октави на п'ять рівних інтервалів. Не переносити цю характеристику на Mande balafon або kora.
+
+#### 4. Що можна й чого поки не можна внести в Natural Tuner
+
+- Можна зберегти M0134 і M0135 як дві пов'язані, але окремі **виміряні послідовності інтервалів інструмента**, з 20 значеннями, їхнім вихідним порядком, загальною сумою, інструментом, країною, джерельним ID, пристроєм tuning forks і позначкою, що tonic / absolute Hz не надані.
+- Чотири вектори Loquenz/Rechberger слід зберігати як **окремі source-attributed readings**, із конфліктом Sauta 203/92 проти 200/95 та з позначкою про невідомі метод і вибірку R. King.
+- Не створювати з цих даних канонічний p/q профіль, не приписувати всім Mandinka kora однакову базу F, не зводити 20-інтервальні послідовності до однієї октави й не виводити абсолютні частоти з cents без відомої опори.
+- Для Mande balafon потрібен окремий корпус/джерело; kora дані не замінюють його. Для кращого аудиту потрібен повний текст Aning (1982), первинний запис таблиць та окремий доступ до Knight (1991) щодо Mande balo/kora.
+
+#### 5. Архівні виконання для наступного акустичного етапу
+
+Smithsonian Folkways, [*Kora Music from the Gambia*](https://folkways.si.edu/foday-musa-suso/kora-music-from-the-gambia/islamica-world/album/smithsonian), catalog FW08510, повідомляє, що запис зроблено в Accra, Ghana, у 1976 році, а випуск вийшов у 1978 році. У track listing вказані:
+- Tomoraba tuning: “Kelefaba / Kuruntu Kelefa” та “Tira Makan”;
+- Sauta tuning: “Sunjata”, “Apollo” та “Juku Te Nte Sorola”;
+- Hardino tuning: “Jula Jekere” та “Mama Manneh”.
+
+Це корисний **архів виконань із мітками режиму**, а не незалежне вимірювання частот і не підтвердження векторів Loquenz/Rechberger. Потрібно отримати дозволений аудіодоступ/лінійні примітки, ідентифікувати конкретні часові ділянки kora, перевірити основні частоти та обертони, а також зберегти кожен track/performer/session як окреме джерело. Не припускати, що цей запис є тим самим сеансом або тим самим інструментом, що Aning (1982): доступні метадані цього не встановлюють.
+
+#### Джерела й locators
+
+1. B. A. Aning, article catalogued as “Tuning the Kora: A Case Study of the Norms of a Gambian Musician,” *Journal of African Studies* 9(3), 1982, pp. 164–175. [AfricaBib record](https://www.africabib.org/rec.php?RID=185547559) (title variant “Turning”); [Smithsonian Libraries catalog](https://collections.si.edu/search/results.htm?q=%22Aning%2C+B.+A%22) (title “Tuning”, call no. DT1 .J8585); [DaMuSc source metadata, RefID 18](https://github.com/jomimc/DaMuSc/blob/main/Metadata/sources.csv).
+2. John M. McBride, Sam Passmore & Tsvi Tlusty, “Convergent evolution in a large cross-cultural database of musical scales,” *PLOS ONE* 18(12), 2023, e0284851, DOI [10.1371/journal.pone.0284851](https://doi.org/10.1371/journal.pone.0284851); [DaMuSc measured_scales.csv](https://github.com/jomimc/DaMuSc/blob/main/Data/measured_scales.csv) (M0134, M0135, M0028–M0031) and [DaMuSc README](https://github.com/jomimc/DaMuSc).
+3. H. Rechberger, *Scales and Modes Around the World: The Complete Guide to the Scales and Modes of the World*, Fennica Gehrman Ltd., 2018; окремі записи DaMuSc M0028–M0031 відтворюють чотири конфігурації, з альтернативним вектором Sauta.
+4. Harald Loquenz, [“Scales and Tunings”](https://www.kora-music.com/e/skalen.htm), © 1997; source gives the four interval vectors, the attribution “R. King”, the F notation anchor, and a practice summary, but no sampling/method locator.
+5. Althea SullyCole, “On the Organology of the Kora”, American Musical Instrument Society, 2019, [online essay](https://www.amis.org/post/on-the-organology-of-the-kora), especially the instrument history and bibliography; The Metropolitan Museum of Art, [Kora, Mandinka, object 89.4.498](https://www.metmuseum.org/art/collection/search/501115), object details and modal context.
+6. Smithsonian Folkways, [*Kora Music from the Gambia*](https://folkways.si.edu/foday-musa-suso/kora-music-from-the-gambia/islamica-world/album/smithsonian), catalog FW08510 — recording made in Accra in 1976, released in 1978; track listing identifies Tomoraba, Sauta and Hardino contexts. This is a source for recordings and labels, not a measurement table.
+7. UNESCO, [Decision 7.COM 11.21: Senufo ncegele](https://ich.unesco.org/en/decisions/7.COM/11.21); Hugo Zemp with Sikaman Soro, “Talking Balafons”, *African Music* 8(4), 2010, pp. 7–24, especially pp. 7–10, [PDF](https://www.der.org/resources/guides/talking-balafons-hugo-zemp.pdf) — separate Senufo instrument/repertoire context, not a Mande tuning source.
