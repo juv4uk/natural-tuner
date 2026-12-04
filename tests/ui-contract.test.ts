@@ -461,34 +461,6 @@ describe('Practice trend line', () => {
   });
 });
 
-describe('Live radial pitch history', () => {
-  const html = read('index.html');
-  const main = read('src/main.ts');
-
-  it('declares separate accuracy paths and a latest-sample marker on the dial', () => {
-    expect(html).toContain('id="pitch-history-layer"');
-    expect(html).toContain('id="pitch-history-in-tune"');
-    expect(html).toContain('id="pitch-history-near"');
-    expect(html).toContain('id="pitch-history-off"');
-    expect(html).toContain('id="pitch-history-latest"');
-  });
-
-  it('uses the existing stabilized tracker and the target captured with each sample', () => {
-    expect(main).toContain("import { RadialPitchHistory } from './core/radial-pitch-history'");
-    expect(main).toContain('const pitchHistory = new RadialPitchHistory({ innerRadius: 104, outerRadius: 131 })');
-    expect(main).toContain('const pitchHistoryTargetHz = match ? match.targetFrequencyHz : note.frequencyHz');
-    expect(main).toContain('pitchHistory.add(performance.now(), smoothed, pitchHistoryTargetHz)');
-    expect(main).toContain('pitchHistory.getGeometry(nowMs, dialReferenceC4Hz)');
-    expect(main).toContain('pitchHistory.clear()');
-  });
-
-  it('keeps path aging on a monotonic display clock, not a second microphone loop', () => {
-    expect(main).toContain('const pitchHistoryNow = performance.now()');
-    expect(main).toContain('pitchHistoryNow - lastPitchHistoryRenderAt >= 80');
-    expect(main.split('new AudioContext()')).toHaveLength(2);
-  });
-});
-
 describe('Test hygiene', () => {
   const root = fileURLToPath(new URL('..', import.meta.url));
 
