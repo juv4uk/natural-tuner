@@ -212,7 +212,7 @@ const pitchHistoryNear = byId<SVGPathElement>('pitch-history-near');
 const pitchHistoryOff = byId<SVGPathElement>('pitch-history-off');
 const pitchHistoryLatest = byId<SVGCircleElement>('pitch-history-latest');
 const pitchHistoryLatestTitle = byId<SVGTitleElement>('pitch-history-latest-title');
-const pitchHistory = new RadialPitchHistory();
+const pitchHistory = new RadialPitchHistory({ innerRadius: 104, outerRadius: 131 });
 const errorMessage = byId<HTMLParagraphElement>('error-message');
 const log = byId<HTMLDivElement>('measurement-log');
 const measurementCount = byId<HTMLElement>('measurement-count');
@@ -1875,7 +1875,9 @@ function tick() {
       const match = autoTarget ? nearestDegree(selectableNotes(activeProfile()), smoothed) : null;
       const note = match ? match.note : selectedNote();
       const cents = match ? match.cents : centsBetween(smoothed, note.frequencyHz);
-      pitchHistory.add(performance.now(), smoothed, note.frequencyHz);
+      if (dialReferenceC4Hz !== null) {
+        pitchHistory.add(performance.now(), smoothed, note.frequencyHz);
+      }
       try {
         addLog(makeMeasurementRecord(smoothed, cents, note));
       } catch (error) {
