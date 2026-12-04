@@ -109,91 +109,36 @@
 
 Голос і деякі духові можуть формувати висоту контекстно: з орнаментами, glide, зміною тембру, тиску та артикуляції. Для них треба підтримувати pitch contour, а не лише усереднене значення ступеня.
 
-## 5. Пропозиція до моделі даних Natural Tuner
+## 5. Канонічна модель атласу та межі реалізації
 
-Поточний JSON profile v1 у репозиторії — корисний і не потребує ламання для точних раціональних профілів. Його модель зберігає скорочені чисельник і знаменник, anchor та source, а герци/центи обчислюються під час використання.
+Канонічну документальну модель картки визначено в [ATLAS_DATA_MODEL.md](../ATLAS_DATA_MODEL.md) і злитому PR #351. Цей звіт не пропонує паралельних сутностей TuningSystem, Degree чи IntervalModel. Його мета — перевірити, чи акустичні вимоги коректно відображаються у прийнятій моделі.
 
-Проте універсальний каталог варто розширити окремими сутностями, не змінюючи семантику v1.
+Картка розділяє:
 
-### 5.1 TuningSystem
+- **degrees** — ступені та точні раціональні відношення, коли вони засвідчені;
+- **reference** — необов'язкову абсолютну опору, окрему від інтервальних відношень;
+- **construction** — методи rational-set, equal-division, generated-cycle, measured або other;
+- **practice** — окремі відомості про виконавську варіативність;
+- **sources / evidence** — походження джерел та незалежні виміри математичної, історичної, практичної й акустичної достовірності;
+- **acoustics** — окремий шар для вимірюваних биттів, спектрів, інструментів та методів.
 
-- stable id;
-- canonical name + native names;
-- cultural / regional / historical context;
-- system kind: theoretical, empirical, hybrid;
-- pitch reference model;
-- octave equivalence rule or other periodicity;
-- source references and per-claim provenance;
-- limitations and open questions.
+### 5.1 Документальна модель і runtime-код поки не повністю збігаються
 
-### 5.2 Degree
+У документальному прикладі ATLAS_DATA_MODEL описані поля practice та acoustics. Натомість поточний TypeScript-інтерфейс AtlasCard у src/core/atlas-card.ts їх іще не містить. Отже, акустичний шар і виконавська модель поки не доступні як повноцінні типізовані поля runtime-картки.
 
-- id and order;
-- local label / transliteration / original script;
-- role or function in the tradition;
-- relation to tonic when defined;
-- alternate positions;
-- context constraints.
+Також RationalRatio зберігає чисельник і знаменник як JavaScript number. Валідатор validateCard() перевіряє додатність, але поки не вимагає Number.isSafeInteger() і не перевіряє скорочення дробу через НСД. Функція centsFromRatio() обчислює значення через Math.log2(numerator / denominator), тобто не надає довільної точності для дуже великих чисельників і знаменників.
 
-Не кожен ступінь повинен мати єдину частоту.
-
-### 5.3 IntervalModel
-
-Варіанти математичного подання:
-- exact rational: numerator / denominator;
-- exact symbolic: наприклад, power of 2;
-- EDO: division count N and step index k;
-- decimal/cents target with explicit precision and provenance;
-- measured distribution with sample count, spread and confidence;
-- context rule or pitch trajectory.
-
-Не конвертувати виміряні розподіли в «найближчий дріб» автоматично.
-
-### 5.4 ReferenceAnchor
-
-- tonic / Sa / root semantics;
-- optional absolute reference frequency;
-- reference note or instrument;
-- historical period and source;
-- uncertainty.
-
-Це окреме від інтервальної моделі поле. A4=432 Hz або A4=440 Hz може бути опорою для порівняння, але не замінює саму систему.
-
-### 5.5 Observation
-
-- observation id;
-- recording id;
-- instrument / performer / ensemble;
-- time range;
-- measured F0 or pitch trajectory;
-- confidence and quality flags;
-- spectral partials;
-- environment / capture settings;
-- source file and license.
-
-### 5.6 Provenance
-
-Кожне твердження має посилатися на:
-- першоджерело;
-- наукову публікацію;
-- вимір;
-- реконструкцію;
-- розрахунок Natural Tuner.
-
-Для reconstruction записувати автора/метод, що саме реконструюється, та які альтернативи існують.
+Це технічні прогалини наступного етапу, а не підстава називати всю модель уже реалізованою. У межах цього дослідницького PR production-код не змінюється.
 
 ## 6. Точність числового зберігання
 
-Для раціональних величин numerator і denominator мають залишатися окремими цілими значеннями. Слід врахувати, що JSON profile v1 обмежує значення safe integer JavaScript. Для майбутнього формату потрібно вирішити, чи перейти на десяткові рядки з довільною точністю, чи BigInt-сумісний контракт.
-
-Не перетворювати дроби на binary floating point до того, як виконані точні перевірки скорочення та рівності.
-
-Для cents та герців зберігати:
-- одиницю;
-- точність;
-- метод округлення;
-- початкові дані;
-- формулу або алгоритм.
+- Раціональні відношення записувати окремими цілими чисельником і знаменником; Hz та cents є похідними значеннями, не первинним джерелом істини.
+- До посилення runtime-контракту числові чисельник і знаменник мають бути безпечними цілими JavaScript; це обмеження треба перевіряти валідатором.
+- Для відношень поза Number.MAX_SAFE_INTEGER окремо вирішити питання BigInt-сумісного формату, наприклад десяткових рядків, та сумісності імпорту/експорту.
+- Для 12-TET та інших EDO використовувати equal-division і число поділів, а не вигадувати раціональне наближення для 2^(1/12).
+- Для вимірювань зберігати одиницю, метод, округлення, невизначеність, розмір вибірки та походження аудіо.
+- Не підганяти виміряне значення до найближчого p/q без окремої позначеної гіпотези.
+- Для консонансу й биття зберігати спектральний контекст: відношення 3/2 саме по собі не доводить, що будь-який реальний тембр матиме мінімальну дисонансність.
 
 ## 7. Візуальні інструменти
 
