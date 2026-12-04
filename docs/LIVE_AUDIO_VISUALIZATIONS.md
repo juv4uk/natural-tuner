@@ -50,3 +50,15 @@ All three circular views are peak-normalised for shape comparison. They intentio
 The shared microphone path reads PCM once per animation frame. Pitch analysis is throttled to its existing analysis cadence; the time-frequency history is sampled on its own 100 ms clock so it continues to advance independently of pitch-detector confidence. The spectrogram retains at most 144 columns and the canvas adapter scales a low-resolution raster instead of allocating a full display-sized pixel buffer on every update.
 
 These are deterministic design limits, not device performance claims. A physical instrument, desktop microphone and Android handset still need manual acceptance for phase stability, audio-route lifecycle, latency and frame rate.
+
+## Manual device acceptance before release
+
+The automated checks above do not close these device gates. Record the device, browser/WebView version, capture sample rate, and result for each run:
+
+1. Desktop microphone: test a steady 220 Hz tone, 440 Hz tone, a harmonic-rich instrument tone, silence, and a short note attack/release. Confirm the phase-locked trace remains stationary for a steady note and changes for a frequency drift.
+2. Capture rates: repeat at the actual 44.1 kHz and 48 kHz paths where available. The phase portrait must use the active context sample rate.
+3. Lifecycle: start, stop, deny permission, unplug/reconnect an input, switch audio device, background/foreground the page, and confirm that no stale trace or microphone track remains.
+4. Android handset: repeat with a physical instrument and the built APK/WebView. Record sustained frame rate, visible latency, audio route and recovery after screen lock/unlock.
+5. Interpretation: confirm the player understands that circular one-period views do not distinguish octaves and that the spectrogram brightness is frame-relative, not dBFS/SPL.
+
+Release gate: keep this PR in Draft until the physical desktop and Android checks have recorded results. A successful fake-microphone run is necessary but not sufficient.
