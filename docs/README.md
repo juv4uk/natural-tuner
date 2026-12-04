@@ -44,7 +44,7 @@
 | [INDIAN-TUNING.md](INDIAN-TUNING.md) | індійське настроювання |
 | [CHINESE-TUNING.md](CHINESE-TUNING.md) | **китайська музична математика: 三分損益, 十二律, 新法密率 1584** |
 | [WORLD-TUNING.md](WORLD-TUNING.md) | **макам, макам і гамелан: теорія проти вимірювань** |
-| [PERSIAN-TUNING.md](PERSIAN-TUNING.md) | **перський dastgah: вісім вимірювань одного інтервалу** |
+| [PERSIAN-TUNING.md](PERSIAN-TUNING.md) | **перський dastgah: вісім різнорідних оцінок нейтральної секунди** |
 | [JAPANESE-TUNING.md](JAPANESE-TUNING.md) | **японське кото: десять настроїв, піфагорійський півтон** |
 | [KOREAN-TUNING.md](KOREAN-TUNING.md) | **корейська традиція: інтервали 100–200 ¢, яких немає в жодній рівній шкалі** |
 | [INDIAN_BANSURI_HYBRID_RESEARCH.md](INDIAN_BANSURI_HYBRID_RESEARCH.md) | гібрид бансурі й тростини |
