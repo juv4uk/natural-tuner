@@ -42,6 +42,26 @@ jobs:
           path: .ui-smoke/
           if-no-files-found: warn
 
+  # Тюнер, який показує 443 Гц для 440, непридатний — але до 0.6.0 цю перевірку
+  # ніхто не запускав у CI. Тест існував і падав лише вручну.
+  pitch-accuracy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run pitch:accuracy
+      - name: Keep the accuracy trace
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pitch-accuracy
+          path: .pitch-accuracy/
+          if-no-files-found: warn
+
   journey-smoke:
     # The journey the research says matters most: play a phrase, see the meend.
     # Synthetic audio goes in as a fake capture device, so the test needs no
