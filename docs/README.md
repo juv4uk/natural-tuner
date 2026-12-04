@@ -20,6 +20,7 @@
 | [ATLAS_DATA_MODEL.md](ATLAS_DATA_MODEL.md) | формат каталогу ладів: відношення, опора, докази |
 | [ERIK-THE-FLUTEMAKER.md](ERIK-THE-FLUTEMAKER.md) | корпус Еріка: аплікатура бансурі плюс саксофонний мундштук |
 | [BANSAX.md](BANSAX.md) · [BANSAX_RESEARCH.md](BANSAX_RESEARCH.md) | конструкція й дослідження бансакса |
+| [CHALUMEAU.md](CHALUMEAU.md) | шалюмо, зафун і бансакс: один акустичний клас |
 | [BANSAX-OVERTONE.md](BANSAX-OVERTONE.md) · [OVERTONE_FLUTE_PRINCIPLE.md](OVERTONE_FLUTE_PRINCIPLE.md) | обертоновий режим |
 | [BANSAX-PREDRILL-CHECK.md](BANSAX-PREDRILL-CHECK.md) · [BANSAX_TRIAL_SNAPSHOTS.md](BANSAX_TRIAL_SNAPSHOTS.md) | перевірка перед свердлінням і знімки спроб |
 | [OCTAVE_HOLE.md](OCTAVE_HOLE.md) | октавний отвір під великий палець: де свердлити й якого діаметра |
