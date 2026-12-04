@@ -49,7 +49,7 @@ mkdirSync(OUT, { recursive: true });
 
 function writeFakeMicrophoneWav(filename) {
   const sampleRate = 48_000;
-  const frames = sampleRate * 12;
+  const frames = sampleRate * 60;
   const dataBytes = frames * 2;
   const wav = Buffer.alloc(44 + dataBytes);
   wav.write('RIFF', 0);
@@ -342,8 +342,8 @@ try {
     }));
     check(stopped.stopDisabled === true,
       viewport.name + ': Stop control remained enabled after closing capture');
-    check(/Увімкни мікрофон/.test(stopped.spectrogramStatus ?? ''),
-      viewport.name + ': spectrogram history was not cleared on capture Stop');
+    check(/Увімкни мікрофон/.test(stopped.spectrumStatus ?? ''),
+      viewport.name + ': spectrogram history was not cleared on capture Stop (' + (stopped.spectrumStatus ?? 'missing status') + ')');
     check(/Сигнал відсутній|Увімкни мікрофон|потребує впевненої виміряної f₀/.test(stopped.oscillogramStatus ?? ''),
       viewport.name + ': oscillogram did not return to its no-signal state');
 
