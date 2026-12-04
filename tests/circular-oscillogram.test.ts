@@ -3,6 +3,7 @@ import {
   type Point,
   type Sample,
   normalisePeak,
+  oscillogram,
   phaseLockedWaveform,
   phasePortrait,
   polarWaveform,
@@ -318,3 +319,35 @@ describe('measuring movement of a closed trace', () => {
     expect(traceDistance([], points)).toBe(0);
   });
 });
+
+describe('the renderer contract: no reading, no picture', () => {
+  const samples = head(sine(440, 0.01));
+
+  it('draws nothing when the detector reports nothing', () => {
+    for (const mode of ['polar', 'locked', 'portrait'] as const) {
+      expect(oscillogram({ mode, samples, fundamentalHz: null })).toBeNull();
+    }
+  });
+
+  it('draws nothing for an empty buffer, whatever the reading says', () => {
+    expect(oscillogram({ mode: 'locked', samples: [], fundamentalHz: 440 })).toBeNull();
+  });
+
+  it('draws each mode when there is a reading', () => {
+    for (const mode of ['polar', 'locked', 'portrait'] as const) {
+      const points = oscillogram({ mode, samples, fundamentalHz: 440, sampleRateHz: RATE });
+      expect(points).not.toBeNull();
+      expect(points!.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('a silent buffer with a stale reading is the caller\'s bug, not the view\'s', () => {
+    // The view cannot tell silence from a steady note by shape alone: silence is a plain
+    // circle, exactly like a perfect note. That is why the reading is required, and why
+    // this test exists — it documents where the responsibility sits.
+    const silence = Array.from({ length: 200 }, (_, index) => ({ t: index / RATE, value: 0 }));
+    const drawn = oscillogram({ mode: 'locked', samples: silence, fundamentalHz: 440 })!;
+    expect(radiusSpread(drawn)).toBeCloseTo(0, 9);
+  });
+});
+
