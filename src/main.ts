@@ -58,6 +58,7 @@ import {
   SpectrogramHistory,
   drawCircularOscillogram,
   drawSpectrogram,
+  removePcmDcOffset,
   type OscillogramMode,
 } from './ui/live-audio-visualizations';
 import { TonePlayer } from './audio/tone';
@@ -1670,12 +1671,16 @@ function renderEstimators(measuredHz: number | null) {
 
 function renderLiveOscillogram(samples: Float32Array, sampleRate: number, fundamentalHz: number | null): void {
   const mode = oscillogramModeSelect.value as OscillogramMode;
+  const frameStartTimeSeconds = audioContext
+    ? Math.max(0, audioContext.currentTime - samples.length / sampleRate)
+    : 0;
   const rendered = drawCircularOscillogram(
     oscillogramCanvas,
     samples,
     sampleRate,
     fundamentalHz,
     mode,
+    frameStartTimeSeconds,
   );
   if (rendered) {
     oscillogramStatus.textContent =
@@ -1696,7 +1701,7 @@ function renderHarmonics(
   sampleRate: number,
   fundamentalHz: number | null,
 ): Spectrum | null {
-  const spectrum = computeSpectrum(samples, sampleRate);
+  const spectrum = computeSpectrum(removePcmDcOffset(samples), sampleRate);
   if (!spectrum) {
     harmonicsTable.replaceChildren();
     spectrumStatus.textContent = 'Кадр закороткий для спектра.';
