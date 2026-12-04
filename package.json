@@ -24,7 +24,8 @@
     "cap:open": "cap open android",
     "android:debug": "npm run cap:sync && node scripts/android-debug.mjs",
     "pitch:accuracy": "node scripts/pitch-accuracy.mjs",
-    "offline:smoke": "node scripts/offline-smoke.mjs"
+    "offline:smoke": "node scripts/offline-smoke.mjs",
+    "spectrogram:smoke": "node scripts/spectrogram-smoke.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
