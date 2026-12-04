@@ -150,3 +150,23 @@ describe('Cards at the edges of the schema', () => {
     expect(slendro.openQuestions?.some((question) => question.includes('1229'))).toBe(true);
   });
 });
+
+/**
+ * Кожна картка корпусу мусить мати структурний опис (вимога ADR v2).
+ *
+ * Це не формальність: картка без жодного `pitchModel` не каже, **як влаштована** система,
+ * і тоді її числа виглядають як факти без моделі.
+ */
+describe('корпус: структурний опис обовʼязковий', () => {
+  it('кожна картка має бодай одну форму системи', () => {
+    const missing = ATLAS_CARDS.filter((card) => (card.pitchModel?.length ?? 0) === 0).map((card) => card.id);
+    expect(missing, `без pitchModel: ${missing.join(', ')}`).toEqual([]);
+  });
+
+  it('instrument-defined завжди має назву інструмента або набору', () => {
+    const missing = ATLAS_CARDS.filter(
+      (card) => card.pitchModel?.includes('instrument-defined') && !card.instrument,
+    ).map((card) => card.id);
+    expect(missing, `без instrument: ${missing.join(', ')}`).toEqual([]);
+  });
+});
