@@ -11,7 +11,7 @@ import {
   phaseLockedWaveform,
   removeDc,
   traceDistance,
-} from '../src/prototypes/circular-waveform';
+} from '../src/core/circular-waveform';
 
 const SAMPLE_RATE = 48_000;
 const FFT_SIZE = 8_192;
