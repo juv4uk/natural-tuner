@@ -213,8 +213,9 @@ export function drawCircularOscillogram(
   let peak = 0;
   for (const sample of raw) peak = Math.max(peak, Math.abs(sample.value));
   if (peak < 0.0002 || raw.length < 16) return false;
-  const step = Math.max(1, Math.floor(pcm.length / 1_024));
-
+  // Keep the full-rate samples for phase geometry. In particular, the quarter-period
+  // delay is measured in *input* samples; using a reduced rate without first decimating
+  // the PCM made a 440 Hz portrait collapse into a narrow loop on larger analyser buffers.
   const samples = normalisePeak(removeDc(raw));
   let points: Point[];
   if (mode === 'phase-locked') {
@@ -222,21 +223,30 @@ export function drawCircularOscillogram(
     points = phaseLockedWaveform(samples, fundamentalHz);
   } else if (mode === 'portrait') {
     if (fundamentalHz === null || !Number.isFinite(fundamentalHz) || fundamentalHz <= 0) return false;
-    const effectiveSampleRate = sampleRateHz / step;
-    const delay = quarterPeriodDelay(fundamentalHz, effectiveSampleRate);
+    const delay = quarterPeriodDelay(fundamentalHz, sampleRateHz);
     points = phasePortrait(samples, delay);
   } else {
     points = polarWaveform(samples);
   }
   if (points.length < 2) return false;
 
+  // Bound canvas work independently of the signal's analyser FFT size. The geometry
+  // above is still calculated from the original samples and true sample rate; this stride
+  // only thins the polyline sent to the canvas and cannot alter the phase delay.
+  const drawStride = Math.max(1, Math.ceil(points.length / 4_096));
   context.beginPath();
-  points.forEach((point, index) => {
+  let firstPoint = true;
+  for (let index = 0; index < points.length; index += drawStride) {
+    const point = points[index]!;
     const x = cx + point.x * radius;
     const y = cy + point.y * radius;
-    if (index === 0) context.moveTo(x, y);
-    else context.lineTo(x, y);
-  });
+    if (firstPoint) {
+      context.moveTo(x, y);
+      firstPoint = false;
+    } else {
+      context.lineTo(x, y);
+    }
+  }
   context.closePath();
   context.strokeStyle = '#7dd3c7';
   context.lineWidth = 1.7;
