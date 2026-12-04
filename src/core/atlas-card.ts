@@ -26,6 +26,15 @@ export interface AtlasDegree {
   ratio?: RationalRatio;
   /** Похідне від `ratio`; для нераціональних систем — єдине джерело висоти. */
   cents?: number;
+  /**
+   * Ступінь, для якого джерело задає лише **позицію в структурі**, без розміру.
+   *
+   * Це не незаповнене поле, а властивість системи: у 22 шруті за Бгаратою
+   * відомий розподіл кількості інтервалів між сварами (4-3-2-4-4-3-2), але
+   * розміри кроків джерелом не задані. Вигадувати їм центи означало б зробити
+   * реконструкцію схожою на факт.
+   */
+  topological?: true;
 }
 
 export interface AtlasReference {
@@ -110,7 +119,8 @@ export function validateCard(card: AtlasCard, options: ValidateOptions = {}): Ca
 
       const hasRatio = Boolean(degree.ratio);
       const hasCents = typeof degree.cents === 'number';
-      if (!hasRatio && !hasCents) {
+      // Топологічний ступінь висоти не має за визначенням — і не мусить.
+      if (!hasRatio && !hasCents && degree.topological !== true) {
         push(`degrees[${index}]`, 'немає ні відношення, ні центів — ступінь без висоти');
       }
       if (hasRatio) {
