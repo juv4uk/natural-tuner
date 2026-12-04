@@ -86,6 +86,7 @@
 | [ROADMAP.md](ROADMAP.md) | план |
 | [TESTING.md](TESTING.md) | що і як перевіряється |
 | [COORDINATION.md](COORDINATION.md) | хто що робить |
+| [research/ATLAS-PROGRAM.md](research/ATLAS-PROGRAM.md) | **атлас музичних систем: програма й стандарт картки** |
 | [PR-OWNERSHIP-AUDIT.md](PR-OWNERSHIP-AUDIT.md) | чотири PR на ту саму функцію і що це блокує |
 | [ECOSYSTEM-REUSE.md](ECOSYSTEM-REUSE.md) | що беремо з інших репозиторіїв |
 
@@ -98,7 +99,6 @@
 | [CIRCULAR_WAVEFORM_AGENT2_AUDIT.md](https://github.com/juv4uk/natural-tuner/blob/research/circular-waveform-current-main-2026-12-03/docs/research/CIRCULAR_WAVEFORM_AGENT2_AUDIT.md) | аудит PCM-обробки та обмежень |
 | [CIRCULAR_WAVEFORM_AGENT2_RESEARCH.md](https://github.com/juv4uk/natural-tuner/blob/research/circular-waveform-current-main-2026-12-03/docs/research/CIRCULAR_WAVEFORM_AGENT2_RESEARCH.md) | дослідження трьох кругових режимів |
 | [CIRCULAR_WAVEFORM_CANONICAL_MATRIX.md](https://github.com/juv4uk/natural-tuner/blob/research/circular-waveform-current-main-2026-12-03/docs/research/CIRCULAR_WAVEFORM_CANONICAL_MATRIX.md) | матриця канонічних сценаріїв і перевірок |
-
 
 ## Глобальна програма дослідження музичних систем
 
