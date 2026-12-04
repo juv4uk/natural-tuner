@@ -39,6 +39,7 @@ import { analyzePitchContourComponents, type PitchContourComponents } from './co
 import { summarizePhrase } from './core/phrase-summary';
 import { PitchTraceRecorder, serializePitchTraceCsv } from './core/trace-recorder';
 import { buildDialPositions, findDialOriginFrequency, frequencyToDialAngle } from './core/dial';
+import { RadialPitchHistory } from './core/radial-pitch-history';
 import { buildDrone } from './core/drone';
 import { buildRagaPracticeLink } from './core/raga-practice-link';
 import { measureSa, type MeasuredSa, type SaFrame } from './core/sa';
@@ -205,6 +206,13 @@ const dialMarkers = byId<SVGGElement>('dial-note-markers');
 const dialNeedle = byId<SVGGElement>('dial-needle');
 const dialNote = byId<HTMLDivElement>('dial-note');
 const dialDescription = byId<SVGDescElement>('dial-description');
+const pitchHistoryLayer = byId<SVGGElement>('pitch-history-layer');
+const pitchHistoryInTune = byId<SVGPathElement>('pitch-history-in-tune');
+const pitchHistoryNear = byId<SVGPathElement>('pitch-history-near');
+const pitchHistoryOff = byId<SVGPathElement>('pitch-history-off');
+const pitchHistoryLatest = byId<SVGCircleElement>('pitch-history-latest');
+const pitchHistoryLatestTitle = byId<SVGTitleElement>('pitch-history-latest-title');
+const pitchHistory = new RadialPitchHistory();
 const errorMessage = byId<HTMLParagraphElement>('error-message');
 const log = byId<HTMLDivElement>('measurement-log');
 const measurementCount = byId<HTMLElement>('measurement-count');
@@ -382,6 +390,7 @@ let lastAutocorrelationFrequency: number | null = null;
 let lastAutocorrelationPeriodicity = 0;
 let lastAnalysisAt = 0;
 let lastSpectrogramAt = 0;
+let lastPitchHistoryRenderAt = 0;
 let analysisFrameCounter = 0;
 
 function saOptions(): { saFrequencyHz?: number; saSource?: 'manual' | 'measured' } {
@@ -750,7 +759,12 @@ function svgElement<K extends keyof SVGElementTagNameMap>(name: K): SVGElementTa
 function renderDialProfile() {
   const profile = activeProfile();
   const displayProfile = { ...profile, notes: selectableNotes(profile) };
+  const previousDialReferenceHz = dialReferenceC4Hz;
   dialReferenceC4Hz = findDialOriginFrequency(displayProfile);
+  if (previousDialReferenceHz !== null &&
+      (dialReferenceC4Hz === null || Math.abs(dialReferenceC4Hz - previousDialReferenceHz) > 1e-9)) {
+    pitchHistory.clear();
+  }
   dialTicks.replaceChildren();
   dialMarkers.replaceChildren();
 
@@ -770,6 +784,7 @@ function renderDialProfile() {
   if (dialReferenceC4Hz === null) {
     dialDescription.textContent = `Профіль ${profile.name} не містить позиції C4; кутову карту C4–C5 побудувати неможливо.`;
     dialNote.textContent = 'Немає C4';
+    renderPitchHistory();
     return;
   }
 
@@ -857,6 +872,7 @@ function renderDialProfile() {
     `Повна октава ${profile.tonicLabel}–${profile.tonicLabel}×2 профілю ${profile.name}. ${profile.tonicLabel} = ${formatHz(dialReferenceC4Hz, 3)} Hz, октава вище = ${formatHz(dialReferenceC4Hz * 2, 3)} Hz. Нотні мітки розташовані за частотами активного профілю, не рівномірними півтонами.`;
   highlightDialTarget();
   syncDialTabStop();
+  renderPitchHistory();
 }
 
 /**
@@ -907,6 +923,46 @@ function moveDialNeedle(frequencyHz: number | null) {
   }
   const angle = frequencyToDialAngle(frequencyHz, dialReferenceC4Hz);
   dialNeedle.style.transform = `rotate(${angle.toFixed(3)}deg)`;
+}
+
+/** Paint the last five seconds of measured pitch over the existing octave dial. */
+function renderPitchHistory(nowMs = performance.now()): void {
+  if (dialReferenceC4Hz === null) {
+    pitchHistoryInTune.setAttribute('d', '');
+    pitchHistoryNear.setAttribute('d', '');
+    pitchHistoryOff.setAttribute('d', '');
+    pitchHistoryLatest.setAttribute('visibility', 'hidden');
+    pitchHistoryLayer.dataset.sampleCount = '0';
+    pitchHistoryLayer.dataset.breakCount = '0';
+    return;
+  }
+
+  const geometry = pitchHistory.getGeometry(nowMs, dialReferenceC4Hz);
+  pitchHistoryInTune.setAttribute('d', geometry.paths['in-tune']);
+  pitchHistoryNear.setAttribute('d', geometry.paths.near);
+  pitchHistoryOff.setAttribute('d', geometry.paths.off);
+  pitchHistoryLayer.dataset.sampleCount = String(geometry.points.length);
+  pitchHistoryLayer.dataset.breakCount = String(geometry.breakCount);
+
+  const latest = geometry.latestPoint;
+  if (latest === null) {
+    pitchHistoryLatest.setAttribute('visibility', 'hidden');
+    pitchHistoryLayer.dataset.latestCents = '';
+    return;
+  }
+
+  pitchHistoryLatest.setAttribute('cx', latest.x.toFixed(2));
+  pitchHistoryLatest.setAttribute('cy', latest.y.toFixed(2));
+  pitchHistoryLatest.setAttribute('visibility', 'visible');
+  pitchHistoryLayer.dataset.latestCents = latest.centsDeviation.toFixed(2);
+  pitchHistoryLatest.classList.toggle('is-in-tune', Math.abs(latest.centsDeviation) <= 12);
+  pitchHistoryLatest.classList.toggle(
+    'is-near',
+    Math.abs(latest.centsDeviation) > 12 && Math.abs(latest.centsDeviation) <= 35,
+  );
+  pitchHistoryLatest.classList.toggle('is-off', Math.abs(latest.centsDeviation) > 35);
+  pitchHistoryLatestTitle.textContent =
+    `Останній вимір: ${formatHz(latest.frequencyHz, 2)} Hz · ${formatCents(latest.centsDeviation)}¢ до цілі`;
 }
 
 
@@ -1765,6 +1821,9 @@ function clearAnalysis() {
   analysisFrameCounter = 0;
   lastAnalysisAt = 0;
   lastSpectrogramAt = 0;
+  lastPitchHistoryRenderAt = 0;
+  pitchHistory.clear();
+  renderPitchHistory();
   spectrogramCanvas.dataset.frameCount = '0';
   harmonicsTable.replaceChildren();
   spectrumStatus.textContent = 'Увімкни мікрофон, щоб побачити парціали виміряного тону.';
@@ -1816,6 +1875,7 @@ function tick() {
       const match = autoTarget ? nearestDegree(selectableNotes(activeProfile()), smoothed) : null;
       const note = match ? match.note : selectedNote();
       const cents = match ? match.cents : centsBetween(smoothed, note.frequencyHz);
+      pitchHistory.add(performance.now(), smoothed, note.frequencyHz);
       try {
         addLog(makeMeasurementRecord(smoothed, cents, note));
       } catch (error) {
@@ -1868,6 +1928,12 @@ function tick() {
         spectrogramCanvas.dataset.lastSpectrumError = 'unavailable';
       }
     }
+  }
+
+  const pitchHistoryNow = performance.now();
+  if (pitchHistoryNow - lastPitchHistoryRenderAt >= 80) {
+    lastPitchHistoryRenderAt = pitchHistoryNow;
+    renderPitchHistory(pitchHistoryNow);
   }
 
   animationFrame = requestAnimationFrame(tick);
