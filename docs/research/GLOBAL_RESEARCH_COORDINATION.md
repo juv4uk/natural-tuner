@@ -15,13 +15,15 @@ Natural Tuner досліджує числа, їхні властивості т�
 
 | Потік | Предмет | Стан першого циклу | Основний документ |
 |---|---|---|---|
-| A | Математика відношень і темперацій | Первинна математична карта сформована | [MATHEMATICAL_MUSIC_RELATIONS.md](MATHEMATICAL_MUSIC_RELATIONS.md) |
+| A | Математика відношень і темперацій | Первинна математична карта сформована | [MATHEMATICAL_FOUNDATIONS.md](MATHEMATICAL_FOUNDATIONS.md) · [MATHEMATICAL_MUSIC_RELATIONS.md](MATHEMATICAL_MUSIC_RELATIONS.md) |
 | B | Індійська музика та śruti | Значна робота вже є в основних docs; потрібне продовження з фокусом на практичні контексти | [SHRUTI-22-REFERENCE.md](../SHRUTI-22-REFERENCE.md), [INDIAN_SHRUTI.md](../INDIAN_SHRUTI.md) |
 | C | Китайська музична математика | Початковий огляд 12 люй, sanfen sunyi, wusheng та Чжу Цзайюя | [CHINESE_MUSIC_MATHEMATICS.md](CHINESE_MUSIC_MATHEMATICS.md) |
 | D | Інші музичні традиції | Порівняльна карта maqām, makam, gamelan, африканських та японських кейсів | [GLOBAL_TRADITIONS_SURVEY.md](GLOBAL_TRADITIONS_SURVEY.md) |
 | E | Акустика та модель даних | Перший опис вимог до спостережень і майбутньої архітектури | [ACOUSTICS_AND_DATA_ARCHITECTURE.md](ACOUSTICS_AND_DATA_ARCHITECTURE.md) |
 
 Це розподіл дослідницьких потоків, а не твердження, що в системі існують п'ять автономних віддалених агентів. Результати цього циклу підготовлені як узгоджений огляд.
+
+У потоці A два документи мають різні рівні подання: `MATHEMATICAL_FOUNDATIONS.md` — короткий навчальний вступ і контрольні числові приклади; `MATHEMATICAL_MUSIC_RELATIONS.md` — розгорнута карта типів відношень, циклів і математичних моделей. Їхній перетин потрібно скоротити під час наступної редакторської ітерації, не дублюючи ті самі формули.
 
 ## 3. Знайдений фундамент у репозиторії
 
