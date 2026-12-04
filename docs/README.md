@@ -110,6 +110,7 @@
 | [research/ATLAS-A-MATEMATICAL-FOUNDATIONS.md](research/ATLAS-A-MATEMATICAL-FOUNDATIONS.md) | атлас музичних чисел, напрям A: коми, межі множників, цикли квінт |
 | [research/ATLAS-C-CHINESE-PITCH-MATHEMATICS.md](research/ATLAS-C-CHINESE-PITCH-MATHEMATICS.md) | атлас, напрям C: 三分損益, дванадцять люй, Чжу Цзайюй |
 | [research/ATLAS-SYNTHESIS.md](research/ATLAS-SYNTHESIS.md) | атлас: синтез напрямів A–E, доказові межі й черга етапу 2 |
+| [research/ATLAS-CARD-V2-ADR.md](research/ATLAS-CARD-V2-ADR.md) | пропозиція схеми AtlasCard v2 після аудиту реальних CSV і трьох контрольних кейсів |
 | [research/BANSURI-SA-CONVENTION.md](research/BANSURI-SA-CONVENTION.md) | бансурі: де насправді Sa і чому це плутає аплікатуру |
 | [research/ATLAS-D-WORLD-SYSTEMS.md](research/ATLAS-D-WORLD-SYSTEMS.md) | атлас, напрям D: gamelan, турецька makam, арабська maqam |
 | [research/THUMB-HOLES-RESEARCH.md](research/THUMB-HOLES-RESEARCH.md) | задні отвори: зібрана підстава |
