@@ -139,6 +139,17 @@ export function drawSpectrogram(canvas: HTMLCanvasElement, history: SpectrogramH
   context.restore();
 }
 
+/** Maximum PCM geometry samples retained before canvas polyline thinning. */
+export const MAX_PCM_GEOMETRY_SAMPLES = 8_192;
+
+/** Spacing between retained PCM samples, expressed in original input samples. */
+export function pcmSamplingStride(sampleCount: number): number {
+  if (!Number.isSafeInteger(sampleCount) || sampleCount < 0) {
+    throw new RangeError('Кількість PCM-семплів має бути невід’ємним цілим числом.');
+  }
+  return Math.max(1, Math.ceil(sampleCount / MAX_PCM_GEOMETRY_SAMPLES));
+}
+
 /** Build a bounded PCM sample list with a monotonic capture-time origin. */
 export function timedSamplesFromPcm(
   pcm: Float32Array,
@@ -149,10 +160,11 @@ export function timedSamplesFromPcm(
       !Number.isFinite(frameStartTimeSeconds) || frameStartTimeSeconds < 0) {
     throw new RangeError('Частота дискретизації та час початку кадру мають бути коректними.');
   }
-  const step = Math.max(1, Math.floor(pcm.length / 1_024));
+  const step = pcmSamplingStride(pcm.length);
   const samples: Sample[] = [];
   for (let index = 0; index < pcm.length; index += step) {
     const value = Number.isFinite(pcm[index]) ? pcm[index]! : 0;
+    // Timestamps remain on the original capture clock after bounded decimation.
     samples.push({ t: frameStartTimeSeconds + index / sampleRateHz, value });
   }
   return samples;
@@ -213,9 +225,9 @@ export function drawCircularOscillogram(
   let peak = 0;
   for (const sample of raw) peak = Math.max(peak, Math.abs(sample.value));
   if (peak < 0.0002 || raw.length < 16) return false;
-  // Keep the full-rate samples for phase geometry. In particular, the quarter-period
-  // delay is measured in *input* samples; using a reduced rate without first decimating
-  // the PCM made a 440 Hz portrait collapse into a narrow loop on larger analyser buffers.
+  // The retained samples are regularly decimated but keep their original timestamps.
+  // The phase-portrait lag is measured in that retained sequence, so use its effective rate.
+  const effectiveSampleRateHz = sampleRateHz / pcmSamplingStride(pcm.length);
   const samples = normalisePeak(removeDc(raw));
   let points: Point[];
   if (mode === 'phase-locked') {
@@ -223,7 +235,7 @@ export function drawCircularOscillogram(
     points = phaseLockedWaveform(samples, fundamentalHz);
   } else if (mode === 'portrait') {
     if (fundamentalHz === null || !Number.isFinite(fundamentalHz) || fundamentalHz <= 0) return false;
-    const delay = quarterPeriodDelay(fundamentalHz, sampleRateHz);
+    const delay = quarterPeriodDelay(fundamentalHz, effectiveSampleRateHz);
     points = phasePortrait(samples, delay);
   } else {
     points = polarWaveform(samples);
