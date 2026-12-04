@@ -381,7 +381,7 @@ let lastMpmFrequency: number | null = null;
 let lastAutocorrelationFrequency: number | null = null;
 let lastAutocorrelationPeriodicity = 0;
 let lastAnalysisAt = 0;
-let frameCounter = 0;
+let analysisFrameCounter = 0;
 
 function saOptions(): { saFrequencyHz?: number; saSource?: 'manual' | 'measured' } {
   return manualSaHz === null ? {} : { saFrequencyHz: manualSaHz, saSource: manualSaSource };
@@ -1761,7 +1761,7 @@ function clearAnalysis() {
   lastAutocorrelationFrequency = null;
   lastAutocorrelationPeriodicity = 0;
   lastYinPeriodicity = 0;
-  frameCounter = 0;
+  analysisFrameCounter = 0;
   lastAnalysisAt = 0;
   harmonicsTable.replaceChildren();
   spectrumStatus.textContent = 'Увімкни мікрофон, щоб побачити парціали виміряного тону.';
@@ -1779,11 +1779,11 @@ function tick() {
     void stopOrnamentRecording();
   }
   analyser.getFloatTimeDomainData(sampleBuffer);
-  frameCounter += 1;
   const now = Date.now();
 
   if (now - lastAnalysisAt >= 30) {
     lastAnalysisAt = now;
+    analysisFrameCounter += 1;
     const sampleRate = audioContext.sampleRate;
     const analysisSamples =
       sampleBuffer.length > 4096 ? sampleBuffer.subarray(sampleBuffer.length - 4096) : sampleBuffer;
@@ -1826,7 +1826,7 @@ function tick() {
       renderPitch(null);
     }
 
-    if (frameCounter % 2 === 0) {
+    if (analysisFrameCounter % 1 === 0) {
       const mpm = detectPitchMpm(analysisSamples, sampleRate, {
         minFrequencyHz: 65,
         maxFrequencyHz: 1000,
@@ -1835,7 +1835,7 @@ function tick() {
       renderEstimators(liveFrequency ?? lastStableFrequency);
     }
 
-    if (frameCounter % 4 === 0) {
+    if (analysisFrameCounter % 2 === 0) {
       const autocorrelation = detectPitchAutocorrelation(analysisSamples, sampleRate, {
         minFrequencyHz: 65,
         maxFrequencyHz: 1000,
@@ -1850,7 +1850,7 @@ function tick() {
       renderLiveOscillogram(sampleBuffer, sampleRate, liveFrequency ?? lastStableFrequency);
     }
 
-    if (frameCounter % 8 === 0) {
+    if (analysisFrameCounter % 4 === 0) {
       const spectrum = renderHarmonics(sampleBuffer, sampleRate, liveFrequency ?? lastStableFrequency);
       if (spectrum) {
         spectrogramHistory.push(spectrum);
