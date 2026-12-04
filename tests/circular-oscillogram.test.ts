@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import * as legacyCircularWaveform from '../src/prototypes/circular-waveform';
+import * as coreCircularWaveform from '../src/core/circular-waveform';
 import {
   type Point,
   type Sample,
@@ -397,5 +399,15 @@ describe('contract with the live shell', () => {
     for (const mode of ['polar', 'locked', 'portrait'] as const) {
       expect(oscillogram({ mode, samples: windowAt(0), fundamentalHz: null, sampleRateHz: rate })).toBeNull();
     }
+  });
+});
+
+
+describe('prototype compatibility entry point', () => {
+  it('re-exports the canonical core functions instead of maintaining duplicate geometry', () => {
+    expect(legacyCircularWaveform.polarWaveform).toBe(coreCircularWaveform.polarWaveform);
+    expect(legacyCircularWaveform.phaseLockedWaveform).toBe(coreCircularWaveform.phaseLockedWaveform);
+    expect(legacyCircularWaveform.phasePortrait).toBe(coreCircularWaveform.phasePortrait);
+    expect(legacyCircularWaveform.quarterPeriodDelay).toBe(coreCircularWaveform.quarterPeriodDelay);
   });
 });
