@@ -107,7 +107,7 @@
     </div>
     <div class="visualization">
       <div class="frequency-axis" aria-hidden="true">
-        <span>6 кГц</span><span>2 кГц</span><span>1 кГц</span><span>500</span><span>250</span><span>80 Гц</span>
+        <span>6 кГц</span><span>2 кГц</span><span>1 кГц</span><span>500</span><span>250</span><span id="axis-min-label">80 Гц</span>
       </div>
       <div class="plot-column">
         <canvas id="spectrogram" width="900" height="360" role="img" aria-label="Спектрограма: частота зростає знизу вгору, час рухається зліва направо"></canvas>
@@ -136,7 +136,7 @@ import { SpectrogramHistory, spectrumToLogColumn } from '/src/prototypes/spectro
 const $ = (id) => document.getElementById(id);
 const SAMPLE_RATE = 48000;
 const WIDTH = 900;
-const HEIGHT = 256;
+const HEIGHT = 360;
 const MAX_FREQUENCY = 6000;
 const canvas = $('spectrogram');
 const context = canvas.getContext('2d', { alpha: false });
@@ -228,12 +228,18 @@ function renderRaster() {
   context.putImageData(image, 0, 0);
 }
 
+function resetHistory() {
+  history.clear();
+  frameCount = 0;
+  document.documentElement.dataset.frames = '0';
+  $('spectrogram').dataset.frames = '0';
+}
+
 function rebuildCaptureBuffer() {
   fftSize = Number($('fft-size').value);
   sampleBuffer = new Float32Array(fftSize);
   if (analyser) analyser.fftSize = fftSize;
-  history.clear();
-  frameCount = 0;
+  resetHistory();
   syntheticEpoch = performance.now();
 }
 
@@ -297,7 +303,7 @@ async function startMicrophone() {
     sourceNode.connect(analyser);
     sampleBuffer = new Float32Array(fftSize);
     microphoneActive = true;
-    history.clear();
+    resetHistory();
     $('stop-mic').disabled = false;
     $('scenario').disabled = true;
     setStatus('Мікрофон активний · аналізуємо вхідні семпли');
@@ -322,7 +328,7 @@ async function stopMicrophone() {
   $('start-mic').disabled = false;
   $('stop-mic').disabled = true;
   $('scenario').disabled = false;
-  history.clear();
+  resetHistory();
   syntheticEpoch = performance.now();
   setStatus('Мікрофон зупинено · повернення до тестового сигналу');
 }
@@ -332,17 +338,20 @@ $('stop-mic').addEventListener('click', stopMicrophone);
 $('scenario').addEventListener('change', () => {
   currentPreset = $('scenario').value;
   syntheticEpoch = performance.now();
-  history.clear();
+  resetHistory();
 });
 $('fft-size').addEventListener('change', rebuildCaptureBuffer);
-$('min-frequency').addEventListener('change', () => history.clear());
+$('min-frequency').addEventListener('change', () => {
+  $('axis-min-label').textContent = Number($('min-frequency').value).toLocaleString('uk-UA') + ' Гц';
+  resetHistory();
+});
 window.addEventListener('beforeunload', () => {
   if (animationFrame) cancelAnimationFrame(animationFrame);
   if (mediaStream) mediaStream.getTracks().forEach((track) => track.stop());
   if (audioContext) void audioContext.close();
 });
 
-history.clear();
+resetHistory();
 renderRaster();
 animationFrame = requestAnimationFrame(animate);
 </script>
