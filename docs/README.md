@@ -69,6 +69,7 @@
 | [HOLD_RING_LIVE_INTEGRATION.md](HOLD_RING_LIVE_INTEGRATION.md) | кільце утримання, часовий відсоток і межі live-адаптера |
 | [CIRCULAR_WAVEFORM_RESEARCH.md](CIRCULAR_WAVEFORM_RESEARCH.md) | кругова осцилограма (режим B) |
 | [ALT_VISUAL_MODES.md](ALT_VISUAL_MODES.md) · [VISUAL_MODES_COMPARISON.md](VISUAL_MODES_COMPARISON.md) | альтернативні режими й порівняння |
+| [VISUALIZATIONS.md](VISUALIZATIONS.md) | **що готове: графік, осцилограма, спектрограма** |
 | [STROBE.md](STROBE.md) | стробо-показ: принцип і межі |
 | [SCREENSHOTS.md](SCREENSHOTS.md) | скриншоти й перевірка циферблата |
 

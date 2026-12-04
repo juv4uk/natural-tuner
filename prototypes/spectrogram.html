@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Спектрограма — прототип</title>
+<style>
+  :root { color-scheme: dark; --bg:#0a0d12; --fg:#e8edf3; --muted:#8b97a6; --line:#222b36; --accent:#57d9a3; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 system-ui, sans-serif; }
+  header { padding:16px 18px; border-bottom:1px solid var(--line); }
+  h1 { margin:0 0 4px; font-size:1.05rem; }
+  .sub { color:var(--muted); font-size:.85rem; }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:18px; padding:18px; }
+  @media (max-width:820px){ main{ grid-template-columns:1fr; } }
+  canvas { width:100%; height:320px; background:var(--bg); border:1px solid var(--line); border-radius:12px; }
+  .panel { display:flex; flex-direction:column; gap:12px; }
+  fieldset { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:0; }
+  legend { padding:0 6px; color:var(--muted); font-size:.8rem; }
+  label { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:3px 0; }
+  select, input[type=range] { width:100%; }
+  .readout { font-variant-numeric:tabular-nums; color:var(--muted); font-size:.85rem; }
+  .readout b { color:var(--fg); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Спектрограма: час по горизонталі, частота по вертикалі</h1>
+  <p class="sub">Панель «Гармоніки» показує мить. Ця — історію: коли партіал з'явився, як довго тримався, коли поїхав.</p>
+</header>
+<main>
+  <canvas id="stage" width="900" height="320" aria-label="Спектрограма"></canvas>
+  <div class="panel">
+    <fieldset>
+      <legend>Сигнал</legend>
+      <select id="scenario">
+        <option value="stable">стабільна нота 220 Гц</option>
+        <option value="harmonic">багато гармонік (сопілка)</option>
+        <option value="attack">атака й згасання</option>
+        <option value="glide">глісандо 220 → 330</option>
+        <option value="vibrato">вібрато</option>
+        <option value="silence">тиша</option>
+      </select>
+      <label><span>Мікрофон</span><input id="mic" type="checkbox"></label>
+    </fieldset>
+    <fieldset>
+      <legend>Показ</legend>
+      <label><span>Смуг</span><span class="readout" id="bins-label">96</span></label>
+      <input id="bins" type="range" min="32" max="192" step="16" value="96">
+      <label><span>Динаміка, дБ</span><span class="readout" id="range-label">60</span></label>
+      <input id="range" type="range" min="20" max="100" step="10" value="60">
+    </fieldset>
+    <fieldset>
+      <legend>Стан</legend>
+      <div class="readout" id="stats">—</div>
+    </fieldset>
+  </div>
+</main>
+<script type="module">
+const SAMPLE_RATE = 48000;
+const FFT_SIZE = 1024;
+
+// ── Спектрограма: та сама логіка, що в src/core/spectrogram.ts ──────────────
+function logBandCount(level) { return Math.max(1, level); }
+
+function columnFromMagnitudes(magnitudes, sampleRate, bins, dynamicRangeDb) {
+  const minHz = 55;
+  const maxHz = Math.min(8000, sampleRate / 2);
+  const binHz = sampleRate / 2 / magnitudes.length;
+  const levels = new Array(bins).fill(0);
+  const logRatio = Math.log(maxHz / minHz);
+  for (let i = 0; i < magnitudes.length; i += 1) {
+    const f = i * binHz;
+    if (f < minHz) continue;
+    const position = Math.log(f / minHz) / logRatio;
+    if (position < 0 || position >= 1) continue;
+    const band = Math.min(bins - 1, Math.floor(position * bins));
+    const v = magnitudes[i] ?? 0;
+    if (v > levels[band]) levels[band] = v;
+  }
+  let peak = 0;
+  for (const v of levels) if (v > peak) peak = v;
+  if (peak <= 0) return levels;
+  const floor = peak * 10 ** (-dynamicRangeDb / 20);
+  return levels.map((v) => {
+    if (v <= floor) return 0;
+    const db = 20 * Math.log10(v / peak);
+    return Math.max(0, Math.min(1, 1 + db / dynamicRangeDb));
+  });
+}
+
+function levelColour(level) {
+  const c = Math.max(0, Math.min(1, level));
+  if (c === 0) return '#0a0d12';
+  const hue = 210 - c * 60;
+  const lightness = 8 + c * 62;
+  return `hsl(${hue.toFixed(0)} 70% ${lightness.toFixed(0)}%)`;
+}
+
+// ── Спектр Фур'є (наївний DFT на 1024 точках — досить для демонстрації) ─────
+function magnitudes(samples) {
+  const n = FFT_SIZE;
+  const out = new Float32Array(n / 2);
+  for (let k = 0; k < n / 2; k += 1) {
+    let re = 0, im = 0;
+    for (let t = 0; t < n; t += 1) {
+      const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / (n - 1));
+      const angle = (2 * Math.PI * k * t) / n;
+      re += samples[t] * w * Math.cos(angle);
+      im -= samples[t] * w * Math.sin(angle);
+    }
+    out[k] = Math.hypot(re, im) / n;
+  }
+  return out;
+}
+
+// ── Синтетичні сигнали ─────────────────────────────────────────────────────
+let phase = 0;
+function frameFor(scenario, seconds) {
+  const n = FFT_SIZE;
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i += 1) {
+    const t = i / SAMPLE_RATE;
+    switch (scenario) {
+      case 'stable': out[i] = 0.7 * Math.sin(2 * Math.PI * 220 * t); break;
+      case 'harmonic':
+        out[i] = 0.5 * Math.sin(2 * Math.PI * 220 * t)
+          + 0.3 * Math.sin(2 * Math.PI * 440 * t)
+          + 0.22 * Math.sin(2 * Math.PI * 660 * t)
+          + 0.12 * Math.sin(2 * Math.PI * 880 * t);
+        break;
+      case 'attack': {
+        const env = Math.exp(-t * 6);
+        out[i] = 0.9 * env * Math.sin(2 * Math.PI * 220 * t);
+        break;
+      }
+      case 'glide': {
+        const hz = 220 + (330 - 220) * ((performance.now() / 4000) % 1);
+        out[i] = 0.7 * Math.sin(2 * Math.PI * hz * t);
+        break;
+      }
+      case 'vibrato': {
+        const cents = 30 * Math.sin(2 * Math.PI * 5 * t);
+        const hz = 220 * 2 ** (cents / 1200);
+        out[i] = 0.7 * Math.sin(2 * Math.PI * hz * t);
+        break;
+      }
+      default: out[i] = 0;
+    }
+  }
+  return out;
+}
+
+// ── Малювання ──────────────────────────────────────────────────────────────
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+const scenarioSelect = document.getElementById('scenario');
+const binsInput = document.getElementById('bins');
+const rangeInput = document.getElementById('range');
+const stats = document.getElementById('stats');
+const micToggle = document.getElementById('mic');
+
+const MAX_COLUMNS = 120;
+let columns = [];
+let micBuffer = null;
+let micContext = null;
+
+binsInput.oninput = () => { document.getElementById('bins-label').textContent = binsInput.value; columns = []; };
+rangeInput.oninput = () => { document.getElementById('range-label').textContent = rangeInput.value; columns = []; };
+scenarioSelect.onchange = () => { columns = []; };
+
+async function startMic() {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+  });
+  micContext = new AudioContext();
+  const source = micContext.createMediaStreamSource(stream);
+  const processor = micContext.createScriptProcessor(FFT_SIZE, 1, 1);
+  processor.onaudioprocess = (event) => {
+    micBuffer = new Float32Array(event.inputBuffer.getChannelData(0));
+  };
+  source.connect(processor);
+  processor.connect(micContext.destination);
+}
+
+micToggle.onchange = () => {
+  if (micToggle.checked) startMic().catch(() => { micToggle.checked = false; });
+  else micBuffer = null;
+};
+
+function draw() {
+  const width = canvas.width;
+  const height = canvas.height;
+  ctx.fillStyle = '#0a0d12';
+  ctx.fillRect(0, 0, width, height);
+
+  const bins = Number(binsInput.value);
+  const dynamicRangeDb = Number(rangeInput.value);
+  const columnWidth = width / MAX_COLUMNS;
+
+  columns.forEach((levels, index) => {
+    const x = index * columnWidth;
+    const bandHeight = height / bins;
+    levels.forEach((level, band) => {
+      ctx.fillStyle = levelColour(level);
+      // Частота росте вгору: найвища смуга — зверху.
+      ctx.fillRect(x, height - (band + 1) * bandHeight, columnWidth + 1, bandHeight + 1);
+    });
+  });
+
+  // Підписи частот.
+  ctx.fillStyle = '#8b97a6';
+  ctx.font = '11px system-ui, sans-serif';
+  for (const hz of [110, 220, 440, 880, 1760, 3520]) {
+    const position = Math.log(hz / 55) / Math.log(8000 / 55);
+    if (position < 0 || position > 1) continue;
+    const y = height - position * height;
+    ctx.fillRect(0, y, 6, 1);
+    ctx.fillText(`${hz}`, 8, y - 2);
+  }
+}
+
+function tick() {
+  const bins = Number(binsInput.value);
+  const dynamicRangeDb = Number(rangeInput.value);
+  const samples = micBuffer ?? frameFor(scenarioSelect.value, 0.05);
+  const levels = columnFromMagnitudes(magnitudes(samples), SAMPLE_RATE, bins, dynamicRangeDb);
+
+  columns.push(levels);
+  if (columns.length > MAX_COLUMNS) columns = columns.slice(columns.length - MAX_COLUMNS);
+
+  draw();
+  const loudest = Math.max(...levels);
+  stats.innerHTML = `колонок <b>${columns.length}</b> · смуг <b>${bins}</b> · пік <b>${loudest.toFixed(2)}</b>`;
+  setTimeout(() => requestAnimationFrame(tick), 50);
+}
+
+tick();
+</script>
+</body>
+</html>
