@@ -133,6 +133,23 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
 
+  atlas-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CHROMIUM_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Verify Chromium is available
+        run: google-chrome --version
+      - name: Verify Atlas page in the production Pages path
+        run: npm run atlas:smoke
+
   pitch-accuracy:
     runs-on: ubuntu-latest
     timeout-minutes: 15

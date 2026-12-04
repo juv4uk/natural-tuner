@@ -62,6 +62,9 @@ jobs:
           npm run build
           npm run release:check
 
+      - name: Verify Atlas page in the production Pages path
+        run: npm run atlas:smoke
+
       - name: Verify offline PWA in Chromium
         run: npm run offline:smoke
 
