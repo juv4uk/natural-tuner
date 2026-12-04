@@ -116,6 +116,7 @@
 | :--- | :--- |
 | [research/ATLAS-SYNTHESIS.md](research/ATLAS-SYNTHESIS.md) | атлас: синтез напрямів A–E, доказові межі й черга етапу 2 |
 | [research/ATLAS-PHASE-2-PLAN.md](research/ATLAS-PHASE-2-PLAN.md) | актуальний план етапу 2 зі статусом джерельних PR, пріоритетами та критеріями прийняття |
+| [research/ATLAS-MIGRATION-PREVIEW.md](research/ATLAS-MIGRATION-PREVIEW.md) | read-only аудит CSV перед міграцією в AtlasCard v2; мапінг і перевірка втрат |
 | [research/ATLAS-VERIFICATION-NOTES.md](research/ATLAS-VERIFICATION-NOTES.md) | атлас: деталі перевірки й скрипти до напрямів A, C, D |
 | [research/ATLAS-CARD-V2-ADR.md](research/ATLAS-CARD-V2-ADR.md) | пропозиція схеми AtlasCard v2 після аудиту реальних CSV і трьох контрольних кейсів |
 | [research/ATLAS-E-CSV-MIGRATION-PREVIEW.md](research/ATLAS-E-CSV-MIGRATION-PREVIEW.md) | напрям E — read-only аудит двох CSV, числова узгодженість і межі майбутньої міграції |
