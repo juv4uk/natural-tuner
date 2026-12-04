@@ -19,9 +19,9 @@ Natural Tuner досліджує числа, їхні властивості т�
 | B | Індійська музика та śruti | Аудит наявного корпусу; наступний крок — перевірка першоджерел і окремий Carnatic корпус | [INDIAN_SYSTEMS_AUDIT.md](INDIAN_SYSTEMS_AUDIT.md) · [SHRUTI-22-REFERENCE.md](../SHRUTI-22-REFERENCE.md) |
 | C | Китайська музична математика | Початковий огляд 12 люй, sanfen sunyi, wusheng та Чжу Цзайюя | [CHINESE_MUSIC_MATHEMATICS.md](CHINESE_MUSIC_MATHEMATICS.md) |
 | D | Інші музичні традиції | Порівняльна карта + окремі кейси; прогалини явно позначені | [GLOBAL_TRADITIONS_SURVEY.md](GLOBAL_TRADITIONS_SURVEY.md) · [WORLD_TUNING_CASE_STUDIES.md](WORLD_TUNING_CASE_STUDIES.md) |
-| E | Акустика та модель даних | Перший опис вимог до спостережень і майбутньої архітектури | [ACOUSTICS_AND_DATA_ARCHITECTURE.md](ACOUSTICS_AND_DATA_ARCHITECTURE.md) |
+| E | Акустика та модель даних | Перший опис протоколу вимірювань, evidence/provenance і майбутньої архітектури | [ACOUSTICS_AND_DATA_ARCHITECTURE.md](ACOUSTICS_AND_DATA_ARCHITECTURE.md) · [ACOUSTICS_AND_DATA_MODEL.md](ACOUSTICS_AND_DATA_MODEL.md) |
 
-Це розподіл дослідницьких потоків, а не твердження, що в системі існують п'ять автономних віддалених агентів. Результати цього циклу підготовлені як узгоджений огляд.
+Це розподіл дослідницьких потоків, а не твердження, що в системі існують п'ять автономних віддалених агентів. Результати цього циклу підготовлені як узгоджений огляд. Координаційний issue: [#349](https://github.com/juv4uk/natural-tuner/issues/349). Початковий пакет документів проходить Draft PR [#348](https://github.com/juv4uk/natural-tuner/pull/348).
 
 У потоці A два документи мають різні рівні подання: `MATHEMATICAL_FOUNDATIONS.md` — короткий навчальний вступ і контрольні числові приклади; `MATHEMATICAL_MUSIC_RELATIONS.md` — розгорнута карта типів відношень, циклів і математичних моделей. Їхній перетин потрібно скоротити під час наступної редакторської ітерації, не дублюючи ті самі формули.
 
