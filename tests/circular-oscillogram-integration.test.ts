@@ -7,7 +7,7 @@ import {
   phasePortrait,
   quarterPeriodDelay,
   radiusSpread,
-} from '../src/prototypes/circular-waveform';
+} from '../src/core/circular-waveform';
 
 /**
  * The oscillogram needs a fundamental. It must come from the app's own detector, not from
