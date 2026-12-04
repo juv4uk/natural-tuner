@@ -259,13 +259,23 @@ try {
 
     try {
       await page.waitForFunction(() => {
-        const status = document.querySelector('#spectrogram-status')?.textContent ?? '';
-        const match = /кадрів:\s*(\d+)/.exec(status);
-        return Number(match?.[1] ?? 0) >= 3;
+        const canvas = document.querySelector('#spectrogram-canvas');
+        return Number(canvas?.dataset.frameCount ?? 0) >= 3;
       }, { timeout: 8_000 });
     } catch {
-      const status = await page.$eval('#spectrogram-status', (node) => node.textContent);
-      check(false, viewport.name + ': live spectrum history did not advance: ' + status);
+      const diagnostics = await page.evaluate(() => {
+        const canvas = document.querySelector('#spectrogram-canvas');
+        return {
+          status: document.querySelector('#spectrogram-status')?.textContent,
+          frames: canvas?.dataset.frameCount ?? 'missing',
+          lastFrameAtMs: canvas?.dataset.lastFrameAtMs ?? 'missing',
+          lastSpectrumError: canvas?.dataset.lastSpectrumError ?? 'none',
+          audioStatus: document.querySelector('#audio-status')?.textContent,
+          timeDomainRms: window.__liveVisualStats?.timeDomainRms ?? 0,
+          timeDomainReads: window.__liveVisualStats?.timeDomainReads ?? 0,
+        };
+      });
+      check(false, viewport.name + ': live spectrum history did not advance: ' + JSON.stringify(diagnostics));
     }
 
     // Check the polar mode first (it needs signal, not a pitch lock).
