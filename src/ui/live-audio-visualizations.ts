@@ -89,10 +89,84 @@ function canvasContext(
   return { context, width, height, dpr };
 }
 
+export interface SpectrogramProfilePitch {
+  id: string;
+  label: string;
+  frequencyHz: number;
+}
+
+export interface SpectrogramProfileGuide extends SpectrogramProfilePitch {
+  /** Octave transposition applied to the selected profile pitch. */
+  octaveShift: number;
+}
+
 const spectrogramRasterCanvases = new WeakMap<SpectrogramHistory, HTMLCanvasElement>();
 
-/** Paint the canonical rolling log-frequency waterfall. Newest frames appear on the right. */
-export function drawSpectrogram(canvas: HTMLCanvasElement, history: SpectrogramHistory): void {
+/** Map a frequency to canvas Y: the lowest value is at the bottom, the highest at the top. */
+export function spectrogramYForFrequency(
+  frequencyHz: number,
+  minFrequencyHz: number,
+  maxFrequencyHz: number,
+  height: number,
+): number {
+  if (!Number.isFinite(minFrequencyHz) || minFrequencyHz <= 0 ||
+      !Number.isFinite(maxFrequencyHz) || maxFrequencyHz <= minFrequencyHz ||
+      !Number.isFinite(height) || height < 2) {
+    throw new RangeError('Вісь спектрограми потребує додатного діапазону та висоти щонайменше 2 px.');
+  }
+  const clamped = Math.min(maxFrequencyHz, Math.max(minFrequencyHz, frequencyHz));
+  const fraction = Math.log(clamped / minFrequencyHz) / Math.log(maxFrequencyHz / minFrequencyHz);
+  return (1 - fraction) * (height - 1);
+}
+
+/**
+ * Repeat the active profile's note frequencies through visible octaves.
+ * Their unequal vertical gaps are the profile's actual interval structure on a
+ * logarithmic (cents-proportional) frequency axis.
+ */
+export function profileFrequencyGuides(
+  pitches: readonly SpectrogramProfilePitch[],
+  minFrequencyHz: number,
+  maxFrequencyHz: number,
+): SpectrogramProfileGuide[] {
+  if (!Number.isFinite(minFrequencyHz) || minFrequencyHz <= 0 ||
+      !Number.isFinite(maxFrequencyHz) || maxFrequencyHz <= minFrequencyHz) {
+    throw new RangeError('Діапазон підказок профілю має бути додатним.');
+  }
+
+  const guides: SpectrogramProfileGuide[] = [];
+  for (const pitch of pitches) {
+    if (!pitch.id.trim() || !pitch.label.trim() ||
+        !Number.isFinite(pitch.frequencyHz) || pitch.frequencyHz <= 0) continue;
+
+    const firstOctave = Math.ceil(Math.log2(minFrequencyHz / pitch.frequencyHz) - 1e-12);
+    const lastOctave = Math.floor(Math.log2(maxFrequencyHz / pitch.frequencyHz) + 1e-12);
+    for (let octaveShift = firstOctave; octaveShift <= lastOctave; octaveShift += 1) {
+      const frequencyHz = pitch.frequencyHz * Math.pow(2, octaveShift);
+      if (frequencyHz < minFrequencyHz * (1 - 1e-12) ||
+          frequencyHz > maxFrequencyHz * (1 + 1e-12)) continue;
+      guides.push({ ...pitch, frequencyHz, octaveShift });
+    }
+  }
+
+  return guides.sort((a, b) => a.frequencyHz - b.frequencyHz || a.id.localeCompare(b.id));
+}
+
+function formatSpectrogramFrequency(frequencyHz: number): string {
+  if (frequencyHz >= 1_000) {
+    const khz = frequencyHz / 1_000;
+    return `${Number(khz.toFixed(khz < 2 ? 1 : 0))} kHz`;
+  }
+  return `${Math.round(frequencyHz)} Hz`;
+}
+
+/** Paint the rolling waterfall with low frequencies at the bottom and active-profile guides. */
+export function drawSpectrogram(
+  canvas: HTMLCanvasElement,
+  history: SpectrogramHistory,
+  profilePitches: readonly SpectrogramProfilePitch[] = [],
+  selectedProfilePitchId: string | null = null,
+): void {
   const metrics = canvasContext(canvas, 900, 240);
   if (!metrics) return;
   const { context, width, height } = metrics;
@@ -100,6 +174,7 @@ export function drawSpectrogram(canvas: HTMLCanvasElement, history: SpectrogramH
   canvas.dataset.frameCount = String(buffer.filled);
   canvas.dataset.historyCapacity = String(buffer.width);
   canvas.dataset.historyOverwritten = String(buffer.overwritten);
+  canvas.dataset.frequencyAxisOrientation = 'low-bottom-high-top-log';
 
   // Keep the spectral image at its small data resolution; scale it once for the
   // display instead of allocating and recomputing a full-DPR ImageData each frame.
@@ -120,21 +195,71 @@ export function drawSpectrogram(canvas: HTMLCanvasElement, history: SpectrogramH
   context.drawImage(raster, 0, 0, width, height);
 
   context.save();
-  context.strokeStyle = 'rgba(230, 240, 246, 0.22)';
-  context.fillStyle = 'rgba(240, 247, 250, 0.78)';
+  context.strokeStyle = 'rgba(230, 240, 246, 0.24)';
+  context.fillStyle = 'rgba(240, 247, 250, 0.86)';
   context.lineWidth = 1;
   context.font = '10px system-ui, sans-serif';
-  context.textBaseline = 'bottom';
-  const logSpan = Math.log(history.maxFrequencyHz / history.minFrequencyHz);
-  for (const frequencyHz of [100, 200, 400, 800, 1_600]) {
-    if (frequencyHz < history.minFrequencyHz || frequencyHz > history.maxFrequencyHz) continue;
-    const fraction = Math.log(frequencyHz / history.minFrequencyHz) / logSpan;
-    const y = (1 - fraction) * height;
+  context.textBaseline = 'middle';
+  context.textAlign = 'left';
+
+  // Anchor ticks make the orientation unmistakable: low Hz at the bottom,
+  // high Hz at the top. Tick positions use the exact same logarithmic mapping
+  // as the spectral rows, including the visible range boundaries.
+  const ticks = [...new Set([
+    history.minFrequencyHz, 100, 200, 400, 800, 1_600, history.maxFrequencyHz,
+  ].filter((frequencyHz) =>
+    frequencyHz >= history.minFrequencyHz && frequencyHz <= history.maxFrequencyHz,
+  ))].sort((a, b) => a - b);
+  for (const frequencyHz of ticks) {
+    const y = spectrogramYForFrequency(
+      frequencyHz, history.minFrequencyHz, history.maxFrequencyHz, height,
+    );
     context.beginPath();
     context.moveTo(0, y);
     context.lineTo(width, y);
     context.stroke();
-    context.fillText(String(frequencyHz) + ' Hz', 7, Math.max(11, y - 3));
+    const labelY = Math.min(height - 7, Math.max(7, y));
+    context.fillText(formatSpectrogramFrequency(frequencyHz), 7, labelY);
+  }
+
+  // Profile guides are repeated by octave, preserving each profile's real
+  // rational/logarithmic spacing instead of imposing equal-tempered semitones.
+  const guides = profileFrequencyGuides(
+    profilePitches, history.minFrequencyHz, history.maxFrequencyHz,
+  );
+  canvas.dataset.profileGuideCount = String(guides.length);
+  for (const guide of guides) {
+    const y = spectrogramYForFrequency(
+      guide.frequencyHz, history.minFrequencyHz, history.maxFrequencyHz, height,
+    );
+    const selected = guide.id === selectedProfilePitchId;
+    context.beginPath();
+    context.setLineDash(selected ? [] : [2, 4]);
+    context.strokeStyle = selected
+      ? 'rgba(125, 211, 199, 0.82)'
+      : 'rgba(225, 238, 244, 0.22)';
+    context.lineWidth = selected ? 1.25 : 0.7;
+    context.moveTo(0, y);
+    context.lineTo(width, y);
+    context.stroke();
+  }
+
+  // Label one octave copy of the selected note near the centre of the visible range.
+  const selectedGuides = guides.filter((guide) => guide.id === selectedProfilePitchId);
+  if (selectedGuides.length > 0) {
+    const centreHz = Math.sqrt(history.minFrequencyHz * history.maxFrequencyHz);
+    const labelGuide = selectedGuides.reduce((best, candidate) =>
+      Math.abs(Math.log(candidate.frequencyHz / centreHz)) <
+      Math.abs(Math.log(best.frequencyHz / centreHz)) ? candidate : best,
+    );
+    const y = spectrogramYForFrequency(
+      labelGuide.frequencyHz, history.minFrequencyHz, history.maxFrequencyHz, height,
+    );
+    const label = `${labelGuide.label} · ${formatSpectrogramFrequency(labelGuide.frequencyHz)}`;
+    context.font = '10px system-ui, sans-serif';
+    context.textAlign = 'right';
+    context.fillStyle = 'rgba(125, 211, 199, 0.96)';
+    context.fillText(label, width - 7, Math.min(height - 9, Math.max(9, y)));
   }
   context.restore();
 }

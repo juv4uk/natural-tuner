@@ -4,6 +4,8 @@ import {
   SpectrogramHistory,
   drawCircularOscillogram,
   pcmSamplingStride,
+  profileFrequencyGuides,
+  spectrogramYForFrequency,
   removePcmDcOffset,
   timedSamplesFromPcm,
 } from '../src/ui/live-audio-visualizations';
@@ -106,6 +108,33 @@ describe('live PCM preparation', () => {
 });
 
 describe('live spectrogram adapter', () => {
+  it('puts low frequencies at the bottom and high frequencies at the top', () => {
+    const min = 65;
+    const max = 2_000;
+    const height = 231;
+    expect(spectrogramYForFrequency(min, min, max, height)).toBe(height - 1);
+    expect(spectrogramYForFrequency(max, min, max, height)).toBe(0);
+    expect(spectrogramYForFrequency(200, min, max, height))
+      .toBeGreaterThan(spectrogramYForFrequency(400, min, max, height));
+  });
+
+  it('places guide lines at the selected profile ratios and repeats them by octave', () => {
+    const notes = [
+      { id: 'sa', label: 'Sa', frequencyHz: 220 },
+      { id: 'ri', label: 'Ri', frequencyHz: 247.5 },
+      { id: 'ga', label: 'Ga', frequencyHz: 275 },
+    ];
+    const guides = profileFrequencyGuides(notes, 100, 600);
+    expect(guides.map((guide) => guide.frequencyHz))
+      .toEqual([110, 123.75, 137.5, 220, 247.5, 275, 440, 495, 550]);
+
+    const baseOctave = guides.filter((guide) => guide.octaveShift === 0);
+    const y = (frequencyHz: number) => spectrogramYForFrequency(frequencyHz, 100, 600, 231);
+    const firstGap = y(baseOctave[0]!.frequencyHz) - y(baseOctave[1]!.frequencyHz);
+    const secondGap = y(baseOctave[1]!.frequencyHz) - y(baseOctave[2]!.frequencyHz);
+    expect(Math.abs(firstGap - secondGap)).toBeGreaterThan(0.1);
+  });
+
   it('maps the 432 Hz reference tone to its logarithmic spectrogram row', () => {
     const spectrum = computeSpectrum(tone(432), SAMPLE_RATE);
     expect(spectrum).not.toBeNull();
