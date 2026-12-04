@@ -1874,9 +1874,10 @@ function tick() {
       renderPitch(smoothed);
       const match = autoTarget ? nearestDegree(selectableNotes(activeProfile()), smoothed) : null;
       const note = match ? match.note : selectedNote();
+      const pitchHistoryTargetHz = match ? match.targetFrequencyHz : note.frequencyHz;
       const cents = match ? match.cents : centsBetween(smoothed, note.frequencyHz);
       if (dialReferenceC4Hz !== null) {
-        pitchHistory.add(performance.now(), smoothed, note.frequencyHz);
+        pitchHistory.add(performance.now(), smoothed, pitchHistoryTargetHz);
       }
       try {
         addLog(makeMeasurementRecord(smoothed, cents, note));
