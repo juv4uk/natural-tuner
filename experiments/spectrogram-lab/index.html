@@ -265,6 +265,7 @@
         const rms = Math.sqrt(energy / pcm.length);
         const current = buildSpectrogram(pcm, audioContext.sampleRate, {
           ...options(),
+          maxFrequencyHz: Math.min(MAX_HZ, audioContext.sampleRate / 2),
           hopSize: WINDOW_SIZE,
           maxFrames: 1,
         });
