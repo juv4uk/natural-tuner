@@ -62,9 +62,12 @@ describe('Android Capacitor toolchain', () => {
   it('builds Android in CI and retains the APK as an artifact rather than git content', () => {
     expect(androidWorkflow).toContain('java-version: \'21\'');
     expect(androidWorkflow).toContain("packages: 'platform-tools'");
-    expect(androidWorkflow).toContain('sdkmanager --channel=3 --install');
-    expect(androidWorkflow).toContain('"platforms;android-37.0"');
-    expect(androidWorkflow).toContain('"build-tools;37.0.0"');
+    const releaseWorkflow = readFileSync(`${root}/.github/workflows/release.yml`, 'utf8');
+    const stableSdkInstall = 'sdkmanager --install "platforms;android-37.0" "build-tools;36.0.0"';
+    expect(androidWorkflow).toContain(stableSdkInstall);
+    expect(releaseWorkflow).toContain(stableSdkInstall);
+    expect(androidWorkflow).not.toContain('--channel=3');
+    expect(releaseWorkflow).not.toContain('--channel=3');
     expect(androidWorkflow).toContain('npm ci');
     expect(androidWorkflow).toContain('npm run android:debug');
     expect(androidWorkflow).toContain('actions/upload-artifact@v4');
