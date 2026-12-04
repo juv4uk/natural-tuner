@@ -71,3 +71,67 @@ describe('Prototype pages', () => {
     expect(offenders).toEqual([]);
   });
 });
+
+/**
+ * Збірка не мусить попереджати про неіснуючі експорти.
+ *
+ * `vite build` у режимі pages збирає й сторінки з `experiments/`, і попередження
+ * «X is not exported by Y» означає, що в бандл потрапив `undefined` замість
+ * функції. Сторінка при цьому збирається успішно — і падає в браузері.
+ *
+ * Саме так і було: `experiments/sound-views/main.ts` імпортував
+ * `analyzeOrnament`, якого вже немає після перейменування на
+ * `analyzeOrnamentTrace`. Імпорт був зайвий — функція не викликалась, — але
+ * попередження тонуло серед інших рядків збірки.
+ */
+describe('Build warnings', () => {
+  it('has no import of a name that the module does not export', () => {
+    const offenders: string[] = [];
+    const files = readdirSync(`${root}/experiments`, { recursive: true, encoding: 'utf8' })
+      .filter((name) => name.endsWith('.ts'));
+
+    for (const name of files) {
+      const source = readFileSync(`${root}/experiments/${name}`, 'utf8');
+      for (const match of source.matchAll(/import\s*\{([^}]+)\}\s*from\s*'([^']+)'/g)) {
+        const names = match[1]!
+          .split(',')
+          .map((part) => part.trim().replace(/^type\s+/, ''))
+          .filter((part) => part.length > 0 && !part.startsWith('type '));
+        const target = match[2]!;
+        if (!target.startsWith('../../src/')) continue;
+
+        const modulePath = `${root}/${target.replace('../../', '')}.ts`;
+        let moduleSource: string;
+        try {
+          moduleSource = readFileSync(modulePath, 'utf8');
+        } catch {
+          offenders.push(`${name}: немає модуля ${target}`);
+          continue;
+        }
+
+        // Модуль може бути лише шляхом сумісності: `export * from '...'`.
+        // Тоді імена живуть у цілі, і перевіряти треба її.
+        const reexport = moduleSource.match(/export \* from '([^']+)'/);
+        if (reexport) {
+          const base = modulePath.slice(0, modulePath.lastIndexOf('/'));
+          const resolved = new URL(reexport[1]!, `file://${base}/`).pathname;
+          try {
+            moduleSource = readFileSync(`${resolved}.ts`, 'utf8');
+          } catch {
+            offenders.push(`${name}: не вдалося розгорнути реекспорт ${target}`);
+            continue;
+          }
+        }
+
+        for (const imported of names) {
+          const exported =
+            new RegExp(`export\\s+(?:async\\s+)?(?:function|const|class|interface|type|enum)\\s+${imported}\\b`).test(
+              moduleSource,
+            ) || new RegExp(`export\\s*\\{[^}]*\\b${imported}\\b`).test(moduleSource);
+          if (!exported) offenders.push(`${name}: ${imported} з ${target}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});
