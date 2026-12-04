@@ -395,7 +395,7 @@
 - **[АКУС]** Найкращий корпус — вимірювання Х'ю Трейсі (1940-ві — 1960-ті), зроблені за допомогою камертонів і, пізніше, частотомірів; опубліковані переважно в журналі «African Music».
 - **[АКУС]** Окремі точні вимірювання мбір — Берлінер (1993), Клер Джонс (1996).
 - **[АКУС]** Амадінда — вимірювання Кубіка; узагальнені значення наведено вище.
-- **[АКУС]** Kora case: Aning (1982) is represented by two 20-interval instrument-tuning records (M0134, M0135) in DaMuSc; the source metadata names tuning forks and the paper abstract describes sessions with one Gambian exponent. Full original article tables, absolute Hz, repeatability and uncertainty remain to be checked; details and both sequences are in [AFRICA-05](FIRST_CYCLE_EVIDENCE_LEDGER.md#africa-05--мандінкська-кора-гамбія-два-вимірювальні-набори-та-окрема-традиційна-типологія-настроювань).
+- **[АКУС]** Kora case: Aning (1982) is represented by two 20-interval instrument-tuning records (M0134, M0135) in DaMuSc; the source metadata names tuning forks and the paper abstract describes sessions with one Gambian exponent. Full original article tables, absolute Hz, repeatability and uncertainty remain to be checked; details and both sequences are in [AFRICA-05](FIRST_CYCLE_EVIDENCE_LEDGER.md).
 - **[ГІП]** **Головна проблема корпусу:** вимірювання Трейсі робилися в конкретний історичний момент і на конкретних інструментах, багато з яких збереглися в музеях. Порівнювати їх із сучасними записами ризиковано: і інструменти, і практика змінилися.
 - **[ГІП]** Друга проблема: вимірювання мбіри ускладнене тим, що язичок дає негармонічний спектр із сильним вмістом вищих парціалів. Визначення «основної» висоти тут неоднозначне.
 
