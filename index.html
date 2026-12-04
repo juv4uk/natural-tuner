@@ -654,6 +654,37 @@
           <div id="harmonics-table" class="harmonics-table"></div>
           <p class="profile-source">Кожен рядок — пошук піку біля <code>n × f₀</code> поточної виміряної висоти. Рівень показано відносно найсильнішого парціала в кадрі, це не абсолютна гучність. Відхилення парціалів від ідеального ряду — властивість інструмента, а не похибка тюнера.</p>
         </section>
+        <section class="panel live-visual-panel" aria-labelledby="live-visual-title">
+          <div class="panel-heading">
+            <div><p class="eyebrow">LIVE PCM</p><h2 id="live-visual-title">Осцилограма та спектрограма</h2></div>
+            <span class="tag">один аудіопотік</span>
+          </div>
+          <div class="live-visual-grid">
+            <div class="live-visual-block">
+              <div class="live-visual-heading">
+                <h3>Кругова осцилограма</h3>
+                <label class="live-visual-mode-label" for="oscillogram-mode">
+                  Режим
+                  <select id="oscillogram-mode">
+                    <option value="polar">Полярна хвиля</option>
+                    <option value="phase-locked">Фазово-замкнений цикл</option>
+                    <option value="portrait">Фазовий портрет</option>
+                  </select>
+                </label>
+              </div>
+              <canvas id="oscillogram-canvas" class="live-visual-canvas" width="960" height="320"
+                role="img" aria-label="Кругова осцилограма сирого аудіосигналу"></canvas>
+              <p id="oscillogram-status" class="live-visual-status" role="status">Увімкни мікрофон, щоб побачити форму хвилі.</p>
+            </div>
+            <div class="live-visual-block">
+              <div class="live-visual-heading"><h3>Спектрограма</h3><span class="tag">65–2 000 Hz</span></div>
+              <canvas id="spectrogram-canvas" class="live-visual-canvas" width="960" height="320"
+                role="img" aria-label="Спектрограма: час горизонтально, логарифмічна частота вертикально, колір показує рівень відносно піку кадру"></canvas>
+              <p id="spectrogram-status" class="live-visual-status" role="status">Увімкни мікрофон, щоб накопичити часову історію спектра.</p>
+            </div>
+          </div>
+          <p class="profile-source">Осцилограма показує форму PCM, а не висоту ноти. Фазово-замкнені режими доступні лише за впевненої виміряної f₀. Спектрограма показує зміну енергії в часі; це не таблиця гармонік і не абсолютний вимір гучності.</p>
+        </section>
         <section class="panel profile-panel" aria-labelledby="profile-title">
           <div class="panel-heading">
             <div><p class="eyebrow">ACTIVE SCALE</p><h2 id="profile-title">Натуральний C-мажор</h2></div>

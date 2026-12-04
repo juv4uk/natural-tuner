@@ -53,7 +53,14 @@ import {
 import { detectPitchYin } from './audio/yin';
 import { detectPitchMpm } from './audio/mpm';
 import { detectPitchAutocorrelation } from './audio/autocorrelation';
-import { computeSpectrum, findHarmonics } from './audio/spectrum';
+import { computeSpectrum, findHarmonics, type Spectrum } from './audio/spectrum';
+import {
+  SpectrogramHistory,
+  drawCircularOscillogram,
+  drawSpectrogram,
+  removePcmDcOffset,
+  type OscillogramMode,
+} from './ui/live-audio-visualizations';
 import { TonePlayer } from './audio/tone';
 import { PcmAudioRecorder } from './audio/pcm-recorder';
 import {
@@ -229,6 +236,16 @@ const estimatorNote = byId<HTMLElement>('estimator-note');
 const beatReadout = byId<HTMLElement>('beat-readout');
 const spectrumStatus = byId<HTMLParagraphElement>('spectrum-status');
 const harmonicsTable = byId<HTMLDivElement>('harmonics-table');
+const oscillogramCanvas = byId<HTMLCanvasElement>('oscillogram-canvas');
+const oscillogramModeSelect = byId<HTMLSelectElement>('oscillogram-mode');
+const oscillogramStatus = byId<HTMLParagraphElement>('oscillogram-status');
+const spectrogramCanvas = byId<HTMLCanvasElement>('spectrogram-canvas');
+const spectrogramStatus = byId<HTMLParagraphElement>('spectrogram-status');
+const spectrogramHistory = new SpectrogramHistory(144, {
+  rows: 128,
+  minFrequencyHz: 65,
+  maxFrequencyHz: 2_000,
+});
 
 const tonePlayer = new TonePlayer();
 let tonePlaybackGeneration = 0;
@@ -364,7 +381,7 @@ let lastMpmFrequency: number | null = null;
 let lastAutocorrelationFrequency: number | null = null;
 let lastAutocorrelationPeriodicity = 0;
 let lastAnalysisAt = 0;
-let frameCounter = 0;
+let analysisFrameCounter = 0;
 
 function saOptions(): { saFrequencyHz?: number; saSource?: 'manual' | 'measured' } {
   return manualSaHz === null ? {} : { saFrequencyHz: manualSaHz, saSource: manualSaSource };
@@ -1652,24 +1669,55 @@ function renderEstimators(measuredHz: number | null) {
   beatReadout.textContent = beat <= 0.02 ? 'биття ≈ 0' : beat < 20 ? `биття ${beat.toFixed(2)} Hz` : '';
 }
 
-function renderHarmonics(samples: Float32Array, sampleRate: number, fundamentalHz: number | null) {
-  const spectrum = computeSpectrum(samples, sampleRate);
+function renderLiveOscillogram(samples: Float32Array, sampleRate: number, fundamentalHz: number | null): void {
+  const mode = oscillogramModeSelect.value as OscillogramMode;
+  const frameStartTimeSeconds = audioContext
+    ? Math.max(0, audioContext.currentTime - samples.length / sampleRate)
+    : 0;
+  const rendered = drawCircularOscillogram(
+    oscillogramCanvas,
+    samples,
+    sampleRate,
+    fundamentalHz,
+    mode,
+    frameStartTimeSeconds,
+  );
+  if (rendered) {
+    oscillogramStatus.textContent =
+      mode === 'polar'
+        ? 'Часове вікно розгорнуте по колу; радіус показує знак і форму амплітуди.'
+        : mode === 'phase-locked'
+          ? 'Фаза прив’язана до впевненої виміряної основної частоти.'
+          : 'Фазовий портрет: x[n] проти x[n + затримка чверті періоду].';
+  } else if (mode !== 'polar' && (fundamentalHz === null || fundamentalHz <= 0)) {
+    oscillogramStatus.textContent = 'Режим потребує впевненої виміряної f₀; тюнер зараз не заблокований.';
+  } else {
+    oscillogramStatus.textContent = 'Сигнал відсутній або нижчий за поріг відображення.';
+  }
+}
+
+function renderHarmonics(
+  samples: Float32Array,
+  sampleRate: number,
+  fundamentalHz: number | null,
+): Spectrum | null {
+  const spectrum = computeSpectrum(removePcmDcOffset(samples), sampleRate);
   if (!spectrum) {
     harmonicsTable.replaceChildren();
     spectrumStatus.textContent = 'Кадр закороткий для спектра.';
-    return;
+    return null;
   }
   if (fundamentalHz === null || fundamentalHz <= 0) {
     harmonicsTable.replaceChildren();
     spectrumStatus.textContent = 'Немає стабільної висоти — парціали не з чим порівнювати.';
-    return;
+    return spectrum;
   }
 
   const peaks = findHarmonics(spectrum, fundamentalHz, 8);
   harmonicsTable.replaceChildren();
   if (peaks.length === 0) {
     spectrumStatus.textContent = 'Піків не знайдено.';
-    return;
+    return spectrum;
   }
 
   for (const peak of peaks) {
@@ -1705,6 +1753,7 @@ function renderHarmonics(samples: Float32Array, sampleRate: number, fundamentalH
 
   const weakFundamental = peaks[0]!.relativeDb < -20;
   spectrumStatus.textContent = `${peaks.length} парціалів · f₀ ${formatHz(fundamentalHz)} Hz · ${spectrum.binHz.toFixed(1)} Hz/бін${weakFundamental ? ' · основний тон слабкий' : ''}`;
+  return spectrum;
 }
 
 function clearAnalysis() {
@@ -1712,10 +1761,14 @@ function clearAnalysis() {
   lastAutocorrelationFrequency = null;
   lastAutocorrelationPeriodicity = 0;
   lastYinPeriodicity = 0;
-  frameCounter = 0;
+  analysisFrameCounter = 0;
   lastAnalysisAt = 0;
   harmonicsTable.replaceChildren();
   spectrumStatus.textContent = 'Увімкни мікрофон, щоб побачити парціали виміряного тону.';
+  spectrogramHistory.clear();
+  drawSpectrogram(spectrogramCanvas, spectrogramHistory);
+  renderLiveOscillogram(new Float32Array(0), 48_000, null);
+  spectrogramStatus.textContent = 'Увімкни мікрофон, щоб накопичити часову історію спектра.';
   renderEstimators(null);
 }
 
@@ -1726,11 +1779,11 @@ function tick() {
     void stopOrnamentRecording();
   }
   analyser.getFloatTimeDomainData(sampleBuffer);
-  frameCounter += 1;
   const now = Date.now();
 
   if (now - lastAnalysisAt >= 30) {
     lastAnalysisAt = now;
+    analysisFrameCounter += 1;
     const sampleRate = audioContext.sampleRate;
     const analysisSamples =
       sampleBuffer.length > 4096 ? sampleBuffer.subarray(sampleBuffer.length - 4096) : sampleBuffer;
@@ -1773,16 +1826,14 @@ function tick() {
       renderPitch(null);
     }
 
-    if (frameCounter % 2 === 0) {
-      const mpm = detectPitchMpm(analysisSamples, sampleRate, {
-        minFrequencyHz: 65,
-        maxFrequencyHz: 1000,
-      });
-      lastMpmFrequency = mpm ? mpm.frequencyHz : null;
-      renderEstimators(liveFrequency ?? lastStableFrequency);
-    }
+    const mpm = detectPitchMpm(analysisSamples, sampleRate, {
+      minFrequencyHz: 65,
+      maxFrequencyHz: 1000,
+    });
+    lastMpmFrequency = mpm ? mpm.frequencyHz : null;
+    renderEstimators(liveFrequency ?? lastStableFrequency);
 
-    if (frameCounter % 4 === 0) {
+    if (analysisFrameCounter % 2 === 0) {
       const autocorrelation = detectPitchAutocorrelation(analysisSamples, sampleRate, {
         minFrequencyHz: 65,
         maxFrequencyHz: 1000,
@@ -1793,13 +1844,30 @@ function tick() {
       renderEstimators(liveFrequency ?? lastStableFrequency);
     }
 
-    if (frameCounter % 8 === 0) {
-      renderHarmonics(sampleBuffer, sampleRate, liveFrequency ?? lastStableFrequency);
+    renderLiveOscillogram(sampleBuffer, sampleRate, liveFrequency ?? lastStableFrequency);
+
+    if (analysisFrameCounter % 4 === 0) {
+      const spectrum = renderHarmonics(sampleBuffer, sampleRate, liveFrequency ?? lastStableFrequency);
+      if (spectrum) {
+        spectrogramHistory.push(spectrum);
+        drawSpectrogram(spectrogramCanvas, spectrogramHistory);
+        spectrogramStatus.textContent =
+          'Час → праворуч · логарифмічна частота 65–2 000 Hz · рівень відносно піку кадру · кадрів: ' +
+          String(spectrogramHistory.size);
+      }
     }
   }
 
   animationFrame = requestAnimationFrame(tick);
 }
+
+oscillogramModeSelect.addEventListener('change', () => {
+  if (sampleBuffer && audioContext) {
+    renderLiveOscillogram(sampleBuffer, audioContext.sampleRate, lastStableFrequency);
+  } else {
+    oscillogramStatus.textContent = 'Увімкни мікрофон, щоб переглянути цей режим.';
+  }
+});
 
 function setStatus(active: boolean, message: string) {
   audioStatus.textContent = message;
