@@ -67,14 +67,21 @@ function writeFakeMicrophoneWav(filename) {
   wav.writeUInt32LE(dataBytes, 40);
   for (let index = 0; index < frames; index += 1) {
     const time = index / sampleRate;
-    const sample = 0.42 * Math.sin(2 * Math.PI * 440 * time)
-      + 0.08 * Math.sin(2 * Math.PI * 880 * time);
+    // Three seconds of the harmonic tone, then three seconds of true digital
+    // silence, then two seconds of tone. This proves the waterfall keeps advancing
+    // when the pitch tracker has no confident f0; silence must not freeze time.
+    const phase = time % 8;
+    const silent = phase >= 3 && phase < 6;
+    const sample = silent ? 0 : (
+      0.42 * Math.sin(2 * Math.PI * 440 * time)
+      + 0.08 * Math.sin(2 * Math.PI * 880 * time)
+    );
     wav.writeInt16LE(Math.max(-1, Math.min(1, sample)) * 32_767 | 0, 44 + index * 2);
   }
   writeFileSync(filename, wav);
 }
 
-const fakeMicrophoneWav = join(OUT, 'fake-microphone-440hz.wav');
+const fakeMicrophoneWav = join(OUT, 'fake-microphone-harmonics-and-silence.wav');
 writeFakeMicrophoneWav(fakeMicrophoneWav);
 
 const contentTypes = {
@@ -344,6 +351,45 @@ try {
     );
     check(visibleSpectrogramFrames >= 3,
       viewport.name + ': fewer than three spectral columns were retained (' + visibleSpectrogramFrames + ')');
+
+    // The fake WAV deliberately switches to digital silence. After the detector's
+    // 900 ms hold window expires, harmonic analysis must report no confident f0,
+    // while the independent time-frequency clock must still append blank columns.
+    try {
+      await page.waitForFunction(() => {
+        const status = document.querySelector('#spectrum-status')?.textContent ?? '';
+        const rms = window.__liveVisualStats?.timeDomainRms ?? 1;
+        return /Немає стабільної висоти/.test(status) && rms < 0.01;
+      }, { timeout: 8_000 });
+    } catch {
+      const noPitch = await page.evaluate(() => ({
+        status: document.querySelector('#spectrum-status')?.textContent.trim(),
+        rms: window.__liveVisualStats?.timeDomainRms ?? null,
+        frames: document.querySelector('#spectrogram-canvas')?.dataset.frameCount ?? null,
+      }));
+      check(false, viewport.name + ': silence did not release the pitch tracker: ' + JSON.stringify(noPitch));
+    }
+
+    const beforeSilentFrames = await page.$eval(
+      '#spectrogram-canvas',
+      (canvas) => Number(canvas.dataset.frameCount ?? 0),
+    );
+    await page.waitForFunction((previous) => {
+      const canvas = document.querySelector('#spectrogram-canvas');
+      return Number(canvas?.dataset.frameCount ?? 0) >= previous + 2;
+    }, { timeout: 2_500 }, beforeSilentFrames);
+    const afterSilentFrames = await page.evaluate(() => ({
+      frames: Number(document.querySelector('#spectrogram-canvas')?.dataset.frameCount ?? 0),
+      status: document.querySelector('#spectrum-status')?.textContent.trim(),
+      rms: window.__liveVisualStats?.timeDomainRms ?? null,
+    }));
+    check(afterSilentFrames.frames >= beforeSilentFrames + 2,
+      viewport.name + ': spectrogram stopped advancing when f0 was unavailable');
+    check(/Немає стабільної висоти/.test(afterSilentFrames.status ?? ''),
+      viewport.name + ': silent input unexpectedly retained a confident f0');
+    check((afterSilentFrames.rms ?? 1) < 0.01,
+      viewport.name + ': fake silence still contained significant PCM energy');
+
     await page.screenshot({ path: join(OUT, viewport.name + '-live.png'), fullPage: true });
 
     await page.click('#stop-button');
