@@ -214,9 +214,7 @@ describe('UI contract', () => {
 
   it('integrates autocorrelation as a third independent estimator', () => {
     expect(main).toContain("import { detectPitchAutocorrelation } from './audio/autocorrelation'");
-    expect(main).toContain('if (now - lastAnalysisAt >= 30)');
-    expect(main).toContain('analysisFrameCounter += 1');
-    expect(main).toContain('analysisFrameCounter % 2 === 0');
+    expect(main).toMatch(/if \(now - lastAnalysisAt >= 30\)[\\s\\S]*analysisFrameCounter \+= 1;[\\s\\S]*analysisFrameCounter % 2 === 0/u);
     expect(main).toContain('lastAutocorrelationFrequency = autocorrelation?.frequencyHz ?? null');
     expect(main).toContain('lastAutocorrelationFrequency = null');
     expect(main).toContain('YIN ${formatHz(measuredHz)} Hz');
