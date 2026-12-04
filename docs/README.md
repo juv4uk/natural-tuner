@@ -22,6 +22,7 @@
 | [BANSAX.md](BANSAX.md) · [BANSAX_RESEARCH.md](BANSAX_RESEARCH.md) | конструкція й дослідження бансакса |
 | [BANSAX-OVERTONE.md](BANSAX-OVERTONE.md) · [OVERTONE_FLUTE_PRINCIPLE.md](OVERTONE_FLUTE_PRINCIPLE.md) | обертоновий режим |
 | [BANSAX-PREDRILL-CHECK.md](BANSAX-PREDRILL-CHECK.md) · [BANSAX_TRIAL_SNAPSHOTS.md](BANSAX_TRIAL_SNAPSHOTS.md) | перевірка перед свердлінням і знімки спроб |
+| [BANSAX-HOLE-POSITIONS.md](BANSAX-HOLE-POSITIONS.md) | позиції шести отворів на закритій трубі: перевірка чисел |
 | [OCTAVE_HOLE.md](OCTAVE_HOLE.md) | октавний отвір під великий палець: де свердлити й якого діаметра |
 | [SOUND_VIEWS.md](SOUND_VIEWS.md) | три подання звуку: графік висоти, осцилограма, спектрограма |
 | [BANSAX_THUMB_HOLES_RESEARCH.md](BANSAX_THUMB_HOLES_RESEARCH.md) | дослідження задніх отворів (рання версія) |
