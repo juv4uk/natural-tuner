@@ -1,4 +1,4 @@
-import { computeSpectrum } from './spectrum';
+import { computeSpectrum, type Spectrum } from './spectrum';
 
 export interface SpectrogramFrame {
   /** Monotonic capture time in milliseconds. */
@@ -52,6 +52,50 @@ function validateOptions(options: SpectrogramOptions): Required<SpectrogramOptio
  * frequency bins. Values are absolute dBFS magnitudes (not normalised
  * independently per frame), so brightness can be compared over time.
  */
+/**
+ * Convert an already-computed FFT frame without running a second FFT.
+ *
+ * Use this when another audio analysis (for example the harmonic table) already
+ * owns the current FFT result. The caller is responsible for centering PCM
+ * before that FFT when its capture path can contain a DC offset.
+ */
+export function spectrogramFrameFromSpectrum(
+  spectrum: Spectrum,
+  sampleRateHz: number,
+  atMs: number,
+  options: SpectrogramOptions = {},
+): SpectrogramFrame | null {
+  if (!Number.isFinite(atMs) || atMs < 0) {
+    throw new RangeError('atMs must be a finite non-negative timestamp.');
+  }
+
+  const validated = validateOptions(options);
+  if (!Number.isFinite(sampleRateHz) || sampleRateHz <= 0 ||
+      !Number.isFinite(spectrum.binHz) || spectrum.binHz <= 0 ||
+      !Number.isSafeInteger(spectrum.fftSize) || spectrum.fftSize < 2 ||
+      spectrum.magnitudes.length < 2) {
+    return null;
+  }
+
+  const floorMagnitude = 10 ** (validated.floorDb / 20);
+  const magnitudesDb = new Float32Array(spectrum.magnitudes.length - 1);
+  for (let bin = 1; bin < spectrum.magnitudes.length; bin += 1) {
+    const magnitude = spectrum.magnitudes[bin]!;
+    if (!Number.isFinite(magnitude) || magnitude < 0) return null;
+    magnitudesDb[bin - 1] = 20 * Math.log10(Math.max(magnitude, floorMagnitude));
+  }
+
+  return {
+    atMs,
+    sampleRateHz,
+    fftSize: spectrum.fftSize,
+    binHz: spectrum.binHz,
+    firstBin: 1,
+    magnitudesDb,
+    floorDb: validated.floorDb,
+  };
+}
+
 export function computeSpectrogramFrame(
   samples: Float32Array,
   sampleRateHz: number,
@@ -80,24 +124,9 @@ export function computeSpectrogramFrame(
   }
 
   const spectrum = computeSpectrum(centredSamples, sampleRateHz, { maxSize: validated.maxSize });
-  if (!spectrum || spectrum.magnitudes.length < 2) return null;
-
-  const floorMagnitude = 10 ** (validated.floorDb / 20);
-  const magnitudesDb = new Float32Array(spectrum.magnitudes.length - 1);
-  for (let bin = 1; bin < spectrum.magnitudes.length; bin += 1) {
-    const magnitude = Math.max(spectrum.magnitudes[bin]!, floorMagnitude);
-    magnitudesDb[bin - 1] = 20 * Math.log10(magnitude);
-  }
-
-  return {
-    atMs,
-    sampleRateHz,
-    fftSize: spectrum.fftSize,
-    binHz: spectrum.binHz,
-    firstBin: 1,
-    magnitudesDb,
-    floorDb: validated.floorDb,
-  };
+  return spectrum
+    ? spectrogramFrameFromSpectrum(spectrum, sampleRateHz, atMs, validated)
+    : null;
 }
 
 /**
@@ -130,16 +159,44 @@ export class SpectrogramHistory {
   }
 
   push(samples: Float32Array, sampleRateHz: number, atMs: number): SpectrogramFrame | null {
+    this.assertTimestamp(atMs);
+    const frame = computeSpectrogramFrame(samples, sampleRateHz, atMs, this.options);
+    return frame ? this.storeFrame(frame) : null;
+  }
+
+  /** Store a spectrum already computed by another analysis; no second FFT is run. */
+  pushSpectrum(spectrum: Spectrum, sampleRateHz: number, atMs: number): SpectrogramFrame | null {
+    this.assertTimestamp(atMs);
+    const frame = spectrogramFrameFromSpectrum(spectrum, sampleRateHz, atMs, this.options);
+    return frame ? this.storeFrame(frame) : null;
+  }
+
+  /** Oldest-to-newest frame references; treat the returned frames as read-only. */
+  getFrames(): readonly SpectrogramFrame[] {
+    const frames: SpectrogramFrame[] = [];
+    for (let index = 0; index < this.size; index += 1) {
+      const frame = this.buffer[(this.start + index) % this.options.maxFrames];
+      if (frame) frames.push(frame);
+    }
+    return frames;
+  }
+
+  clear(): void {
+    this.clearFrames();
+    this.lastAtMs = null;
+    this.configuration = null;
+  }
+
+  private assertTimestamp(atMs: number): void {
     if (!Number.isFinite(atMs) || atMs < 0) {
       throw new RangeError('atMs must be a finite non-negative timestamp.');
     }
     if (this.lastAtMs !== null && atMs <= this.lastAtMs) {
       throw new RangeError('Spectrogram timestamps must be strictly increasing.');
     }
+  }
 
-    const frame = computeSpectrogramFrame(samples, sampleRateHz, atMs, this.options);
-    if (!frame) return null;
-
+  private storeFrame(frame: SpectrogramFrame): SpectrogramFrame {
     const nextConfiguration = [
       frame.sampleRateHz,
       frame.fftSize,
@@ -160,24 +217,8 @@ export class SpectrogramHistory {
       this.start = (this.start + 1) % this.options.maxFrames;
     }
 
-    this.lastAtMs = atMs;
+    this.lastAtMs = frame.atMs;
     return frame;
-  }
-
-  /** Oldest-to-newest frame references; treat the returned frames as read-only. */
-  getFrames(): readonly SpectrogramFrame[] {
-    const frames: SpectrogramFrame[] = [];
-    for (let index = 0; index < this.size; index += 1) {
-      const frame = this.buffer[(this.start + index) % this.options.maxFrames];
-      if (frame) frames.push(frame);
-    }
-    return frames;
-  }
-
-  clear(): void {
-    this.clearFrames();
-    this.lastAtMs = null;
-    this.configuration = null;
   }
 
   private clearFrames(): void {
