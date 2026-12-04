@@ -28,7 +28,7 @@ DC removal and peak normalisation are display-only operations used to make shape
 
 ## Spectrogram
 
-The capture loop removes the PCM frame mean before its existing Hann-window FFT. That one `Spectrum` frame is shared by the Harmonics table and the canonical `src/core/spectrogram.ts` buffer and renderer; the live UI does not run a second FFT or maintain a second history. The horizontal axis is time (newest at the right); the vertical axis is logarithmic frequency from 65 to 2,000 Hz. Colour represents level relative to the strongest in-range bin in each frame (0 dB at that peak), not absolute dBFS or dB SPL. The history is bounded to 144 frames and is cleared when microphone analysis is reset.
+The capture loop removes the PCM frame mean before one Hann-window FFT on each 30 ms analysis frame. That single `Spectrum` result is shared by the Harmonics table and the canonical `src/core/spectrogram.ts` history; no second FFT or parallel spectral engine is started. For each 100 ms display column, the live path keeps the **maximum magnitude per bin** across the analysed frames in that interval. This preserves short attacks instead of letting a later quiet frame average them away. If every frame in the interval is silent/unavailable, the history writes an empty column so time continues to move. The horizontal axis is time (newest at the right); the vertical axis is logarithmic frequency from 65 to 2,000 Hz. Colour represents level relative to the strongest in-range bin in each frame (0 dB at that peak), not absolute dBFS or dB SPL. The history is bounded to 144 frames and is cleared when microphone analysis is reset.
 
 The existing **Harmonics** table remains a separate per-frame partial analysis. A spectrogram is a time-frequency history, not another harmonic peak table.
 
@@ -48,7 +48,7 @@ The dedicated `Live audio visualizations` workflow runs two complementary checks
 
 Both checks are deterministic CI evidence. They are not a substitute for a physical instrument, desktop microphone or Android handset acceptance.
 
-The live loop separates browser paint cadence from audio-analysis cadence: `requestAnimationFrame` reads PCM continuously, while the pitch/FFT analysis is throttled to a monotonic 30 ms gate. `analysisFrameCounter` advances only inside that gate; the autocorrelation and spectrogram intervals are measured in analysed frames, not display frames. This prevents 60/90/120 Hz display refresh rates from starving the spectral history. `tests/ui-contract.test.ts` pins this contract.
+The live loop separates browser paint cadence from audio-analysis cadence: `requestAnimationFrame` reads PCM continuously, while the pitch/FFT analysis is throttled to a monotonic 30 ms gate. `analysisFrameCounter` advances only inside that gate; autocorrelation uses every second analysed frame and the spectrogram flushes its per-bin peak bucket on an independent 100 ms clock. This preserves short attacks and advances through silence without coupling the waterfall to pitch confidence or display refresh. `tests/ui-contract.test.ts` pins this contract.
 
 ## Reading the circular views
 
