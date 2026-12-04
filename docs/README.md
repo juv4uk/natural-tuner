@@ -98,6 +98,9 @@
 
 ## Дані
 
+| [research/SPECTROGRAM_STFT_RESEARCH.md](research/SPECTROGRAM_STFT_RESEARCH.md) | PCM→STFT інтеграція в наявний буфер спектрограми та її межі |
+
+
 - [data/nat-tuning-table.csv](data/nat-tuning-table.csv) — 13 нот, 10 октав, база A4 = 432
 - [data/shruti-22.csv](data/shruti-22.csv) — 22 шруті
 - [faar-frames/](faar-frames/) — чотири кадри відео FaaR
