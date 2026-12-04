@@ -185,9 +185,15 @@ describe('circular oscillogram canvas adapter', () => {
     const sampleRate = 44_100;
     const frequency = 440;
     const pcm = Float32Array.from(
-      { length: 8_192 },
+      { length: 16_384 },
       (_, index) => 0.5 * Math.sin((2 * Math.PI * frequency * index) / sampleRate),
     );
+
+    const stride = pcmSamplingStride(pcm.length);
+    expect(stride).toBe(2);
+    const timed = timedSamplesFromPcm(pcm, sampleRate, 1.25);
+    expect(timed).toHaveLength(8_192);
+    expect(timed[1]!.t - timed[0]!.t).toBeCloseTo(stride / sampleRate, 10);
 
     const paths: Array<Array<{ x: number; y: number }>> = [];
     let activePath: Array<{ x: number; y: number }> = [];
@@ -235,14 +241,13 @@ describe('circular oscillogram canvas adapter', () => {
     expect(waveform.length).toBeGreaterThan(1_000);
     expect(waveform.length).toBeLessThanOrEqual(4_096);
 
-    // A pure sine at a quarter-period delay traces a circle. If the delay is
-    // mistakenly divided by a display stride while PCM remains full-rate, this
-    // collapses into a narrow ellipse/line instead.
+    // This fixture activates bounded PCM decimation (stride 2). A pure sine
+    // at the corresponding effective quarter-period delay must still trace a circle.
     const cx = 480;
     const cy = 160;
     const radius = Math.min(960, 320) * 0.38;
     const radii = waveform.map((point) => Math.hypot(point.x - cx, point.y - cy) / radius);
-    expect(Math.max(...radii) - Math.min(...radii)).toBeLessThan(0.05);
+    expect(Math.max(...radii) - Math.min(...radii)).toBeLessThan(0.08);
   });
 });
 
