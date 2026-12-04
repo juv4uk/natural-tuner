@@ -170,7 +170,7 @@ try {
       };
 
       const prototype = CanvasRenderingContext2D.prototype;
-      for (const method of ['stroke', 'putImageData']) {
+      for (const method of ['stroke', 'putImageData', 'drawImage']) {
         const nativeMethod = prototype[method];
         prototype[method] = function(...args) {
           const id = this.canvas?.id || 'other';
@@ -260,8 +260,9 @@ try {
     try {
       await page.waitForFunction(() => {
         const status = document.querySelector('#spectrogram-status')?.textContent ?? '';
-        return /кадрів:\s*[1-9]\d*/.test(status);
-      }, { timeout: 12_000 });
+        const match = /кадрів:\s*(\d+)/.exec(status);
+        return Number(match?.[1] ?? 0) >= 3;
+      }, { timeout: 8_000 });
     } catch {
       const status = await page.$eval('#spectrogram-status', (node) => node.textContent);
       check(false, viewport.name + ': live spectrum history did not advance: ' + status);
@@ -328,6 +329,11 @@ try {
       viewport.name + ': audio input is silent during render measurement');
     check((metrics.canvases['spectrogram-canvas']?.calls ?? 0) > 1,
       viewport.name + ': spectrogram did not redraw over time');
+    const visibleSpectrogramFrames = Number(
+      /кадрів:\s*(\d+)/.exec(metrics.spectrumStatus ?? '')?.[1] ?? 0,
+    );
+    check(visibleSpectrogramFrames >= 3,
+      viewport.name + ': fewer than three spectral columns were retained (' + visibleSpectrogramFrames + ')');
     await page.screenshot({ path: join(OUT, viewport.name + '-live.png'), fullPage: true });
 
     await page.click('#stop-button');
