@@ -118,7 +118,7 @@
 | [MATHEMATICAL_FOUNDATIONS.md](research/MATHEMATICAL_FOUNDATIONS.md) |
 | [FIRST_CYCLE_EVIDENCE_LEDGER.md](research/FIRST_CYCLE_EVIDENCE_LEDGER.md) | перевірені твердження, джерельні межі й прогалини першого циклу | короткий математичний вступ і контрольні дроби |
 | [MATHEMATICAL_MUSIC_RELATIONS.md](research/MATHEMATICAL_MUSIC_RELATIONS.md) | розгорнута карта відношень, циклів, ком і типів систем |
-| [CHINESE_MUSIC_MATHEMATICS.md](research/CHINESE_MUSIC_MATHEMATICS.md) | 十二律, sanfen sunyi, wusheng, bāyīn і Чжу Цзайюй |
+| [CHINESE_MUSIC_MATHEMATICS.md](research/CHINESE_MUSIC_MATHEMATICS.md) | дослідницький огляд; точні таблиці й 3-limit перевірка — [ATLAS-C-CHINESE-PITCH-MATHEMATICS.md](research/ATLAS-C-CHINESE-PITCH-MATHEMATICS.md), PR #355 |
 | [INDIAN_SYSTEMS_AUDIT.md](research/INDIAN_SYSTEMS_AUDIT.md) | аудит корпусу śruti, svara, Sa та rāga; прогалини Hindustani/Carnatic |
 | [GLOBAL_TRADITIONS_SURVEY.md](research/GLOBAL_TRADITIONS_SURVEY.md) | широкий огляд регіонів і першоджерел |
 | [WORLD_TUNING_CASE_STUDIES.md](research/WORLD_TUNING_CASE_STUDIES.md) | поглиблені кейси maqām, makam, dastgāh, gamelan, тайської та корейської практик |
