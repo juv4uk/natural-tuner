@@ -40,7 +40,8 @@ describe('Log-frequency spectrogram projection', () => {
     const column = projectSpectrumColumn(values, sampleRate, fftSize, CONFIG);
     expect(column).toHaveLength(CONFIG.rows);
     expect(column[frequencyToSpectrogramRow(440, CONFIG)!]).toBe(255);
-    expect(column[frequencyToSpectrogramRow(880, CONFIG)!]).toBeCloseTo(128, -1);
+    expect(column[frequencyToSpectrogramRow(880, CONFIG)!]).toBeGreaterThanOrEqual(127);
+    expect(column[frequencyToSpectrogramRow(880, CONFIG)!]).toBeLessThanOrEqual(128);
     expect(column[frequencyToSpectrogramRow(1_760, CONFIG)!]).toBe(0);
   });
 
