@@ -100,6 +100,7 @@
 | [research/ATLAS-C-CHINA.md](research/ATLAS-C-CHINA.md) | напрям C — китайська музична математика |
 | [research/ATLAS-D-WORLD.md](research/ATLAS-D-WORLD.md) | напрям D — світові музичні традиції та локальні кейси |
 | [research/ATLAS-D-ANDES-TANBUR-ADDENDUM.md](research/ATLAS-D-ANDES-TANBUR-ADDENDUM.md) | напрям D — виміри Nasca antaras, парні siku ira–arka та гармоніки/ладки центральноазійського tanbûr |
+| [research/ATLAS-D-MESOAMERICA-ADDENDUM.md](research/ATLAS-D-MESOAMERICA-ADDENDUM.md) | напрям D — окремі археоакустичні кейси Comalcalco/Jonuta, Edzná та свистячих посудин Teotihuacan |
 | [research/ATLAS-E-ACOUSTICS-DATA.md](research/ATLAS-E-ACOUSTICS-DATA.md) | напрям E — акустика, вимірювання та модель даних |
 | [research/ATLAS-STAGE-1-CHECKS.md](research/ATLAS-STAGE-1-CHECKS.md) | незалежна перевірка числових тверджень етапу 1 |
 | [research/FIRST_CYCLE_EVIDENCE_LEDGER.md](research/FIRST_CYCLE_EVIDENCE_LEDGER.md) | реєстр тверджень A–E, джерел, вимірювань і меж доказів |
