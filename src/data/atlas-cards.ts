@@ -20,14 +20,14 @@ const PYTHAGOREAN_DEGREES = [
   { id: 'c', label: 'C', ratio: { numerator: 1, denominator: 1 }, cents: 0.0 },
   { id: 'c-sharp', label: 'C♯', ratio: { numerator: 2187, denominator: 2048 }, cents: 113.685 },
   { id: 'd', label: 'D', ratio: { numerator: 9, denominator: 8 }, cents: 203.91 },
-  { id: 'e-flat', label: 'E♭', ratio: { numerator: 19683, denominator: 16384 }, cents: 317.595 },
+  { id: 'd-sharp', label: 'D♯', ratio: { numerator: 19683, denominator: 16384 }, cents: 317.595 },
   { id: 'e', label: 'E', ratio: { numerator: 81, denominator: 64 }, cents: 407.82 },
   { id: 'f', label: 'F', ratio: { numerator: 4, denominator: 3 }, cents: 498.045 },
   { id: 'f-sharp', label: 'F♯', ratio: { numerator: 729, denominator: 512 }, cents: 611.73 },
   { id: 'g', label: 'G', ratio: { numerator: 3, denominator: 2 }, cents: 701.955 },
   { id: 'g-sharp', label: 'G♯', ratio: { numerator: 6561, denominator: 4096 }, cents: 815.64 },
   { id: 'a', label: 'A', ratio: { numerator: 27, denominator: 16 }, cents: 905.865 },
-  { id: 'b-flat', label: 'B♭', ratio: { numerator: 59049, denominator: 32768 }, cents: 1019.55 },
+  { id: 'a-sharp', label: 'A♯', ratio: { numerator: 59049, denominator: 32768 }, cents: 1019.55 },
   { id: 'b', label: 'B', ratio: { numerator: 243, denominator: 128 }, cents: 1109.775 },
 ];
 
@@ -48,19 +48,19 @@ const JUST_DEGREES = [
 
 const LU_DEGREES = [
   { id: 'lu-1', label: '黃鐘', ratio: { numerator: 1, denominator: 1 }, cents: 0.0 },
-  { id: 'lu-8', label: '林鐘', ratio: { numerator: 2187, denominator: 2048 }, cents: 113.685 },
+  { id: 'lu-8', label: '大呂', ratio: { numerator: 2187, denominator: 2048 }, cents: 113.685 },
   { id: 'lu-3', label: '太簇', ratio: { numerator: 9, denominator: 8 }, cents: 203.91 },
-  { id: 'lu-10', label: '南呂', ratio: { numerator: 19683, denominator: 16384 }, cents: 317.595 },
+  { id: 'lu-10', label: '夾鐘', ratio: { numerator: 19683, denominator: 16384 }, cents: 317.595 },
   { id: 'lu-5', label: '姑洗', ratio: { numerator: 81, denominator: 64 }, cents: 407.82 },
-  { id: 'lu-12', label: '應鐘', ratio: { numerator: 177147, denominator: 131072 }, cents: 521.505 },
+  { id: 'lu-12', label: '仲呂', ratio: { numerator: 177147, denominator: 131072 }, cents: 521.505 },
   { id: 'lu-7', label: '蕤賓', ratio: { numerator: 729, denominator: 512 }, cents: 611.73 },
-  { id: 'lu-2', label: '大呂', ratio: { numerator: 3, denominator: 2 }, cents: 701.955 },
+  { id: 'lu-2', label: '林鐘', ratio: { numerator: 3, denominator: 2 }, cents: 701.955 },
   { id: 'lu-9', label: '夷則', ratio: { numerator: 6561, denominator: 4096 }, cents: 815.64 },
-  { id: 'lu-4', label: '夾鐘', ratio: { numerator: 27, denominator: 16 }, cents: 905.865 },
+  { id: 'lu-4', label: '南呂', ratio: { numerator: 27, denominator: 16 }, cents: 905.865 },
   { id: 'lu-11', label: '無射', ratio: { numerator: 59049, denominator: 32768 }, cents: 1019.55 },
-  { id: 'lu-6', label: '仲呂', ratio: { numerator: 243, denominator: 128 }, cents: 1109.775 },
+  { id: 'lu-6', label: '應鐘', ratio: { numerator: 243, denominator: 128 }, cents: 1109.775 },
 ];
-/** Дванадцять ступенів, породжених дванадцятьма квінтами від опори. */
+/** Дванадцятизвукова піфагорійська хроматична добірка з 3-лімітної ґратки. */
 const PYTHAGOREAN: AtlasCard = {
   pitchModel: ['generated-cycle', 'ratio-set'],
   id: 'pythagorean-12',
@@ -73,15 +73,15 @@ const PYTHAGOREAN: AtlasCard = {
   tonic: { label: 'опора (будь-який тон)', role: 'movable' },
   degrees: PYTHAGOREAN_DEGREES,
   construction: {
-    method: 'generated-cycle',
+    method: 'rational-set',
     divisions: 12,
-    description: 'дванадцять квінт 3/2, кожна згорнута в одну октаву',
+    description: '12-ступенева хроматична 3-лімітна добірка; тут F = 4/3 (чиста кварта) обрано замість E♯ = 177147/131072, який з’являється в строгому циклі 12 послідовних квінт',
   },
   sources: [
     {
       kind: 'specialist',
       citation: 'Стандартний результат теорії музики; арифметика перевірена в ATLAS-A-MATHEMATICS.md',
-      supports: 'відношення кожного ступеня як 3^k, згорнуте в октаву',
+      supports: 'раціональні 3-лімітні відношення хроматичної добірки; F = 4/3 є вибраною чистою квартою, не strict 12-fifth pitch-class output',
     },
   ],
   evidence: { mathematical: 'fact', historical: 'disputed', practice: 'unknown', acoustic: 'none' },

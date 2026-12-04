@@ -25,27 +25,89 @@ function asSystem(id: string): SystemDegrees {
  * робить. Кожен тест нижче міг би впасти, якби картка брехала.
  */
 describe('Cross-checks between atlas cards', () => {
-  it('shows that the two fifth-chain systems are not identical', () => {
-    // Спокусливо сказати, що піфагорійський стрій і дванадцять люй тотожні:
-    // обидва будуються квінтовим ланцюгом. Вони не тотожні — і різниця рівно
-    // в одну кому.
-    const comparison = compareSystems(asSystem('pythagorean-12'), asSystem('chinese-shi-er-lu'), 10);
+  it('strict 12-fifth generation and 三分損益 produce the same pitch-class set', () => {
+    const gcd = (a: bigint, b: bigint): bigint => (b === 0n ? a : gcd(b, a % b));
+    const fold = (numInput: bigint, denInput: bigint): string => {
+      let num = numInput;
+      let den = denInput;
+      while (num < den) num *= 2n;
+      while (num >= 2n * den) den *= 2n;
+      const divisor = gcd(num, den);
+      return `${num / divisor}/${den / divisor}`;
+    };
 
+    const fifthChain: string[] = [];
+    let numerator = 1n;
+    let denominator = 1n;
+    for (let step = 0; step < 12; step += 1) {
+      fifthChain.push(fold(numerator, denominator));
+      numerator *= 3n;
+      denominator *= 2n;
+    }
+
+    const chinese = ATLAS_CARDS.find((card) => card.id === 'chinese-shi-er-lu')!;
+    const chinesePitchClasses = chinese.degrees.map((degree) =>
+      fold(BigInt(degree.ratio!.numerator), BigInt(degree.ratio!.denominator)),
+    );
+
+    expect(new Set(fifthChain).size).toBe(12);
+    expect(new Set(chinesePitchClasses).size).toBe(12);
+    expect(new Set(fifthChain)).toEqual(new Set(chinesePitchClasses));
+  });
+
+  it('explains why the selected Pythagorean chromatic card shares 11 of 12 with Chinese 12-lü', () => {
+    // This is a comparison of the two stored card definitions, not of the strict
+    // generation algorithms. The chromatic card chooses F = 4/3; the strict
+    // fifth chain instead contains E♯/仲呂 = 177147/131072.
+    const comparison = compareSystems(asSystem('pythagorean-12'), asSystem('chinese-shi-er-lu'), 10);
     expect(comparison.matches).toHaveLength(11);
 
     const pythagorean = asSystem('pythagorean-12');
     const chinese = asSystem('chinese-shi-er-lu');
     const matchedIds = new Set(comparison.matches.map((match) => match.aId));
-
     const unmatchedPythagorean = pythagorean.degrees.find((degree) => !matchedIds.has(degree.id))!;
     const unmatchedChinese = chinese.degrees.find(
       (degree) => !comparison.matches.some((match) => match.bId === degree.id),
     )!;
 
-    // F у піфагорійській хроматичній гамі проти 仲呂 у дванадцяти люй.
+    expect(unmatchedPythagorean.id).toBe('f');
     expect(unmatchedPythagorean.cents).toBeCloseTo(498.045, 2);
+    expect(unmatchedChinese.id).toBe('lu-12');
     expect(unmatchedChinese.cents).toBeCloseTo(521.505, 2);
     expect(unmatchedChinese.cents - unmatchedPythagorean.cents).toBeCloseTo(23.46, 1);
+  });
+
+  it('keeps Chinese degree names attached to their documented pitch values', () => {
+    const chinese = ATLAS_CARDS.find((card) => card.id === 'chinese-shi-er-lu')!;
+    const byId = new Map(chinese.degrees.map((degree) => [degree.id, degree]));
+    const expected: Record<string, string> = {
+      'lu-1': '黃鐘',
+      'lu-8': '大呂',
+      'lu-3': '太簇',
+      'lu-10': '夾鐘',
+      'lu-5': '姑洗',
+      'lu-12': '仲呂',
+      'lu-7': '蕤賓',
+      'lu-2': '林鐘',
+      'lu-9': '夷則',
+      'lu-4': '南呂',
+      'lu-11': '無射',
+      'lu-6': '應鐘',
+    };
+    for (const [id, label] of Object.entries(expected)) {
+      expect(byId.get(id)?.label, id).toBe(label);
+    }
+  });
+
+  it('spells the strict fifth chain with Pythagorean accidentals, including E♯', () => {
+    const degree = ATLAS_CARDS.find((card) => card.id === 'chinese-shi-er-lu')!
+      .degrees.find((item) => item.id === 'lu-12')!;
+    expect(degree.label).toBe('仲呂');
+    expect(degree.cents).toBeCloseTo(521.505, 2);
+
+    const pythagorean = ATLAS_CARDS.find((card) => card.id === 'pythagorean-12')!;
+    expect(pythagorean.degrees.find((item) => item.id === 'd-sharp')?.label).toBe('D♯');
+    expect(pythagorean.degrees.find((item) => item.id === 'a-sharp')?.label).toBe('A♯');
   });
 
   it('separates Pythagorean from just intonation by the syntonic comma on the thirds', () => {
