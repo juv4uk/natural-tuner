@@ -399,20 +399,25 @@ try {
     check(visibleSpectrogramFrames >= 3,
       viewport.name + ': fewer than three spectral columns were retained (' + visibleSpectrogramFrames + ')');
 
-    // The fake WAV deliberately switches to digital silence. After the detector's
-    // 900 ms hold window expires, harmonic analysis must report no confident f0,
-    // while the independent time-frequency clock must still append blank columns.
+    // The fake analyser injects silence after 600 PCM reads. Wait for that
+    // explicit transition first, then let the detector's 900 ms hold window expire.
+    // The independent time-frequency clock must keep appending blank columns.
     try {
       await page.waitForFunction(() => {
+        const stats = window.__liveVisualStats;
         const measuredNote = document.querySelector('#measured-note')?.textContent.trim() ?? '';
-        const rms = window.__liveVisualStats?.timeDomainRms ?? 1;
-        return measuredNote === 'Очікування сигналу' && rms < 0.01;
-      }, { timeout: 8_000 });
+        const rms = stats?.timeDomainRms ?? 1;
+        return stats?.silenceInjected === true
+          && measuredNote === 'Очікування сигналу'
+          && rms < 0.01;
+      }, { timeout: 15_000 });
     } catch {
       const noPitch = await page.evaluate(() => ({
         spectrumStatus: document.querySelector('#spectrum-status')?.textContent.trim(),
         measuredNote: document.querySelector('#measured-note')?.textContent.trim(),
         measuredFrequency: document.querySelector('#measured-frequency')?.textContent.trim(),
+        silenceInjected: window.__liveVisualStats?.silenceInjected ?? false,
+        timeDomainReads: window.__liveVisualStats?.timeDomainReads ?? 0,
         rms: window.__liveVisualStats?.timeDomainRms ?? null,
         frames: document.querySelector('#spectrogram-canvas')?.dataset.frameCount ?? null,
       }));
