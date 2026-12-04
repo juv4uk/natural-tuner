@@ -2,7 +2,7 @@
 
 **Natural Tuner** — браузерний та Android-застосунок для вимірювання висоти звуку, дослідження натуральних інтервалів, гармонік і власних систем строю.
 
-**Версія вебзастосунку:** `0.5.4` (PWA на GitHub Pages). **Android debug APK:** `0.5.4` (debug-signed APK для sideload; фізичну інсталяцію та роботу мікрофона потрібно перевірити на пристрої). Опорна висота A4 (415, 432, 440, 442 Гц або власне значення) та інтервальна система — незалежні параметри.
+**Версія вебзастосунку:** `0.5.5` (PWA на GitHub Pages). **Android debug APK:** `0.5.5` (debug-signed APK для sideload; інсталяцію й роботу мікрофона на фізичному пристрої ще потрібно прийняти окремо). Опорна висота A4 (415, 432, 440, 442 Гц або власне значення) та інтервальна система — незалежні параметри.
 
 ## Можливості
 
@@ -123,7 +123,7 @@ npm run android:debug
 
 `npm run cap:sync` окремо збирає вебресурси й синхронізує їх з Android-проєктом; `npm run cap:open` відкриває проєкт в Android Studio. Скрипт debug-збірки використовує Gradle wrapper і працює у Windows, Linux та macOS. APK з'являється в `android/app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions також зберігає його як тимчасовий artifact; це ще не означає публікацію в GitHub Release.
 
-Готовий APK для ручного встановлення: [Natural Tuner 0.4.0 — debug APK](https://github.com/juv4uk/natural-tuner/releases/download/v0.4.0/natural-tuner-0.4.0-debug.apk). Він підписаний debug-ключем; для Google Play потрібен окремий release keystore. Реліз `v0.5.0` поки не містить APK.
+Готовий APK для ручного встановлення: [Natural Tuner 0.5.5 — debug APK](https://github.com/juv4uk/natural-tuner/releases/download/v0.5.5/natural-tuner-0.5.5-debug.apk); [SHA-256](https://github.com/juv4uk/natural-tuner/releases/download/v0.5.5/natural-tuner-0.5.5-debug.apk.sha256). APK підписаний debug-ключем і призначений для sideload/ADB, а не Google Play. Перед заявою про повну готовність Android потрібно окремо перевірити інсталяцію та мікрофон на фізичному пристрої.
 
 ## Дані та приватність
 
