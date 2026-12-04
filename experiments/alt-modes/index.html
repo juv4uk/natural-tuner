@@ -93,6 +93,13 @@
         <canvas id="harmonics"></canvas>
         <div class="readout" id="harmonics-out"></div>
       </section>
+
+      <section class="card">
+        <h2>4. Спектрограма</h2>
+        <p>Час ліворуч → праворуч, частота знизу → вгорі, логарифмічна вісь. Показує те, чого не видно у висоті: гармоніки, шум подиху, момент атаки.</p>
+        <canvas id="spectrogram"></canvas>
+        <div class="readout" id="spectrogram-out"></div>
+      </section>
     </div>
 
     <p class="perf" id="perf"></p>
@@ -424,14 +431,81 @@
         hold: document.getElementById('hold'),
         vibrato: document.getElementById('vibrato'),
         harmonics: document.getElementById('harmonics'),
+        spectrogram: document.getElementById('spectrogram'),
       };
       const outs = {
         hold: document.getElementById('hold-out'),
         vibrato: document.getElementById('vibrato-out'),
         harmonics: document.getElementById('harmonics-out'),
+        spectrogram: document.getElementById('spectrogram-out'),
       };
       const perf = document.getElementById('perf');
       let lastFrameCost = 0;
+
+      // ── Спектрограма ─────────────────────────────────────────────────────────
+      // Самодостатня копія логіки з src/core/spectrogram.ts: стенд не імпортує
+      // модулі, щоб відкриватися подвійним кліком.
+      const SPECTRO = { width: 220, height: 96, minHz: 80, maxHz: 4000, minDb: -80, maxDb: 0 };
+      const spectroData = new Float32Array(SPECTRO.width * SPECTRO.height).fill(SPECTRO.minDb);
+      let spectroCursor = 0;
+      let spectroFilled = 0;
+
+      const rowForHz = (hz) => {
+        const f = Math.log(Math.max(hz, SPECTRO.minHz) / SPECTRO.minHz) / Math.log(SPECTRO.maxHz / SPECTRO.minHz);
+        return Math.min(SPECTRO.height - 1, Math.max(0, Math.round(f * (SPECTRO.height - 1))));
+      };
+
+      function pushSpectrogramFrame(harmonics, fundamentalHz) {
+        const column = new Float32Array(SPECTRO.height).fill(SPECTRO.minDb);
+        harmonics.forEach((strength, index) => {
+          if (strength <= 0) return;
+          const row = rowForHz(fundamentalHz * (index + 1));
+          const db = 20 * Math.log10(strength);
+          if (db > column[row]) column[row] = db;
+        });
+        const offset = spectroCursor * SPECTRO.height;
+        spectroData.set(column, offset);
+        spectroCursor = (spectroCursor + 1) % SPECTRO.width;
+        if (spectroFilled < SPECTRO.width) spectroFilled += 1;
+      }
+
+      function levelRgb(db) {
+        const t = Math.min(1, Math.max(0, (db - SPECTRO.minDb) / (SPECTRO.maxDb - SPECTRO.minDb)));
+        if (t < 0.55) {
+          const k = t / 0.55;
+          return [12 + (190 - 12) * k, 12 + (60 - 12) * k, 24 + (30 - 24) * k];
+        }
+        const k = (t - 0.55) / 0.45;
+        return [190 + (255 - 190) * k, 60 + (236 - 60) * k, 30 + (160 - 30) * k];
+      }
+
+      function drawSpectrogram() {
+        const canvas = canvases.spectrogram;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const cssWidth = Math.max(160, Math.round(rect.width));
+        const cssHeight = Math.round(cssWidth * 0.42);
+        canvas.style.height = cssHeight + 'px';
+        canvas.width = cssWidth * dpr;
+        canvas.height = cssHeight * dpr;
+        const ctx = canvas.getContext('2d');
+        const image = ctx.createImageData(SPECTRO.width, SPECTRO.height);
+        for (let x = 0; x < SPECTRO.width; x += 1) {
+          const column = (spectroCursor + x) % SPECTRO.width;
+          for (let y = 0; y < SPECTRO.height; y += 1) {
+            const row = SPECTRO.height - 1 - y;
+            const [r, g, b] = levelRgb(spectroData[column * SPECTRO.height + row]);
+            const i = (y * SPECTRO.width + x) * 4;
+            image.data[i] = r; image.data[i + 1] = g; image.data[i + 2] = b; image.data[i + 3] = 255;
+          }
+        }
+        const offscreen = document.createElement('canvas');
+        offscreen.width = SPECTRO.width;
+        offscreen.height = SPECTRO.height;
+        offscreen.getContext('2d').putImageData(image, 0, 0);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(offscreen, 0, 0, canvas.width, canvas.height);
+      }
 
       function tick() {
         const now = performance.now();
@@ -461,6 +535,8 @@
         drawVibrato(v.ctx, v.size, vib, t);
         const g = setup(canvases.harmonics);
         drawHarmonics(g.ctx, g.size, ring);
+        pushSpectrogramFrame(active.harmonics, 440 * Math.pow(2, active.cents(t) / 1200));
+        drawSpectrogram();
         lastFrameCost = performance.now() - t0;
 
         const cls = hold.verdict === 'holding' ? 'good' : (hold.verdict === 'wobbling' || hold.verdict === 'warming') ? 'warn' : hold.verdict === 'silent' ? 'muted' : 'bad';
@@ -478,6 +554,9 @@
           `центр <b>${ring.centroidHarmonic.toFixed(1)}</b> · ` +
           `зміна тембру <b>${ring.distanceFromReference.toFixed(2)}</b> · ` +
           `${ring.timbreChanged ? '<span class="verdict warn">так</span>' : 'ні'}`;
+        outs.spectrogram.innerHTML =
+          `стовпців заповнено <b>${spectroFilled}/${SPECTRO.width}</b> · ` +
+          `вісь <b>${SPECTRO.minHz}–${SPECTRO.maxHz} Гц логарифмічна</b>`;
         perf.textContent = `малювання кадру: ${lastFrameCost.toFixed(2)} мс · точок у вікні: ${samples.length}`;
 
         requestAnimationFrame(tick);
