@@ -156,9 +156,16 @@ describe('Vent readiness', () => {
     expect(result.sentence).toContain('сходяться');
   });
 
-  it('treats a gap under ten millimetres as workable', () => {
-    const result = ventReadiness({ ...instrument, measuredFundamentalHz: 150 });
-    expect(result.disagreementMm).toBeLessThan(VENT_DISAGREEMENT_TOLERANCE_MM + 5);
+  it('allows a gap below ten millimetres and blocks one just above the threshold', () => {
+    const withinTolerance = ventReadiness({ ...instrument, measuredFundamentalHz: 150 });
+    expect(withinTolerance.disagreementMm).toBeLessThan(VENT_DISAGREEMENT_TOLERANCE_MM);
+    expect(withinTolerance.ready).toBe(true);
+
+    // At 145.9 Hz the two estimates differ by just over 10 mm.
+    const overTolerance = ventReadiness({ ...instrument, measuredFundamentalHz: 145.9 });
+    expect(overTolerance.disagreementMm).toBeGreaterThan(VENT_DISAGREEMENT_TOLERANCE_MM);
+    expect(overTolerance.ready).toBe(false);
+    expect(overTolerance.sentence).toContain('не свердлити');
   });
 
   it('rejects nonsense instead of returning a plausible number', () => {
