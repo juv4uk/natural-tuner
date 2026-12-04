@@ -12,7 +12,7 @@ function sourceFiles(directory: string): string[] {
     const absolutePath = join(directory, entry.name);
     if (entry.isDirectory()) {
       files.push(...sourceFiles(absolutePath));
-    } else if (/\\.(?:ts|js)$/u.test(entry.name)) {
+    } else if (/\.(?:ts|js)$/u.test(entry.name)) {
       files.push(absolutePath);
     }
   }
@@ -23,9 +23,9 @@ function sourceFiles(directory: string): string[] {
 describe('older WebView runtime compatibility', () => {
   it('does not depend on Array.prototype.at in shipped application source', () => {
     const unsupportedCalls = sourceFiles(sourceRoot).flatMap((path) => {
-      const lines = readFileSync(path, 'utf8').split(/\\r?\\n/u);
+      const lines = readFileSync(path, 'utf8').split(/\r?\n/u);
       return lines.flatMap((line, index) =>
-        /\\.at\\s*\\(/u.test(line)
+        /\.at\s*\(/u.test(line)
           ? [`${relative(sourceRoot, path)}:${index + 1}`]
           : [],
       );
