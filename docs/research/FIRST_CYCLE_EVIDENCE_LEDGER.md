@@ -535,3 +535,49 @@ Smithsonian Folkways, [*Kora Music from the Gambia*](https://folkways.si.edu/fod
 5. Althea SullyCole, “On the Organology of the Kora”, American Musical Instrument Society, 2019, [online essay](https://www.amis.org/post/on-the-organology-of-the-kora), especially the instrument history and bibliography; The Metropolitan Museum of Art, [Kora, Mandinka, object 89.4.498](https://www.metmuseum.org/art/collection/search/501115), object details and modal context.
 6. Smithsonian Folkways, [*Kora Music from the Gambia*](https://folkways.si.edu/foday-musa-suso/kora-music-from-the-gambia/islamica-world/album/smithsonian), catalog FW08510 — recording made in Accra in 1976, released in 1978; track listing identifies Tomoraba, Sauta and Hardino contexts. This is a source for recordings and labels, not a measurement table.
 7. UNESCO, [Decision 7.COM 11.21: Senufo ncegele](https://ich.unesco.org/en/decisions/7.COM/11.21); Hugo Zemp with Sikaman Soro, “Talking Balafons”, *African Music* 8(4), 2010, pp. 7–24, especially pp. 7–10, [PDF](https://www.der.org/resources/guides/talking-balafons-hugo-zemp.pdf) — separate Senufo instrument/repertoire context, not a Mande tuning source.
+
+## 15. Перські окремі корпуси: онлайн-вимірювання, зображення інструментів і вокальні дані
+
+### PERSIAN-02 — Poorhaydari (2023): авторське опитування виконавців і цифрові вимірювання
+
+**Типи тверджень:** [practice] відповіді учасників про настроювання та стандарти; [measurement] цифрові вимірювання інтервалів у конкретному онлайн-протоколі; [measurement / pictorial] оцінки за фотографіями інструментів. Це **не** той самий корпус, що вісім різнорідних історичних/теоретичних позицій Table 1 (PERSIAN-01).
+
+**Джерело:** Kioumars Poorhaydari, “Empirical Evaluation of Intervals and Fretting Systems in Persian Art Music”, *Analytical Approaches to World Musics* 11(2), 2023. [Стаття HTML](https://journal.iftawm.org/previous/2023-volume-11-no-2/poorhaydari/) · [PDF](https://journal.iftawm.org/wp-content/uploads/2023/12/Poorhaydari_AAWM_Vol_11_2.pdf).
+
+#### Part 1 / Part 2 — дві різні групи відповідей
+
+- **Part 1:** 24 учасники. Це опитування ставлення виконавців до настроювання, розбіжностей між майстрами та можливості певних стандартних орієнтирів. Відповіді є практичними повідомленнями/думками учасників, а не акустичними вимірами.
+- **Part 2:** 19 учасників. У цифровому протоколі їх просили налаштувати нижню струну на **C4** як технічну вимірювальну опору, а потім оцінити п'ять інтервалів. C4 тут — умова процедури з онлайн-тюнером, не історичний абсолютний стандарт, не універсальна частота Sa/тоніки й не твердження про реальну абсолютну висоту традиційних інструментів.
+- **Table 4 (PDF p. 12, розділ “Tests and Results”)** подає інтервальні показники Part 2. Нижче збережено позначення рядків, як у джерелі, та їхній наведений діапазон і середнє ± SD:
+
+| Позначення в Table 4 | Діапазон, ¢ | Середнє ± SD, ¢ |
+|---|---:|---:|
+| N2 | 140–160 | 148 ± 6 |
+| N3 | 340–365 | 349 ± 6 |
+| M3 | 375–405 | 398 ± 7 |
+| HA4 | 520–575 | 549 ± 12 |
+| A4 | 590–620 | 603 ± 8 |
+
+Ці значення є результатом конкретного цифрового survey-протоколу з 19 учасниками. Їх не слід автоматично трактувати як популяційні інтервали для всіх виконавців, усіх dastgāh, усіх інструментів або історичної практики. Середнє, діапазон і SD належать саме до вибірки та процедури цієї роботи.
+
+#### Pictorial subset — не додавати до n=19 як ще одну незалежну вибірку
+
+У примітці 31 (PDF p. 24, §31) автор уточнює, що **10 із 19** гравців на tār/sitār надали фотографії інструментів для pictorial analysis; для **дев'яти** фотографій були відповідні tuner measurements. Це піднабір учасників Part 2, а не окрема група з десяти нових музикантів і не підстава збільшити n до 29. Графічне визначення позицій ладів та цифрові вимірювання висоти — різні методи, їх треба зберігати окремими спостереженнями, пов'язаними з тим самим учасником/інструментом лише там, де джерело це явно дозволяє.
+
+### PERSIAN-03 — вокальні neutral-second інтервали Karimi у dastgāh-i Shur: вторинний статистичний аналіз
+
+**Тип:** [measurement] вторинний аналіз pitch data; не інструментальне fret-position survey і не Table 1.
+
+У **примітці 32 (Poorhaydari 2023, PDF p. 24)** автор повторно аналізує 46 нейтральних секунд між різними ступенями у вокальних композиціях Mahmud Karimi для *dastgāh-i Shur*. Дані спираються на Shafiei (2021, p. 12). Poorhaydari повідомляє власний статистичний підрахунок: **120–165 ¢**, середнє **143 ¢**, SD **13 ¢**.
+
+Важливе походження статистики: числа 120–165 / 143 / 13 обчислює й повідомляє Poorhaydari у своїй примітці на основі вокального набору Shafiei; не приписувати ці mean/SD безпосередньо статті Shafiei як її власну опубліковану таблицю. Shafiei описує computational pitch-histogram analysis записів радіфу Karimi, а цей конкретний результат у Poorhaydari є додатковою агрегованою вибіркою інтервалів.
+
+**Оригінальне джерело даних:** Shafiei, “An Analysis of Iranian Music Intervals Based on Pitch Histogram” (2021), [arXiv:2108.01283](https://arxiv.org/abs/2108.01283). Воно аналізує вокальний матеріал Karimi; одиницею цього кейсу є інтервали, вилучені з конкретного репертуарного/виконавського корпусу, а не fretting positions tār/sitār.
+
+#### Межі для Natural Tuner
+
+1. Не зливати PERSIAN-01 (вісім неоднорідних історичних/теоретичних оцінок Table 1), PERSIAN-02 (Part 1/Part 2 survey та pictorial subset) і PERSIAN-03 (46 вокальних інтервалів Karimi/Shur) в один масив «перських вимірювань».
+2. Для Part 2 зберігати C4 як **protocol reference** лише в межах процедури; воно не стає referencePitch історичної системи.
+3. Для pictorial subset зберігати 10/19 та 9 відповідних tuner-records як вкладені/пов'язані вибірки, а не додавати до n=19.
+4. Для PERSIAN-03 зберігати виконавця, dastgāh, тип вокального репертуару, джерело Shafiei та факт, що 143±13¢ є вторинно обчисленою статистикою Poorhaydari.
+5. Ці корпуси не доводять наявності єдиної універсальної «перської нейтральної секунди» або єдиної фіксованої частотної таблиці для всіх dastgāh.
