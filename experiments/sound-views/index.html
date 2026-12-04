@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Три подання звуку на канонічних модулях</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1418; --panel:#16222b; --line:#24333d; --text:#e8eef2; --muted:#8fa3b0; --accent:#5eead4; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, sans-serif; }
+  h1 { font-size:1.05rem; margin:0 0 4px; }
+  .lede { color:var(--muted); font-size:.82rem; margin:0 0 14px; max-width:70ch; }
+  .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px; }
+  .card h2 { font-size:.9rem; margin:0 0 2px; }
+  .card p { color:var(--muted); font-size:.76rem; margin:0 0 8px; }
+  canvas { width:100%; height:auto; background:#0a1015; border-radius:10px; display:block; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
+  select, button { min-height:36px; padding:0 10px; border-radius:9px; border:1px solid var(--line); background:#101a22; color:var(--text); font:inherit; min-width:0; }
+  .readout { font-variant-numeric:tabular-nums; color:var(--muted); font-size:.76rem; margin-top:6px; }
+  .readout b { color:var(--text); }
+</style>
+</head>
+<body>
+<h1>Три подання звуку — на канонічних модулях</h1>
+<p class="lede">Ця сторінка не має власної математики: вона викликає ті самі модулі, що й застосунок — <code>spectrogram.ts</code>, <code>circular-waveform.ts</code>, <code>trace-chart.ts</code>. Якщо тут щось не так, то й у застосунку буде не так.</p>
+
+<div class="row">
+  <label>Сигнал
+    <select id="signal">
+      <option value="sine">чистий синус 220 Гц</option>
+      <option value="rich">багатий обертонами</option>
+      <option value="vibrato">вібрато 5 Гц</option>
+      <option value="drift">сповзання вгору</option>
+      <option value="octave">стрибок на октаву</option>
+      <option value="noise">шум</option>
+      <option value="pause">пауза</option>
+    </select>
+  </label>
+  <button id="mic" aria-pressed="false">Мікрофон</button>
+</div>
+
+<div class="grid">
+  <section class="card">
+    <h2>Графік висоти</h2>
+    <p><code>buildTraceChart()</code> — відхилення в центах за часом.</p>
+    <canvas id="chart" width="720" height="240"></canvas>
+    <div class="readout">точок: <b id="chart-points">—</b> · у строю: <b id="chart-hold">—</b></div>
+  </section>
+
+  <section class="card">
+    <h2>Осцилограма</h2>
+    <p><code>oscillogram()</code> — форма одного періоду. Октаву не показує.</p>
+    <canvas id="osc" width="520" height="520"></canvas>
+    <div class="readout">рух: <b id="osc-motion">—</b> · розкид: <b id="osc-spread">—</b> · основна: <b id="osc-f0">—</b></div>
+  </section>
+
+  <section class="card">
+    <h2>Спектрограма</h2>
+    <p><code>createSpectrogramBuffer()</code> + <code>pushSpectrum()</code> + <code>renderSpectrogram()</code>.</p>
+    <canvas id="spec" width="520" height="300"></canvas>
+    <div class="readout">кадрів: <b id="spec-frames">—</b> · стовпців: <b id="spec-filled">—</b></div>
+  </section>
+</div>
+
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

@@ -10,6 +10,7 @@ export default defineConfig({
         ragaPractice: resolve(process.cwd(), 'raga-practice.html'),
         bansaxLab: resolve(process.cwd(), 'bansax-lab.html'),
         bansaxAnalysis: resolve(process.cwd(), 'bansax-analysis.html'),
+        soundViews: resolve(process.cwd(), 'experiments/sound-views/index.html'),
       },
     },
   },
