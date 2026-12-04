@@ -3,6 +3,7 @@ import { computeSpectrum } from '../src/audio/spectrum';
 import {
   SpectrogramHistory,
   drawCircularOscillogram,
+  pcmSamplingStride,
   removePcmDcOffset,
   timedSamplesFromPcm,
 } from '../src/ui/live-audio-visualizations';
@@ -82,6 +83,20 @@ describe('live PCM preparation', () => {
     // Compare the closed geometric traces, not array indices. A stride coprime with
     // the 40 samples/period visits every phase rather than aliasing four positions.
     expect(traceDistance(a, b, 3)).toBeLessThan(1e-3);
+  });
+
+  it('bounds PCM geometry while preserving the original capture-time spacing', () => {
+    expect(pcmSamplingStride(8_192)).toBe(1);
+    expect(pcmSamplingStride(16_384)).toBe(2);
+    expect(pcmSamplingStride(32_768)).toBe(4);
+    expect(pcmSamplingStride(0)).toBe(1);
+    expect(() => pcmSamplingStride(-1)).toThrow(RangeError);
+
+    const rate = 44_100;
+    const samples = timedSamplesFromPcm(new Float32Array(16_384), rate, 1.25);
+    expect(samples).toHaveLength(8_192);
+    expect(samples[0]!.t).toBe(1.25);
+    expect(samples[1]!.t - samples[0]!.t).toBeCloseTo(2 / rate, 10);
   });
 
   it('rejects invalid PCM time bases', () => {
