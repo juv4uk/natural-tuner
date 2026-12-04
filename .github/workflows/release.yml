@@ -60,7 +60,7 @@ jobs:
         run: |
           npm test
           npm run build
-          npm run build:pages
+          npm run release:check
 
       - name: Verify offline PWA in Chromium
         run: npm run offline:smoke

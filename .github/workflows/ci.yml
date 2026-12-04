@@ -22,7 +22,7 @@ jobs:
         run: node scripts/verify-release-version.mjs
       - run: npm test
       - run: npm run build
-      - run: npm run build:pages
+      - run: npm run release:check
 
   ui-smoke:
     # `verify` runs the unit tests, and none of them import `src/main.ts`. On
