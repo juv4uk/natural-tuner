@@ -22,6 +22,7 @@
 | [BANSAX-OVERTONE.md](BANSAX-OVERTONE.md) · [OVERTONE_FLUTE_PRINCIPLE.md](OVERTONE_FLUTE_PRINCIPLE.md) | обертоновий режим |
 | [BANSAX-PREDRILL-CHECK.md](BANSAX-PREDRILL-CHECK.md) · [BANSAX_TRIAL_SNAPSHOTS.md](BANSAX_TRIAL_SNAPSHOTS.md) | перевірка перед свердлінням і знімки спроб |
 | [OCTAVE_HOLE.md](OCTAVE_HOLE.md) | октавний отвір під великий палець: де свердлити й якого діаметра |
+| [SOUND_VIEWS.md](SOUND_VIEWS.md) | три подання звуку: графік висоти, осцилограма, спектрограма |
 | [BANSAX_THUMB_HOLES_RESEARCH.md](BANSAX_THUMB_HOLES_RESEARCH.md) | дослідження задніх отворів (рання версія) |
 | [ERIK_BAMBOO_SAX.md](ERIK_BAMBOO_SAX.md) | бамбуковий сакс Еріка |
 | [BANSAX_COMPARISON.md](BANSAX_COMPARISON.md) · [BANSAX_CAPTURE_STABILITY.md](BANSAX_CAPTURE_STABILITY.md) | порівняння й стабільність захоплення |
@@ -68,6 +69,7 @@
 | [RADIAL_PITCH_HISTORY.md](RADIAL_PITCH_HISTORY.md) | радіальна історія висоти, геометрія сліду та розриви сигналу |
 | [HOLD_RING_LIVE_INTEGRATION.md](HOLD_RING_LIVE_INTEGRATION.md) | кільце утримання, часовий відсоток і межі live-адаптера |
 | [CIRCULAR_WAVEFORM_RESEARCH.md](CIRCULAR_WAVEFORM_RESEARCH.md) | кругова осцилограма (режим B) |
+| [LIVE_AUDIO_VISUALIZATIONS.md](LIVE_AUDIO_VISUALIZATIONS.md) | live-кругова осцилограма й часо-частотна спектрограма |
 | [ALT_VISUAL_MODES.md](ALT_VISUAL_MODES.md) · [VISUAL_MODES_COMPARISON.md](VISUAL_MODES_COMPARISON.md) | альтернативні режими й порівняння |
 | [STROBE.md](STROBE.md) | стробо-показ: принцип і межі |
 | [SCREENSHOTS.md](SCREENSHOTS.md) | скриншоти й перевірка циферблата |
@@ -95,8 +97,6 @@
 | [CIRCULAR_WAVEFORM_AGENT2_AUDIT.md](https://github.com/juv4uk/natural-tuner/blob/research/circular-waveform-current-main-2026-12-03/docs/research/CIRCULAR_WAVEFORM_AGENT2_AUDIT.md) | аудит PCM-обробки та обмежень |
 | [CIRCULAR_WAVEFORM_AGENT2_RESEARCH.md](https://github.com/juv4uk/natural-tuner/blob/research/circular-waveform-current-main-2026-12-03/docs/research/CIRCULAR_WAVEFORM_AGENT2_RESEARCH.md) | дослідження трьох кругових режимів |
 | [CIRCULAR_WAVEFORM_CANONICAL_MATRIX.md](https://github.com/juv4uk/natural-tuner/blob/research/circular-waveform-current-main-2026-12-03/docs/research/CIRCULAR_WAVEFORM_CANONICAL_MATRIX.md) | матриця канонічних сценаріїв і перевірок |
-
-| [LIVE_AUDIO_VISUALIZATIONS.md](LIVE_AUDIO_VISUALIZATIONS.md) | live-кругова осцилограма та часо-частотна спектрограма |
 
 ## Дані
 
