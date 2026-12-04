@@ -233,7 +233,7 @@ export class RadialPitchHistory {
         near: pathParts.near.join(' '),
         off: pathParts.off.join(' '),
       },
-      latestPoint: points.at(-1) ?? null,
+      latestPoint: points[points.length - 1] ?? null,
       breakCount,
     };
   }
