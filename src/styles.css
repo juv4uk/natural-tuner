@@ -269,14 +269,15 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   position: absolute;
   top: 50%;
   left: 50%;
-  display: flex;
+  display: grid;
+  place-items: center;
   width: 70%;
-  flex-direction: column;
-  align-items: center;
-  gap: 0;
-  padding: 8px 4px;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid rgba(125,211,199,.2);
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(24,36,46,.98) 0 69%, rgba(24,36,46,.86) 78%, rgba(24,36,46,0) 100%);
+  background: radial-gradient(circle, rgba(24,36,46,.99) 0 69%, rgba(24,36,46,.94) 86%, rgba(24,36,46,.78) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.025), 0 8px 24px rgba(0,0,0,.16);
   text-align: center;
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -284,43 +285,64 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 
 .dial-note {
   color: var(--text);
-  font-size: clamp(1.55rem, 5vw, 2.4rem);
+  font-size: clamp(2.2rem, 7vw, 3.35rem);
   font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -.045em;
+  line-height: 1;
+  letter-spacing: -.055em;
   font-variant-numeric: tabular-nums;
 }
 
-.dial-center .frequency {
-  margin-top: 4px;
-  font-size: clamp(1.3rem, 4vw, 2.1rem);
-  line-height: 1.1;
+.live-readout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 20px;
+  width: min(100%, 480px);
+  margin: 10px auto 0;
+  padding: 11px 10px 5px;
+  border-top: 1px solid rgba(255,255,255,.07);
 }
 
-.dial-center .frequency small {
-  font-size: .8rem;
+.live-readout-primary,
+.live-readout-secondary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
 }
 
-.dial-center .measured-note {
+.live-readout-secondary {
+  justify-content: flex-end;
+}
+
+.live-readout .frequency {
+  font-size: clamp(1.8rem, 4.4vw, 2.55rem);
+  line-height: 1;
+}
+
+.live-readout .frequency small {
+  font-size: .72rem;
+}
+
+.live-readout .measured-note {
   max-width: 100%;
-  margin-top: 4px;
-  font-size: clamp(.62rem, 1.8vw, .76rem);
-  line-height: 1.25;
+  margin: 0;
+  font-size: .74rem;
+  line-height: 1.3;
 }
 
-.dial-center .detected-note {
-  max-width: 100%;
-  margin-top: 3px;
-  font-size: clamp(.56rem, 1.55vw, .68rem);
-  line-height: 1.2;
+.live-readout .swara-readout {
+  color: var(--accent);
+  font-size: .82rem;
+  font-weight: 700;
 }
 
-.dial-center .cents-readout {
+.live-readout .cents-readout {
   justify-content: center;
-  margin-top: 4px;
+  margin: 0;
 }
 
-.dial-center .cents-readout strong {
+.live-readout .cents-readout strong {
   font-size: clamp(1.15rem, 3.5vw, 1.55rem);
 }
 
@@ -334,6 +356,8 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   .dial-stage { width: min(100%, 410px); }
   .dial-note-label { font-size: 14px; }
   .dial-center { width: 72%; }
+  .live-readout { grid-template-columns: 1fr; justify-items: center; gap: 7px; margin-top: 6px; }
+  .live-readout-primary, .live-readout-secondary { justify-content: center; text-align: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
