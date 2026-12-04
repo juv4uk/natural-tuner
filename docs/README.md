@@ -116,6 +116,7 @@
 | [research/ATLAS-PHASE-2-PLAN.md](research/ATLAS-PHASE-2-PLAN.md) | актуальний план етапу 2 зі статусом джерельних PR, пріоритетами та критеріями прийняття |
 | [research/ATLAS-CARD-V2-ADR.md](research/ATLAS-CARD-V2-ADR.md) | пропозиція схеми AtlasCard v2 після аудиту реальних CSV і трьох контрольних кейсів |
 | [research/BANSURI-SA-CONVENTION.md](research/BANSURI-SA-CONVENTION.md) | бансурі: де насправді Sa і чому це плутає аплікатуру |
+| [research/ATLAS-CARDS.md](research/ATLAS-CARDS.md) | атлас: перший корпус карток — п'ять систем із перевіркою |
 | [research/THUMB-HOLES-RESEARCH.md](research/THUMB-HOLES-RESEARCH.md) | задні отвори: зібрана підстава |
 | [research/THUMB-HOLE-ACOUSTICS.md](research/THUMB-HOLE-ACOUSTICS.md) | акустика одного заднього отвору |
 | [CIRCULAR_WAVEFORM_AGENT2_AUDIT.md](https://github.com/juv4uk/natural-tuner/blob/research/circular-waveform-current-main-2026-12-03/docs/research/CIRCULAR_WAVEFORM_AGENT2_AUDIT.md) | аудит PCM-обробки та обмежень |
