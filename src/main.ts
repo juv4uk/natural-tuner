@@ -1826,14 +1826,12 @@ function tick() {
       renderPitch(null);
     }
 
-    if (analysisFrameCounter % 1 === 0) {
-      const mpm = detectPitchMpm(analysisSamples, sampleRate, {
-        minFrequencyHz: 65,
-        maxFrequencyHz: 1000,
-      });
-      lastMpmFrequency = mpm ? mpm.frequencyHz : null;
-      renderEstimators(liveFrequency ?? lastStableFrequency);
-    }
+    const mpm = detectPitchMpm(analysisSamples, sampleRate, {
+      minFrequencyHz: 65,
+      maxFrequencyHz: 1000,
+    });
+    lastMpmFrequency = mpm ? mpm.frequencyHz : null;
+    renderEstimators(liveFrequency ?? lastStableFrequency);
 
     if (analysisFrameCounter % 2 === 0) {
       const autocorrelation = detectPitchAutocorrelation(analysisSamples, sampleRate, {
@@ -1846,9 +1844,7 @@ function tick() {
       renderEstimators(liveFrequency ?? lastStableFrequency);
     }
 
-    if (frameCounter % 2 === 0) {
-      renderLiveOscillogram(sampleBuffer, sampleRate, liveFrequency ?? lastStableFrequency);
-    }
+    renderLiveOscillogram(sampleBuffer, sampleRate, liveFrequency ?? lastStableFrequency);
 
     if (analysisFrameCounter % 4 === 0) {
       const spectrum = renderHarmonics(sampleBuffer, sampleRate, liveFrequency ?? lastStableFrequency);
