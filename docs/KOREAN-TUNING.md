@@ -80,6 +80,8 @@
 
 Значення 80–130¢ є source-reported діапазоном для описаної gayageum nong-hyun. Без окремого порівняльного психоакустичного джерела не робимо загального висновку про «західне вібрато».
 
+**Пізніше методологічне доповнення (2026).** Park, Lee & Choi, «가야금 농현의 음향학적 구조와 디지털 음고 검출 알고리즘의 한계», *예술과 과학기술* 22(1), 2026, pp. 41–64, описують nonghyeon як асиметричну траєкторію, що рухається вгору від базової/floor pitch через збільшення натягу струни; середнє або центральне значення може завищувати задуману виконавцем висоту. Автори пропонують floor pitch, lower envelope та mode як альтернативні оцінки. Це інше дослідження й інший набір даних; воно підсилює вимогу зберігати trajectory/floor окремо від Noh et al. (2002). [KCI article record](https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART003306756).
+
 **Що це означає для атласу.** Висота в такому виконанні потребує часової траєкторії або діапазону, а не лише одного scalar f₀. При цьому джерельний діапазон техніки не слід трактувати як універсальну ширину кожної виконаної ноти.
 
 ---
@@ -125,24 +127,24 @@
 
 | # | Джерело | Що підтверджує |
 | ---: | :--- | :--- |
-| 1 | 임경미, «가야금산조의 조에 따른 음고 및 음정분석연구», Сеульський національний університет (2013) | дві позиції jing–ttang у п'яти akjo трьох lineages; Praat; авторський abstract підсумовує переважний діапазон 100–200 ¢ та виняток 86,04 ¢; метод і вибірку див. printed pp. 3–8, зведення pp. 112–116 |
-| 2 | 정경조, «장월중선 가야금병창의 평조와 계면조 음정 연구», 국악원논문집 34 (2016), с. 263–327 | вимірювання пхьонджо й кимйонджо; розходження нотного запису й вимірювання |
-| 3 | 정경조, «평조와 계면조의 음정 연구: 박종선류 아쟁산조» | вимірювання ачжен-санчо; ноти понад 100 ¢ нижче нотованих |
-| 4 | J. U. Noh, C. Choi, H.-G. Moon, K.-M. Sung, «Acoustical Characteristics of the Gayageum», SEA Acústica (2002) | висоти 12 струн; низький натяг; nong-hyun 80–130 ¢ з періодом 0,3–0,4 с; менше гармонік |
-| 5 | 국립국악원 (Національний центр куґаку), розділ про гейґим | пентатонічні настроювання; різниця санчо/пунню в октавних співвідношеннях; Akhakgwebeom XV ст. |
-| 6 | World Scales Atlas, «Gyemyeonjo» | структура 300-200-200-300-200; назви ступенів Hwang–Hyeop–Jung–Im–Mu | 
+| 1 | 임경미, «가야금산조의 조에 따른 음고 및 음정분석연구», Сеульський національний університет (2013) | повний текст дисертації: дві позиції jing–ttang у п'яти akjo трьох lineages; Praat; висновок printed pp. i–iii, метод/вибірка pp. 3–8, зведення pp. 112–116; [SNU PDF](https://s-space.snu.ac.kr/bitstream/10371/133055/1/000000013646.pdf) |
+| 2 | Jung Kyung-jo, «장월중선 가야금병창의 평조와 계면조 음정 연구», *국악원논문집* 34 (2016), pp. 263–327 | KCI abstract: Praat pitch measurement for Pyeongjo in Baekbalga and Kyemyunjo in Simcheongga of Jang Woljung-Sun gayageum-byeongchang; [KCI record](https://www.kci.go.kr/kciportal/landing/article.kci?arti_id=ART002175053) |
+| 3 | Jung Kyung-jo, «평조와 계면조의 음정 연구: 박종선류 아쟁산조를 중심으로», *음악과 현실* 49 (2015), pp. 227–258 | KCI abstract: Praat pitch measurement for Park Jong-seon Ajaeng sanjo; notation-vs-measurement differences, including some Pyeongjo positions described as over 100¢ lower; [KCI record](https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART001982499) |
+| 4 | J. U. Noh, C. Choi, H.-G. Moon, K.-M. Sung, «Acoustical Characteristics of the Gayageum», SEA Acústica (2002) | sanjo-gayageum: Table 4 tuned-pitch values for one 12-string sample; body resonance columns separate; authors report low string tension and nong-hyun 80–130¢ / 0.3–0.4s; [PDF](https://www.sea-acustica.es/archivo/publicaciones/Sevilla02_mus03006.pdf) |
+| 5 | 국립국악원 (Національний центр куґаку), довідковий розділ про gayageum | secondary instrument-practice description; precise archival locator still to be checked |
+| 6 | World Scales Atlas, «Gyemyeonjo» | secondary schematic representation only; 300–200–200–300–200¢ sum checked arithmetically, not an acoustic sample |
 
 **Що перевірено:** повний текст дисертації Lim (2013), включно з описом вибірки, методом і підсумковими таблицями; повний доступний текст Noh et al. (2002) щодо характеристик описаного sanjo-gayageum та Table 4.
 
 **Що лишається неперевіреним:** повні тексти Jung (2016) і Jung (2015) не були окремо звірені за таблицями/локаторами; порівняння з іншими EDO — лише математичні приклади, не твердження про їх історичне використання.
 
-**Застереження.** Джерела 1–3 — корейськомовні статті в національному журналі (KCI). Я не читав їх повністю, лише анотації з числами. Твердження «усі інтервали між 100 і 200 ¢» належить авторці дослідження 2013 року, а не мені.
+**Джерельне застереження.** Повний текст дисертації Lim (2013) перевірено. Для Jung (2016) і Jung (2015) перевірено бібліографію та анотації KCI, але не повні статті з усіма таблицями. Твердження про межі 100–200¢ належить авторці дисертації Lim і обмежене описаною вибіркою.
 
 ---
 
 ## 9. Рекомендації
 
-1. **Не перекладати корейські інтервали в півтони 12-TET.** Це не наближення, а втрата змісту.
-2. **Зберігати nong-hyun як діапазон**, а не як число: 80–130 ¢ належить до самої ноти.
-3. **Позначити джерела 1–3 як [А] з обмеженням**: вимірювання є, але вибірки малі й статті недоступні повністю.
+1. **Не округлювати виміряні інтервали до найближчих ступенів 12-TET як канонічний запис.** Порівняння з 12-TET залишати явним порівняльним еталоном, а не вважати універсальною нормою.
+2. **Зберігати nong-hyun як часову траєкторію f₀**, де окремо представлені floor pitch, lower envelope, локальні максимуми/діапазон та період; не зводити її до симетричної смуги навколо середнього.
+3. **Розділити evidence types**: Lim — повний текст дисертації; Jung 2015/2016 — на цьому аудиті лише анотації/метадані; Noh 2002 — source-reported acoustic description одного інструмента.
 4. **Наступна черга напряму D:** Центральна Азія, Африка, Америка. Умова та сама — спершу вимірювання.
