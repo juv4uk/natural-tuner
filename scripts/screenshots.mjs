@@ -155,6 +155,10 @@ try {
       const centreFrequency = stage.querySelector('.dial-center #measured-frequency');
       const centreCents = stage.querySelector('.dial-center #cents-value');
       const centreOctave = stage.querySelector('.dial-center #dial-octave');
+      const needle = stage.querySelector('.dial-needle-outline');
+      const needleHub = stage.querySelector('.dial-needle-hub');
+      const needleStyle = needle ? getComputedStyle(needle) : null;
+      const hubStyle = needleHub ? getComputedStyle(needleHub) : null;
       return {
         dialPresent: true,
         noteLabelFontSize: noteLabel
@@ -178,6 +182,10 @@ try {
         centreOctavePresent: Boolean(centreOctave)
           && centreOctave.tagName.toLowerCase() === 'text'
           && centreOctave.getAttribute('x') === '214',
+        needleOutlineOnly: Boolean(needle) && needleStyle?.fill === 'none'
+          && needleStyle.stroke !== 'none' && Number.parseFloat(needleStyle.strokeWidth) >= 1,
+        needleHubOutlineOnly: Boolean(needleHub) && hubStyle?.fill === 'none'
+          && hubStyle.stroke !== 'none',
         markers: document.querySelectorAll('.dial-note-dot').length,
         labels: [...document.querySelectorAll('.dial-note-label')].map((el) =>
           el.textContent.trim(),
@@ -231,6 +239,9 @@ if (process.argv.includes('--assert')) {
     }
     if (!entry.centreCentsPresent || !entry.centreOctavePresent) {
       failures.push(`${where}: the centre must show cents and octave indicators`);
+    }
+    if (!entry.needleOutlineOnly || !entry.needleHubOutlineOnly) {
+      failures.push(`${where}: the needle and hub must have transparent interiors and visible outlines`);
     }
     if (entry.markers !== 12) failures.push(`${where}: expected 12 chromatic markers, found ${entry.markers}`);
     const minimumLabelSize = where === 'mobile' ? 14 : 16;
