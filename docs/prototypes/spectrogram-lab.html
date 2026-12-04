@@ -42,7 +42,7 @@
 <body>
 <main>
   <h1>Спектрограма звуку</h1>
-  <p class="intro">Час іде зліва направо, частота — знизу вгору (логарифмічна шкала), колір показує відносний рівень часткових тонів. Це спектральний аналіз PCM, а не графік висоти ноти.</p>
+  <p class="intro">Час іде зліва направо, частота — знизу вгору (логарифмічна шкала), колір показує рівень спектральних компонентів. Можна перемикати абсолютну шкалу dBFS і рівні, відносні до піка кожного кадру. Це аналіз PCM, а не графік висоти ноти.</p>
   <section class="panel" aria-label="Лабораторія спектрограми">
     <div class="controls">
       <label for="scenario">Сценарій сигналу
@@ -55,6 +55,12 @@
           <option value="silence">Тиша</option>
         </select>
       </label>
+      <label for="level-scale">Шкала рівня
+        <select id="level-scale">
+          <option value="dBFS" selected>Абсолютна · dBFS</option>
+          <option value="peak-relative">Відносна · до піка кадру</option>
+        </select>
+      </label>
       <button id="generate" class="primary" type="button">Побудувати сигнал</button>
       <button id="mic-start" type="button">Увімкнути мікрофон</button>
       <button id="mic-stop" type="button" disabled>Зупинити</button>
@@ -65,10 +71,10 @@
       <canvas id="spectrogram" width="960" height="340" role="img" aria-label="Часово-частотне зображення спектра"></canvas>
     </div>
     <div class="legend">
-      <span>Відносний рівень, dB</span><span>0</span><span>−20</span><span>−40</span><span>−60</span><span>підлога −80</span>
+      <span id="level-label">Абсолютний рівень, dBFS</span><span>0</span><span>−20</span><span>−40</span><span>−60</span><span>підлога −80</span>
       <span class="gradient" aria-hidden="true"></span>
     </div>
-    <p class="note">Використовується наявний \`computeSpectrum()\` (Hann-вікно) і наявний \`SpectrogramBuffer\`; новий FFT чи окремий рендерер не додається. Рівень нормалізується відносно найсильнішої компоненти кожного кадру — так видно гармонічний склад незалежно від відстані до мікрофона, але це не вимір абсолютної гучності. Спектрограма не є dB SPL і не визначає ноту.</p>
+    <p class="note">Використовується наявний \`computeSpectrum()\` (Hann-вікно) і наявний \`SpectrogramBuffer\`; нового FFT чи окремого рендерера немає. У режимі dBFS амплітуда нормалізована до цифрової повної шкали (1.0 = 0 dBFS); відносний режим показує баланс часткових тонів щодо найсильнішої компоненти кадру. Жоден із режимів не є dB SPL: без акустичного калібрування мікрофона не можна робити висновок про звуковий тиск.</p>
   </section>
 </main>
 <script type="module">
@@ -92,10 +98,12 @@
   const statusNode = document.querySelector('#status');
   const metricsNode = document.querySelector('#metrics');
   const scenarioNode = document.querySelector('#scenario');
+  const levelScaleNode = document.querySelector('#level-scale');
+  const levelLabelNode = document.querySelector('#level-label');
   const startButton = document.querySelector('#mic-start');
   const stopButton = document.querySelector('#mic-stop');
   const minDb = -80;
-  const maxDb = -10;
+  const maxDb = 0;
   let buffer = createBuffer();
   let micStream = null;
   let audioContext = null;
@@ -114,6 +122,7 @@
       minDb: minDb,
       maxDb: maxDb,
       logFrequency: true,
+      levelScale: levelScaleNode.value,
     });
   }
 
@@ -141,6 +150,9 @@
   }
 
   function render() {
+    levelLabelNode.textContent = levelScaleNode.value === 'dBFS'
+      ? 'Абсолютний рівень, dBFS'
+      : 'Відносний рівень до піка кадру, dB';
     const rect = canvas.getBoundingClientRect();
     const cssWidth = Math.max(280, rect.width);
     const cssHeight = rect.height || 340;
@@ -199,10 +211,19 @@
       buffer.width + ' × ' + buffer.height + ' пікселів спектра';
   }
 
+  function centeredFrame(frame) {
+    let mean = 0;
+    for (let index = 0; index < frame.length; index += 1) mean += frame[index];
+    mean /= frame.length;
+    const centered = new Float32Array(frame.length);
+    for (let index = 0; index < frame.length; index += 1) centered[index] = frame[index] - mean;
+    return centered;
+  }
+
   function feedPcm(samples, sampleRate, hopSize) {
     let count = 0;
     for (let start = 0; start + FFT_SIZE <= samples.length; start += hopSize) {
-      const frame = samples.subarray(start, start + FFT_SIZE);
+      const frame = centeredFrame(samples.subarray(start, start + FFT_SIZE));
       const spectrum = computeSpectrum(frame, sampleRate, { maxSize: FFT_SIZE });
       pushSpectrum(buffer, spectrum);
       count += 1;
@@ -250,7 +271,7 @@
           frameIntervalMs = lastCaptureAt === 0 ? FFT_SIZE / audioContext.sampleRate * 1000 : now - lastCaptureAt;
           lastCaptureAt = now;
           analyser.getFloatTimeDomainData(samples);
-          const spectrum = computeSpectrum(samples, audioContext.sampleRate, { maxSize: FFT_SIZE });
+          const spectrum = computeSpectrum(centeredFrame(samples), audioContext.sampleRate, { maxSize: FFT_SIZE });
           pushSpectrum(buffer, spectrum);
           microphoneCount += 1;
           render();
@@ -279,6 +300,15 @@
   }
 
   document.querySelector('#generate').addEventListener('click', generateScenario);
+  levelScaleNode.addEventListener('change', () => {
+    if (analyser) {
+      buffer = createBuffer();
+      render();
+      statusNode.textContent = 'Мікрофон активний · шкалу змінено, історію очищено.';
+    } else {
+      generateScenario();
+    }
+  });
   startButton.addEventListener('click', startMicrophone);
   stopButton.addEventListener('click', () => {
     stopMicrophone();

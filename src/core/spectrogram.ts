@@ -30,6 +30,8 @@ export interface SpectrogramOptions {
    * a linear axis is easier to read when you care about one partial.
    */
   logFrequency?: boolean;
+  /** Frame-relative partial balance or absolute digital full-scale level. */
+  levelScale?: 'peak-relative' | 'dBFS';
 }
 
 export interface SpectrogramBuffer extends SpectrogramOptions {
@@ -51,6 +53,7 @@ const DEFAULTS: Omit<SpectrogramOptions, 'minHz' | 'maxHz'> = {
   minDb: -80,
   maxDb: -10,
   logFrequency: true,
+  levelScale: 'peak-relative',
 };
 
 export function createSpectrogramBuffer(
@@ -86,6 +89,7 @@ export function createSpectrogramBuffer(
     minDb: merged.minDb,
     maxDb: merged.maxDb,
     logFrequency: merged.logFrequency ?? true,
+    levelScale: merged.levelScale ?? 'peak-relative',
     data: new Float32Array(merged.width * merged.height).fill(merged.minDb),
     cursor: 0,
     filled: 0,
@@ -144,20 +148,24 @@ export function pushSpectrum(buffer: SpectrogramBuffer, spectrum: Spectrum | nul
   }
 
   let peak = 0;
-  for (let bin = firstBin; bin <= lastBin; bin += 1) {
-    const value = magnitudes[bin]!;
-    if (Number.isFinite(value) && value > peak) peak = value;
+  if (buffer.levelScale === 'peak-relative') {
+    for (let bin = firstBin; bin <= lastBin; bin += 1) {
+      const value = magnitudes[bin]!;
+      if (Number.isFinite(value) && value > peak) peak = value;
+    }
   }
 
   const column = new Float32Array(buffer.height).fill(buffer.minDb);
-  if (peak > 0) {
-    for (let bin = firstBin; bin <= lastBin; bin += 1) {
-      const magnitude = magnitudes[bin]!;
-      if (!Number.isFinite(magnitude) || magnitude <= 0) continue;
-      const row = rowForFrequency(buffer, bin * spectrum.binHz);
-      const db = 20 * Math.log10(magnitude / peak);
-      if (db > column[row]!) column[row] = db;
-    }
+  for (let bin = firstBin; bin <= lastBin; bin += 1) {
+    const magnitude = magnitudes[bin]!;
+    if (!Number.isFinite(magnitude) || magnitude <= 0) continue;
+    const row = rowForFrequency(buffer, bin * spectrum.binHz);
+    // computeSpectrum normalizes its Hann window to peak amplitude: 1.0 is 0 dBFS.
+    // Relative mode uses this frame's strongest visible component as 0 dB.
+    const db = buffer.levelScale === 'dBFS'
+      ? 20 * Math.log10(magnitude)
+      : 20 * Math.log10(magnitude / peak);
+    if (Number.isFinite(db) && db > column[row]!) column[row] = db;
   }
   writeColumn(buffer, column);
 }
