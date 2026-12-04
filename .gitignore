@@ -23,3 +23,6 @@ coverage/
 
 # Written by scripts/offline-smoke.mjs
 .offline-smoke/
+
+# Written by scripts/sound-views-smoke.mjs
+.sound-views-smoke/
