@@ -23,6 +23,7 @@
 | [OCTAVE-STRETCH.md](OCTAVE-STRETCH.md) | чому октава гамелану розтягнута: перевірка гіпотези |
 | [MAQAM-INTONATION.md](MAQAM-INTONATION.md) | маками: дві теорії розходяться сильніше за практику |
 | [THEORY-VS-PRACTICE.md](THEORY-VS-PRACTICE.md) | чи розходяться теорії сильніше за практику: перевірка на трьох випадках |
+| [ATLAS-RANGES.md](ATLAS-RANGES.md) | діапазони, а не ширини: чи попадає теорія в практику |
 | [ERIK-THE-FLUTEMAKER.md](ERIK-THE-FLUTEMAKER.md) | корпус Еріка: аплікатура бансурі плюс саксофонний мундштук |
 | [BANSAX.md](BANSAX.md) · [BANSAX_RESEARCH.md](BANSAX_RESEARCH.md) | конструкція й дослідження бансакса |
 | [CHALUMEAU.md](CHALUMEAU.md) | шалюмо, зафун і бансакс: один акустичний клас |
