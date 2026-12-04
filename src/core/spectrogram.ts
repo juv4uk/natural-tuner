@@ -43,6 +43,8 @@ export interface SpectrogramBuffer extends SpectrogramOptions {
   overwritten: number;
 }
 
+const MAX_SPECTROGRAM_CELLS = 1_000_000;
+
 const DEFAULTS: Omit<SpectrogramOptions, 'minHz' | 'maxHz'> = {
   width: 220,
   height: 96,
@@ -68,7 +70,11 @@ export function createSpectrogramBuffer(
   if (!Number.isInteger(merged.height) || merged.height < 2) {
     throw new RangeError('Висота мусить бути цілим числом не менше 2.');
   }
-  if (merged.maxDb <= merged.minDb) {
+  const cellCount = merged.width * merged.height;
+  if (!Number.isSafeInteger(cellCount) || cellCount > MAX_SPECTROGRAM_CELLS) {
+    throw new RangeError('Розмір спектрограми перевищує ліміт памʼяті.');
+  }
+  if (!Number.isFinite(merged.minDb) || !Number.isFinite(merged.maxDb) || merged.maxDb <= merged.minDb) {
     throw new RangeError('Стеля рівня мусить бути вищою за підлогу.');
   }
 
@@ -122,17 +128,32 @@ export function pushSpectrum(buffer: SpectrogramBuffer, spectrum: Spectrum | nul
   }
 
   const { magnitudes } = spectrum;
+  if (!Number.isFinite(spectrum.binHz) || spectrum.binHz <= 0 || magnitudes.length < 2) {
+    writeColumn(buffer, null);
+    return;
+  }
+
+  // Only bins inside the visible frequency interval may affect this column.
+  // Otherwise an out-of-range partial is clamped to an edge row and can also
+  // become the normalisation peak, darkening every component the user can see.
+  const firstBin = Math.max(1, Math.ceil(buffer.minHz / spectrum.binHz));
+  const lastBin = Math.min(magnitudes.length - 1, Math.floor(buffer.maxHz / spectrum.binHz));
+  if (lastBin < firstBin) {
+    writeColumn(buffer, null);
+    return;
+  }
+
   let peak = 0;
-  for (let i = 0; i < magnitudes.length; i += 1) {
-    const value = magnitudes[i]!;
-    if (value > peak) peak = value;
+  for (let bin = firstBin; bin <= lastBin; bin += 1) {
+    const value = magnitudes[bin]!;
+    if (Number.isFinite(value) && value > peak) peak = value;
   }
 
   const column = new Float32Array(buffer.height).fill(buffer.minDb);
   if (peak > 0) {
-    for (let bin = 1; bin < magnitudes.length; bin += 1) {
+    for (let bin = firstBin; bin <= lastBin; bin += 1) {
       const magnitude = magnitudes[bin]!;
-      if (magnitude <= 0) continue;
+      if (!Number.isFinite(magnitude) || magnitude <= 0) continue;
       const row = rowForFrequency(buffer, bin * spectrum.binHz);
       const db = 20 * Math.log10(magnitude / peak);
       if (db > column[row]!) column[row] = db;
