@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Natural Tuner — спектрограма</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 15px/1.5 system-ui, sans-serif;
+      background: #101820;
+      color: #eef4f7;
+    }
+    * { box-sizing: border-box; }
+    body { max-width: 1120px; margin: 0 auto; padding: 18px; }
+    h1 { margin: .2rem 0; font-size: clamp(1.55rem, 4vw, 2.2rem); }
+    p { margin: .35rem 0 1rem; }
+    .muted { color: #a9bac4; }
+    .panel {
+      margin: 14px 0;
+      padding: 16px;
+      border: 1px solid #30424e;
+      border-radius: 15px;
+      background: #182630;
+    }
+    .controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+    label { display: grid; min-width: 190px; flex: 1 1 190px; gap: 4px; color: #b9c9d1; }
+    select, button {
+      max-width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      padding: 9px 11px;
+      border: 1px solid #49606d;
+      border-radius: 9px;
+      background: #223541;
+      color: #eef4f7;
+      font: inherit;
+    }
+    button { cursor: pointer; }
+    button.primary { border-color: #26978e; background: #176f69; }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1010 / 470;
+      border-radius: 10px;
+      background: #0b111b;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; color: #b9c9d1; font-size: .87rem; }
+    .scale {
+      display: inline-block;
+      width: 100px;
+      height: 10px;
+      margin-right: 5px;
+      border-radius: 4px;
+      vertical-align: middle;
+      background: linear-gradient(90deg, #060e20, #005fa8, #00cdbb, #ffd25a, #ffffe6);
+    }
+    #status { min-height: 1.5em; color: #a9d8d1; }
+    .note { border-left: 3px solid #7dd3c7; padding-left: 12px; }
+    @media (max-width: 620px) {
+      body { padding: 10px; }
+      .panel { padding: 12px; }
+      label { min-width: 0; flex-basis: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="muted">NATURAL TUNER / ДОСЛІДНИЦЬКИЙ ПРОТОТИП</p>
+    <h1>Спектрограма звуку</h1>
+    <p class="muted">Час рухається зліва направо, частота — знизу вгору, яскравість показує амплітуду в dBFS.</p>
+  </header>
+
+  <section class="panel controls" aria-label="Керування спектрограмою">
+    <label for="signal">Демонстраційний сигнал
+      <select id="signal">
+        <option value="harmonics" selected>440 Гц · основний тон та гармоніки</option>
+        <option value="sine">440 Гц · чистий синус</option>
+        <option value="vibrato">440 Гц · вібрато 5 Гц</option>
+        <option value="silence">Тиша · контроль шумового дна</option>
+      </select>
+    </label>
+    <button id="microphone" class="primary" type="button">Увімкнути мікрофон</button>
+    <button id="clear" type="button">Очистити історію</button>
+  </section>
+
+  <section class="panel">
+    <canvas id="spectrogram" width="1010" height="470"
+      role="img" aria-label="Часо-частотна спектрограма з логарифмічною віссю частоти"></canvas>
+    <div class="legend">
+      <span><i class="scale"></i>−96…0 dBFS</span>
+      <span>Частота: логарифмічна шкала</span>
+      <span>Історія: останні 9,6 с (до 240 кадрів)</span>
+    </div>
+    <p id="status" role="status" aria-live="polite">Синтетичний сигнал активний. Це лабораторний показ, не вимірювання гучності в dB SPL.</p>
+  </section>
+
+  <section class="panel note">
+    <strong>Як читати зображення</strong>
+    <p>Горизонтальна смуга біля 440 Гц означає сталу основну частоту. Смуги біля 880 і 1320 Гц — її гармоніки. Вібрато малює невелике хвилювання частоти. Тиша має залишатися темною, а не створювати вигаданий тон.</p>
+    <p class="muted">Це dBFS відносно цифрової повної шкали, не акустичний рівень у dB SPL. Спектрограма не замінює оцінювач висоти та не вирішує, чи нота настроєна.</p>
+  </section>
+
+  <script type="module">
+    import { SpectrogramHistory } from '../../src/audio/spectrogram.ts';
+
+    const canvas = document.querySelector('#spectrogram');
+    const context = canvas.getContext('2d', { alpha: false });
+    const signalSelect = document.querySelector('#signal');
+    const microphoneButton = document.querySelector('#microphone');
+    const clearButton = document.querySelector('#clear');
+    const status = document.querySelector('#status');
+
+    const FFT_SIZE = 8192;
+    const HISTORY_FRAMES = 240;
+    const FLOOR_DB = -96;
+    const MIN_HZ = 100;
+    const MAX_HZ = 4000;
+    const PLOT = { left: 70, top: 14, width: 920, height: 398 };
+    const palette = makePalette();
+    const history = new SpectrogramHistory({
+      maxSize: FFT_SIZE,
+      maxFrames: HISTORY_FRAMES,
+      floorDb: FLOOR_DB,
+    });
+    const pcm = new Float32Array(FFT_SIZE);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const frameIntervalMs = reducedMotion ? 160 : 40;
+
+    let stream = null;
+    let audioContext = null;
+    let analyser = null;
+    let animationFrame = 0;
+    let lastFrameAt = 0;
+    let sourceKind = 'synthetic';
+
+    function makePalette() {
+      const stops = [
+        [6, 14, 32],
+        [0, 95, 168],
+        [0, 205, 187],
+        [255, 210, 90],
+        [255, 255, 230],
+      ];
+      const result = new Uint8Array(256 * 3);
+      for (let index = 0; index < 256; index += 1) {
+        const position = (index / 255) * (stops.length - 1);
+        const left = Math.floor(position);
+        const fraction = position - left;
+        const a = stops[left];
+        const b = stops[Math.min(stops.length - 1, left + 1)];
+        for (let channel = 0; channel < 3; channel += 1) {
+          result[index * 3 + channel] = Math.round(a[channel] + (b[channel] - a[channel]) * fraction);
+        }
+      }
+      return result;
+    }
+
+    function syntheticSample(timeSeconds, kind) {
+      const baseHz = 440;
+      if (kind === 'silence') return 0;
+      if (kind === 'sine') return 0.68 * Math.sin(2 * Math.PI * baseHz * timeSeconds);
+      if (kind === 'vibrato') {
+        const rateHz = 5;
+        const deviationHz = 5.1;
+        const phaseCycles = baseHz * timeSeconds
+          - (deviationHz / (2 * Math.PI * rateHz)) * Math.cos(2 * Math.PI * rateHz * timeSeconds)
+          + deviationHz / (2 * Math.PI * rateHz);
+        return 0.62 * Math.sin(2 * Math.PI * phaseCycles);
+      }
+      return 0.58 * Math.sin(2 * Math.PI * baseHz * timeSeconds)
+        + 0.24 * Math.sin(2 * Math.PI * baseHz * 2 * timeSeconds)
+        + 0.12 * Math.sin(2 * Math.PI * baseHz * 3 * timeSeconds);
+    }
+
+    function fillSyntheticFrame(buffer, sampleRateHz, endSeconds, kind) {
+      const firstTime = endSeconds - (buffer.length - 1) / sampleRateHz;
+      for (let index = 0; index < buffer.length; index += 1) {
+        buffer[index] = syntheticSample(firstTime + index / sampleRateHz, kind);
+      }
+    }
+
+    function frameMagnitudeAt(frame, frequencyHz) {
+      const position = frequencyHz / frame.binHz - frame.firstBin;
+      if (position < 0 || position > frame.magnitudesDb.length - 1) return FLOOR_DB;
+      const lower = Math.floor(position);
+      const upper = Math.min(frame.magnitudesDb.length - 1, lower + 1);
+      const fraction = position - lower;
+      return frame.magnitudesDb[lower] * (1 - fraction) + frame.magnitudesDb[upper] * fraction;
+    }
+
+    function frequencyY(frequencyHz) {
+      const ratio = Math.log(MAX_HZ / frequencyHz) / Math.log(MAX_HZ / MIN_HZ);
+      return PLOT.top + ratio * PLOT.height;
+    }
+
+    function draw() {
+      const frames = history.getFrames();
+      context.fillStyle = '#0b111b';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      if (frames.length > 0) {
+        const image = context.createImageData(PLOT.width, PLOT.height);
+        const data = image.data;
+        for (let x = 0; x < PLOT.width; x += 1) {
+          const frameIndex = Math.round((x / Math.max(1, PLOT.width - 1)) * (frames.length - 1));
+          const frame = frames[frameIndex];
+          if (!frame) continue;
+          for (let y = 0; y < PLOT.height; y += 1) {
+            const frequencyHz = MAX_HZ * (MIN_HZ / MAX_HZ) ** (y / Math.max(1, PLOT.height - 1));
+            const db = frameMagnitudeAt(frame, frequencyHz);
+            const level = Math.max(0, Math.min(1, (db - FLOOR_DB) / -FLOOR_DB));
+            const colourIndex = Math.round(level * 255) * 3;
+            const pixel = (y * PLOT.width + x) * 4;
+            data[pixel] = palette[colourIndex];
+            data[pixel + 1] = palette[colourIndex + 1];
+            data[pixel + 2] = palette[colourIndex + 2];
+            data[pixel + 3] = 255;
+          }
+        }
+        context.putImageData(image, PLOT.left, PLOT.top);
+      }
+
+      context.strokeStyle = 'rgba(207, 224, 232, .22)';
+      context.fillStyle = '#c1d1da';
+      context.font = '13px system-ui, sans-serif';
+      context.textAlign = 'right';
+      context.textBaseline = 'middle';
+      for (const frequency of [110, 220, 440, 880, 1760, 3520]) {
+        const y = frequencyY(frequency);
+        context.beginPath();
+        context.moveTo(PLOT.left, y);
+        context.lineTo(PLOT.left + PLOT.width, y);
+        context.stroke();
+        context.fillText(frequency >= 1000 ? (frequency / 1000) + ' kHz' : frequency + ' Hz', PLOT.left - 9, y);
+      }
+      context.strokeStyle = 'rgba(207, 224, 232, .4)';
+      context.strokeRect(PLOT.left, PLOT.top, PLOT.width, PLOT.height);
+      context.textAlign = 'left';
+      context.textBaseline = 'top';
+      context.fillText('старі кадри', PLOT.left, PLOT.top + PLOT.height + 9);
+      context.textAlign = 'right';
+      context.fillText('зараз', PLOT.left + PLOT.width, PLOT.top + PLOT.height + 9);
+      canvas.dataset.frames = String(frames.length);
+      const duration = frames.length > 1 ? (frames[frames.length - 1].atMs - frames[0].atMs) / 1000 : 0;
+      canvas.dataset.durationSeconds = duration.toFixed(2);
+      document.querySelector('#status').textContent = sourceKind === 'microphone'
+        ? 'Мікрофон · ' + frames.length + ' кадрів · ' + duration.toFixed(1) + ' с історії · dBFS, не dB SPL.'
+        : 'Синтетичний сигнал · ' + frames.length + ' кадрів · ' + duration.toFixed(1) + ' с історії · dBFS, не dB SPL.';
+    }
+
+    function resetHistory() {
+      history.clear();
+      draw();
+    }
+
+    function tick(now) {
+      if (now - lastFrameAt >= frameIntervalMs) {
+        lastFrameAt = now;
+        let sampleRateHz = 48_000;
+        if (analyser && audioContext) {
+          sampleRateHz = audioContext.sampleRate;
+          analyser.getFloatTimeDomainData(pcm);
+        } else {
+          fillSyntheticFrame(pcm, sampleRateHz, now / 1000, signalSelect.value);
+        }
+        history.push(pcm, sampleRateHz, now);
+        draw();
+      }
+      animationFrame = requestAnimationFrame(tick);
+    }
+
+    async function stopMicrophone() {
+      analyser = null;
+      stream?.getTracks().forEach((track) => track.stop());
+      stream = null;
+      if (audioContext) {
+        try { await audioContext.close(); } catch { /* Already closed by the browser. */ }
+      }
+      audioContext = null;
+      sourceKind = 'synthetic';
+      microphoneButton.textContent = 'Увімкнути мікрофон';
+      signalSelect.disabled = false;
+      resetHistory();
+    }
+
+    async function startMicrophone() {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        status.textContent = 'Мікрофон потребує HTTPS або localhost у браузері з підтримкою getUserMedia.';
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false,
+          },
+        });
+        audioContext = new AudioContext();
+        await audioContext.resume();
+        const source = audioContext.createMediaStreamSource(stream);
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = FFT_SIZE;
+        analyser.smoothingTimeConstant = 0;
+        source.connect(analyser);
+        sourceKind = 'microphone';
+        microphoneButton.textContent = 'Вимкнути мікрофон';
+        signalSelect.disabled = true;
+        resetHistory();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Невідома помилка доступу до мікрофона.';
+        status.textContent = 'Не вдалося ввімкнути мікрофон: ' + message;
+        await stopMicrophone();
+      }
+    }
+
+    signalSelect.addEventListener('change', () => {
+      if (sourceKind === 'synthetic') resetHistory();
+    });
+    microphoneButton.addEventListener('click', () => {
+      if (sourceKind === 'microphone') void stopMicrophone();
+      else void startMicrophone();
+    });
+    clearButton.addEventListener('click', resetHistory);
+    window.addEventListener('pagehide', () => {
+      cancelAnimationFrame(animationFrame);
+      stream?.getTracks().forEach((track) => track.stop());
+      if (audioContext) void audioContext.close();
+    });
+
+    draw();
+    animationFrame = requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
