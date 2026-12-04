@@ -1837,7 +1837,7 @@ function clearAnalysis() {
   harmonicsTable.replaceChildren();
   spectrumStatus.textContent = 'Увімкни мікрофон, щоб побачити парціали виміряного тону.';
   spectrogramHistory.clear();
-  drawSpectrogram(spectrogramCanvas, spectrogramHistory);
+  drawSpectrogram(spectrogramCanvas, spectrogramHistory, selectableNotes(activeProfile()), currentTarget.id);
   renderLiveOscillogram(new Float32Array(0), 48_000, null);
   spectrogramStatus.textContent = 'Увімкни мікрофон, щоб накопичити часову історію спектра.';
   renderEstimators(null);
@@ -1935,12 +1935,12 @@ function tick() {
       renderHarmonics(latestSpectrum, liveFrequency ?? lastStableFrequency);
       spectrogramHistory.push(pendingSpectrogramSpectrum);
       pendingSpectrogramSpectrum = null;
-      drawSpectrogram(spectrogramCanvas, spectrogramHistory);
+      drawSpectrogram(spectrogramCanvas, spectrogramHistory, selectableNotes(activeProfile()), currentTarget.id);
       spectrogramCanvas.dataset.frameCount = String(spectrogramHistory.size);
       spectrogramCanvas.dataset.lastFrameAtMs = visualNow.toFixed(1);
       delete spectrogramCanvas.dataset.lastSpectrumError;
       spectrogramStatus.textContent =
-        'Час → праворуч · логарифмічна частота 65–2 000 Hz · пікове утримання 100 мс · кадрів: ' +
+        'Час → праворуч · низькі частоти внизу · логарифмічна шкала 65–2 000 Hz · пунктир — ступені активного профілю · кадрів: ' +
         String(spectrogramHistory.size);
     }
   }
