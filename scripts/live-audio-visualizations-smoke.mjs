@@ -404,13 +404,15 @@ try {
     // while the independent time-frequency clock must still append blank columns.
     try {
       await page.waitForFunction(() => {
-        const status = document.querySelector('#spectrum-status')?.textContent ?? '';
+        const measuredNote = document.querySelector('#measured-note')?.textContent.trim() ?? '';
         const rms = window.__liveVisualStats?.timeDomainRms ?? 1;
-        return /Немає стабільної висоти/.test(status) && rms < 0.01;
+        return measuredNote === 'Очікування сигналу' && rms < 0.01;
       }, { timeout: 8_000 });
     } catch {
       const noPitch = await page.evaluate(() => ({
-        status: document.querySelector('#spectrum-status')?.textContent.trim(),
+        spectrumStatus: document.querySelector('#spectrum-status')?.textContent.trim(),
+        measuredNote: document.querySelector('#measured-note')?.textContent.trim(),
+        measuredFrequency: document.querySelector('#measured-frequency')?.textContent.trim(),
         rms: window.__liveVisualStats?.timeDomainRms ?? null,
         frames: document.querySelector('#spectrogram-canvas')?.dataset.frameCount ?? null,
       }));
@@ -428,11 +430,12 @@ try {
     const afterSilentFrames = await page.evaluate(() => ({
       frames: Number(document.querySelector('#spectrogram-canvas')?.dataset.frameCount ?? 0),
       status: document.querySelector('#spectrum-status')?.textContent.trim(),
+      measuredNote: document.querySelector('#measured-note')?.textContent.trim(),
       rms: window.__liveVisualStats?.timeDomainRms ?? null,
     }));
     check(afterSilentFrames.frames >= beforeSilentFrames + 2,
       viewport.name + ': spectrogram stopped advancing when f0 was unavailable');
-    check(/Немає стабільної висоти/.test(afterSilentFrames.status ?? ''),
+    check(afterSilentFrames.measuredNote === 'Очікування сигналу',
       viewport.name + ': silent input unexpectedly retained a confident f0');
     check((afterSilentFrames.rms ?? 1) < 0.01,
       viewport.name + ': fake silence still contained significant PCM energy');
