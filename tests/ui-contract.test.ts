@@ -484,7 +484,10 @@ describe('Live radial pitch history', () => {
   it('keeps path aging on a monotonic display clock, not a second microphone loop', () => {
     expect(main).toContain('const pitchHistoryNow = performance.now()');
     expect(main).toContain('pitchHistoryNow - lastPitchHistoryRenderAt >= 80');
-    expect(main).not.toContain('new AudioContext()');
+    // main.ts законно володіє одним AudioContext для мікрофона тюнера.
+    // Стерегти треба інше: живий показ не відкриває ДРУГЕ джерело звуку.
+    const visualisations = read('src/ui/live-audio-visualizations.ts');
+    expect(visualisations).not.toContain('new AudioContext()');
   });
 });
 
