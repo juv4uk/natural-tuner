@@ -6,7 +6,7 @@
  * between a demo and the real thing.
  */
 import { computeSpectrum } from '../../src/audio/spectrum';
-import { analyzeOrnament, type PitchTracePoint } from '../../src/core/ornament';
+import type { PitchTracePoint } from '../../src/core/ornament';
 import {
   createSpectrogramBuffer,
   pushSpectrum,
