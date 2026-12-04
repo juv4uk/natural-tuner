@@ -97,6 +97,9 @@ export function drawSpectrogram(canvas: HTMLCanvasElement, history: SpectrogramH
   if (!metrics) return;
   const { context, width, height } = metrics;
   const buffer = history.buffer;
+  canvas.dataset.frameCount = String(buffer.filled);
+  canvas.dataset.historyCapacity = String(buffer.width);
+  canvas.dataset.historyOverwritten = String(buffer.overwritten);
 
   // Keep the spectral image at its small data resolution; scale it once for the
   // display instead of allocating and recomputing a full-DPR ImageData each frame.
