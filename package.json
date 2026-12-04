@@ -1,7 +1,7 @@
 {
   "name": "natural-tuner",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.6.1",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
   "description": "A browser-based tuner for just intonation and custom natural tuning systems.",
