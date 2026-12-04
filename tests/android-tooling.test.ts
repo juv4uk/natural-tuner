@@ -38,9 +38,10 @@ describe('Android Capacitor toolchain', () => {
   it('uses an increasing Android versionCode and checks it before release', () => {
     const versionCode = Number(androidBuild.match(/versionCode\s+(\d+)/u)?.[1]);
     expect(Number.isSafeInteger(versionCode) && versionCode > 0).toBe(true);
-    const releaseWorkflow = read('.github/workflows/release.yml');
+    const releaseWorkflow = readFileSync(`${root}/.github/workflows/release.yml`, 'utf8');
+    const ciWorkflow = readFileSync(`${root}/.github/workflows/ci.yml`, 'utf8');
     expect(releaseWorkflow).toContain('node scripts/verify-release-version.mjs');
-    expect(read('.github/workflows/ci.yml')).toContain('node scripts/verify-release-version.mjs');
+    expect(ciWorkflow).toContain('node scripts/verify-release-version.mjs');
   });
 
   it('provides working scripts for sync, open and a cross-platform debug build', () => {
