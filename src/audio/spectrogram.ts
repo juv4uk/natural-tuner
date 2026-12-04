@@ -47,9 +47,10 @@ function validateOptions(options: SpectrogramOptions): Required<SpectrogramOptio
 /**
  * Build one short-time magnitude spectrum from the newest PCM window.
  *
- * The existing Hann-windowed FFT is reused. Values are absolute dBFS
- * magnitudes (not normalised independently per frame), so brightness can be
- * compared over time. DC is removed from the display bins.
+ * The existing Hann-windowed FFT is reused. A mean/DC estimate is removed
+ * before windowing so a microphone offset cannot leak into the first visible
+ * frequency bins. Values are absolute dBFS magnitudes (not normalised
+ * independently per frame), so brightness can be compared over time.
  */
 export function computeSpectrogramFrame(
   samples: Float32Array,
@@ -63,11 +64,22 @@ export function computeSpectrogramFrame(
 
   const validated = validateOptions(options);
   if (!Number.isFinite(sampleRateHz) || sampleRateHz <= 0) return null;
+
+  let mean = 0;
   for (let index = 0; index < samples.length; index += 1) {
-    if (!Number.isFinite(samples[index])) return null;
+    const sample = samples[index]!;
+    if (!Number.isFinite(sample)) return null;
+    mean += sample;
+  }
+  if (samples.length === 0) return null;
+  mean /= samples.length;
+
+  const centredSamples = new Float32Array(samples.length);
+  for (let index = 0; index < samples.length; index += 1) {
+    centredSamples[index] = samples[index]! - mean;
   }
 
-  const spectrum = computeSpectrum(samples, sampleRateHz, { maxSize: validated.maxSize });
+  const spectrum = computeSpectrum(centredSamples, sampleRateHz, { maxSize: validated.maxSize });
   if (!spectrum || spectrum.magnitudes.length < 2) return null;
 
   const floorMagnitude = 10 ** (validated.floorDb / 20);
