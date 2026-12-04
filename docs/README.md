@@ -102,17 +102,19 @@
 
 ## Глобальна програма дослідження музичних систем
 
+- **Головний індекс:** [GLOBAL_MUSIC_SYSTEMS_ATLAS.md](GLOBAL_MUSIC_SYSTEMS_ATLAS.md)
+- **Координація п'яти потоків:** [GLOBAL_RESEARCH_COORDINATION.md](research/GLOBAL_RESEARCH_COORDINATION.md)
+
 | Документ | Що всередині |
 | :--- | :--- |
-| [research/GLOBAL_RESEARCH_COORDINATION.md](research/GLOBAL_RESEARCH_COORDINATION.md) | координація глобальної програми та статус п'яти дослідницьких потоків |
-| [research/MATHEMATICAL_FOUNDATIONS.md](research/MATHEMATICAL_FOUNDATIONS.md) | навчальний вступ: базові формули, контрольні дроби, prime limits і коми |
-| [research/MATHEMATICAL_MUSIC_RELATIONS.md](research/MATHEMATICAL_MUSIC_RELATIONS.md) | розгорнута математична карта: відношення між ступенями, точна арифметика й класи систем |
-| [research/CHINESE_MUSIC_MATHEMATICS.md](research/CHINESE_MUSIC_MATHEMATICS.md) | 12 люй, sanfen sunyi, п'ять ступенів і Чжу Цзайюй |
-| [research/GLOBAL_TRADITIONS_SURVEY.md](research/GLOBAL_TRADITIONS_SURVEY.md) | Індія, арабські maqāmāt, турецькі makam, gamelan, Африка та Японія |
-| [research/INDIAN_SYSTEMS_AUDIT.md](research/INDIAN_SYSTEMS_AUDIT.md) | аудит наявного корпусу śruti, svara, Sa та rāga; прогалини Hindustani/Carnatic |
-| [research/WORLD_TUNING_CASE_STUDIES.md](research/WORLD_TUNING_CASE_STUDIES.md) | окремі кейси maqām, makam, dastgāh, gamelan, тайської, африканської та корейської практик |
-| [research/ACOUSTICS_AND_DATA_ARCHITECTURE.md](research/ACOUSTICS_AND_DATA_ARCHITECTURE.md) | акустичні спостереження, pitch contour, ансамблеве биття та модель даних |
-
+| [MATHEMATICAL_FOUNDATIONS.md](research/MATHEMATICAL_FOUNDATIONS.md) | короткий математичний вступ і контрольні дроби |
+| [MATHEMATICAL_MUSIC_RELATIONS.md](research/MATHEMATICAL_MUSIC_RELATIONS.md) | розгорнута карта відношень, циклів, ком і типів систем |
+| [CHINESE_MUSIC_MATHEMATICS.md](research/CHINESE_MUSIC_MATHEMATICS.md) | 十二律, sanfen sunyi, п'ять ступенів і Чжу Цзайюй |
+| [INDIAN_SYSTEMS_AUDIT.md](research/INDIAN_SYSTEMS_AUDIT.md) | аудит корпусу śruti, svara, Sa та rāga; прогалини Hindustani/Carnatic |
+| [GLOBAL_TRADITIONS_SURVEY.md](research/GLOBAL_TRADITIONS_SURVEY.md) | широкий огляд регіонів і першоджерел |
+| [WORLD_TUNING_CASE_STUDIES.md](research/WORLD_TUNING_CASE_STUDIES.md) | поглиблені кейси maqām, makam, dastgāh, gamelan, тайської та корейської практик |
+| [ACOUSTICS_AND_DATA_ARCHITECTURE.md](research/ACOUSTICS_AND_DATA_ARCHITECTURE.md) | протокол акустичного дослідження, інструменти й приклади |
+| [ACOUSTICS_AND_DATA_MODEL.md](research/ACOUSTICS_AND_DATA_MODEL.md) | модель evidence/provenance, типи інтервалів і зв'язок даних |
 
 ## Дані
 
