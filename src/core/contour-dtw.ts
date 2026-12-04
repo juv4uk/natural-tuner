@@ -91,7 +91,7 @@ function resampleContour(
   referenceHz: number,
 ): number[] {
   const startTimeMs = points[0]!.timeMs;
-  const durationMs = points.at(-1)!.timeMs - startTimeMs;
+  const durationMs = points[points.length - 1]!.timeMs - startTimeMs;
   const result: number[] = [];
   let sourceIndex = 0;
 
@@ -254,8 +254,8 @@ export function comparePitchContoursDtw(
     pathLength: alignment.path.length,
     sampleCount: options.sampleCount,
     durationRatio:
-      (candidatePoints.at(-1)!.timeMs - candidatePoints[0]!.timeMs) /
-      (referencePoints.at(-1)!.timeMs - referencePoints[0]!.timeMs),
+      (candidatePoints[candidatePoints.length - 1]!.timeMs - candidatePoints[0]!.timeMs) /
+      (referencePoints[referencePoints.length - 1]!.timeMs - referencePoints[0]!.timeMs),
     startOffsetCents: 1200 * Math.log2(candidateStartHz / referenceStartHz),
     alignmentPath: alignment.path,
   };
