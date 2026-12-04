@@ -21,6 +21,7 @@
 | [ATLAS-COMPARISON.md](ATLAS-COMPARISON.md) | що спільного між традиціями: пораховано |
 | [MEASURED-TUNINGS.md](MEASURED-TUNINGS.md) | виміряні строї: де спільна структура ламається |
 | [OCTAVE-STRETCH.md](OCTAVE-STRETCH.md) | чому октава гамелану розтягнута: перевірка гіпотези |
+| [MAQAM-INTONATION.md](MAQAM-INTONATION.md) | маками: дві теорії розходяться сильніше за практику |
 | [ERIK-THE-FLUTEMAKER.md](ERIK-THE-FLUTEMAKER.md) | корпус Еріка: аплікатура бансурі плюс саксофонний мундштук |
 | [BANSAX.md](BANSAX.md) · [BANSAX_RESEARCH.md](BANSAX_RESEARCH.md) | конструкція й дослідження бансакса |
 | [CHALUMEAU.md](CHALUMEAU.md) | шалюмо, зафун і бансакс: один акустичний клас |
@@ -43,6 +44,7 @@
 | [CHINESE-TUNING.md](CHINESE-TUNING.md) | **китайська музична математика: 三分損益, 十二律, 新法密率 1584** |
 | [WORLD-TUNING.md](WORLD-TUNING.md) | **макам, макам і гамелан: теорія проти вимірювань** |
 | [PERSIAN-TUNING.md](PERSIAN-TUNING.md) | **перський dastgah: вісім вимірювань одного інтервалу** |
+| [JAPANESE-TUNING.md](JAPANESE-TUNING.md) | **японське кото: десять настроїв, піфагорійський півтон** |
 | [INDIAN_BANSURI_HYBRID_RESEARCH.md](INDIAN_BANSURI_HYBRID_RESEARCH.md) | гібрид бансурі й тростини |
 | [INTERVAL_COMPARISON.md](INTERVAL_COMPARISON.md) · [CHORD_HARMONICS.md](CHORD_HARMONICS.md) | інтервали й обертони акорду |
 | [SCALE-STEPS.md](SCALE-STEPS.md) | кроки звукоряду |
@@ -100,7 +102,7 @@
 | [research/ATLAS-A-MATHEMATICS.md](research/ATLAS-A-MATHEMATICS.md) | напрям A — математичні основи відношень, границі, коми, темперації |
 | [research/ATLAS-B-INDIA.md](research/ATLAS-B-INDIA.md) | напрям B — індійські śruti, svara, Sa та rāga |
 | [research/ATLAS-C-CHINA.md](research/ATLAS-C-CHINA.md) | напрям C — китайська музична математика |
-| [research/CHINA-09-RAO-1987-CHU-BELLS.md](research/CHINA-09-RAO-1987-CHU-BELLS.md) | напрям C/E — 13 дзвонів Чу: фізичні пари sui–gu, Table 7 та межі статистик Zeng |
+| [research/CHINA-09-RAO-1987-CHU-BELLS.md](research/CHINA-09-RAO-1987-CHU-BELLS.md) | напрям C/E — окремі вимірювання 13 дзвонів Чу та звірка пар sui–gu |
 | [research/ATLAS-D-WORLD.md](research/ATLAS-D-WORLD.md) | напрям D — світові музичні традиції та локальні кейси |
 | [research/ATLAS-D-ANDES-TANBUR-ADDENDUM.md](research/ATLAS-D-ANDES-TANBUR-ADDENDUM.md) | напрям D — виміри Nasca antaras, парні siku ira–arka та гармоніки/ладки центральноазійського tanbûr |
 | [research/ATLAS-E-ACOUSTICS-DATA.md](research/ATLAS-E-ACOUSTICS-DATA.md) | напрям E — акустика, вимірювання та модель даних |
@@ -117,6 +119,7 @@
 | [research/ATLAS-PHASE-2-PLAN.md](research/ATLAS-PHASE-2-PLAN.md) | актуальний план етапу 2 зі статусом джерельних PR, пріоритетами та критеріями прийняття |
 | [research/ATLAS-VERIFICATION-NOTES.md](research/ATLAS-VERIFICATION-NOTES.md) | атлас: деталі перевірки й скрипти до напрямів A, C, D |
 | [research/ATLAS-CARD-V2-ADR.md](research/ATLAS-CARD-V2-ADR.md) | пропозиція схеми AtlasCard v2 після аудиту реальних CSV і трьох контрольних кейсів |
+| [research/ATLAS-E-CSV-MIGRATION-PREVIEW.md](research/ATLAS-E-CSV-MIGRATION-PREVIEW.md) | напрям E — read-only аудит двох CSV, числова узгодженість і межі майбутньої міграції |
 | [research/BANSURI-SA-CONVENTION.md](research/BANSURI-SA-CONVENTION.md) | бансурі: де насправді Sa і чому це плутає аплікатуру |
 | [research/ATLAS-CARDS.md](research/ATLAS-CARDS.md) | атлас: перший корпус карток — п'ять систем із перевіркою |
 | [research/THUMB-HOLES-RESEARCH.md](research/THUMB-HOLES-RESEARCH.md) | задні отвори: зібрана підстава |
