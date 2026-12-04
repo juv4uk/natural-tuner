@@ -1856,7 +1856,7 @@ function tick() {
         spectrogramHistory.push(spectrum);
         drawSpectrogram(spectrogramCanvas, spectrogramHistory);
         spectrogramStatus.textContent =
-          'Час → праворуч · логарифмічна частота 65–2 000 Hz · рівень dBFS · кадрів: ' +
+          'Час → праворуч · логарифмічна частота 65–2 000 Hz · рівень відносно піку кадру · кадрів: ' +
           String(spectrogramHistory.size);
       }
     }
