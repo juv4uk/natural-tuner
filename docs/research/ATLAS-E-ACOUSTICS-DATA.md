@@ -145,7 +145,7 @@ c=1200\log_2\left(\frac{f_m}{f_t}\right).
 - University of New South Wales, Music Acoustics, матеріали про end correction: https://newt.phys.unsw.edu.au/jw/flutes.v.clarinets.html — відмінність геометричної та акустичної довжини.
 - R. Plomp and W. J. M. Levelt, “Tonal Consonance and Critical Bandwidth,” *JASA* 38, 1965, pp. 548–560. https://doi.org/10.1121/1.1909741 — roughness і критична смуга.
 - William A. Sethares, “Local consonance and the relationship between timbre and scale,” *JASA* 94, 1993, p. 1218. https://doi.org/10.1121/1.408175 — залежність локальної консонантності від спектра/тембру.
-- “Timbral effects on consonance disentangle psychoacoustic mechanisms and suggest perceptual origins for musical scales,” *Nature Communications*, 2024: https://www.nature.com/articles/s41467-024-48095-6 — роль тембру в людських оцінках; не доказ універсальності будь-якої шкали.
+- “Timbral effects on consonance disentangle psychoacoustic mechanisms and suggest perceptual origins for musical scales,” *Nature Communications*, 2024: https://www.nature.com/articles/s41467-024-45812-z — роль тембру в людських оцінках; не доказ універсальності будь-якої шкали.
 - Natural Tuner: [LIVE_AUDIO_VISUALIZATIONS.md](../LIVE_AUDIO_VISUALIZATIONS.md), [AIR_COLUMN_MEASUREMENT.md](../AIR_COLUMN_MEASUREMENT.md), [ATLAS_DATA_MODEL.md](../ATLAS_DATA_MODEL.md).
 
 ## 10. Відкриті питання
