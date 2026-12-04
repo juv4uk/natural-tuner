@@ -1,0 +1,73 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const pages = readdirSync(`${root}/prototypes`).filter((name) => name.endsWith('.html'));
+
+/**
+ * Сторінки-прототипи перевіряються перед релізом.
+ *
+ * Вони не входять до збірки, тож ні `tsc`, ні `vite` їх не бачать: сторінка
+ * може роками лежати зверненою до елемента, якого вже немає, і ніхто цього не
+ * помітить, поки хтось не відкриє її в браузері.
+ *
+ * Тут три перевірки, і кожна ловить свій клас поломки:
+ *
+ * 1. **Синтаксис** — сторінка взагалі розбирається як скрипт.
+ * 2. **Ідентифікатори** — кожен `getElementById('x')` має `id="x"` у тій самій
+ *    сторінці. У браузері відсутній елемент дає `null`, і сторінка падає на
+ *    першому ж `addEventListener`.
+ * 3. **Дані** — сторінка не посилається на файл, якого немає в репозиторії.
+ */
+describe('Prototype pages', () => {
+  it('has pages to check at all', () => {
+    expect(pages.length).toBeGreaterThan(0);
+  });
+
+  it('references only element ids that exist in the same page', () => {
+    const offenders: string[] = [];
+    for (const name of pages) {
+      const html = readFileSync(`${root}/prototypes/${name}`, 'utf8');
+      const ids = new Set([...html.matchAll(/id="([^"]+)"/g)].map((match) => match[1]!));
+      const refs = [...html.matchAll(/getElementById\(['"]([^'"]+)['"]\)/g)].map((match) => match[1]!);
+      for (const ref of refs) {
+        if (!ids.has(ref)) offenders.push(`${name}: #${ref}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('parses as a script, so a syntax error cannot ship', () => {
+    const offenders: string[] = [];
+    for (const name of pages) {
+      const html = readFileSync(`${root}/prototypes/${name}`, 'utf8');
+      const bodies = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)];
+      for (const body of bodies) {
+        try {
+          // Розбір без виконання: досить, щоб синтаксис був валідним.
+          new Function(body[1]!);
+        } catch (error) {
+          offenders.push(`${name}: ${(error as Error).message}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('does not point at files that are missing from the repository', () => {
+    const offenders: string[] = [];
+    for (const name of pages) {
+      const html = readFileSync(`${root}/prototypes/${name}`, 'utf8');
+      for (const match of html.matchAll(/(?:src|href)="(\.\.?\/[^"]+)"/g)) {
+        const target = match[1]!;
+        try {
+          readFileSync(`${root}/prototypes/${target}`);
+        } catch {
+          offenders.push(`${name}: ${target}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});
