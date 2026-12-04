@@ -132,10 +132,11 @@
 | [ATLAS-C-CHINA.md](research/ATLAS-C-CHINA.md) | Детальний звіт про 十二律, 三分損益, 五聲, 旋宮, Чжу Цзайюй та інструменти |
 | [CHINESE_MUSIC_MATHEMATICS.md](research/CHINESE_MUSIC_MATHEMATICS.md) | Пояснювальний огляд китайської музичної математики |
 | [ATLAS-C-CHINESE-PITCH-MATHEMATICS.md](research/ATLAS-C-CHINESE-PITCH-MATHEMATICS.md) | Точна таблиця 12 люй, 3-limit та тринадцята генерація; PR #355 |
-| [ATLAS-D-WORLD.md](research/ATLAS-D-WORLD.md) | Робочий порівняльний огляд дев'яти традицій; ще не завершений корпус D |
+| [WORLD-TUNING.md](WORLD-TUNING.md) | Перші три вимірювально-теоретичні кейси D: арабський maqām (17 ступенів), турецький makam (53-комова сітка vs практика), яванський gamelan (ансамблеві виміри) |
 | [ATLAS-D-ANDES-TANBUR-ADDENDUM.md](research/ATLAS-D-ANDES-TANBUR-ADDENDUM.md) | Окремі кейси Nasca antaras, парних siku та tanbûr |
 | [GLOBAL_TRADITIONS_SURVEY.md](research/GLOBAL_TRADITIONS_SURVEY.md) | Широкий географічний огляд систем і дослідницьких прогалин |
-| [WORLD_TUNING_CASE_STUDIES.md](research/WORLD_TUNING_CASE_STUDIES.md) | Поглиблені кейси maqām, makam, dastgāh, gamelan та інших практик |
+| [ATLAS-D-WORLD.md](research/ATLAS-D-WORLD.md) | Попередній широкий огляд дев'яти традицій; джерельний корпус іще не повний |
+| [WORLD_TUNING_CASE_STUDIES.md](research/WORLD_TUNING_CASE_STUDIES.md) | Попередні кейси maqām, makam, dastgāh, gamelan та інших практик |
 | [ATLAS-E-ACOUSTICS-DATA.md](research/ATLAS-E-ACOUSTICS-DATA.md) | Детальний звіт про f₀, часткові, биття, вимірювання та модель даних |
 | [ACOUSTICS_AND_DATA_ARCHITECTURE.md](research/ACOUSTICS_AND_DATA_ARCHITECTURE.md) | Акустичні вимоги, межі runtime-моделі й вплив спектра/інструмента на дані |
 | [ACOUSTICS_AND_DATA_MODEL.md](research/ACOUSTICS_AND_DATA_MODEL.md) | Протокол запису, вимірювальної сесії, похибки й походження спостережень |
