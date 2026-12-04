@@ -16,9 +16,9 @@ Natural Tuner досліджує числа, їхні властивості т�
 | Потік | Предмет | Стан першого циклу | Основний документ |
 |---|---|---|---|
 | A | Математика відношень і темперацій | Первинна математична карта сформована | [MATHEMATICAL_FOUNDATIONS.md](MATHEMATICAL_FOUNDATIONS.md) · [MATHEMATICAL_MUSIC_RELATIONS.md](MATHEMATICAL_MUSIC_RELATIONS.md) |
-| B | Індійська музика та śruti | Значна робота вже є в основних docs; потрібне продовження з фокусом на практичні контексти | [SHRUTI-22-REFERENCE.md](../SHRUTI-22-REFERENCE.md), [INDIAN_SHRUTI.md](../INDIAN_SHRUTI.md) |
+| B | Індійська музика та śruti | Аудит наявного корпусу; наступний крок — перевірка першоджерел і окремий Carnatic корпус | [INDIAN_SYSTEMS_AUDIT.md](INDIAN_SYSTEMS_AUDIT.md) · [SHRUTI-22-REFERENCE.md](../SHRUTI-22-REFERENCE.md) |
 | C | Китайська музична математика | Початковий огляд 12 люй, sanfen sunyi, wusheng та Чжу Цзайюя | [CHINESE_MUSIC_MATHEMATICS.md](CHINESE_MUSIC_MATHEMATICS.md) |
-| D | Інші музичні традиції | Порівняльна карта maqām, makam, gamelan, африканських та японських кейсів | [GLOBAL_TRADITIONS_SURVEY.md](GLOBAL_TRADITIONS_SURVEY.md) |
+| D | Інші музичні традиції | Порівняльна карта + окремі кейси; прогалини явно позначені | [GLOBAL_TRADITIONS_SURVEY.md](GLOBAL_TRADITIONS_SURVEY.md) · [WORLD_TUNING_CASE_STUDIES.md](WORLD_TUNING_CASE_STUDIES.md) |
 | E | Акустика та модель даних | Перший опис вимог до спостережень і майбутньої архітектури | [ACOUSTICS_AND_DATA_ARCHITECTURE.md](ACOUSTICS_AND_DATA_ARCHITECTURE.md) |
 
 Це розподіл дослідницьких потоків, а не твердження, що в системі існують п'ять автономних віддалених агентів. Результати цього циклу підготовлені як узгоджений огляд.
