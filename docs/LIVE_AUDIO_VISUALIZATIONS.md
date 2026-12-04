@@ -25,3 +25,12 @@ This is a live visual aid, not a calibrated sound-level meter or a replacement f
 The circular phase-locked modes depend on a confident tracked fundamental; they do not fall back
 to A4=440 Hz or to the selected tuning target. Browser fake-microphone checks are not physical
 microphone acceptance, and mobile frame-rate/latency still need measurement on devices.
+
+## Automated evidence
+
+The dedicated `Live audio visualizations` workflow runs two complementary checks:
+
+- `scripts/live-audio-visualizations-smoke.mjs` drives the existing capture path with Chromium's fake microphone, checks the three oscillogram modes, visible spectrogram history, responsive layouts and Stop/reset behaviour.
+- `npm run spectrogram:smoke` feeds synthetic 440/880 Hz spectra through the canonical `computeSpectrum → pushSpectrum → renderSpectrogram` path and writes a PNG proof alongside the browser screenshots.
+
+Both checks are deterministic CI evidence. They are not a substitute for a physical instrument, desktop microphone or Android handset acceptance.
