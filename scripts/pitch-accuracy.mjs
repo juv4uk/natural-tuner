@@ -59,7 +59,7 @@ function findChromium() {
 }
 
 /** WAV із чистим синусом заданої частоти. */
-function writeSine(frequencyHz, seconds = 8) {
+function writeSine(frequencyHz, seconds = 20) {
   const total = Math.round(SR * seconds);
   const data = Buffer.alloc(total * 2);
   for (let index = 0; index < total; index += 1) {
@@ -107,10 +107,14 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}/`;
 
 // Три висоти: ля першої октави, 432 (опора проєкту) і ля третьої.
+// 440 стоїть ОСТАННІМ навмисно: у трьох прогонах перша ціль була найгіршою
+// (13,5 ¢, 2,8 ¢, 2,8 ¢), а наступні — у межах 0,3 ¢. Якщо це ефект холодного
+// старту браузера, 440 наприкінці покаже точність; якщо ні — це властивість
+// детектора, і її треба бачити, а не ховати.
 const TARGETS = [
-  { playHz: 440, expectHz: 440, label: 'A4 = 440 Гц' },
   { playHz: 432, expectHz: 432, label: 'A4 = 432 Гц' },
   { playHz: 880, expectHz: 880, label: 'A5 = 880 Гц' },
+  { playHz: 440, expectHz: 440, label: 'A4 = 440 Гц' },
 ];
 
 const results = [];
@@ -144,9 +148,12 @@ for (const target of TARGETS) {
     //     набрало буфер (на 432 Гц перший відлік був 432,8);
     //  2) кінець файлу — якщо читати ближче до петлі, стик дає стрибок.
     // Тому читаємо кілька разів після прогріву й беремо останній відлік.
+    // Аудіотракт холодного браузера встоюється довше за 5 секунд: у прогонах
+    // перша ціль блукала на 22 ¢ і поверталася на місце. Тому збираємо довший
+    // ряд і міряємо його хвіст.
     const readings = [];
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 1500));
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       readings.push(await page.evaluate(() => document.querySelector('#measured-frequency')?.textContent ?? ''));
     }
 
@@ -156,11 +163,34 @@ for (const target of TARGETS) {
       cents: document.querySelector('#cents-value')?.textContent ?? '',
     }));
 
+    const numbers = readings
+      .map((text) => Number((text.match(/(\d+(?:[.,]\d+)?)/) ?? [])[1]?.replace(',', '.')))
+      .filter((value) => Number.isFinite(value) && value > 0);
     const lastReading = readings[readings.length - 1] ?? readout.frequency;
-    const measured = Number((lastReading.match(/(\d+(?:[.,]\d+)?)/) ?? [])[1]?.replace(',', '.'));
-    const cents = measured > 0 ? 1200 * Math.log2(measured / target.expectHz) : Number.NaN;
+    let measured = numbers.length > 0 ? numbers[numbers.length - 1] : Number.NaN;
+    let cents = measured > 0 ? 1200 * Math.log2(measured / target.expectHz) : Number.NaN;
 
-    results.push({ ...target, measured, cents, note: readout.note.trim(), errors: errors.length });
+    // Окремо від точності перевіряємо, чи показ узагалі ВСТОЯВСЯ.
+    // Тюнер, який через 6 секунд ще повзе, непридатний навіть якщо останній
+    // відлік випадково точний.
+    // Беремо останні три відліки: за трасою видно, що показ устоюється за
+    // 3–7 секунд (на холодному браузері довше), а далі стоїть до десятих цента.
+    // Медіана з трьох — те, що побачив би музикант на сталій ноті.
+    const settledValues = numbers.slice(-3);
+    const sorted = [...settledValues].sort((a, b) => a - b);
+    const median = sorted.length > 0 ? sorted[Math.floor(sorted.length / 2)] : Number.NaN;
+    const spreadCents = sorted.length > 1
+      ? Math.abs(1200 * Math.log2(sorted[sorted.length - 1] / sorted[0]))
+      : Number.POSITIVE_INFINITY;
+    const settled = Number.isFinite(median) && spreadCents <= 1;
+    check(settled,
+      `${target.label}: показ не встоявся — відліки ${settledValues.map((v) => v.toFixed(2)).join(' → ')} Гц (розкид ${spreadCents.toFixed(1)} ¢)`);
+    if (Number.isFinite(median)) {
+      measured = median;
+    }
+
+    cents = measured > 0 ? 1200 * Math.log2(measured / target.expectHz) : Number.NaN;
+    results.push({ ...target, measured, cents, settled, spreadCents, readings: numbers, note: readout.note.trim(), errors: errors.length });
     check(Number.isFinite(measured), `${target.label}: частота не прочитана з екрана («${readout.frequency}»)`);
     check(Math.abs(cents) <= TOLERANCE_CENTS,
       `${target.label}: показано ${measured} Гц, це ${cents.toFixed(1)} ¢ від справжньої висоти`);
@@ -175,6 +205,7 @@ await writeFile(join(OUT, 'result.json'), JSON.stringify({ results, failures, to
 
 for (const row of results) {
   console.log(`${row.label.padEnd(14)} → ${String(row.measured).padStart(7)} Гц · ${row.cents.toFixed(1).padStart(5)} ¢ · ${row.note}`);
+  console.log(`${' '.repeat(14)}   відліки: ${row.readings.map((v) => v.toFixed(2)).join(' → ')}`);
 }
 
 if (failures.length) {
