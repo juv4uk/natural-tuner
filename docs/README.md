@@ -22,7 +22,6 @@
 | [MEASURED-TUNINGS.md](MEASURED-TUNINGS.md) | виміряні строї: де спільна структура ламається |
 | [OCTAVE-STRETCH.md](OCTAVE-STRETCH.md) | чому октава гамелану розтягнута: перевірка гіпотези |
 | [MAQAM-INTONATION.md](MAQAM-INTONATION.md) | маками: дві теорії розходяться сильніше за практику |
-| [THEORY-VS-PRACTICE.md](THEORY-VS-PRACTICE.md) | чи розходяться теорії сильніше за практику: перевірка на трьох випадках |
 | [ERIK-THE-FLUTEMAKER.md](ERIK-THE-FLUTEMAKER.md) | корпус Еріка: аплікатура бансурі плюс саксофонний мундштук |
 | [BANSAX.md](BANSAX.md) · [BANSAX_RESEARCH.md](BANSAX_RESEARCH.md) | конструкція й дослідження бансакса |
 | [CHALUMEAU.md](CHALUMEAU.md) | шалюмо, зафун і бансакс: один акустичний клас |
@@ -44,7 +43,7 @@
 | [INDIAN-TUNING.md](INDIAN-TUNING.md) | індійське настроювання |
 | [CHINESE-TUNING.md](CHINESE-TUNING.md) | **китайська музична математика: 三分損益, 十二律, 新法密率 1584** |
 | [WORLD-TUNING.md](WORLD-TUNING.md) | **макам, макам і гамелан: теорія проти вимірювань** |
-| [PERSIAN-TUNING.md](PERSIAN-TUNING.md) | **перський dastgah: вісім вимірювань одного інтервалу** |
+| [PERSIAN-TUNING.md](PERSIAN-TUNING.md) | **перський dastgah: вісім різнорідних оцінок нейтральної секунди** |
 | [JAPANESE-TUNING.md](JAPANESE-TUNING.md) | **японське кото: десять настроїв, піфагорійський півтон** |
 | [INDIAN_BANSURI_HYBRID_RESEARCH.md](INDIAN_BANSURI_HYBRID_RESEARCH.md) | гібрид бансурі й тростини |
 | [INTERVAL_COMPARISON.md](INTERVAL_COMPARISON.md) · [CHORD_HARMONICS.md](CHORD_HARMONICS.md) | інтервали й обертони акорду |
@@ -103,7 +102,6 @@
 | [research/ATLAS-A-MATHEMATICS.md](research/ATLAS-A-MATHEMATICS.md) | напрям A — математичні основи відношень, границі, коми, темперації |
 | [research/ATLAS-B-INDIA.md](research/ATLAS-B-INDIA.md) | напрям B — індійські śruti, svara, Sa та rāga |
 | [research/ATLAS-C-CHINA.md](research/ATLAS-C-CHINA.md) | напрям C — китайська музична математика |
-| [research/CHINA-09-RAO-1987-CHU-BELLS.md](research/CHINA-09-RAO-1987-CHU-BELLS.md) | напрям C/E — окремі вимірювання 13 дзвонів Чу та звірка пар sui–gu |
 | [research/ATLAS-D-WORLD.md](research/ATLAS-D-WORLD.md) | напрям D — світові музичні традиції та локальні кейси |
 | [research/ATLAS-D-ANDES-TANBUR-ADDENDUM.md](research/ATLAS-D-ANDES-TANBUR-ADDENDUM.md) | напрям D — виміри Nasca antaras, парні siku ira–arka та гармоніки/ладки центральноазійського tanbûr |
 | [research/ATLAS-E-ACOUSTICS-DATA.md](research/ATLAS-E-ACOUSTICS-DATA.md) | напрям E — акустика, вимірювання та модель даних |
