@@ -20,3 +20,6 @@ coverage/
 
 # Written by scripts/pitch-accuracy.mjs
 .pitch-accuracy/
+
+# Written by scripts/offline-smoke.mjs
+.offline-smoke/
