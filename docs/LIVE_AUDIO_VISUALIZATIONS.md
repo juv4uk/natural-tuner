@@ -15,7 +15,7 @@ DC removal and peak normalisation are display-only operations used to make shape
 
 ## Spectrogram
 
-The waterfall removes the PCM frame mean before the existing Hann-window FFT, so a constant DC offset is not mistaken for low-frequency content. Its horizontal axis is time (newest at the right); its vertical axis is logarithmic frequency from 65 to 2,000 Hz. Colour represents signal level in dBFS, with a -100 dBFS display floor. The history is bounded to 144 frames; it is cleared when microphone analysis is reset.
+The capture loop removes the PCM frame mean before its existing Hann-window FFT. That one `Spectrum` frame is shared by the Harmonics table and the canonical `src/core/spectrogram.ts` buffer and renderer; the live UI does not run a second FFT or maintain a second history. The horizontal axis is time (newest at the right); the vertical axis is logarithmic frequency from 65 to 2,000 Hz. Colour represents level relative to the strongest in-range bin in each frame (0 dB at that peak), not absolute dBFS or dB SPL. The history is bounded to 144 frames and is cleared when microphone analysis is reset.
 
 The existing **Harmonics** table remains a separate per-frame partial analysis. A spectrogram is a time-frequency history, not another harmonic peak table.
 
