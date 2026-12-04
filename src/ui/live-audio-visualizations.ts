@@ -14,7 +14,7 @@ import {
   removeDc,
   type Point,
   type Sample,
-} from '../prototypes/circular-waveform';
+} from '../core/circular-waveform';
 
 export type OscillogramMode = 'polar' | 'phase-locked' | 'portrait';
 
