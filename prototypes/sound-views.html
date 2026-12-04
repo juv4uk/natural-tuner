@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Три подання звуку — графік, осцилограма, спектрограма</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1418; --panel:#16222b; --line:#24333d; --text:#e8eef2; --muted:#8fa3b0; --accent:#5eead4; --warn:#f0a35e; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, sans-serif; }
+  h1 { font-size:1.05rem; margin:0 0 4px; }
+  .lede { color:var(--muted); font-size:.82rem; margin:0 0 14px; max-width:60ch; }
+  .wrap { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-start; }
+  canvas { width:min(92vw,520px); height:auto; aspect-ratio:1; background:#0a1015; border:1px solid var(--line); border-radius:14px; }
+  .panel { display:grid; gap:10px; min-width:0; flex:1 1 220px; }
+  label { display:grid; gap:4px; color:var(--muted); font-size:.78rem; }
+  /* A <select> refuses to shrink below its longest option unless told otherwise, and one
+     long option label was enough to push the whole page 22 px wider than a 320 px phone. */
+  select, button { min-height:38px; width:100%; min-width:0; max-width:100%; padding:0 10px; border-radius:10px; border:1px solid var(--line); background:#101a22; color:var(--text); font:inherit; }
+  button { cursor:pointer; }
+  button[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .row > button { flex:1 1 120px; width:auto; }
+  .readout { font-variant-numeric:tabular-nums; color:var(--muted); font-size:.78rem; display:grid; gap:2px; }
+  .readout b { color:var(--text); font-weight:600; }
+  .note { color:var(--muted); font-size:.72rem; }
+  /* On a 320 px phone the canvas plus a 220 px panel do not fit; the panel must be
+     allowed to shrink, otherwise the page scrolls sideways and the dial is cut off. */
+  @media (max-width: 380px) {
+    body { padding:10px; }
+    .wrap { gap:10px; }
+    canvas { width:100%; }
+    .panel { flex-basis:100%; }
+  }
+</style>
+<style>
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 14px; }
+  .tabs button { flex:0 1 auto; width:auto; min-width:150px; }
+  .tabs button[aria-selected="true"] { border-color:var(--accent); color:var(--accent); }
+  [role="tabpanel"][hidden] { display:none; }
+  .wide { width:min(94vw,760px); aspect-ratio:2/1; }
+</style>
+</head>
+<body>
+<p id="reduced-note" class="note" hidden>Увімкнено зменшення руху: показ оновлюється рідше, щоб не блимати.</p>
+<h1>Три подання одного звуку</h1>
+<p class="lede">Графік відповідає «де я і чи тримаю». Осцилограма — «яка форма одного періоду». Спектрограма — «які гармоніки й чи вони рухаються». Три різні питання, і жодне подання не замінює інших.</p>
+
+<div class="tabs" role="tablist">
+  <button role="tab" id="tab-history" aria-controls="panel-history" aria-selected="true">Графік висоти</button>
+  <button role="tab" id="tab-oscillogram" aria-controls="panel-oscillogram" aria-selected="false">Осцилограма</button>
+  <button role="tab" id="tab-spectrogram" aria-controls="panel-spectrogram" aria-selected="false">Спектрограма</button>
+</div>
+
+<section id="panel-history" role="tabpanel" aria-labelledby="tab-history">
+  <div class="wrap">
+    <canvas id="history-canvas" width="520" height="520"></canvas>
+    <div class="panel">
+      <label>Сигнал
+        <select id="history-signal">
+          <option value="stable">стабільна нота</option>
+          <option value="sharp">нота +30 центів</option>
+          <option value="drift">повільне сповзання</option>
+          <option value="vibrato">вібрато 5 Гц, 30 центів</option>
+          <option value="glissando">глісандо</option>
+          <option value="pause">пауза</option>
+        </select>
+      </label>
+      <div class="readout">
+        <span>відхилення: <b id="history-cents">—</b></span>
+        <span>у строю за останні 3 с: <b id="history-hold">—</b></span>
+      </div>
+      <p class="note">Точка рухається по колу: кут — висота відносно цілі, радіус — свіжість виміру. Стара історія тьмяніє й зникає, а не тягнеться лінією через паузу.</p>
+    </div>
+  </div>
+</section>
+
+<section id="panel-oscillogram" role="tabpanel" aria-labelledby="tab-oscillogram" hidden>
+  <div class="wrap">
+    <canvas id="osc-canvas" width="520" height="520"></canvas>
+    <div class="panel">
+      <label>Режим
+        <select id="osc-mode">
+          <option value="locked">замкнений на фазу</option>
+          <option value="portrait">фазовий портрет</option>
+          <option value="polar">полярна хвиля</option>
+        </select>
+      </label>
+      <label>Сигнал
+        <select id="osc-signal">
+          <option value="sine">чистий синус</option>
+          <option value="rich">багатий обертонами</option>
+          <option value="vibrato">вібрато</option>
+          <option value="octave">стрибок на октаву</option>
+          <option value="noise">шум</option>
+          <option value="pause">пауза</option>
+        </select>
+      </label>
+      <div class="readout">
+        <span>рух сліду: <b id="osc-motion">—</b></span>
+        <span>розкид радіуса: <b id="osc-spread">—</b></span>
+        <span>основна: <b id="osc-f0">—</b></span>
+      </div>
+      <p class="note">Октаву тут не видно: усі режими нормалізовані на період, тому 440 і 880 Гц дають однакову форму. Висоту показує графік, не це.</p>
+    </div>
+  </div>
+</section>
+
+<section id="panel-spectrogram" role="tabpanel" aria-labelledby="tab-spectrogram" hidden>
+  <div class="wrap">
+    <canvas id="spec-canvas" class="wide" width="760" height="380"></canvas>
+    <div class="panel">
+      <label>Сигнал
+        <select id="spec-signal">
+          <option value="sine">чистий синус 220 Гц</option>
+          <option value="rich">багатий обертонами</option>
+          <option value="vibrato">вібрато</option>
+          <option value="glissando">глісандо</option>
+          <option value="noise">шум</option>
+          <option value="pause">пауза</option>
+        </select>
+      </label>
+      <div class="readout">
+        <span>найсильніші гармоніки: <b id="spec-peaks">—</b></span>
+        <span>кадрів: <b id="spec-frames">—</b></span>
+      </div>
+      <p class="note">Низ — зліва, частота — вгору, яскравість — гучність у дБ. Смуги, що згинаються разом, це вібрато; смуга, що стоїть, але яскравіша зверху, це багатий тембр.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let frameDivisor = reducedMotion.matches ? 6 : 1;
+document.getElementById('reduced-note').hidden = !reducedMotion.matches;
+reducedMotion.addEventListener('change', (event) => {
+  frameDivisor = event.matches ? 6 : 1;
+  document.getElementById('reduced-note').hidden = !event.matches;
+});
+
+const RATE = 44100;
+const TAU = Math.PI * 2;
+const state = { tab: 'history', frame: 0 };
+
+// ---------- signals ----------
+// One generator for all three views, so the same note means the same sound everywhere.
+function centsAt(signal, t) {
+  switch (signal) {
+    case 'sharp': return 30;
+    case 'drift': return (t % 6) * 10;
+    case 'vibrato': return 30 * Math.sin(TAU * 5 * t);
+    case 'glissando': return -50 + ((t % 6) / 6) * 100;
+    case 'octave': return (t % 2) < 1 ? 0 : 1200;
+    default: return 0;
+  }
+}
+function harmonicsOf(signal) {
+  if (signal === 'rich') return [1, 0.85, 0.7, 0.55, 0.42, 0.3];
+  if (signal === 'vibrato') return [1, 0.4, 0.25, 0.15];
+  if (signal === 'glissando') return [1, 0.5, 0.3, 0.2];
+  if (signal === 'noise') return [1, 0.6, 0.4];
+  if (signal === 'octave') return [1, 0.5, 0.35];
+  return [1];
+}
+function sampleAt(signal, t, baseHz = 220) {
+  if (signal === 'pause') return 0;
+  const frequency = baseHz * Math.pow(2, centsAt(signal, t) / 1200);
+  const harmonics = harmonicsOf(signal);
+  const norm = harmonics.reduce((a, b) => a + b, 0) || 1;
+  let value = 0;
+  harmonics.forEach((weight, order) => {
+    value += weight * Math.sin(TAU * frequency * (order + 1) * t);
+  });
+  value /= norm;
+  if (signal === 'noise') value = value * 0.6 + (Math.random() * 2 - 1) * 0.4;
+  return value * 0.6;
+}
+
+// ---------- tab switching ----------
+const tabs = [
+  ['tab-history', 'panel-history', 'history'],
+  ['tab-oscillogram', 'panel-oscillogram', 'oscillogram'],
+  ['tab-spectrogram', 'panel-spectrogram', 'spectrogram'],
+];
+for (const [tabId, panelId, name] of tabs) {
+  document.getElementById(tabId).addEventListener('click', () => {
+    state.tab = name;
+    for (const [otherTab, otherPanel, otherName] of tabs) {
+      document.getElementById(otherTab).setAttribute('aria-selected', String(otherName === name));
+      document.getElementById(otherPanel).hidden = otherName !== name;
+    }
+  });
+}
+
+// ---------- pitch history: angle = deviation, radius = freshness ----------
+const historyCanvas = document.getElementById('history-canvas');
+const historyCtx = historyCanvas.getContext('2d');
+const trail = [];
+const HISTORY_WINDOW_MS = 3000;
+
+function drawHistory(now) {
+  const w = historyCanvas.width, h = historyCanvas.height;
+  const cx = w / 2, cy = h / 2, outer = Math.min(w, h) * 0.44;
+  historyCtx.clearRect(0, 0, w, h);
+
+  historyCtx.strokeStyle = 'rgba(94,234,212,0.25)';
+  historyCtx.lineWidth = 1;
+  for (const radius of [outer, outer * 0.62, outer * 0.3]) {
+    historyCtx.beginPath();
+    historyCtx.arc(cx, cy, radius, 0, TAU);
+    historyCtx.stroke();
+  }
+
+  const signal = document.getElementById('history-signal').value;
+  const cents = centsAt(signal, now / 1000);
+  const present = signal !== 'pause';
+  if (present) trail.push({ cents, at: now });
+  while (trail.length > 0 && now - trail[0].at > HISTORY_WINDOW_MS) trail.shift();
+
+  for (const point of trail) {
+    const age = (now - point.at) / HISTORY_WINDOW_MS;
+    const angle = (point.cents / 50) * (Math.PI / 4) - Math.PI / 2;
+    const radius = outer * (0.3 + 0.7 * (1 - age));
+    historyCtx.fillStyle = `rgba(94,234,212,${(1 - age) * 0.9})`;
+    historyCtx.beginPath();
+    historyCtx.arc(cx + radius * Math.cos(angle), cy + radius * Math.sin(angle), 2.5, 0, TAU);
+    historyCtx.fill();
+  }
+
+  document.getElementById('history-cents').textContent = present ? `${cents.toFixed(0)} ¢` : 'немає сигналу';
+  const inTune = trail.filter((point) => Math.abs(point.cents) <= 12).length;
+  document.getElementById('history-hold').textContent =
+    trail.length === 0 ? '—' : `${Math.round((inTune / trail.length) * 100)} %`;
+}
+
+// ---------- oscillogram ----------
+const oscCanvas = document.getElementById('osc-canvas');
+const oscCtx = oscCanvas.getContext('2d');
+let lastTrace = null;
+
+function buildTrace(mode, signal, t0, count) {
+  const points = [];
+  const baseHz = 220;
+  const period = 1 / baseHz;
+  for (let index = 0; index < count; index += 1) {
+    const fraction = index / count;
+    if (mode === 'portrait') {
+      const t = t0 + fraction * period;
+      const value = sampleAt(signal, t, baseHz);
+      const earlier = sampleAt(signal, t - period / 4, baseHz);
+      points.push([value, earlier]);
+    } else if (mode === 'locked') {
+      const t = t0 + fraction * period;
+      // The angle comes from ABSOLUTE phase, not from the sample index. Locked to the
+      // index the picture rotates by itself — a perfectly steady note would look like it
+      // is drifting, which is the one thing this mode exists to rule out.
+      const cycles = (t * baseHz) % 1;
+      const angle = cycles * TAU - Math.PI / 2;
+      const value = sampleAt(signal, t, baseHz);
+      points.push([Math.cos(angle) * (0.55 + value * 0.45), Math.sin(angle) * (0.55 + value * 0.45)]);
+    } else {
+      const t = t0 + fraction * 0.02;
+      const angle = fraction * TAU - Math.PI / 2;
+      const value = sampleAt(signal, t, baseHz);
+      points.push([Math.cos(angle) * (0.55 + value * 0.45), Math.sin(angle) * (0.55 + value * 0.45)]);
+    }
+  }
+  return points;
+}
+
+function radiusSpread(points) {
+  if (points.length === 0) return 0;
+  let min = Infinity, max = -Infinity;
+  for (const [x, y] of points) {
+    const r = Math.hypot(x, y);
+    if (r < min) min = r;
+    if (r > max) max = r;
+  }
+  return max - min;
+}
+
+function traceDistance(a, b) {
+  if (!a || !b || a.length === 0 || b.length === 0) return 0;
+  // Nearest-neighbour is quadratic: 480 points both ways is 230 000 distances per frame,
+  // which alone drops the view to 26 fps. Every fourth point says the same thing.
+  const stride = 4;
+  const sample = (points) => points.filter((_, index) => index % stride === 0);
+  const from = sample(a), to = sample(b);
+  const nearest = (from, to) => {
+    let total = 0;
+    for (const [x, y] of from) {
+      let best = Infinity;
+      for (const [x2, y2] of to) {
+        const d = Math.hypot(x - x2, y - y2);
+        if (d < best) best = d;
+      }
+      total += best;
+    }
+    return total / from.length;
+  };
+  return (nearest(from, to) + nearest(to, from)) / 2;
+}
+
+function drawOscillogram(now) {
+  const w = oscCanvas.width, h = oscCanvas.height;
+  const cx = w / 2, cy = h / 2, scale = Math.min(w, h) * 0.42;
+  oscCtx.clearRect(0, 0, w, h);
+
+  oscCtx.strokeStyle = 'rgba(94,234,212,0.2)';
+  oscCtx.beginPath();
+  oscCtx.arc(cx, cy, scale, 0, TAU);
+  oscCtx.stroke();
+
+  const mode = document.getElementById('osc-mode').value;
+  const signal = document.getElementById('osc-signal').value;
+
+  // No signal, no picture. A still circle for silence reads as "in tune".
+  if (signal === 'pause') {
+    oscCtx.fillStyle = 'rgba(143,163,176,0.85)';
+    oscCtx.font = '15px system-ui, sans-serif';
+    oscCtx.textAlign = 'center';
+    oscCtx.fillText('немає сигналу', cx, cy - scale * 0.5);
+    oscCtx.textAlign = 'start';
+    document.getElementById('osc-motion').textContent = '—';
+    document.getElementById('osc-spread').textContent = '—';
+    document.getElementById('osc-f0').textContent = 'немає сигналу';
+    lastTrace = null;
+    return;
+  }
+
+  const t0 = now / 1000;
+  const points = buildTrace(mode, signal, t0, 480);
+  oscCtx.strokeStyle = '#5eead4';
+  oscCtx.lineWidth = 1.6;
+  oscCtx.beginPath();
+  points.forEach(([x, y], index) => {
+    const px = cx + x * scale, py = cy + y * scale;
+    if (index === 0) oscCtx.moveTo(px, py); else oscCtx.lineTo(px, py);
+  });
+  oscCtx.stroke();
+
+  document.getElementById('osc-motion').textContent = traceDistance(lastTrace, points).toFixed(3);
+  document.getElementById('osc-spread').textContent = radiusSpread(points).toFixed(3);
+  document.getElementById('osc-f0').textContent = `${(220 * Math.pow(2, centsAt(signal, t0) / 1200)).toFixed(1)} Гц`;
+  lastTrace = points;
+}
+
+// ---------- spectrogram ----------
+const specCanvas = document.getElementById('spec-canvas');
+const specCtx = specCanvas.getContext('2d');
+const IMAGE_FFT = 1024;   // bins of 43 Hz — fast enough to redraw every frame
+const LABEL_FFT = 4096;   // bins of 10.8 Hz — used only for the printed peak labels
+const HOP = 256;
+const MIN_HZ = 80, MAX_HZ = 4000;
+
+function hannWindow(size) {
+  const window = new Float32Array(size);
+  for (let i = 0; i < size; i += 1) window[i] = 0.5 * (1 - Math.cos((TAU * i) / (size - 1)));
+  return window;
+}
+const hannCache = new Map();
+function hann(size) {
+  if (!hannCache.has(size)) hannCache.set(size, hannWindow(size));
+  return hannCache.get(size);
+}
+
+function fft(real, imaginary) {
+  const size = real.length;
+  for (let i = 1, j = 0; i < size; i += 1) {
+    let bit = size >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [real[i], real[j]] = [real[j], real[i]];
+      [imaginary[i], imaginary[j]] = [imaginary[j], imaginary[i]];
+    }
+  }
+  for (let length = 2; length <= size; length <<= 1) {
+    const angle = -TAU / length;
+    const wr0 = Math.cos(angle), wi0 = Math.sin(angle);
+    for (let start = 0; start < size; start += length) {
+      let wr = 1, wi = 0;
+      for (let k = 0; k < length / 2; k += 1) {
+        const even = start + k, odd = even + length / 2;
+        const or = real[odd] * wr - imaginary[odd] * wi;
+        const oi = real[odd] * wi + imaginary[odd] * wr;
+        real[odd] = real[even] - or; imaginary[odd] = imaginary[even] - oi;
+        real[even] += or; imaginary[even] += oi;
+        const nr = wr * wr0 - wi * wi0; wi = wr * wi0 + wi * wr0; wr = nr;
+      }
+    }
+  }
+}
+
+/** Magnitudes in dB for one window of the signal. */
+function magnitudes(signal, tStart, size) {
+  const real = new Float32Array(size);
+  const imaginary = new Float32Array(size);
+  const window = hann(size);
+  for (let index = 0; index < size; index += 1) {
+    real[index] = sampleAt(signal, tStart + index / RATE, 220) * window[index];
+    imaginary[index] = 0;
+  }
+  fft(real, imaginary);
+  const out = new Float64Array(size / 2);
+  for (let bin = 1; bin < size / 2; bin += 1) {
+    out[bin] = 20 * Math.log10(Math.hypot(real[bin], imaginary[bin]) / (size / 4) + 1e-9);
+  }
+  return out;
+}
+
+/**
+ * Peaks with parabolic interpolation. Without it a 220 Hz tone reads as 215 or 237 Hz,
+ * because the bin grid is coarser than the note — and a label that is 17 Hz wrong makes
+ * the whole picture look untrustworthy.
+ */
+function peakLabels(signal, tStart) {
+  const spectrum = magnitudes(signal, tStart, LABEL_FFT);
+  const binHz = RATE / LABEL_FFT;
+  const firstBin = Math.max(1, Math.floor(MIN_HZ / binHz));
+  const lastBin = Math.min(spectrum.length - 2, Math.ceil(MAX_HZ / binHz));
+  const candidates = [];
+  for (let bin = firstBin; bin <= lastBin; bin += 1) {
+    if (spectrum[bin] >= spectrum[bin - 1] && spectrum[bin] >= spectrum[bin + 1]) {
+      candidates.push({ bin, value: spectrum[bin] });
+    }
+  }
+  candidates.sort((a, b) => b.value - a.value);
+  // A local maximum in the noise floor is not a harmonic. Keep only peaks within 40 dB of
+  // the strongest one; otherwise a pure sine reports two phantom partials at 1.6 kHz.
+  const strongest = candidates[0] ? candidates[0].value : -Infinity;
+  const chosen = [];
+  for (const candidate of candidates) {
+    if (candidate.value < strongest - 40) continue;
+    if (chosen.some((other) => Math.abs(other.bin - candidate.bin) < 3)) continue;
+    chosen.push(candidate);
+    if (chosen.length === 3) break;
+  }
+  return chosen.map(({ bin }) => {
+    const left = spectrum[bin - 1], mid = spectrum[bin], right = spectrum[bin + 1];
+    const denominator = left - 2 * mid + right;
+    const offset = denominator === 0 ? 0 : (0.5 * (left - right)) / denominator;
+    return ((bin + offset) * binHz).toFixed(0);
+  });
+}
+
+const specState = { lastColumnAt: 0, column: 0, width: 0 };
+
+function drawSpectrogram(now) {
+  const w = specCanvas.width, h = specCanvas.height;
+  const signal = document.getElementById('spec-signal').value;
+
+  if (specState.width !== w) {
+    specCtx.fillStyle = '#0a1015';
+    specCtx.fillRect(0, 0, w, h);
+    specState.width = w;
+    specState.column = 0;
+  }
+
+  const binHz = RATE / IMAGE_FFT;
+  const firstBin = Math.max(1, Math.floor(MIN_HZ / binHz));
+  const lastBin = Math.min(IMAGE_FFT / 2 - 1, Math.ceil(MAX_HZ / binHz));
+  const rows = lastBin - firstBin + 1;
+  const columnWidth = Math.max(2, Math.round(w / 140));
+  const rowHeight = h / rows;
+
+  // One analysis per 33 ms, not 140 per frame: the picture scrolls, the maths does not
+  // repeat. Computing every column every frame gave 16 fps; this holds the frame budget.
+  if (now - specState.lastColumnAt < 33) {
+    document.getElementById('spec-peaks').textContent =
+      signal === 'pause' ? 'немає сигналу' : peakLabels(signal, now / 1000).map((hz) => `${hz} Гц`).join(' · ');
+    return;
+  }
+  specState.lastColumnAt = now;
+
+  // Shift the existing picture one column left, then draw the new column at the right.
+  specCtx.globalCompositeOperation = 'copy';
+  specCtx.drawImage(specCanvas, -columnWidth, 0);
+  specCtx.globalCompositeOperation = 'source-over';
+
+  const tStart = now / 1000;
+  const spectrum = magnitudes(signal, tStart, IMAGE_FFT);
+  const x = w - columnWidth;
+  specCtx.fillStyle = '#0a1015';
+  specCtx.fillRect(x, 0, columnWidth, h);
+  for (let row = 0; row < rows; row += 1) {
+    const db = spectrum[firstBin + row];
+    const brightness = Math.max(0, Math.min(1, (db + 70) / 70));
+    if (brightness <= 0.02) continue;
+    specCtx.fillStyle = `rgba(94,234,212,${(brightness * 0.95).toFixed(3)})`;
+    specCtx.fillRect(x, h - (row + 1) * rowHeight, columnWidth, rowHeight + 1);
+  }
+
+  specState.column += 1;
+  document.getElementById('spec-peaks').textContent =
+    signal === 'pause' ? 'немає сигналу' : peakLabels(signal, tStart).map((hz) => `${hz} Гц`).join(' · ');
+  document.getElementById('spec-frames').textContent = String(specState.column);
+}
+
+// ---------- loop ----------
+function draw() {
+  state.frame += 1;
+  if (state.frame % frameDivisor !== 0) { requestAnimationFrame(draw); return; }
+  const now = performance.now();
+  if (state.tab === 'history') drawHistory(now);
+  else if (state.tab === 'oscillogram') drawOscillogram(now);
+  else drawSpectrogram(now);
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

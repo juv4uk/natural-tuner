@@ -206,3 +206,32 @@ export function traceDistance(
 
   return (meanNearest(a, b) + meanNearest(b, a)) / 2;
 }
+
+export type OscillogramMode = 'polar' | 'locked' | 'portrait';
+
+export interface OscillogramRequest {
+  mode: OscillogramMode;
+  samples: readonly Sample[];
+  /**
+   * What the app's detector reported, or null when it reported nothing.
+   *
+   * Null is not an error and not a zero: it means there is no pitch to lock to, and the
+   * honest picture is no picture. A silent frame drawn as a steady one is the worst
+   * failure this view can have — the player reads "nothing is moving" as "I am in tune".
+   */
+  fundamentalHz: number | null;
+  sampleRateHz?: number;
+}
+
+/**
+ * The one entry point a renderer should use. It returns null when the detector has no
+ * reading, so the caller cannot accidentally draw a still picture for silence.
+ */
+export function oscillogram(request: OscillogramRequest): Point[] | null {
+  const { mode, samples, fundamentalHz } = request;
+  if (fundamentalHz === null || samples.length === 0) return null;
+  if (mode === 'polar') return polarWaveform(samples);
+  if (mode === 'locked') return phaseLockedWaveform(samples, fundamentalHz);
+  const rate = request.sampleRateHz ?? 48_000;
+  return phasePortrait(samples, quarterPeriodDelay(fundamentalHz, rate));
+}
