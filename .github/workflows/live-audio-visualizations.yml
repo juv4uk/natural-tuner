@@ -18,6 +18,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run spectrogram:smoke -- --out .live-audio-visualizations-smoke/spectrogram.png
       - run: node scripts/live-audio-visualizations-smoke.mjs
       - name: Verify canonical spectrogram renderer end to end
         run: npm run spectrogram:smoke -- --out .live-audio-visualizations-smoke/spectrogram.png
