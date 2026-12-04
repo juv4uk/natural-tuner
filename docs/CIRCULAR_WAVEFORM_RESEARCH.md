@@ -12,7 +12,7 @@
 
 | Файл | Що |
 | --- | --- |
-| `src/prototypes/circular-waveform.ts` | чиста геометрія й обробка, без DOM |
+| `src/core/circular-waveform.ts` | чиста геометрія й обробка, без DOM |
 | `tests/circular-oscillogram.test.ts` | 32 тести, включно з десятьма обов'язковими сигналами |
 | `prototypes/circular-waveform.html` | робочий прототип: три режими, десять сигналів, мікрофон |
 | цей документ | математика, поведінка, ризики |

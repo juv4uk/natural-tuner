@@ -11,7 +11,7 @@ import {
   removeDc,
   traceDistance,
   traceMotion,
-} from '../src/prototypes/circular-waveform';
+} from '../src/core/circular-waveform';
 
 const RATE = 48_000;
 const WINDOW = Math.round(RATE * 0.005);
