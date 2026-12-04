@@ -88,6 +88,13 @@
 | [TESTING.md](TESTING.md) | що і як перевіряється |
 | [COORDINATION.md](COORDINATION.md) | хто що робить |
 | [research/ATLAS-PROGRAM.md](research/ATLAS-PROGRAM.md) | **атлас музичних систем: програма й стандарт картки** |
+| [research/ATLAS-A-MATHEMATICS.md](research/ATLAS-A-MATHEMATICS.md) | напрям A — математичні основи відношень, границі, коми, темперації |
+| [research/ATLAS-B-INDIA.md](research/ATLAS-B-INDIA.md) | напрям B — індійські śruti, svara, Sa та rāga |
+| [research/ATLAS-C-CHINA.md](research/ATLAS-C-CHINA.md) | напрям C — китайська музична математика |
+| [research/ATLAS-D-WORLD.md](research/ATLAS-D-WORLD.md) | напрям D — світові музичні традиції та локальні кейси |
+| [research/ATLAS-D-ANDES-TANBUR-ADDENDUM.md](research/ATLAS-D-ANDES-TANBUR-ADDENDUM.md) | напрям D — виміри Nasca antaras, парні siku ira–arka та гармоніки/ладки центральноазійського tanbûr |
+| [research/ATLAS-E-ACOUSTICS-DATA.md](research/ATLAS-E-ACOUSTICS-DATA.md) | напрям E — акустика, вимірювання та модель даних |
+| [research/ATLAS-STAGE-1-CHECKS.md](research/ATLAS-STAGE-1-CHECKS.md) | незалежна перевірка числових тверджень етапу 1 |
 | [PR-OWNERSHIP-AUDIT.md](PR-OWNERSHIP-AUDIT.md) | чотири PR на ту саму функцію і що це блокує |
 | [ECOSYSTEM-REUSE.md](ECOSYSTEM-REUSE.md) | що беремо з інших репозиторіїв |
 
