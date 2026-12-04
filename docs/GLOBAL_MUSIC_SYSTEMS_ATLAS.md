@@ -16,13 +16,13 @@ Issue координації: https://github.com/juv4uk/natural-tuner/issues/349
 
 | Напрям | Дослідження | Поточний звіт |
 |---|---|---|
-| A · Математичні основи | раціональні p/q, prime limits, коми, квінтові цикли, піфагорійський/чистий/середньотоновий стрій, EDO | [MATHEMATICAL_FOUNDATIONS.md](research/MATHEMATICAL_FOUNDATIONS.md) |
+| A · Математичні основи | раціональні p/q, prime limits, коми, квінтові цикли, історичні темперації, EDO | [MATHEMATICAL_FOUNDATIONS.md](research/MATHEMATICAL_FOUNDATIONS.md) · [MATHEMATICAL_MUSIC_RELATIONS.md](research/MATHEMATICAL_MUSIC_RELATIONS.md) |
 | B · Індійські системи | śruti, svara, рухома Sa, rāga, Hindustani та Carnatic; аудит наявних джерел | [INDIAN_SYSTEMS_AUDIT.md](research/INDIAN_SYSTEMS_AUDIT.md) |
 | C · Китайська музична математика | 十二律, 黃鐘, 三分損益, 五聲, Zhu Zaiyu, трубки, дзвони та qin | [CHINESE_MUSIC_MATHEMATICS.md](research/CHINESE_MUSIC_MATHEMATICS.md) |
-| D · Інші традиції | maqām, makam, dastgāh, gamelan, тайська музика, африканські й азійські кейси | [WORLD_TUNING_CASE_STUDIES.md](research/WORLD_TUNING_CASE_STUDIES.md) |
-| E · Акустика й дані | f₀, часткові, спектрограми, методики вимірювання, похибка, provenance та модель каталогу | [ACOUSTICS_AND_DATA_MODEL.md](research/ACOUSTICS_AND_DATA_MODEL.md) |
+| D · Інші традиції | широкий географічний огляд і поглиблені кейси maqām, makam, dastgāh, gamelan, тайської, африканської та азійської практик | [GLOBAL_TRADITIONS_SURVEY.md](research/GLOBAL_TRADITIONS_SURVEY.md) · [WORLD_TUNING_CASE_STUDIES.md](research/WORLD_TUNING_CASE_STUDIES.md) |
+| E · Акустика й дані | акустичний протокол, f₀, часткові, спектрограми, похибка, provenance та модель каталогу | [ACOUSTICS_AND_DATA_ARCHITECTURE.md](research/ACOUSTICS_AND_DATA_ARCHITECTURE.md) · [ACOUSTICS_AND_DATA_MODEL.md](research/ACOUSTICS_AND_DATA_MODEL.md) |
 
-Це розподіл досліджень, а не твердження, що кожен регіон чи традиція вже повністю охоплені.
+Це розподіл досліджень, а не твердження, що кожен регіон чи традиція вже повністю охоплені. Координація і статус п'яти потоків ведуться в [GLOBAL_RESEARCH_COORDINATION.md](research/GLOBAL_RESEARCH_COORDINATION.md). Де є парні документи, їхні ролі різні: короткий вступ проти розгорнутої математичної карти; широкий географічний огляд проти окремих кейсів; акустичний протокол проти моделі доказів і каталогу.
 
 ## 3. Єдина доказова методологія
 
