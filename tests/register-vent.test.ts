@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  THUMB_COVERABLE_DIAMETER_MM,
   VENT_DISAGREEMENT_TOLERANCE_MM,
   effectiveLengthForFrequency,
+  octaveHoleFeasibility,
   octaveToneHoleFromReedMm,
   secondRegisterFrequency,
   toneHoleFrequency,
@@ -164,5 +166,41 @@ describe('Vent readiness', () => {
   it('rejects nonsense instead of returning a plausible number', () => {
     expect(() => ventReadiness({ physicalLengthMm: 0, boreRadiusMm: 12.5 })).toThrow(RangeError);
     expect(() => ventReadiness({ ...instrument, measuredFundamentalHz: -1 })).toThrow(RangeError);
+  });
+});
+
+/**
+ * Чи можна керувати октавним отвором пальцем.
+ *
+ * Рішення власника — «октавний отвір під лівий великий палець». Але отвір, який
+ * справді дає октаву, мусить бути порівнянний з каналом, а такий палець не
+ * закриє. Це не причіпка: від цього залежить, свердлити дірку чи ставити клавішу.
+ */
+describe('Octave hole control', () => {
+  it('says a 25 mm bore needs a hole too large for a thumb', () => {
+    const result = octaveHoleFeasibility(25);
+    expect(result.requiredDiameterMm).toBeCloseTo(12.5, 1);
+    // 12.5 mm is right at the limit, so this case is the interesting one.
+    expect(result.control).toBe('thumb');
+  });
+
+  it('crosses into key territory as the bore grows', () => {
+    const result = octaveHoleFeasibility(32);
+    expect(result.requiredDiameterMm).toBeCloseTo(16, 1);
+    expect(result.control).toBe('key');
+    expect(result.sentence).toContain('клавіші з подушкою');
+  });
+
+  it('keeps the twelfth vent as the thumb-operated option', () => {
+    const result = octaveHoleFeasibility(32);
+    expect(result.sentence).toContain('малий вентиль на дванадцяту');
+  });
+
+  it('rejects a bore so large the answer stops being a hole', () => {
+    expect(octaveHoleFeasibility(100).control).toBe('impossible');
+  });
+
+  it('refuses nonsense', () => {
+    expect(() => octaveHoleFeasibility(0)).toThrow(RangeError);
   });
 });
