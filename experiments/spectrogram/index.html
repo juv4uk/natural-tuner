@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Лабораторія спектрограми — Natural Tuner</title>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; background:#0b1220; color:#edf2f7; }
+    * { box-sizing:border-box; }
+    body { margin:0 auto; max-width:1040px; padding:24px 16px 48px; }
+    h1 { margin:0 0 8px; font-size:clamp(1.5rem,4vw,2.3rem); }
+    p { color:#bac7d8; }
+    .panel { background:#141f30; border:1px solid #2b3b50; border-radius:14px; padding:16px; margin:16px 0; }
+    .controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+    label { display:grid; gap:6px; color:#cbd5e1; font-size:.92rem; }
+    select, button { width:100%; min-width:0; border:1px solid #43556e; border-radius:8px; padding:10px 12px; color:#f8fafc; background:#1d2b40; font:inherit; }
+    button { cursor:pointer; font-weight:650; }
+    button.primary { background:#245b77; border-color:#4084a7; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
+    .actions button { flex:1 1 180px; }
+    .status { min-height:1.6em; margin:10px 0 0; color:#a8d5e8; }
+    .plot-wrap { display:grid; grid-template-columns:56px minmax(0,1fr); gap:8px; align-items:stretch; }
+    .freq-labels { display:flex; flex-direction:column; justify-content:space-between; text-align:right; padding:2px 0; font-size:.78rem; color:#a9b8cb; }
+    canvas { display:block; width:100%; height:auto; aspect-ratio: 2.5 / 1; background:#030712; border:1px solid #34445b; border-radius:8px; image-rendering:pixelated; }
+    .axis { display:flex; justify-content:space-between; margin:6px 0 0 64px; color:#a9b8cb; font-size:.78rem; }
+    .legend { display:flex; align-items:center; gap:10px; margin-top:12px; color:#b8c6d8; font-size:.85rem; }
+    .gradient { height:10px; flex:1; border-radius:10px; background:linear-gradient(90deg,#030712,#31536f,#42b7b0,#f5e9b4); }
+    .note { font-size:.9rem; }
+    @media (max-width:480px) { body { padding:18px 10px 32px; } .panel { padding:12px; } .plot-wrap { grid-template-columns:42px minmax(0,1fr); } .axis { margin-left:50px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Спектрограма звуку</h1>
+    <p>Час іде зліва направо, частота — знизу вгору, яскравість показує рівень спектральної складової. Це аналіз тембру та зміни спектра, а не визначення ноти.</p>
+  </header>
+  <section class="panel" aria-label="Керування спектрограмою">
+    <div class="controls">
+      <label>Тестовий сигнал
+        <select id="signal">
+          <option value="sine">Чистий тон 440 Гц</option>
+          <option value="harmonics">Тон із гармоніками</option>
+          <option value="glissando">Глісандо 220–880 Гц</option>
+          <option value="vibrato">Вібрато 5 Гц</option>
+          <option value="noise">Шум</option>
+          <option value="silence">Тиша</option>
+        </select>
+      </label>
+      <label>Розмір FFT
+        <select id="fft">
+          <option value="1024">1024 — коротше вікно</option>
+          <option value="2048" selected>2048 — збалансовано</option>
+          <option value="4096">4096 — вища роздільність</option>
+          <option value="8192">8192 — довше вікно</option>
+        </select>
+      </label>
+      <label>Частотна шкала
+        <select id="scale">
+          <option value="log" selected>Логарифмічна</option>
+          <option value="linear">Лінійна</option>
+        </select>
+      </label>
+      <label>Нижня межа відображення
+        <select id="floor">
+          <option value="-60">−60 dB</option>
+          <option value="-75">−75 dB</option>
+          <option value="-90" selected>−90 dB</option>
+          <option value="-100">−100 dB</option>
+        </select>
+      </label>
+    </div>
+    <div class="actions">
+      <button class="primary" id="render">Побудувати тестовий сигнал</button>
+      <button id="mic">Увімкнути мікрофон</button>
+      <button id="stop" disabled>Зупинити мікрофон</button>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite">Завантаження лабораторії…</p>
+  </section>
+  <section class="panel">
+    <div class="plot-wrap">
+      <div class="freq-labels" aria-hidden="true">
+        <span id="topFreq">8 кГц</span><span id="midFreq">800 Гц</span><span>80 Гц</span>
+      </div>
+      <canvas id="plot" width="800" height="320" role="img" aria-label="Спектрограма: час по горизонталі, частота по вертикалі, яскравість — рівень у децибелах"></canvas>
+    </div>
+    <div class="axis"><span>Раніше</span><span id="duration">0 с</span><span>Пізніше</span></div>
+    <div class="legend"><span>−90 dB</span><div class="gradient"></div><span>0 dB</span></div>
+    <p class="note">Рівень — відносна спектральна амплітуда в dBFS-подібній шкалі, не звуковий тиск у приміщенні (SPL). Для мікрофона браузер/ОС можуть застосовувати AGC, шумозаглушення та ехокомпенсацію.</p>
+  </section>
+  <script type="module">
+    import { computeSpectrogram, buildSpectrogramRaster } from '/src/prototypes/spectrogram.ts';
+    const $ = (id) => document.getElementById(id);
+    const canvas = $('plot');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    let audioContext = null, stream = null, source = null, analyser = null;
+    let animation = 0, micFrames = [], micStartedAt = 0, lastMicPaint = 0;
+
+    function stopMic() {
+      if (animation) cancelAnimationFrame(animation);
+      animation = 0; analyser = null;
+      source && source.disconnect(); source = null;
+      if (stream) stream.getTracks().forEach((track) => track.stop());
+      stream = null;
+      if (audioContext) audioContext.close().catch(() => {});
+      audioContext = null; micFrames = [];
+      $('mic').disabled = false; $('stop').disabled = true;
+    }
+
+    function createSignal(kind, sampleRate, seconds) {
+      const samples = new Float32Array(Math.floor(sampleRate * seconds));
+      let phase = 0;
+      for (let i = 0; i < samples.length; i += 1) {
+        const t = i / sampleRate;
+        let value = 0;
+        if (kind === 'sine') value = Math.sin(2 * Math.PI * 440 * t);
+        else if (kind === 'harmonics') {
+          value = Math.sin(2 * Math.PI * 220 * t)
+            + 0.55 * Math.sin(2 * Math.PI * 440 * t)
+            + 0.3 * Math.sin(2 * Math.PI * 660 * t)
+            + 0.16 * Math.sin(2 * Math.PI * 880 * t);
+          value *= 0.48;
+        } else if (kind === 'glissando') {
+          const frequency = 220 + 660 * (t / seconds);
+          phase += (2 * Math.PI * frequency) / sampleRate;
+          value = Math.sin(phase);
+        } else if (kind === 'vibrato') {
+          const frequency = 440 * Math.pow(2, (18 * Math.sin(2 * Math.PI * 5 * t)) / 1200);
+          phase += (2 * Math.PI * frequency) / sampleRate;
+          value = Math.sin(phase);
+        } else if (kind === 'noise') value = (Math.random() * 2 - 1) * 0.3;
+        samples[i] = value;
+      }
+      return samples;
+    }
+
+    function paint(spectrogram) {
+      if (!spectrogram || spectrogram.frames.length === 0) {
+        ctx.fillStyle = '#030712'; ctx.fillRect(0, 0, canvas.width, canvas.height); return;
+      }
+      const nyquist = spectrogram.sampleRateHz / 2;
+      const minHz = Math.max(60, spectrogram.binHz);
+      const maxHz = Math.min(8000, nyquist - 1, spectrogram.binHz * (spectrogram.fftSize / 2 - 1));
+      const floorDb = Number($('floor').value);
+      const raster = buildSpectrogramRaster(spectrogram, {
+        width: canvas.width, height: canvas.height,
+        minFrequencyHz: minHz, maxFrequencyHz: Math.max(minHz + 1, maxHz),
+        minDb: floorDb, maxDb: 0, frequencyScale: $('scale').value,
+      });
+      const pixels = new Uint8ClampedArray(raster.data.length);
+      for (let i = 0; i < raster.data.length; i += 4) {
+        const level = raster.data[i] / 255;
+        pixels[i] = Math.round(5 + 250 * Math.min(1, level * 1.25));
+        pixels[i + 1] = Math.round(8 + 220 * Math.pow(level, 0.9));
+        pixels[i + 2] = Math.round(18 + 150 * Math.pow(level, 0.65));
+        pixels[i + 3] = 255;
+      }
+      ctx.putImageData(new ImageData(pixels, raster.width, raster.height), 0, 0);
+      $('topFreq').textContent = Math.round(maxHz / 1000) + ' кГц';
+      $('midFreq').textContent = Math.round(Math.sqrt(minHz * maxHz)) + ' Гц';
+      $('duration').textContent = (spectrogram.durationMs / 1000).toFixed(2) + ' с';
+    }
+
+    function renderSynthetic() {
+      stopMic();
+      const sampleRate = 16000;
+      const samples = $('signal').value === 'silence'
+        ? new Float32Array(sampleRate * 3)
+        : createSignal($('signal').value, sampleRate, 3);
+      const fftSize = Number($('fft').value);
+      const spec = computeSpectrogram(samples, sampleRate, {
+        fftSize: fftSize, hopSize: Math.max(1, Math.floor(fftSize / 4)), maxFrames: 640,
+      });
+      paint(spec);
+      $('status').textContent = 'Синтетичний сигнал · 16 кГц · FFT ' + fftSize
+        + ' · ' + (spec ? spec.frames.length : 0) + ' кадрів';
+    }
+
+    async function startMic() {
+      stopMic();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        $('status').textContent = 'Цей браузер не надає доступу до мікрофона. Відкрийте через HTTPS або localhost.';
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+        });
+        audioContext = new AudioContext();
+        await audioContext.resume();
+        source = audioContext.createMediaStreamSource(stream);
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = Number($('fft').value);
+        analyser.minDecibels = -100; analyser.maxDecibels = 0;
+        analyser.smoothingTimeConstant = 0;
+        source.connect(analyser);
+        micFrames = []; micStartedAt = performance.now(); lastMicPaint = 0;
+        const values = new Float32Array(analyser.frequencyBinCount);
+        $('mic').disabled = true; $('stop').disabled = false;
+        $('status').textContent = 'Мікрофон активний · ' + Math.round(audioContext.sampleRate)
+          + ' Гц · лише спектральне відображення';
+
+        const tick = (now) => {
+          if (!analyser || !audioContext) return;
+          if (now - lastMicPaint >= 75) {
+            analyser.getFloatFrequencyData(values);
+            const magnitudes = Float32Array.from(values, (db) =>
+              Number.isFinite(db) ? Math.pow(10, db / 20) : 0);
+            micFrames.push({ startSample: 0, timeMs: now - micStartedAt, magnitudes });
+            if (micFrames.length > 180) micFrames.shift();
+            paint({
+              sampleRateHz: audioContext.sampleRate, fftSize: analyser.fftSize,
+              hopSize: Math.round(audioContext.sampleRate * 0.075),
+              binHz: audioContext.sampleRate / analyser.fftSize,
+              durationMs: now - micStartedAt, frames: micFrames,
+            });
+            lastMicPaint = now;
+          }
+          animation = requestAnimationFrame(tick);
+        };
+        animation = requestAnimationFrame(tick);
+      } catch (error) {
+        stopMic();
+        $('status').textContent = 'Не вдалося відкрити мікрофон: '
+          + (error instanceof Error ? error.message : String(error));
+      }
+    }
+
+    $('render').addEventListener('click', renderSynthetic);
+    $('mic').addEventListener('click', startMic);
+    $('stop').addEventListener('click', () => {
+      stopMic(); $('status').textContent = 'Мікрофон зупинено.';
+    });
+    for (const id of ['signal', 'fft', 'scale', 'floor']) {
+      $(id).addEventListener('change', () => {
+        if (analyser) {
+          if (id === 'fft') $('status').textContent = 'Для зміни FFT зупиніть і знову ввімкніть мікрофон.';
+          else paint({
+            sampleRateHz: audioContext.sampleRate, fftSize: analyser.fftSize,
+            hopSize: Math.round(audioContext.sampleRate * 0.075),
+            binHz: audioContext.sampleRate / analyser.fftSize,
+            durationMs: performance.now() - micStartedAt, frames: micFrames,
+          });
+        } else renderSynthetic();
+      });
+    }
+    renderSynthetic();
+  </script>
+</body>
+</html>
