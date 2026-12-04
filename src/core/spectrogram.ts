@@ -120,20 +120,35 @@ export function pushSpectrum(buffer: SpectrogramBuffer, spectrum: Spectrum | nul
     writeColumn(buffer, null);
     return;
   }
+  if (!Number.isFinite(spectrum.binHz) || spectrum.binHz <= 0) {
+    throw new RangeError('Ширина FFT-біна мусить бути додатною.');
+  }
 
-  const { magnitudes } = spectrum;
+  // Select only the bins represented by this view. Out-of-range energy must not
+  // clamp onto the first/last row or distort the relative peak normalisation.
+  const firstBin = Math.max(1, Math.ceil(buffer.minHz / spectrum.binHz));
+  const lastBin = Math.min(
+    spectrum.magnitudes.length - 1,
+    Math.floor(buffer.maxHz / spectrum.binHz),
+  );
+  if (firstBin > lastBin) {
+    writeColumn(buffer, null);
+    return;
+  }
+
   let peak = 0;
-  for (let i = 0; i < magnitudes.length; i += 1) {
-    const value = magnitudes[i]!;
-    if (value > peak) peak = value;
+  for (let bin = firstBin; bin <= lastBin; bin += 1) {
+    const value = spectrum.magnitudes[bin]!;
+    if (Number.isFinite(value) && value > peak) peak = value;
   }
 
   const column = new Float32Array(buffer.height).fill(buffer.minDb);
   if (peak > 0) {
-    for (let bin = 1; bin < magnitudes.length; bin += 1) {
-      const magnitude = magnitudes[bin]!;
-      if (magnitude <= 0) continue;
-      const row = rowForFrequency(buffer, bin * spectrum.binHz);
+    for (let bin = firstBin; bin <= lastBin; bin += 1) {
+      const magnitude = spectrum.magnitudes[bin]!;
+      if (!Number.isFinite(magnitude) || magnitude <= 0) continue;
+      const frequencyHz = bin * spectrum.binHz;
+      const row = rowForFrequency(buffer, frequencyHz);
       const db = 20 * Math.log10(magnitude / peak);
       if (db > column[row]!) column[row] = db;
     }
