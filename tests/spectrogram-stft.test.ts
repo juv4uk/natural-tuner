@@ -61,6 +61,36 @@ describe('STFT → existing spectrogram buffer', () => {
     expect(lastPeakRow - firstPeakRow).toBeGreaterThan(15);
   });
 
+
+  it('keeps absolute amplitude in dBFS mode while relative mode cancels level differences', () => {
+    const makeTone = (amplitude: number) => {
+      const samples = new Float32Array(FFT_SIZE);
+      for (let index = 0; index < samples.length; index += 1) {
+        samples[index] = amplitude * Math.sin((2 * Math.PI * 468.75 * index) / RATE);
+      }
+      return computeSpectrum(samples, RATE, { maxSize: FFT_SIZE })!;
+    };
+    const loudSpectrum = makeTone(0.5);
+    const quietSpectrum = makeTone(0.05);
+    const options = { minHz: 400, maxHz: 600, width: 2, height: 8, minDb: -80, maxDb: 0 };
+    const loudDbfs = createSpectrogramBuffer({ ...options, levelScale: 'dBFS' });
+    const quietDbfs = createSpectrogramBuffer({ ...options, levelScale: 'dBFS' });
+    pushSpectrum(loudDbfs, loudSpectrum);
+    pushSpectrum(quietDbfs, quietSpectrum);
+    const row = rowForFrequency(loudDbfs, 468.75);
+    const loudLevel = loudDbfs.data[(loudDbfs.cursor - 1) * loudDbfs.height + row]!;
+    const quietLevel = quietDbfs.data[(quietDbfs.cursor - 1) * quietDbfs.height + row]!;
+    expect(loudLevel).toBeCloseTo(-6.02, 0);
+    expect(quietLevel).toBeCloseTo(-26.02, 0);
+    expect(loudLevel - quietLevel).toBeCloseTo(20, 0);
+
+    const loudRelative = createSpectrogramBuffer(options);
+    const quietRelative = createSpectrogramBuffer(options);
+    pushSpectrum(loudRelative, loudSpectrum);
+    pushSpectrum(quietRelative, quietSpectrum);
+    expect(Array.from(loudRelative.data)).toEqual(Array.from(quietRelative.data));
+  });
+
   it('writes silence at the configured floor instead of inventing a spectral peak', () => {
     const buffer = createSpectrogramBuffer({
       minHz: 80,

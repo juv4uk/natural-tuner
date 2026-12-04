@@ -83,6 +83,7 @@ async function inspect(page) {
       colouredPixels,
       status: document.querySelector('#status')?.textContent ?? '',
       metrics: document.querySelector('#metrics')?.textContent ?? '',
+      level: document.querySelector('#level-label')?.textContent ?? '',
       scrollWidth: document.documentElement.scrollWidth,
       clientWidth: document.documentElement.clientWidth,
     };
@@ -126,6 +127,15 @@ try {
       if (message.type() === 'error') pageErrors.push(message.text());
     });
     await page.goto(origin + PAGE, { waitUntil: 'networkidle0', timeout: 60000 });
+
+    const initialScale = await page.$eval('#level-label', node => node.textContent || '');
+    check(initialScale.includes('dBFS'), viewport.width + 'px: absolute dBFS should be the lab default');
+    await page.select('#level-scale', 'peak-relative');
+    const relativeScale = await page.$eval('#level-label', node => node.textContent || '');
+    check(relativeScale.includes('Відносний'), viewport.width + 'px: relative scale label did not update');
+    await page.select('#level-scale', 'dBFS');
+    const absoluteScale = await page.$eval('#level-label', node => node.textContent || '');
+    check(absoluteScale.includes('dBFS'), viewport.width + 'px: dBFS scale label did not restore');
 
     for (const scenario of ['steady', 'sweep', 'vibrato', 'harmonics', 'quiet', 'silence']) {
       await page.select('#scenario', scenario);
