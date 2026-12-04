@@ -786,7 +786,7 @@ function renderDialProfile() {
 
   if (dialReferenceC4Hz === null) {
     dialDescription.textContent = `Профіль ${profile.name} не містить позиції C4; кутову карту C4–C5 побудувати неможливо.`;
-    dialNote.textContent = 'Немає C4';
+    dialOctave.textContent = '—';
     renderPitchHistory();
     return;
   }
