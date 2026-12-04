@@ -22,7 +22,7 @@ Issue координації: https://github.com/juv4uk/natural-tuner/issues/349
 | D · Інші традиції | широкий географічний огляд і поглиблені кейси maqām, makam, dastgāh, gamelan, тайської, африканської та азійської практик | [GLOBAL_TRADITIONS_SURVEY.md](research/GLOBAL_TRADITIONS_SURVEY.md) · [WORLD_TUNING_CASE_STUDIES.md](research/WORLD_TUNING_CASE_STUDIES.md) |
 | E · Акустика й дані | акустичний протокол, f₀, часткові, спектрограми, похибка та походження вимірів | [ATLAS_DATA_MODEL.md](ATLAS_DATA_MODEL.md) · [ACOUSTICS_AND_DATA_ARCHITECTURE.md](research/ACOUSTICS_AND_DATA_ARCHITECTURE.md) · [ACOUSTICS_AND_DATA_MODEL.md](research/ACOUSTICS_AND_DATA_MODEL.md) |
 
-Це розподіл досліджень, а не твердження, що кожен регіон чи традиція вже повністю охоплені. Програмний стандарт п'яти типів тверджень і обов'язкової картки — [ATLAS-PROGRAM.md](research/ATLAS-PROGRAM.md); технічна канонічна модель картки, перевірена окремою реалізацією, — [ATLAS_DATA_MODEL.md](ATLAS_DATA_MODEL.md). Реєстр тез із джерелами та обмеженнями висновків — [FIRST_CYCLE_EVIDENCE_LEDGER.md](research/FIRST_CYCLE_EVIDENCE_LEDGER.md). Координація потоків ведеться в [GLOBAL_RESEARCH_COORDINATION.md](research/GLOBAL_RESEARCH_COORDINATION.md). Парні звіти мають різні ролі: короткий математичний вступ проти розгорнутої карти; широкий географічний огляд проти кейсів; загальна акустична архітектура проти конкретного протоколу спостережень.
+Це розподіл досліджень, а не твердження, що кожен регіон чи традиція вже повністю охоплені. Програмний стандарт п'яти типів тверджень і обов'язкової картки — [ATLAS-PROGRAM.md](research/ATLAS-PROGRAM.md); канонічна документальна модель картки — [ATLAS_DATA_MODEL.md](ATLAS_DATA_MODEL.md); її runtime-реалізація поки часткова: AtlasCard не має типізованих practice/acoustics, а валідатор іще не перевіряє safe integers та скорочення дробів. Реєстр тез із джерелами та обмеженнями висновків — [FIRST_CYCLE_EVIDENCE_LEDGER.md](research/FIRST_CYCLE_EVIDENCE_LEDGER.md). Координація потоків ведеться в [GLOBAL_RESEARCH_COORDINATION.md](research/GLOBAL_RESEARCH_COORDINATION.md). Парні звіти мають різні ролі: короткий математичний вступ проти розгорнутої карти; широкий географічний огляд проти кейсів; загальна акустична архітектура проти конкретного протоколу спостережень.
 
 ## 3. Єдина доказова методологія
 
@@ -38,7 +38,7 @@ Issue координації: https://github.com/juv4uk/natural-tuner/issues/349
 
 ## 4. Стандарт картки системи
 
-Вимоги до змісту картки та п'яти типів тверджень визначені в [ATLAS-PROGRAM.md](research/ATLAS-PROGRAM.md). Технічна структура полів, точні дроби, окрему опору, метод побудови, практику, джерела й незалежні рівні доказовості визначає [ATLAS_DATA_MODEL.md](ATLAS_DATA_MODEL.md). Цей індекс не вводить паралельної схеми: він зводить дослідницькі напрями, наявні корпуси та посилання на їхні звіти.
+Вимоги до змісту картки та п'яти типів тверджень визначені в [ATLAS-PROGRAM.md](research/ATLAS-PROGRAM.md). Документальна структура полів — точні дроби, окрема опора, метод побудови, практика, джерела й рівні доказовості — визначена в [ATLAS_DATA_MODEL.md](ATLAS_DATA_MODEL.md); runtime-покриття часткове, а відкриті розбіжності перелічені в акустичному звіті. Цей індекс не вводить паралельної схеми: він зводить дослідницькі напрями, наявні корпуси та посилання на їхні звіти.
 
 ## 5. Реєстр і межі початкових висновків
 
@@ -63,7 +63,7 @@ Issue координації: https://github.com/juv4uk/natural-tuner/issues/349
 - [Модель строю](TUNING_MODEL.md)
 - [Візуалізації звуку](SOUND_VIEWS.md) і [живі аудіовізуалізації](LIVE_AUDIO_VISUALIZATIONS.md)
 
-Поточний JSON Profile v1 лишається форматом наявних раціональних профілів. Канонічну модель каталогу з п'ятьма незалежними складниками й акустичним шаром описано в [ATLAS_DATA_MODEL.md](ATLAS_DATA_MODEL.md) та перевірено окремою реалізацією у main. Дослідницькі документи цього PR не змінюють Profile v1 або production-код.
+Поточний JSON Profile v1 лишається форматом наявних раціональних профілів. Канонічну документальну модель каталогу з п'ятьма складниками й акустичним шаром описано в [ATLAS_DATA_MODEL.md](ATLAS_DATA_MODEL.md); runtime реалізує поки лише частину полів і валідацій. Дослідницькі документи цього PR не змінюють Profile v1 або production-код.
 
 ## 7. Пріоритети першого етапу
 
