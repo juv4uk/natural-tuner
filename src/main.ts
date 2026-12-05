@@ -250,9 +250,11 @@ const spectrogramCanvas = byId<HTMLCanvasElement>('spectrogram-canvas');
 const spectrogramStatus = byId<HTMLParagraphElement>('spectrogram-status');
 const liveVisualTitle = byId<HTMLElement>('live-visual-title');
 const spectrumHeading = spectrogramCanvas.parentElement?.querySelector('h3');
+const spectrumRangeTag = spectrogramCanvas.parentElement?.querySelector<HTMLElement>('.tag');
 const liveVisualExplanation = document.querySelector<HTMLElement>('.live-visual-panel > .profile-source');
 liveVisualTitle.textContent = 'Осцилограма та спектр';
 if (spectrumHeading) spectrumHeading.textContent = 'Живий спектр';
+if (spectrumRangeTag) spectrumRangeTag.textContent = '20–20 000 Hz';
 spectrogramCanvas.setAttribute(
   'aria-label',
   'Живий спектр: логарифмічна частотна шкала від 20 Гц до 20 кГц, рівень амплітуди у dBFS, спектральна крива та підказки активного профілю.',
