@@ -325,6 +325,8 @@ try {
       frequencyRangeHz: canvas.dataset.frequencyRangeHz,
       levelScale: canvas.dataset.levelScale,
       levelRangeDb: canvas.dataset.levelRangeDb,
+      peakHz: Number(canvas.dataset.peakFrequencyHz ?? 0),
+      peakDb: Number(canvas.dataset.peakLevelDb ?? -100),
       profileGuideCount: Number(canvas.dataset.profileGuideCount ?? 0),
     }));
     check(frequencyAxis.orientation === 'low-left-high-right-log',
@@ -333,6 +335,10 @@ try {
       viewport.name + ': spectrum must span 20 Hz to 20 kHz: ' + JSON.stringify(frequencyAxis));
     check(frequencyAxis.levelScale === 'dBFS' && frequencyAxis.levelRangeDb === '-100-0',
       viewport.name + ': spectrum must show the dBFS scale: ' + JSON.stringify(frequencyAxis));
+    check(frequencyAxis.peakHz >= 410 && frequencyAxis.peakHz <= 455,
+      viewport.name + ': live spectrum peak must match the 432 Hz fixture: ' + JSON.stringify(frequencyAxis));
+    check(frequencyAxis.peakDb > -30,
+      viewport.name + ': live spectrum peak is too close to the noise floor: ' + JSON.stringify(frequencyAxis));
     check(frequencyAxis.profileGuideCount > 0,
       viewport.name + ': active profile frequency guides were not drawn');
     const spectralTraceSegments = await page.$eval(
@@ -462,6 +468,10 @@ try {
     );
     check(visibleSpectrogramFrames >= 3,
       viewport.name + ': fewer than three spectral columns were retained (' + visibleSpectrogramFrames + ')');
+
+    // Preserve a visual proof while the 432 Hz fixture is still sounding; the later screenshot
+    // remains the intentional silence-state proof after the fake analyser injects zeros.
+    await page.screenshot({ path: join(OUT, viewport.name + '-live-spectrum.png'), fullPage: true });
 
     // The fake analyser injects silence after 600 PCM reads. Wait for that
     // explicit transition first, then let the detector's 900 ms hold window expire.
