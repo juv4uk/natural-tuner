@@ -246,6 +246,7 @@ export function drawSpectrumAnalyzer(
   canvas.dataset.levelScale = 'dBFS';
   canvas.dataset.levelRangeDb = '-100-0';
   canvas.dataset.profileGuideCount = '0';
+  canvas.dataset.traceSegments = '0';
   canvas.dataset.frameCount = String(Number(canvas.dataset.frameCount ?? 0) + (spectrum ? 1 : 0));
   delete canvas.dataset.peakFrequencyHz;
   delete canvas.dataset.peakLevelDb;
@@ -359,6 +360,7 @@ export function drawSpectrumAnalyzer(
   }
 
   if (points.length < 2) return;
+  canvas.dataset.traceSegments = String(points.length);
   const peakLevelDb = spectrumMagnitudeToDb(peakMagnitude, minDb);
   canvas.dataset.peakFrequencyHz = peakFrequencyHz.toFixed(2);
   canvas.dataset.peakLevelDb = peakLevelDb.toFixed(1);
