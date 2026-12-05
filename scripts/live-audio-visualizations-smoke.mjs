@@ -322,12 +322,25 @@ try {
 
     const frequencyAxis = await page.$eval('#spectrogram-canvas', (canvas) => ({
       orientation: canvas.dataset.frequencyAxisOrientation,
+      frequencyRangeHz: canvas.dataset.frequencyRangeHz,
+      levelScale: canvas.dataset.levelScale,
+      levelRangeDb: canvas.dataset.levelRangeDb,
       profileGuideCount: Number(canvas.dataset.profileGuideCount ?? 0),
     }));
-    check(frequencyAxis.orientation === 'low-bottom-high-top-log',
-      viewport.name + ': spectrogram frequency orientation is not explicit: ' + JSON.stringify(frequencyAxis));
+    check(frequencyAxis.orientation === 'low-left-high-right-log',
+      viewport.name + ': spectrum frequency orientation is not explicit: ' + JSON.stringify(frequencyAxis));
+    check(frequencyAxis.frequencyRangeHz === '20-20000',
+      viewport.name + ': spectrum must span 20 Hz to 20 kHz: ' + JSON.stringify(frequencyAxis));
+    check(frequencyAxis.levelScale === 'dBFS' && frequencyAxis.levelRangeDb === '-100-0',
+      viewport.name + ': spectrum must show the dBFS scale: ' + JSON.stringify(frequencyAxis));
     check(frequencyAxis.profileGuideCount > 0,
       viewport.name + ': active profile frequency guides were not drawn');
+    const spectralTraceSegments = await page.$eval(
+      '#spectrogram-canvas',
+      (canvas) => Number(canvas.dataset.traceSegments ?? 0),
+    );
+    check(spectralTraceSegments > 100,
+      viewport.name + ': spectrum trace did not render enough points: ' + spectralTraceSegments);
 
     try {
       await page.waitForFunction(() => {
