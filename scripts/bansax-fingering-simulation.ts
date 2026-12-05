@@ -17,11 +17,32 @@ import {
   tubeFundamentalFrequency,
 } from '../src/core/register-vent';
 
-/** Виміряні розміри екземпляра — ті самі, що в плані октавного отвору. */
-const BORE_MM = 25.2;
-const WALL_MM = 4;
-const FRONT_HOLE_MM = 12;
-const MEASURED_LOWEST_HZ = 177.5;
+/**
+ * Розміри екземпляра. Типові значення — з плану октавного отвору, але кожне можна
+ * перебити з командного рядка, щоб прогнати нові виміри без правки коду:
+ *
+ *   npx vite-node scripts/bansax-fingering-simulation.ts --lowest 181.4 --bore 24.8
+ *   npx vite-node scripts/bansax-fingering-simulation.ts --neck 96 --tube 452
+ *
+ * `--neck` і `--tube` поки що лише друкуються: модель вважає канал суцільним, тож
+ * вкорочення перехідника входить у неї тільки через виміряну найнижчу ноту.
+ */
+function arg(name: string, fallback: number): number {
+  const index = process.argv.indexOf(`--${name}`);
+  if (index === -1) return fallback;
+  const value = Number(process.argv[index + 1]);
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new RangeError(`Аргумент --${name} мусить бути додатним числом.`);
+  }
+  return value;
+}
+
+const BORE_MM = arg('bore', 25.2);
+const WALL_MM = arg('wall', 4);
+const FRONT_HOLE_MM = arg('hole', 12);
+const MEASURED_LOWEST_HZ = arg('lowest', 177.5);
+const NECK_MM = arg('neck', 110);
+const TUBE_MM = arg('tube', 440);
 
 const cents = (a: number, b: number): number => 1200 * Math.log2(a / b);
 
@@ -55,7 +76,14 @@ console.log('== Геометрія ==');
 console.log(`  канал ${BORE_MM} мм, стінка ${WALL_MM} мм, отвір ${FRONT_HOLE_MM} мм`);
 console.log(`  найнижча нота ${MEASURED_LOWEST_HZ} Гц → ефективна довжина ${effectiveLengthMm.toFixed(1)} мм`);
 console.log(`  фізичний канал ${physicalLengthMm.toFixed(1)} мм (ефективна мінус поправка торця)`);
+console.log(`  перехідник ${NECK_MM} мм + труба ${TUBE_MM} мм = ${(NECK_MM + TUBE_MM).toFixed(1)} мм фізично`);
 console.log(`  отворів у розкладці: ${holes.length}`);
+
+// Дуодецима — третя гармоніка закрито-відкритої труби. Якщо вона чиста, канал
+// поводиться як циліндричний, і регістровий отвір доречний на третині довжини.
+const twelfthHz = MEASURED_LOWEST_HZ * 3;
+console.log(`\n  чиста дуодецима від ${MEASURED_LOWEST_HZ} Гц була б ${twelfthHz.toFixed(1)} Гц`);
+console.log(`  (рівно 3:1, тобто ${(1200 * Math.log2(3)).toFixed(3)} ¢)`);
 
 console.log('\n== Отвори (від язичка) ==');
 for (const hole of holes) {
