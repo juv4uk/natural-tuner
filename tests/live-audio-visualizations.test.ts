@@ -3,8 +3,12 @@ import { computeSpectrum } from '../src/audio/spectrum';
 import {
   SpectrogramHistory,
   drawCircularOscillogram,
+  drawSpectrumAnalyzer,
   pcmSamplingStride,
   profileFrequencyGuides,
+  spectrumAnalyzerXForFrequency,
+  spectrumAnalyzerYForDb,
+  spectrumMagnitudeToDb,
   spectrogramYForFrequency,
   removePcmDcOffset,
   timedSamplesFromPcm,
@@ -206,6 +210,116 @@ describe('live spectrogram adapter', () => {
     expect(history.buffer.filled).toBe(0);
     expect(history.buffer.overwritten).toBe(0);
     expect(history.buffer.data.every((value) => value === history.buffer.minDb)).toBe(true);
+  });
+});
+
+describe('live spectrum analyser adapter', () => {
+  it('maps frequency logarithmically and dBFS linearly', () => {
+    expect(spectrumAnalyzerXForFrequency(20, 20, 20_000, 100)).toBe(0);
+    expect(spectrumAnalyzerXForFrequency(20_000, 20, 20_000, 100)).toBe(100);
+    expect(spectrumAnalyzerXForFrequency(Math.sqrt(20 * 20_000), 20, 20_000, 100))
+      .toBeCloseTo(50, 10);
+    expect(spectrumAnalyzerYForDb(0, -100, 0, 100)).toBe(0);
+    expect(spectrumAnalyzerYForDb(-100, -100, 0, 100)).toBe(100);
+    expect(spectrumAnalyzerYForDb(-50, -100, 0, 100)).toBe(50);
+    expect(spectrumMagnitudeToDb(0.5)).toBeCloseTo(-6.0206, 3);
+    expect(spectrumMagnitudeToDb(0)).toBe(-100);
+    expect(() => spectrumAnalyzerXForFrequency(0, 20, 20_000, 100)).toThrow(RangeError);
+    expect(() => spectrumAnalyzerYForDb(-20, 0, 0, 100)).toThrow(RangeError);
+  });
+
+  it('draws a 20 Hz–20 kHz filled trace and marks the measured fundamental', () => {
+    const labels: string[] = [];
+    let lineToCalls = 0;
+    let fillCalls = 0;
+    const gradient = { addColorStop() {} } as unknown as CanvasGradient;
+    const context = {
+      setTransform() {},
+      clearRect() {},
+      fillRect() {},
+      save() {},
+      restore() {},
+      beginPath() {},
+      moveTo() {},
+      lineTo() { lineToCalls += 1; },
+      stroke() {},
+      closePath() {},
+      fill() { fillCalls += 1; },
+      fillText(text: string) { labels.push(text); },
+      setLineDash() {},
+      createLinearGradient() { return gradient; },
+    } as unknown as CanvasRenderingContext2D;
+    const canvas = {
+      width: 960,
+      height: 320,
+      dataset: {} as Record<string, string>,
+      getBoundingClientRect: () => ({ width: 900, height: 300 }),
+      getContext: () => context,
+    } as unknown as HTMLCanvasElement;
+
+    vi.stubGlobal('window', { devicePixelRatio: 1 });
+    try {
+      drawSpectrumAnalyzer(
+        canvas,
+        computeSpectrum(tone(432, 0.5), SAMPLE_RATE),
+        [{ id: 'sa', label: 'Sa', frequencyHz: 216 }],
+        'sa',
+        432,
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect(canvas.dataset.frequencyAxisOrientation).toBe('low-left-high-right-log');
+    expect(canvas.dataset.frequencyRangeHz).toBe('20-20000');
+    expect(canvas.dataset.levelScale).toBe('dBFS');
+    expect(canvas.dataset.levelRangeDb).toBe('-100-0');
+    expect(Number(canvas.dataset.profileGuideCount)).toBeGreaterThan(0);
+    expect(Number(canvas.dataset.frameCount)).toBe(1);
+    expect(Number(canvas.dataset.peakFrequencyHz)).toBeCloseTo(432, -1);
+    expect(Number(canvas.dataset.peakLevelDb)).toBeLessThan(0);
+    expect(lineToCalls).toBeGreaterThan(500);
+    expect(fillCalls).toBeGreaterThan(0);
+    expect(labels).toContain('dBFS');
+    expect(labels).toContain('-100');
+    expect(labels).toContain('20k');
+    expect(labels).toContain('432 Hz');
+  });
+
+  it('keeps the axis visible without a signal and does not invent a peak', () => {
+    const labels: string[] = [];
+    const context = {
+      setTransform() {},
+      clearRect() {},
+      fillRect() {},
+      save() {},
+      restore() {},
+      beginPath() {},
+      moveTo() {},
+      lineTo() {},
+      stroke() {},
+      fillText(text: string) { labels.push(text); },
+      setLineDash() {},
+    } as unknown as CanvasRenderingContext2D;
+    const canvas = {
+      width: 960,
+      height: 320,
+      dataset: { frameCount: '0' } as Record<string, string>,
+      getBoundingClientRect: () => ({ width: 900, height: 300 }),
+      getContext: () => context,
+    } as unknown as HTMLCanvasElement;
+
+    vi.stubGlobal('window', { devicePixelRatio: 1 });
+    try {
+      drawSpectrumAnalyzer(canvas, null);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect(canvas.dataset.frameCount).toBe('0');
+    expect(canvas.dataset.peakFrequencyHz).toBeUndefined();
+    expect(labels).toContain('dBFS');
+    expect(labels).toContain('20k');
   });
 });
 

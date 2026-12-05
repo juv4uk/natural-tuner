@@ -160,6 +160,288 @@ function formatSpectrogramFrequency(frequencyHz: number): string {
   return `${Math.round(frequencyHz)} Hz`;
 }
 
+/** Map a frequency to a horizontal position on a logarithmic spectrum axis. */
+export function spectrumAnalyzerXForFrequency(
+  frequencyHz: number,
+  minFrequencyHz: number,
+  maxFrequencyHz: number,
+  width: number,
+): number {
+  if (!Number.isFinite(frequencyHz) || frequencyHz <= 0 ||
+      !Number.isFinite(minFrequencyHz) || minFrequencyHz <= 0 ||
+      !Number.isFinite(maxFrequencyHz) || maxFrequencyHz <= minFrequencyHz ||
+      !Number.isFinite(width) || width < 0) {
+    throw new RangeError('Логарифмічна вісь спектра потребує додатних частот і невід’ємної ширини.');
+  }
+  const clamped = Math.min(maxFrequencyHz, Math.max(minFrequencyHz, frequencyHz));
+  return Math.log(clamped / minFrequencyHz) / Math.log(maxFrequencyHz / minFrequencyHz) * width;
+}
+
+/** Map dBFS to a vertical canvas position: 0 dBFS is at the top. */
+export function spectrumAnalyzerYForDb(
+  levelDb: number,
+  minDb: number,
+  maxDb: number,
+  height: number,
+): number {
+  if (!Number.isFinite(levelDb) || !Number.isFinite(minDb) ||
+      !Number.isFinite(maxDb) || maxDb <= minDb ||
+      !Number.isFinite(height) || height < 0) {
+    throw new RangeError('Вісь рівня спектра потребує скінченних меж і невід’ємної висоти.');
+  }
+  const clamped = Math.min(maxDb, Math.max(minDb, levelDb));
+  return (maxDb - clamped) / (maxDb - minDb) * height;
+}
+
+/** Convert a linear amplitude magnitude to dBFS with a finite visual floor. */
+export function spectrumMagnitudeToDb(magnitude: number, floorDb = -100): number {
+  if (!Number.isFinite(magnitude) || magnitude < 0 || !Number.isFinite(floorDb)) {
+    throw new RangeError('Амплітуда спектра та нижня межа dBFS мають бути коректними.');
+  }
+  if (magnitude === 0) return floorDb;
+  return Math.max(floorDb, 20 * Math.log10(magnitude));
+}
+
+function formatAnalyzerFrequency(frequencyHz: number): string {
+  if (frequencyHz >= 1_000) {
+    const khz = frequencyHz / 1_000;
+    return String(Number(khz.toFixed(khz < 2 ? 1 : 0))) + 'k';
+  }
+  return String(Math.round(frequencyHz));
+}
+
+/**
+ * Draw a live frequency-domain spectrum in the visual style of an audio analyser:
+ * logarithmic 20 Hz–20 kHz axis, dBFS scale, a translucent filled trace and profile guides.
+ * This consumes the existing shared FFT frame; it does not start another analyser.
+ */
+export function drawSpectrumAnalyzer(
+  canvas: HTMLCanvasElement,
+  spectrum: Spectrum | null,
+  profilePitches: readonly SpectrogramProfilePitch[] = [],
+  selectedProfilePitchId: string | null = null,
+  fundamentalHz: number | null = null,
+): void {
+  const metrics = canvasContext(canvas, 960, 320);
+  if (!metrics) return;
+  const { context, width, height } = metrics;
+  const minFrequencyHz = 20;
+  const maxFrequencyHz = 20_000;
+  const minDb = -100;
+  const maxDb = 0;
+  const left = 12;
+  const top = 16;
+  const right = 42;
+  const bottom = 28;
+  const plotWidth = Math.max(1, width - left - right);
+  const plotHeight = Math.max(1, height - top - bottom);
+  const plotBottom = top + plotHeight;
+  const xFor = (frequencyHz: number) =>
+    left + spectrumAnalyzerXForFrequency(frequencyHz, minFrequencyHz, maxFrequencyHz, plotWidth);
+  const yFor = (levelDb: number) =>
+    top + spectrumAnalyzerYForDb(levelDb, minDb, maxDb, plotHeight);
+
+  canvas.dataset.frequencyAxisOrientation = 'low-left-high-right-log';
+  canvas.dataset.frequencyRangeHz = '20-20000';
+  canvas.dataset.levelScale = 'dBFS';
+  canvas.dataset.levelRangeDb = '-100-0';
+  canvas.dataset.profileGuideCount = '0';
+  canvas.dataset.traceSegments = '0';
+  canvas.dataset.frameCount = String(Number(canvas.dataset.frameCount ?? 0) + (spectrum ? 1 : 0));
+  delete canvas.dataset.peakFrequencyHz;
+  delete canvas.dataset.peakLevelDb;
+
+  context.fillStyle = '#100d12';
+  context.fillRect(0, 0, width, height);
+
+  // A quiet, fine grid keeps the trace prominent, like a studio spectrum analyser.
+  context.save();
+  context.font = '10px system-ui, sans-serif';
+  context.textBaseline = 'middle';
+  context.lineWidth = 1;
+  context.strokeStyle = 'rgba(220, 224, 232, 0.11)';
+  context.fillStyle = 'rgba(220, 224, 232, 0.66)';
+  context.textAlign = 'right';
+
+  for (let level = 0; level >= minDb; level -= 10) {
+    const y = yFor(level);
+    context.beginPath();
+    context.moveTo(left, y);
+    context.lineTo(left + plotWidth, y);
+    context.stroke();
+    context.fillText(String(level), width - 7, y);
+  }
+
+  const frequencyTicks = width < 460
+    ? [20, 50, 100, 200, 500, 1_000, 2_000, 5_000, 10_000, 20_000]
+    : [20, 30, 50, 70, 100, 200, 300, 500, 700, 1_000, 2_000, 3_000, 5_000, 7_000, 10_000, 20_000];
+  context.textAlign = 'center';
+  context.textBaseline = 'top';
+  for (const frequencyHz of frequencyTicks) {
+    const x = xFor(frequencyHz);
+    context.beginPath();
+    context.moveTo(x, top);
+    context.lineTo(x, plotBottom);
+    context.stroke();
+    context.fillText(formatAnalyzerFrequency(frequencyHz), x, plotBottom + 7);
+  }
+
+  // The gold zero line is a full-scale reference, not a loudness or SPL calibration.
+  context.strokeStyle = 'rgba(225, 177, 58, 0.82)';
+  context.lineWidth = 1.2;
+  context.beginPath();
+  context.moveTo(left, yFor(0));
+  context.lineTo(left + plotWidth, yFor(0));
+  context.stroke();
+  context.textAlign = 'right';
+  context.textBaseline = 'top';
+  context.fillStyle = 'rgba(225, 177, 58, 0.9)';
+  context.fillText('dBFS', width - 7, 4);
+  context.restore();
+
+  // Active-profile pitches stay as discreet vertical references, not a second frequency scale.
+  const guides = profileFrequencyGuides(profilePitches, minFrequencyHz, maxFrequencyHz);
+  canvas.dataset.profileGuideCount = String(guides.length);
+  context.save();
+  for (const guide of guides) {
+    const x = xFor(guide.frequencyHz);
+    const selected = guide.id === selectedProfilePitchId;
+    context.beginPath();
+    context.setLineDash(selected ? [3, 4] : [1, 5]);
+    context.strokeStyle = selected
+      ? 'rgba(125, 211, 199, 0.36)'
+      : 'rgba(225, 238, 244, 0.075)';
+    context.lineWidth = selected ? 1.1 : 0.7;
+    context.moveTo(x, top);
+    context.lineTo(x, plotBottom);
+    context.stroke();
+  }
+  context.restore();
+
+  if (!spectrum || spectrum.magnitudes.length < 2 ||
+      !Number.isFinite(spectrum.binHz) || spectrum.binHz <= 0) {
+    return;
+  }
+
+  const maxBin = Math.min(
+    spectrum.magnitudes.length - 1,
+    Math.floor(maxFrequencyHz / spectrum.binHz),
+  );
+  const columns = Math.max(1, Math.floor(plotWidth));
+  const points: Array<{ x: number; y: number; frequencyHz: number; magnitude: number }> = [];
+  let peakMagnitude = 0;
+  let peakFrequencyHz = 0;
+
+  // Peak-pick within each horizontal pixel bucket so narrow partials are not averaged away.
+  for (let column = 0; column <= columns; column += 1) {
+    const startFraction = column / columns;
+    const endFraction = Math.min(1, (column + 1) / columns);
+    const startHz = minFrequencyHz * Math.pow(maxFrequencyHz / minFrequencyHz, startFraction);
+    const endHz = minFrequencyHz * Math.pow(maxFrequencyHz / minFrequencyHz, endFraction);
+    const fromBin = Math.max(1, Math.floor(startHz / spectrum.binHz));
+    const toBin = Math.min(maxBin, Math.max(fromBin, Math.ceil(endHz / spectrum.binHz)));
+    let magnitude = 0;
+    let strongestBin = fromBin;
+    for (let bin = fromBin; bin <= toBin; bin += 1) {
+      const candidate = spectrum.magnitudes[bin] ?? 0;
+      if (Number.isFinite(candidate) && candidate > magnitude) {
+        magnitude = candidate;
+        strongestBin = bin;
+      }
+    }
+    const frequencyHz = Math.max(startHz, Math.min(endHz, strongestBin * spectrum.binHz));
+    const db = spectrumMagnitudeToDb(magnitude, minDb);
+    const x = left + startFraction * plotWidth;
+    points.push({ x, y: yFor(db), frequencyHz, magnitude });
+    if (magnitude > peakMagnitude) {
+      peakMagnitude = magnitude;
+      peakFrequencyHz = strongestBin * spectrum.binHz;
+    }
+  }
+
+  if (points.length < 2) return;
+  canvas.dataset.traceSegments = String(points.length);
+  const peakLevelDb = spectrumMagnitudeToDb(peakMagnitude, minDb);
+  canvas.dataset.peakFrequencyHz = peakFrequencyHz.toFixed(2);
+  canvas.dataset.peakLevelDb = peakLevelDb.toFixed(1);
+
+  // Fill below the curve with a restrained vertical fade, then draw the bright trace.
+  context.beginPath();
+  context.moveTo(points[0]!.x, plotBottom);
+  for (const point of points) context.lineTo(point.x, point.y);
+  context.lineTo(points[points.length - 1]!.x, plotBottom);
+  context.closePath();
+  const gradient = context.createLinearGradient(0, top, 0, plotBottom);
+  gradient.addColorStop(0, 'rgba(205, 211, 222, 0.28)');
+  gradient.addColorStop(1, 'rgba(205, 211, 222, 0.025)');
+  context.fillStyle = gradient;
+  context.fill();
+
+  context.beginPath();
+  context.moveTo(points[0]!.x, points[0]!.y);
+  for (let index = 1; index < points.length; index += 1) {
+    context.lineTo(points[index]!.x, points[index]!.y);
+  }
+  context.strokeStyle = 'rgba(222, 226, 234, 0.9)';
+  context.lineWidth = 1.35;
+  context.lineJoin = 'round';
+  context.stroke();
+
+  // Show the measured fundamental and its first partials as restrained peak markers.
+  if (fundamentalHz !== null && Number.isFinite(fundamentalHz) &&
+      fundamentalHz >= minFrequencyHz && fundamentalHz <= maxFrequencyHz) {
+    const markerXs: number[] = [];
+    for (let partial = 1; partial <= 6; partial += 1) {
+      const expectedHz = fundamentalHz * partial;
+      if (expectedHz > maxFrequencyHz) break;
+      const toleranceHz = Math.max(spectrum.binHz * 2, expectedHz * 0.03);
+      const first = Math.max(1, Math.floor((expectedHz - toleranceHz) / spectrum.binHz));
+      const last = Math.min(maxBin, Math.ceil((expectedHz + toleranceHz) / spectrum.binHz));
+      let bestBin = first;
+      let bestMagnitude = 0;
+      for (let bin = first; bin <= last; bin += 1) {
+        const magnitude = spectrum.magnitudes[bin] ?? 0;
+        if (magnitude > bestMagnitude) {
+          bestMagnitude = magnitude;
+          bestBin = bin;
+        }
+      }
+      const db = spectrumMagnitudeToDb(bestMagnitude, minDb);
+      if (db < -72) continue;
+      const actualHz = bestBin * spectrum.binHz;
+      const x = xFor(actualHz);
+      if (markerXs.some((previous) => Math.abs(previous - x) < 18)) continue;
+      markerXs.push(x);
+      const pointDb = db;
+      const y = yFor(pointDb);
+      context.save();
+      context.strokeStyle = partial === 1
+        ? 'rgba(255, 255, 255, 0.72)'
+        : 'rgba(255, 255, 255, 0.38)';
+      context.fillStyle = 'rgba(245, 247, 250, 0.9)';
+      context.lineWidth = 1;
+      context.beginPath();
+      context.moveTo(x, top + 16);
+      context.lineTo(x, Math.max(top + 24, y - 7));
+      context.stroke();
+      context.beginPath();
+      context.moveTo(x - 4, Math.max(top + 24, y - 7));
+      context.lineTo(x, Math.max(top + 24, y - 1));
+      context.lineTo(x + 4, Math.max(top + 24, y - 7));
+      context.closePath();
+      context.fill();
+      if (partial === 1) {
+        context.font = '12px system-ui, sans-serif';
+        context.textAlign = 'center';
+        context.textBaseline = 'top';
+        context.fillStyle = '#f5f7fa';
+        context.fillText(Math.round(fundamentalHz) + ' Hz', x, top + 1);
+      }
+      context.restore();
+    }
+  }
+}
+
 /** Paint the rolling waterfall with low frequencies at the bottom and active-profile guides. */
 export function drawSpectrogram(
   canvas: HTMLCanvasElement,

@@ -26,11 +26,13 @@ The selector exposes three distinct views of the same PCM snapshot:
 
 DC removal and peak normalisation are display-only operations used to make shape visible at ordinary microphone levels. They do not change the tuner frequency estimate, tuning error, or harmonic-level readouts.
 
-## Spectrogram
+## Live spectrum analyzer
 
-The capture loop removes the PCM frame mean before one Hann-window FFT on each 30 ms analysis frame. That single `Spectrum` result is shared by the Harmonics table and the canonical `src/core/spectrogram.ts` history; no second FFT or parallel spectral engine is started. For each 100 ms display column, the live path keeps the **maximum magnitude per bin** across the analysed frames in that interval. This preserves short attacks instead of letting a later quiet frame average them away. If every frame in the interval is silent/unavailable, the history writes an empty column so time continues to move. The horizontal axis is time (newest at the right); the vertical axis is logarithmic frequency from 65 to 2,000 Hz. Colour represents level relative to the strongest in-range bin in each frame (0 dB at that peak), not absolute dBFS or dB SPL. The history is bounded to 144 frames and is cleared when microphone analysis is reset.
+The production panel now renders the current frequency spectrum in the style of a studio analyser. The capture loop removes the PCM frame mean before one Hann-window FFT on each 30 ms analysis frame. That same `Spectrum` result feeds both the **Harmonics** table and the live graph; there is no second FFT or parallel spectral engine. For each 100 ms redraw, the live path keeps the **maximum magnitude per bin** across the analysed frames in that interval, preserving short attacks.
 
-The existing **Harmonics** table remains a separate per-frame partial analysis. A spectrogram is a time-frequency history, not another harmonic peak table.
+The horizontal axis is logarithmic from **20 Hz to 20 kHz**. The vertical axis is amplitude in **dBFS**, from 0 dBFS down to −100 dBFS. The curve is peak-picked into display-pixel buckets and filled translucently so narrow partials remain visible without averaging away their peaks. The gold 0 dBFS line is a digital full-scale reference; it is not a calibrated dB SPL reading. Vertical guides show the active tuning profile, while the confidently tracked fundamental and nearby partial peaks receive restrained markers. The graph clears when microphone analysis is reset.
+
+The existing **Harmonics** table remains a separate per-frame partial analysis. The production graph is a live frequency snapshot, not a time-frequency waterfall and not another harmonic peak table. The canonical `src/core/spectrogram.ts` history renderer remains available to the experimental sound-view pages.
 
 ## Limits
 
@@ -43,12 +45,12 @@ microphone acceptance, and mobile frame-rate/latency still need measurement on d
 
 The dedicated `Live audio visualizations` workflow runs two complementary checks:
 
-- `scripts/live-audio-visualizations-smoke.mjs` drives the existing capture path with Chromium's fake microphone tuned to the project's A4 = 432 Hz reference (with an 864 Hz second harmonic), checks that the measured fundamental is actually 432 Hz, then verifies silence handling, the three oscillogram modes, visible spectrogram history, responsive layouts and Stop/reset behaviour.
-- `npm run spectrogram:smoke` feeds synthetic 432/864 Hz spectra through the canonical `computeSpectrum → pushSpectrum → renderSpectrogram` path and writes a PNG proof alongside the browser screenshots.
+- `scripts/live-audio-visualizations-smoke.mjs` drives the existing capture path with Chromium's fake microphone tuned to the project's A4 = 432 Hz reference (with an 864 Hz second harmonic), checks that the measured fundamental is actually 432 Hz, then verifies the 20 Hz–20 kHz / dBFS live trace, silence handling, the three oscillogram modes, responsive layouts and Stop/reset behaviour.
+- `npm run spectrogram:smoke` continues to test the canonical `computeSpectrum → pushSpectrum → renderSpectrogram` time-frequency renderer used by the experimental sound-view pages; it is not the production live spectrum graph.
 
 Both checks are deterministic CI evidence. They are not a substitute for a physical instrument, desktop microphone or Android handset acceptance.
 
-The live loop separates browser paint cadence from audio-analysis cadence: `requestAnimationFrame` reads PCM continuously, while the pitch/FFT analysis is throttled to a monotonic 30 ms gate. `analysisFrameCounter` advances only inside that gate; autocorrelation uses every second analysed frame and the spectrogram flushes its per-bin peak bucket on an independent 100 ms clock. This preserves short attacks and advances through silence without coupling the waterfall to pitch confidence or display refresh. `tests/ui-contract.test.ts` pins this contract.
+The live loop separates browser paint cadence from audio-analysis cadence: `requestAnimationFrame` reads PCM continuously, while the pitch/FFT analysis is throttled to a monotonic 30 ms gate. `analysisFrameCounter` advances only inside that gate; autocorrelation uses every second analysed frame and the live spectrum flushes its per-bin peak bucket on an independent 100 ms redraw clock. This preserves short attacks and keeps the graph advancing through silence without coupling it to pitch confidence or display refresh. `tests/ui-contract.test.ts` pins this contract.
 
 ## Reading the circular views
 
@@ -60,7 +62,7 @@ All three circular views are peak-normalised for shape comparison. They intentio
 
 ## Capture cadence and bounded work
 
-The shared microphone path reads PCM once per animation frame. Pitch analysis is throttled to its existing analysis cadence; the time-frequency history is sampled on its own 100 ms clock so it continues to advance independently of pitch-detector confidence. The spectrogram retains at most 144 columns and the canvas adapter scales a low-resolution raster instead of allocating a full display-sized pixel buffer on every update.
+The shared microphone path reads PCM once per animation frame. Pitch analysis is throttled to its existing analysis cadence; the live spectrum uses a 100 ms display clock that independently plots the most recent 100 ms peak bucket. Its geometry is bounded to the canvas width, with one point per display column. The experimental time-frequency history retains its own bounded 144-column raster in `src/core/spectrogram.ts`.
 
 These are deterministic design limits, not device performance claims. A physical instrument, desktop microphone and Android handset still need manual acceptance for phase stability, audio-route lifecycle, latency and frame rate.
 
