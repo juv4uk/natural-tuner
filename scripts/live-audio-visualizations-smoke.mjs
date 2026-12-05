@@ -325,6 +325,7 @@ try {
       frequencyRangeHz: canvas.dataset.frequencyRangeHz,
       levelScale: canvas.dataset.levelScale,
       levelRangeDb: canvas.dataset.levelRangeDb,
+      rangeLabel: canvas.parentElement?.querySelector('.tag')?.textContent?.trim() ?? '',
       peakHz: Number(canvas.dataset.peakFrequencyHz ?? 0),
       peakDb: Number(canvas.dataset.peakLevelDb ?? -100),
       profileGuideCount: Number(canvas.dataset.profileGuideCount ?? 0),
@@ -333,6 +334,8 @@ try {
       viewport.name + ': spectrum frequency orientation is not explicit: ' + JSON.stringify(frequencyAxis));
     check(frequencyAxis.frequencyRangeHz === '20-20000',
       viewport.name + ': spectrum must span 20 Hz to 20 kHz: ' + JSON.stringify(frequencyAxis));
+    check(frequencyAxis.rangeLabel === '20–20 000 Hz',
+      viewport.name + ': visible range label does not match the spectrum axis: ' + JSON.stringify(frequencyAxis));
     check(frequencyAxis.levelScale === 'dBFS' && frequencyAxis.levelRangeDb === '-100-0',
       viewport.name + ': spectrum must show the dBFS scale: ' + JSON.stringify(frequencyAxis));
     check(frequencyAxis.peakHz >= 410 && frequencyAxis.peakHz <= 455,
