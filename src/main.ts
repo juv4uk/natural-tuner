@@ -56,9 +56,8 @@ import { detectPitchMpm } from './audio/mpm';
 import { detectPitchAutocorrelation } from './audio/autocorrelation';
 import { computeSpectrum, findHarmonics, mergeSpectrumMaximum, type Spectrum } from './audio/spectrum';
 import {
-  SpectrogramHistory,
   drawCircularOscillogram,
-  drawSpectrogram,
+  drawSpectrumAnalyzer,
   removePcmDcOffset,
   type OscillogramMode,
 } from './ui/live-audio-visualizations';
@@ -249,11 +248,21 @@ const oscillogramModeSelect = byId<HTMLSelectElement>('oscillogram-mode');
 const oscillogramStatus = byId<HTMLParagraphElement>('oscillogram-status');
 const spectrogramCanvas = byId<HTMLCanvasElement>('spectrogram-canvas');
 const spectrogramStatus = byId<HTMLParagraphElement>('spectrogram-status');
-const spectrogramHistory = new SpectrogramHistory(144, {
-  rows: 128,
-  minFrequencyHz: 65,
-  maxFrequencyHz: 2_000,
-});
+const liveVisualTitle = byId<HTMLElement>('live-visual-title');
+const spectrumHeading = spectrogramCanvas.parentElement?.querySelector('h3');
+const spectrumRangeTag = spectrogramCanvas.parentElement?.querySelector<HTMLElement>('.tag');
+const liveVisualExplanation = document.querySelector<HTMLElement>('.live-visual-panel > .profile-source');
+liveVisualTitle.textContent = 'Осцилограма та спектр';
+if (spectrumHeading) spectrumHeading.textContent = 'Живий спектр';
+if (spectrumRangeTag) spectrumRangeTag.textContent = '20–20 000 Hz';
+spectrogramCanvas.setAttribute(
+  'aria-label',
+  'Живий спектр: логарифмічна частотна шкала від 20 Гц до 20 кГц, рівень амплітуди у dBFS, спектральна крива та підказки активного профілю.',
+);
+if (liveVisualExplanation) {
+  liveVisualExplanation.textContent =
+    'Слід на циферблаті: кут = виміряна висота, радіус = давність за 5 секунд; зелений — до 12¢, жовтий — до 35¢, червоний — більше; розриви означають паузу або перехід октави. Осцилограма показує форму PCM, а не висоту ноти. Фазово-замкнені режими доступні лише за впевненої виміряної f₀. Спектр показує рівень окремих частот у dBFS; це не каліброване вимірювання звукового тиску (dB SPL).';
+}
 
 const tonePlayer = new TonePlayer();
 let tonePlaybackGeneration = 0;
@@ -1837,10 +1846,9 @@ function clearAnalysis() {
   spectrogramCanvas.dataset.frameCount = '0';
   harmonicsTable.replaceChildren();
   spectrumStatus.textContent = 'Увімкни мікрофон, щоб побачити парціали виміряного тону.';
-  spectrogramHistory.clear();
-  drawSpectrogram(spectrogramCanvas, spectrogramHistory, selectableNotes(activeProfile()), currentTarget.id);
+  drawSpectrumAnalyzer(spectrogramCanvas, null, selectableNotes(activeProfile()), currentTarget.id);
   renderLiveOscillogram(new Float32Array(0), 48_000, null);
-  spectrogramStatus.textContent = 'Увімкни мікрофон, щоб накопичити часову історію спектра.';
+  spectrogramStatus.textContent = 'Увімкни мікрофон, щоб побачити поточний спектр 20 Гц–20 кГц.';
   renderEstimators(null);
 }
 
@@ -1922,27 +1930,33 @@ function tick() {
 
     renderLiveOscillogram(sampleBuffer, sampleRate, liveFrequency ?? lastStableFrequency);
 
-    // One FFT per 30 ms analysis frame. Keep a per-bin maximum until the 100 ms
-    // waterfall clock flushes one column; a short attack between paint intervals
-    // must not disappear just because the newest frame happens to be quieter.
+    // One FFT per 30 ms analysis frame. Keep a per-bin maximum for the 100 ms
+    // display cadence so a short attack is not lost between spectrum redraws.
     latestSpectrum = computeSpectrum(removePcmDcOffset(sampleBuffer), sampleRate);
     pendingSpectrogramSpectrum = mergeSpectrumMaximum(pendingSpectrogramSpectrum, latestSpectrum);
 
-    // The display column clock is independent of pitch confidence. A null/quiet
-    // bucket still writes an empty column so time continues to move during silence.
     const visualNow = performance.now();
     if (visualNow - lastSpectrogramAt >= 100) {
       lastSpectrogramAt = visualNow;
       renderHarmonics(latestSpectrum, liveFrequency ?? lastStableFrequency);
-      spectrogramHistory.push(pendingSpectrogramSpectrum);
+      const spectrumFrame = pendingSpectrogramSpectrum;
       pendingSpectrogramSpectrum = null;
-      drawSpectrogram(spectrogramCanvas, spectrogramHistory, selectableNotes(activeProfile()), currentTarget.id);
-      spectrogramCanvas.dataset.frameCount = String(spectrogramHistory.size);
+      drawSpectrumAnalyzer(
+        spectrogramCanvas,
+        spectrumFrame,
+        selectableNotes(activeProfile()),
+        currentTarget.id,
+        liveFrequency ?? lastStableFrequency,
+      );
       spectrogramCanvas.dataset.lastFrameAtMs = visualNow.toFixed(1);
       delete spectrogramCanvas.dataset.lastSpectrumError;
-      spectrogramStatus.textContent =
-        'Час → праворуч · низькі частоти внизу · логарифмічна шкала 65–2 000 Hz · пунктир — ступені активного профілю · кадрів: ' +
-        String(spectrogramHistory.size);
+      const peakHz = Number(spectrogramCanvas.dataset.peakFrequencyHz ?? 0);
+      const peakDb = Number(spectrogramCanvas.dataset.peakLevelDb ?? -100);
+      spectrogramStatus.textContent = spectrumFrame
+        ? '20 Гц → 20 кГц · логарифмічна шкала · рівень dBFS · пік ' +
+          (peakHz > 0 ? peakHz.toFixed(0) + ' Гц / ' + peakDb.toFixed(0) + ' dBFS · ' : '') +
+          'кадрів: ' + String(spectrogramCanvas.dataset.frameCount ?? '0')
+        : 'Сигнал відсутній або нижчий за поріг відображення.';
     }
   }
 

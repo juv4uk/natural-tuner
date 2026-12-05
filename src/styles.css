@@ -1272,7 +1272,7 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 /* Live waveform and time-frequency visualisations. */
 .live-visual-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(260px, .85fr) minmax(0, 1.65fr);
   gap: 16px;
 }
 .live-visual-block {
@@ -1313,12 +1313,17 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   border-radius: 9px;
   background: #080f19;
 }
-/* The circular waveform needs a square drawing area; the spectrogram remains wide. */
+/* The circular waveform stays square; the frequency spectrum gets a wide analyser viewport. */
 #oscillogram-canvas {
   width: min(100%, 320px);
   height: auto;
   aspect-ratio: 1 / 1;
   margin-inline: auto;
+}
+#spectrogram-canvas {
+  height: clamp(210px, 26vw, 340px);
+  border-radius: 5px;
+  background: #100d12;
 }
 .live-visual-status {
   min-height: 2.2em;
