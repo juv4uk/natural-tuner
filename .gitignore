@@ -14,3 +14,6 @@ coverage/
 # Written by scripts/ui-smoke.mjs
 .ui-smoke-snapshot.html
 .ui-smoke/
+
+# Робоча тека бенчмарку висоти
+.bench-pitch/
