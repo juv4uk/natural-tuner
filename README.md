@@ -154,4 +154,4 @@ npm run android:debug
 
 ВОЛЬНІСТЬ виражає свободу користування, вивчення, зміни та творення нового, взаємність волі, відмову від влади над наступником і прагнення залишати більше можливостей та менше залежності. Це переваги її етичного задуму й короткого людського тексту, а не додаткові юридичні гарантії.
 
-Не трактуй її як MIT/GPL/Apache, copyleft, public domain, OSI-approved або стандартний SPDX ID; не домислюй патентні права, warranties, liability, termination чи інші відсутні умови. Перед додаванням залежності або ресурсу перевіряй його origin, версію, ліцензію й NOTICE. Повні правила для агентів: [політика ВОЛЬНОСТІ](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOST-AND-AUTHORSHIP.md).
+Не трактуй її як MIT/GPL/Apache, copyleft, public domain, OSI-approved або стандартний SPDX ID; не домислюй патентні права, warranties, liability, termination чи інші відсутні умови. Перед додаванням залежності або ресурсу перевіряй його origin, версію, ліцензію й NOTICE. Повні правила для агентів: [політика ВОЛЬНОСТІ](https://github.com/juv4uk/pravda/blob/master/docs/LICENSING-POLICY.md).
