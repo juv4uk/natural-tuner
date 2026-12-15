@@ -5,7 +5,7 @@
 
 > Решітка 22 шруті як дані (окремо від раґ) — у [INDIAN_SHRUTI.md](INDIAN_SHRUTI.md).
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 Три раґи як точні раціональні відношення: Яман, Бгайрав, Міян-кі Тоді.
 Код: [`src/data/ragas.ts`](../src/data/ragas.ts).
