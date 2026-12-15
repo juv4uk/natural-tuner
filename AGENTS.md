@@ -2,7 +2,7 @@
 
 Класифікуй кожен матеріал як OWNER_ORIGINAL / THIRD_PARTY / MIXED / NOT_VERIFIED. GitHub owner, назва репозиторію, fork/import або наявність файла не доводять авторства чи права на перелiцензування.
 
-Наш підтверджений оригінальний код, документація, дизайн, власні профілі та інші авторські матеріали Natural Tuner — під ВОЛЬНІСТЮ в межах прав власника. npm-пакети, Capacitor/Android SDK, шрифти, зображення, зовнішні дані, SDK та інші сторонні компоненти зберігають власні умови та notices; не вважай їх перелицензованими кореневим LICENSE.
+Наш підтверджений оригінальний код, документація, дизайн, власні профілі та інші авторські матеріали Natural Tuner — під ВОЛЬНОСТЯМИ в межах прав власника. npm-пакети, Capacitor/Android SDK, шрифти, зображення, зовнішні дані, SDK та інші сторонні компоненти зберігають власні умови та notices; не вважай їх перелицензованими кореневим LICENSE.
 
 Прочитай [VOLNOSTI-AND-AUTHORSHIP.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOSTI-AND-AUTHORSHIP.md) і [реєстр provenance](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/REPOSITORIES-LICENSE-AUDIT.md).
 
