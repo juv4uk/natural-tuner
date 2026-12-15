@@ -1,6 +1,6 @@
 # Кругова осцилограма: три способи показати форму хвилі
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 Напрямок: **Агент 2 — кругова осцилограма**. Координація: [#253](https://github.com/juv4uk/natural-tuner/issues/253).
 
