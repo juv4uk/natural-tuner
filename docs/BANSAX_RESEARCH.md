@@ -1,6 +1,6 @@
 # Бансакс: що каже література
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 Дослідницька довідка до [паспорта інструмента](BANSAX.md). Тут лише те, що
 можна підперти джерелом, і окремо — те, чого джерела не дають.

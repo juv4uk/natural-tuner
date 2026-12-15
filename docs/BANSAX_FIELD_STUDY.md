@@ -1,6 +1,6 @@
 # Польовий протокол Бансакса: індійська виконавська практика
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 Дата: 2026-12-02
 
