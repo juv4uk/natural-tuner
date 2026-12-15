@@ -1,6 +1,6 @@
 # Тести: що перевіряти і що ні
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 ## Три види тестів
 
