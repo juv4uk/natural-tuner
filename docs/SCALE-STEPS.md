@@ -1,6 +1,6 @@
 # Кроки між сусідніми нотами
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 **Що це.** Функція `adjacentSteps()` у `src/core/scale-steps.ts` показує, наскільки нерівні проміжки між сусідніми нотами профілю.
 

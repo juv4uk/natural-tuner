@@ -1,6 +1,6 @@
 # Принцип овертон-флейти на нашій трубі
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 **Питання власника:** у відео «I made the BIGGEST PVC overtone flutes» (Nicolas Bras) рекламують тюнер — чи можемо ми відтворити принцип, який там є.
 

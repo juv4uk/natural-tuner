@@ -1,6 +1,6 @@
 # Erik the Flutemaker: бансурі-аплікатура + саксофонний мундштук
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 Джерело: канал [@ErikTheFlutemaker-BambooFlutes](https://www.youtube.com/@ErikTheFlutemaker-BambooFlutes) і сайт [eriktheflutemaker.com](https://eriktheflutemaker.com/).
 

@@ -1,6 +1,6 @@
 # Sa: рухома тоніка
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 Гіндастанська практика задає Sa інструментом виконавця, а не заводським камертоном.
 Тому тюнер має вміти взяти Sa окремо від A4 — і **сказати, звідки він узявся**.
