@@ -1,6 +1,6 @@
 # Кадри з відео FaaR
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 Джерело: YouTube, `NFxDcsCMMnM` — «Natural tuning system, 432 Hz & harmonic overtones vs 440 Hz», канал ФAAR.
 
