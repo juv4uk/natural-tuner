@@ -1,0 +1,38 @@
+name: Hold-ring fake-microphone preview
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/hold-ring-live-mic-smoke.yml'
+      - 'experiments/hold-ring-live/**'
+      - 'scripts/hold-ring-live-smoke.mjs'
+      - 'src/audio/yin.ts'
+      - 'src/core/hold-ring-session.ts'
+      - 'src/core/visual-modes.ts'
+      - 'src/core/notes.ts'
+      - 'tests/hold-ring-live-prototype.test.ts'
+      - 'tests/hold-ring-session.test.ts'
+
+permissions:
+  contents: read
+
+jobs:
+  hold-ring-live-mic-smoke:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'integration/hold-ring-live-slice-current-main-v2'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: node scripts/hold-ring-live-smoke.mjs
+      - name: Зберегти скриншоти synthetic mic smoke
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hold-ring-live-mic-smoke
+          path: .hold-ring-mic-smoke/
+          include-hidden-files: true
+          if-no-files-found: warn
