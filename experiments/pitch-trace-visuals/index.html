@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10151e">
+<title>Natural Tuner — три стилі кругової історії висоти</title>
+<style>
+:root{color-scheme:dark;--bg:#10151e;--panel:#171f2b;--line:#344154;--muted:#9caabd;--text:#edf3fb;--green:#61d6a0;--amber:#f4c66b;--red:#ff7f86;--blue:#83b9ff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% -20%,#263348 0,#10151e 48rem);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1120px;margin:0 auto;padding:28px 18px 56px}
+header{margin-bottom:20px}
+.eyebrow{color:var(--blue);font-size:.78rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase}
+h1{font-size:clamp(1.65rem,4vw,2.6rem);line-height:1.1;margin:.35rem 0 .7rem}
+.lead{max-width:800px;color:#c0cad8;margin:0}
+.layout{display:grid;grid-template-columns:minmax(300px,1.1fr) minmax(280px,.9fr);gap:18px;align-items:start}
+.panel{background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 18px 50px #0003}
+.dial-wrap{display:grid;place-items:center;min-height:440px}
+svg{width:min(100%,520px);height:auto;overflow:visible}
+.ring{fill:none;stroke:#53647b;stroke-width:1.15}
+.ring.faint{stroke:#344255;stroke-dasharray:2 6}
+.tick{stroke:#71839b;stroke-width:1.3}
+.note-label{fill:#dce6f2;font-size:10px;text-anchor:middle;dominant-baseline:middle;font-weight:700}
+.anchor-label{fill:#9caabd;font-size:8px;text-anchor:middle}
+.center-dot{fill:#eaf2fb;stroke:#83b9ff;stroke-width:2}
+.center-halo{fill:#83b9ff;opacity:.08}
+#trace path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.in-tune{stroke:var(--green);fill:var(--green)}
+.near{stroke:var(--amber);fill:var(--amber);stroke-dasharray:3 2}
+.off{stroke:var(--red);fill:var(--red);stroke-dasharray:1.5 2.5}
+.mode-dots circle{stroke:#10151e;stroke-width:.55}
+.break-mark{fill:#10151e;stroke:#fff;stroke-width:1.2;stroke-dasharray:2 2}
+.controls{display:grid;gap:13px}
+.control{display:grid;gap:5px}
+label{font-size:.83rem;color:#b5c2d2;font-weight:650}
+select,input,button{width:100%;background:#101722;color:var(--text);border:1px solid #46566c;border-radius:10px;padding:10px 12px;font:inherit}
+button{cursor:pointer;font-weight:700;background:#20344d;border-color:#4e7198}
+button:hover{background:#294666}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #83b9ff;outline-offset:2px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.stat{padding:12px;border-radius:12px;background:#101722;border:1px solid #2d3b4e}
+.stat small{display:block;color:var(--muted);font-size:.75rem}
+.stat strong{font-size:1.22rem;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:10px 16px;margin:14px 0 0;color:#c4cfdd;font-size:.8rem}
+.key{display:inline-flex;align-items:center;gap:7px}
+.swatch{width:10px;height:10px;border-radius:50%;display:inline-block}
+.swatch.green{background:var(--green)}.swatch.amber{background:var(--amber)}.swatch.red{background:var(--red)}
+.note{font-size:.84rem;color:#b9c6d5;margin:16px 0 0}
+.explain{margin-top:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.explain article{padding:14px;border:1px solid var(--line);border-radius:14px;background:#141c27}
+.explain h2{font-size:.95rem;margin:0 0 5px}
+.explain p{margin:0;color:#b9c6d5;font-size:.82rem}
+.warning{margin-top:16px;padding:12px 14px;border-left:3px solid var(--amber);background:#282419;color:#e7d9b5;border-radius:0 10px 10px 0;font-size:.83rem}
+@media(max-width:760px){main{padding:20px 12px 36px}.layout{grid-template-columns:1fr}.dial-wrap{min-height:0}.panel{padding:14px}.explain{grid-template-columns:1fr}.stats{margin-top:12px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="eyebrow">Natural Tuner · експериментальний стенд · агент 1</div>
+  <h1>Кругова історія висоти</h1>
+  <p class="lead">Три незалежні стилі показують той самий ряд вимірювань: лінія, точки та градієнтна стрічка. Кут використовує чинну геометрію Natural Tuner, а час рухається від зовнішнього краю до центра.</p>
+</header>
+<section class="layout">
+  <div class="panel dial-wrap">
+    <svg id="dial" viewBox="0 0 360 360" role="img" aria-label="Кругова історія частоти: нові вимірювання зовні, старі всередині">
+      <g id="face"></g>
+      <g id="trace"></g>
+      <circle class="center-halo" cx="180" cy="180" r="8"></circle>
+      <circle class="center-dot" cx="180" cy="180" r="3"></circle>
+    </svg>
+  </div>
+  <aside class="panel">
+    <div class="controls">
+      <div class="control">
+        <label for="scene">Тестовий сигнал</label>
+        <select id="scene"></select>
+      </div>
+      <div class="control">
+        <label for="mode">Стиль історії</label>
+        <select id="mode">
+          <option value="line">1. Лінія з розривами</option>
+          <option value="dots">2. Окремі точки</option>
+          <option value="fade">3. Градієнтна стрічка</option>
+        </select>
+      </div>
+      <div class="control">
+        <label for="duration">Часове вікно</label>
+        <select id="duration">
+          <option value="3000">3 секунди</option>
+          <option value="5000" selected>5 секунд</option>
+          <option value="8000">8 секунд</option>
+        </select>
+      </div>
+      <div class="control">
+        <label for="dialOrigin">Початок циферблата, Гц</label>
+        <input id="dialOrigin" type="number" inputmode="decimal" min="20" max="4000" step="0.01" value="261.6255653">
+      </div>
+      <button id="toggle" type="button">Пауза</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><small>Остання частота</small><strong id="hz">440,00 Гц</strong></div>
+      <div class="stat"><small>Відхилення від A4</small><strong id="cents">0,0 ¢</strong></div>
+      <div class="stat"><small>Точок у вікні</small><strong id="count">201</strong></div>
+      <div class="stat"><small>Розривів траєкторії</small><strong id="breaks">0</strong></div>
+    </div>
+    <div class="legend" aria-label="Легенда точності">
+      <span class="key"><i class="swatch green"></i>○ до ±12 ¢</span>
+      <span class="key"><i class="swatch amber"></i>◇ ±12…35 ¢</span>
+      <span class="key"><i class="swatch red"></i>× понад ±35 ¢</span>
+    </div>
+    <p class="note" id="scenarioNote" aria-live="polite"></p>
+    <p class="note">Зелений/бурштиновий/червоний дублюються формою та штрихом. Мітки REF і A4 побудовані за тим самим frequencyToDialAngle; рівномірну 12-TET сітку не вигадуємо.</p>
+  </aside>
+</section>
+<section class="explain">
+  <article><h2>Лінія</h2><p>Найкраще показує стабільний радіальний промінь і напрямок глісандо. Прогалини й зміни октави обов'язково розривають сегмент.</p></article>
+  <article><h2>Точки</h2><p>Не інтерполюють між вимірами. Найкраще видно дискретність та пропуски, але висока частота точок може утворювати щільну смугу.</p></article>
+  <article><h2>Градієнтна стрічка</h2><p>Радіальна маска затухання робить старі виміри ближче до центра блідішими, а найновіші — виразними. Кут і координати лишаються незмінними.</p></article>
+</section>
+<div class="warning">Це синтетичний прототип геометрії режиму A, не осцилограма й не мікрофонний аналізатор. «Багаті гармоніки» тут перевіряють лише випадок, коли tracker продовжує віддавати F₀=440 Гц. Форма хвилі та спектр належать окремим режимам. Центральний readout реального тюнера треба перевірити окремо перед UI-інтеграцією.</div>
+</main>
+<script type="module">
+import { frequencyToDialAngle } from '../../src/core/dial.ts';
+import { PITCH_TRACE_SCENARIOS, frequencyForPitchTraceScenario } from './scenarios.ts';
+import {
+  appendBoundedPitchSample,
+  getPitchTraceQuality,
+  projectPitchTrace,
+  splitPitchTraceSegments,
+} from './trace-rendering.ts';
+
+const TARGET = 440;
+const DIAL_ORIGIN_DEFAULT = 261.6255653005986;
+const CX = 180;
+const CY = 180;
+const R_OUT = 140;
+const SAMPLE_MS = 25;
+const MAX_GAP_MS = 180;
+const RENDER_INTERVAL_MS = 33;
+const face = document.getElementById('face');
+const trace = document.getElementById('trace');
+const sceneControl = document.getElementById('scene');
+const modeControl = document.getElementById('mode');
+const durationControl = document.getElementById('duration');
+const dialOriginControl = document.getElementById('dialOrigin');
+const toggle = document.getElementById('toggle');
+const hzOutput = document.getElementById('hz');
+const centsOutput = document.getElementById('cents');
+const countOutput = document.getElementById('count');
+const breaksOutput = document.getElementById('breaks');
+const scenarioNote = document.getElementById('scenarioNote');
+
+let durationMs = 5_000;
+let dialOriginHz = DIAL_ORIGIN_DEFAULT;
+let samples = [];
+let baseTime = 0;
+let lastSampleAt = 0;
+let lastRenderAt = 0;
+let animationFrameId = 0;
+let paused = false;
+let pausedAt = null;
+
+for (const scenario of PITCH_TRACE_SCENARIOS) {
+  const option = document.createElement('option');
+  option.value = scenario.value;
+  option.textContent = scenario.label;
+  sceneControl.append(option);
+}
+
+function pointAt(angleDeg, radius) {
+  const radians = (angleDeg - 90) * Math.PI / 180;
+  return { x: CX + Math.cos(radians) * radius, y: CY + Math.sin(radians) * radius };
+}
+
+function drawFace() {
+  const origin = pointAt(0, 148);
+  const a4Angle = frequencyToDialAngle(TARGET, dialOriginHz);
+  const a4 = pointAt(a4Angle, 140);
+  const a4Outside = pointAt(a4Angle, 148);
+  const a4Label = pointAt(a4Angle, 163);
+  face.innerHTML =
+    '<circle class="ring" cx="180" cy="180" r="148"></circle>' +
+    '<circle class="ring faint" cx="180" cy="180" r="140"></circle>' +
+    '<circle class="ring faint" cx="180" cy="180" r="76"></circle>' +
+    '<line class="tick" x1="180" y1="32" x2="180" y2="40"></line>' +
+    '<circle cx="' + origin.x.toFixed(2) + '" cy="' + origin.y.toFixed(2) + '" r="3" fill="#83b9ff"></circle>' +
+    '<text class="anchor-label" x="180" y="20">REF</text>' +
+    '<line class="tick" x1="' + a4.x.toFixed(2) + '" y1="' + a4.y.toFixed(2) + '" x2="' + a4Outside.x.toFixed(2) + '" y2="' + a4Outside.y.toFixed(2) + '"></line>' +
+    '<circle cx="' + a4.x.toFixed(2) + '" cy="' + a4.y.toFixed(2) + '" r="3.5" fill="#f4c66b" stroke="#10151e" stroke-width="1"></circle>' +
+    '<text class="note-label" x="' + a4Label.x.toFixed(2) + '" y="' + a4Label.y.toFixed(2) + '">A4</text>' +
+    '<text x="180" y="196" fill="#9caabd" font-size="8" text-anchor="middle">ЦЕНТР</text>';
+}
+
+function sample(timeMs) {
+  const elapsedSeconds = (timeMs - baseTime) / 1_000;
+  const frequencyHz = frequencyForPitchTraceScenario(sceneControl.value, elapsedSeconds);
+  if (frequencyHz === null || !Number.isFinite(frequencyHz) || frequencyHz <= 0) return;
+
+  appendBoundedPitchSample(
+    samples,
+    { timeMs, frequencyHz, targetFrequencyHz: TARGET },
+    durationMs,
+    Math.ceil(durationMs / SAMPLE_MS) + 2,
+  );
+}
+
+function reset() {
+  const now = performance.now();
+  baseTime = now - durationMs;
+  samples = [];
+  for (let offset = 0; offset <= durationMs; offset += SAMPLE_MS) {
+    sample(baseTime + offset);
+  }
+  lastSampleAt = now;
+  lastRenderAt = 0;
+  render(now);
+  if (!paused) startAnimation();
+}
+
+function qualityClass(pointA, pointB) {
+  const cents = Math.max(Math.abs(pointA.centsDeviation), Math.abs(pointB.centsDeviation));
+  return getPitchTraceQuality(cents);
+}
+
+function render(now) {
+  const points = projectPitchTrace(samples, now, dialOriginHz, {
+    durationMs,
+    innerRadius: 0,
+    outerRadius: R_OUT,
+    centerX: CX,
+    centerY: CY,
+  });
+  const result = splitPitchTraceSegments(points, MAX_GAP_MS);
+  const segments = result.segments;
+  const breakCount = result.breakCount;
+  const mode = modeControl.value;
+  let markup = '';
+
+  if (mode === 'line' || mode === 'fade') {
+    segments.forEach((segment, segmentIndex) => {
+      if (segment.length === 1) {
+        const point = segment[0];
+        markup += '<circle class="' + point.quality + '" cx="' + point.x.toFixed(2) +
+          '" cy="' + point.y.toFixed(2) + '" r="2.4"></circle>';
+      } else {
+        for (let index = 1; index < segment.length; index += 1) {
+          const previous = segment[index - 1];
+          const current = segment[index];
+          const quality = qualityClass(previous, current);
+          const dash = quality === 'near' ? ' stroke-dasharray="3 2"' :
+            quality === 'off' ? ' stroke-dasharray="1.5 2.5"' : '';
+          const mask = mode === 'fade' ? ' mask="url(#age-mask)"' : '';
+          const width = mode === 'fade' ? 4.4 : 2.2;
+          markup += '<path class="' + quality + '" d="M' + previous.x.toFixed(2) + ',' +
+            previous.y.toFixed(2) + ' L' + current.x.toFixed(2) + ',' + current.y.toFixed(2) +
+            '" stroke-width="' + width + '" opacity=".98"' + dash + mask + '></path>';
+        }
+      }
+      if (segmentIndex > 0 && segment.length > 0) {
+        const first = segment[0];
+        markup += '<circle class="break-mark" cx="' + first.x.toFixed(2) +
+          '" cy="' + first.y.toFixed(2) + '" r="4"></circle>';
+      }
+    });
+  } else {
+    points.forEach((point, index) => {
+      const size = 1.2 + (1 - point.ageRatio) * 1.15;
+      const opacity = Math.max(0.22, 1 - point.ageRatio * 0.75);
+      if (index > 0) {
+        const previous = points[index - 1];
+        if (point.timeMs - previous.timeMs > MAX_GAP_MS || point.octaveIndex !== previous.octaveIndex) {
+          markup += '<circle class="break-mark" cx="' + point.x.toFixed(2) +
+            '" cy="' + point.y.toFixed(2) + '" r="4"></circle>';
+        }
+      }
+      if (point.quality === 'near') {
+        markup += '<rect class="near" x="' + (point.x-size).toFixed(2) +
+          '" y="' + (point.y-size).toFixed(2) + '" width="' + (size*2).toFixed(2) +
+          '" height="' + (size*2).toFixed(2) + '" transform="rotate(45 ' +
+          point.x.toFixed(2) + ' ' + point.y.toFixed(2) + ')" opacity="' + opacity.toFixed(2) + '"></rect>';
+      } else if (point.quality === 'off') {
+        markup += '<path class="off" d="M' + (point.x-size).toFixed(2) + ',' +
+          (point.y-size).toFixed(2) + ' L' + (point.x+size).toFixed(2) + ',' +
+          (point.y+size).toFixed(2) + ' M' + (point.x+size).toFixed(2) + ',' +
+          (point.y-size).toFixed(2) + ' L' + (point.x-size).toFixed(2) + ',' +
+          (point.y+size).toFixed(2) + '" stroke-width="1.2" opacity="' + opacity.toFixed(2) + '"></path>';
+      } else {
+        markup += '<circle class="in-tune" cx="' + point.x.toFixed(2) +
+          '" cy="' + point.y.toFixed(2) + '" r="' + size.toFixed(2) +
+          '" opacity="' + opacity.toFixed(2) + '"></circle>';
+      }
+    });
+  }
+
+  trace.setAttribute('class', mode === 'dots' ? 'mode-dots' : 'mode-line');
+  const gradientDefinitions =
+    '<defs>' +
+      '<radialGradient id="age-gradient" gradientUnits="userSpaceOnUse" cx="' + CX +
+      '" cy="' + CY + '" r="' + R_OUT + '">' +
+        '<stop offset="0%" stop-color="white" stop-opacity=".08"></stop>' +
+        '<stop offset="100%" stop-color="white" stop-opacity="1"></stop>' +
+      '</radialGradient>' +
+      '<mask id="age-mask" maskUnits="userSpaceOnUse" x="' + (CX-R_OUT) +
+      '" y="' + (CY-R_OUT) + '" width="' + (R_OUT*2) + '" height="' + (R_OUT*2) + '">' +
+        '<rect x="' + (CX-R_OUT) + '" y="' + (CY-R_OUT) + '" width="' +
+        (R_OUT*2) + '" height="' + (R_OUT*2) + '" fill="url(#age-gradient)"></rect>' +
+      '</mask>' +
+    '</defs>';
+  trace.innerHTML = gradientDefinitions + markup;
+
+  const newest = points.at(-1) ?? null;
+  if (newest) {
+    hzOutput.textContent = newest.frequencyHz.toFixed(2).replace('.', ',') + ' Гц';
+    const cents = newest.centsDeviation;
+    centsOutput.textContent = (cents > 0 ? '+' : '') + cents.toFixed(1).replace('.', ',') + ' ¢';
+    centsOutput.style.color = newest.quality === 'in-tune' ? 'var(--green)' :
+      newest.quality === 'near' ? 'var(--amber)' : 'var(--red)';
+  } else {
+    hzOutput.textContent = '—';
+    centsOutput.textContent = '—';
+  }
+  countOutput.textContent = String(points.length);
+  breaksOutput.textContent = String(breakCount);
+}
+
+function tick(now) {
+  if (paused) return;
+  if (now - lastSampleAt >= SAMPLE_MS) {
+    sample(now);
+    lastSampleAt = now;
+  }
+  if (now - lastRenderAt >= RENDER_INTERVAL_MS) {
+    render(now);
+    lastRenderAt = now;
+  }
+  animationFrameId = requestAnimationFrame(tick);
+}
+
+function startAnimation() {
+  if (!paused && animationFrameId === 0) {
+    animationFrameId = requestAnimationFrame(tick);
+  }
+}
+
+function pauseAnimation() {
+  if (animationFrameId !== 0) cancelAnimationFrame(animationFrameId);
+  animationFrameId = 0;
+}
+
+sceneControl.addEventListener('change', () => {
+  const scenario = PITCH_TRACE_SCENARIOS.find((item) => item.value === sceneControl.value);
+  scenarioNote.textContent = scenario ? scenario.note : '';
+  reset();
+});
+durationControl.addEventListener('change', () => {
+  durationMs = Number(durationControl.value);
+  reset();
+});
+dialOriginControl.addEventListener('change', () => {
+  const nextOrigin = Number(dialOriginControl.value);
+  if (!Number.isFinite(nextOrigin) || nextOrigin < 20 || nextOrigin > 4_000) {
+    dialOriginControl.value = String(dialOriginHz);
+    return;
+  }
+  dialOriginHz = nextOrigin;
+  drawFace();
+  reset();
+});
+modeControl.addEventListener('change', () => render(performance.now()));
+toggle.addEventListener('click', () => {
+  if (!paused) {
+    paused = true;
+    pausedAt = performance.now();
+    pauseAnimation();
+    toggle.textContent = 'Продовжити';
+  } else {
+    const now = performance.now();
+    if (pausedAt !== null) baseTime += now - pausedAt;
+    pausedAt = null;
+    lastSampleAt = now;
+    paused = false;
+    toggle.textContent = 'Пауза';
+    startAnimation();
+  }
+});
+window.addEventListener('pagehide', pauseAnimation);
+
+drawFace();
+scenarioNote.textContent = PITCH_TRACE_SCENARIOS[0]?.note ?? '';
+reset();
+</script>
+</body>
+</html>
