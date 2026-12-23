@@ -156,6 +156,8 @@ npm run android:debug
 
 **Authorship.** The authored work in this repository is solely the work of AHAPXICT. The author does not permit belittling this contribution to science and technology, or attributing the work to a machine or to another person.
 
+Виправлення історичної помилкової атрибуції та правило проти машинних авторів і співавторів: [AUTHORSHIP-CORRECTION.md](AUTHORSHIP-CORRECTION.md).
+
 **Виправлення історичної атрибуції:** AI-моделі та програмні агенти не є суб'єктами авторства чи співавторства. Їхні назви в старих Git trailer-ах не створюють авторських прав і не змінюють авторства AHAPXICT. Перевірені приклади та межі корекції зафіксовані в [публічному реєстрі виправлень атрибуції](https://github.com/juv4uk/pravda/blob/master/docs/AUTHORSHIP-CORRECTIONS-2026-12-23.md).
 
 Оригінальний авторський код, документація, власні профілі, схеми, скрипти й дизайн Natural Tuner, на які автор має права, поширюються під **ВОЛЬНОСТЯМИ** ([канонічний текст](LICENSE)). Це не змінює ліцензій npm-пакетів, Capacitor/Android SDK, сторонніх шрифтів, зображень, даних або інших залежностей: кожен такий компонент зберігає власні умови й notices. Чужі матеріали названо поіменно в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
