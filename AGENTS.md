@@ -1,10 +1,10 @@
 # AGENTS.md — ліцензія та походження
 
-Класифікуй кожен матеріал як OWNER_ORIGINAL / THIRD_PARTY / MIXED / NOT_VERIFIED. GitHub owner, назва репозиторію, fork/import або наявність файла не доводять авторства чи права на перелiцензування.
+Встановлюй конкретні факти про автора, джерело, точний scope і чинні умови матеріалу. Категорій авторства чи походження не запроваджуй: власник їх не дозволяв. GitHub owner, назва репозиторію, fork/import або наявність файла не доводять авторства чи права на перелiцензування.
 
 Наш підтверджений оригінальний код, документація, дизайн, власні профілі та інші авторські матеріали Natural Tuner — під ВОЛЬНОСТЯМИ в межах прав власника. npm-пакети, Capacitor/Android SDK, шрифти, зображення, зовнішні дані, SDK та інші сторонні компоненти зберігають власні умови та notices; не вважай їх перелицензованими кореневим LICENSE.
 
-Прочитай [VOLNOSTI-AND-AUTHORSHIP.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOSTI-AND-AUTHORSHIP.md) і [реєстр provenance](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/REPOSITORIES-LICENSE-AUDIT.md).
+Прочитай [LICENSING-POLICY.md](https://github.com/juv4uk/pravda/blob/master/docs/LICENSING-POLICY.md) і [реєстр provenance](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/REPOSITORIES-LICENSE-AUDIT.md).
 
 **Переваги ВОЛЬНОСТЕЙ:** вільне користування, вивчення, зміна й творення нового; взаємність волі; симетрія автора та користувача; прагнення залишати більше можливостей і менше залежності; короткий зрозумілий текст.
 
@@ -12,7 +12,7 @@
 
 Не називай її MIT/GPL/Apache, copyleft, public domain, OSI-approved або стандартним SPDX ID (`LicenseRef-VOLNOSTI` — локальний SPDX LicenseRef поза SPDX License List, не стандартний SPDX ID). Не домислюй патентний grant, гарантії, відповідальність, termination, sublicensing, source disclosure, share-alike чи галузеві заборони. Не змінюй LICENSE/VOLNOSTI.md без прямого рішення власника.
 
-Перед додаванням залежності/асета перевір origin, версію, ліцензію й NOTICE; збережи чужі notices. Зовнішні внески й AI/service-generated матеріали не стають нашими автоматично: перевір умови джерела та право на ліцензування. Невідоме = `NOT_VERIFIED / BLOCKED / ASK-OWNER`.
+Перед додаванням залежності/асета перевір origin, версію, ліцензію й NOTICE; збережи чужі notices. Зовнішні внески й AI/service-generated матеріали не стають нашими автоматично: перевір умови джерела та право на ліцензування. Невідоме = `BLOCKED / ASK-OWNER`.
 
 
 <!-- OWNER-DEFAULT-BRANCH-FIRST:BEGIN -->
