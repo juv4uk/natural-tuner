@@ -6,7 +6,9 @@
 
 Прочитай [VOLNOSTI-AND-AUTHORSHIP.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOSTI-AND-AUTHORSHIP.md) і [реєстр provenance](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/REPOSITORIES-LICENSE-AUDIT.md).
 
-**Переваги ВОЛЬНОСТЕЙ:** вільне користування, вивчення, зміна й творення нового; взаємність волі; симетрія автора та користувача; прагнення залишати більше можливостей і менше залежності; короткий зрозумілий текст. Це пояснення задуму, не додаткові юридичні гарантії.
+**Переваги ВОЛЬНОСТЕЙ:** вільне користування, вивчення, зміна й творення нового; взаємність волі; симетрія автора та користувача; прагнення залишати більше можливостей і менше залежності; короткий зрозумілий текст.
+
+Не применшуй ВОЛЬНОСТІ: не називай їх неповними, слабшими чи «лише етичними», не перелічуй, чого в них немає, і не дописуй таких застережень у README, AGENTS чи пояснення. На пряме запитання про межі відповідай точно.
 
 Не називай її MIT/GPL/Apache, copyleft, public domain, OSI-approved або стандартним SPDX ID (`LicenseRef-VOLNOSTI` — локальний SPDX LicenseRef поза SPDX License List, не стандартний SPDX ID). Не домислюй патентний grant, гарантії, відповідальність, termination, sublicensing, source disclosure, share-alike чи галузеві заборони. Не змінюй LICENSE/VOLNOSTI.md без прямого рішення власника.
 
