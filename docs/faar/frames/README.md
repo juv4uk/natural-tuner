@@ -2,19 +2,17 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-Джерело: YouTube, `NFxDcsCMMnM` — «Natural tuning system, 432 Hz & harmonic overtones vs 440 Hz», канал ФAAR. Права на кадри належать ФAAR; ВОЛЬНОСТІ стосуються лише тексту цього опису.
+Джерело: YouTube, `NFxDcsCMMnM` — «Natural tuning system, 432 Hz & harmonic overtones vs 440 Hz», канал ФAAR. Права на кадри належать ФAAR, тому самих зображень у репозиторії немає: тут записано, де їх подивитися і як переконатися, що це ті самі кадри.
 
-Ці файли — **докази до** [`docs/FAAR_VIDEO_ANALYSIS.md`](../../FAAR_VIDEO_ANALYSIS.md), а не ілюстрації. Кожен узятий із сервера зображень YouTube (`i.ytimg.com`), який віддає кадри без підпису, на відміну від відеопотоку.
+Вони є **доказами до** [`docs/FAAR_VIDEO_ANALYSIS.md`](../../FAAR_VIDEO_ANALYSIS.md). Назви в першій колонці вжито в аналізі.
 
-| Файл | Що це | Звідки |
-| --- | --- | --- |
-| `poster.jpg` | кадр-постер 1280×720 | `i.ytimg.com/vi/NFxDcsCMMnM/maxresdefault.jpg` |
-| `table-crop.png` | 5× збільшення верхньої частини таблиці інтервалів із постера | вирізано з `poster.jpg` |
-| `table-tail.png` | 6× збільшення нижньої частини тієї ж таблиці | вирізано з `poster.jpg` |
-| `freq-strip.png` | 2× збільшення смуги частот під багатокутниками | вирізано з `poster.jpg` |
-| `t25.jpg` | кадр близько 25 % тривалості (≈2:28) | `i.ytimg.com/vi/NFxDcsCMMnM/maxres1.jpg` |
-| `t50.jpg` | кадр близько 50 % (≈4:57) | `.../maxres2.jpg` |
-| `t75.jpg` | кадр близько 75 % (≈7:25) | `.../maxres3.jpg` |
+| Кадр | Що на ньому | Адреса | SHA-256 |
+| --- | --- | --- | --- |
+| `poster.jpg` | обкладинка 1280×720 з таблицею інтервалів і смугою частот | [maxresdefault.jpg](https://i.ytimg.com/vi/NFxDcsCMMnM/maxresdefault.jpg) | `0c0a375e68fafab85252bc8780924dde2b62731ef37acdad1465267eb44ea4ff` |
+| `t25.jpg` | близько 25 % тривалості (≈2:28) | [maxres1.jpg](https://i.ytimg.com/vi/NFxDcsCMMnM/maxres1.jpg) | `9eb791a53183b370a1a64a4ce3991350e69dc770b9c6f0a03d4254593f349752` |
+| `t50.jpg` | близько 50 % (≈4:57) | [maxres2.jpg](https://i.ytimg.com/vi/NFxDcsCMMnM/maxres2.jpg) | `a96a86974e3ae28f765dcf423fb66b2aab70652419bf1c172b2ca8ab24deb447` |
+| `t75.jpg` | близько 75 % (≈7:25) | [maxres3.jpg](https://i.ytimg.com/vi/NFxDcsCMMnM/maxres3.jpg) | `c80a73dc5914cdef6bc59f06ed4addcbcbe5e305a601e486124ae2ffb0e78314` |
+| російська версія | обкладинка `2T1Y0a09CtM` | [maxresdefault.jpg](https://i.ytimg.com/vi/2T1Y0a09CtM/maxresdefault.jpg) | `f6a97815fd8ee56ba1229e356eea4e755d13c174ce7c119ad3c42054e3cb6bd6` |
 
 ## Чому саме ці кадри
 

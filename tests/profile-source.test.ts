@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { profileDefinitions } from '../src/data/profiles';
 
 const chromatic = profileDefinitions.find((item) => item.id === 'a-chromatic-5-limit')!;
@@ -17,10 +17,11 @@ describe('A-стартова хроматична таблиця', () => {
     }
   });
 
-  it('cites the frame it was checked against, and the frame exists', () => {
+  it('cites the frame it was checked against, and the frame has an address', () => {
     expect(chromatic.source).toContain('NFxDcsCMMnM');
-    // A citation to a file that is not in the repository is a promise, not evidence.
-    expect(existsSync('docs/faar/frames/table-crop.png')).toBe(true);
+    // A citation without an address is a promise, not evidence.
+    expect(chromatic.source).toContain('docs/FAAR_VIDEO_ANALYSIS.md');
+    expect(readFileSync('docs/FAAR_VIDEO_ANALYSIS.md', 'utf8')).toContain('NFxDcsCMMnM/maxresdefault.jpg');
   });
 
   it('keeps the ratios the video prints, in the order it prints them', () => {

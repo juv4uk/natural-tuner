@@ -5,8 +5,8 @@ import { buildProfile } from '../src/core/scale';
 import { profileDefinitions } from '../src/data/profiles';
 
 /**
- * The interval table transcribed from the video frame, read from
- * `docs/faar-frames/interval-table.png`. Written out here so the CSV and the app
+ * The interval table transcribed from the video's cover frame
+ * (address in `docs/faar/frames/README.md`). Written out here so the CSV and the app
  * profile have something to be checked against that is not themselves.
  */
 const FROM_THE_FRAME: ReadonlyArray<readonly [string, string]> = [
@@ -86,7 +86,7 @@ describe('the analysis document keeps up with the verification', () => {
     }
   });
 
-  it('shows the frame it was verified against', () => {
-    expect(document).toContain('docs/faar-frames/interval-table.png');
+  it('links the frame it was verified against', () => {
+    expect(document).toContain('https://i.ytimg.com/vi/NFxDcsCMMnM/maxresdefault.jpg');
   });
 });

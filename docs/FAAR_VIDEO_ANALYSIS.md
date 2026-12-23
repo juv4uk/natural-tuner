@@ -14,16 +14,16 @@ The creator's website describes a practice of composing music and making instrum
 
 Повний розбір кожного числа й кожної фізичної заяви — у [FAAR-VERDICT.md](FAAR-VERDICT.md), з трьома окремими дослідженнями: [наука про 432 проти 440](FAAR-432-VS-440-SCIENCE.md), [арифметика чисел із кадрів](FAAR-NUMBERS-VERIFIED.md), [фізика спектра й реліктового випромінювання](FAAR-SPECTRUM-AND-CMB.md).
 
-## Захоплені кадри
+## Розглянуті кадри
 
-Чотири кадри повної роздільності (1280×720), узяті з публічних мініатюр відео, лежать у [`docs/faar-frames/`](faar-frames/). Це ті місця, на яких тримається вся аргументація відео.
+Розглянуто чотири кадри повної роздільності (1280×720) з публічних мініатюр відео. Самі зображення належать ФAAR, тому в репозиторії їх немає: посилання ведуть до YouTube, а адреси й контрольні суми записано в [переліку кадрів](faar/frames/README.md). Це ті місця, на яких тримається вся аргументація відео.
 
 | Кадр | Що на ньому | Чому важливий |
 | :--- | :--- | :--- |
-| [`01-title-composite.jpg`](faar-frames/01-title-composite.jpg) | таблиця 12 відношень, суми кутів многокутників 180/360/540/720/900°, часто́тна драбина A 27→3456, A♯ 28.125→3600 із виділеним **900**, підписи «432 hz», «2/1», «30 cm» | тут зібрана вся теза відео в одному кадрі |
-| [`02-lissajous-25pct.jpg`](faar-frames/02-lissajous-25pct.jpg) | фігура Ліссажу, підписи відношень 25/24, 9/8, 6/5 | «просте відношення видно очима» |
-| [`03-spectrum-216hz-50pct.jpg`](faar-frames/03-spectrum-216hz-50pct.jpg) | живий спектр інструмента: пік, підписаний **216 hz**, і ще чотири піки зі стрілками | доказ «гармонічних обертонів» на реальному звуці |
-| [`04-cmb-75pct.jpg`](faar-frames/04-cmb-75pct.jpg) | карта реліктового випромінювання на весь екран | «гармонія в самій природі» |
+| [обкладинка](https://i.ytimg.com/vi/NFxDcsCMMnM/maxresdefault.jpg) | таблиця 12 відношень, суми кутів многокутників 180/360/540/720/900°, часто́тна драбина A 27→3456, A♯ 28.125→3600 із виділеним **900**, підписи «432 hz», «2/1», «30 cm» | тут зібрана вся теза відео в одному кадрі |
+| [25 %](https://i.ytimg.com/vi/NFxDcsCMMnM/maxres1.jpg) | фігура Ліссажу, підписи відношень 25/24, 9/8, 6/5 | «просте відношення видно очима» |
+| [50 %](https://i.ytimg.com/vi/NFxDcsCMMnM/maxres2.jpg) | живий спектр інструмента: пік, підписаний **216 hz**, і ще чотири піки зі стрілками | доказ «гармонічних обертонів» на реальному звуці |
+| [75 %](https://i.ytimg.com/vi/NFxDcsCMMnM/maxres3.jpg) | карта реліктового випромінювання на весь екран | «гармонія в самій природі» |
 
 **Обмеження методу.** Це мініатюри, які YouTube віддає публічно (кадри на 25 %, 50 %, 75 % і титульний), а не покадровий розбір. Довільні моменти з відео з цього середовища не витягуються: сторінка віддає 440, API — 403, storyboard-кадри — 403 (потрібен підпис). Тому висновки нижче стосуються **цих чотирьох кадрів**, а не всього відео.
 
@@ -45,13 +45,13 @@ The English spoken transcript explicitly mentions the ratios 25/24 and 9/8 as ex
 
 Покадровий вибір довільних моментів **неможливий** у цьому середовищі: `yt-dlp` отримує від YouTube «Sign in to confirm you're not a bot» на всіх клієнтах (`tv`, `android_vr`, `mweb`, `web_embedded`, `ios`), а сторінка `watch` віддається без `playerResponse` — ні метаданих, ні storyboard, ні субтитрів. Тому кадри — це **опубліковані** зображення `i.ytimg.com`: три рівномірні (25 %, 50 %, 75 %), головний кадр і кадр російської версії.
 
-П'ятий кадр, `docs/faar-frames/05-ru-golden-ratio-432-440.jpg`, — з російської версії (`2T1Y0a09CtM`): «432 HZ» ліворуч, золотий прямокутник зі спіраллю в центрі, «440 HZ» праворуч, на тлі зоряного неба. Він показує, що протиставлення 432 і 440 подане через **золотий перетин**, тобто φ використане як аргумент на користь 432.
+П'ятий кадр, [обкладинка](https://i.ytimg.com/vi/2T1Y0a09CtM/maxresdefault.jpg), — з російської версії (`2T1Y0a09CtM`): «432 HZ» ліворуч, золотий прямокутник зі спіраллю в центрі, «440 HZ» праворуч, на тлі зоряного неба. Він показує, що протиставлення 432 і 440 подане через **золотий перетин**, тобто φ використане як аргумент на користь 432.
 
 ## Перевірка таблиці за кадром відео
 
 Раніше цей документ чесно застерігав: таблицю з `docs/data/nat-tuning-table.csv` не звірено з тим, що видно на екрані. Тепер звірено.
 
-Кадр обкладинки показує таблицю інтервалів праворуч від осцилограми. Вона збережена як `docs/faar-frames/interval-table.png` (збільшений фрагмент) і `docs/faar-frames/frame-cover.jpg` (кадр цілком).
+Кадр обкладинки показує таблицю інтервалів праворуч від осцилограми. Її видно на [кадрі обкладинки](https://i.ytimg.com/vi/NFxDcsCMMnM/maxresdefault.jpg) у YouTube.
 
 | Інтервал на екрані | Дріб на екрані |
 | --- | --- |
@@ -240,11 +240,9 @@ The video suggests several concrete product requirements:
 
 Earlier versions of this document recorded a gap: the spoken transcript names only 25/24 and 9/8, so the complete twelve-position table could not be recovered from words, and a direct transcription of the slide was still needed.
 
-That transcription is now possible. The video's own poster frame shows the complete interval table, and a 5× crop of it is legible. Frame and crop are stored as evidence:
+That transcription is now possible. The video's own poster frame shows the complete interval table, and a 5× crop of it is legible. The images belong to the video's author and are not stored in this repository; the source address and checksum are in [the frame list](faar/frames/README.md):
 
-- `docs/faar/frames/poster.jpg` — the poster frame as served by YouTube;
-- `docs/faar/frames/table-crop.png` — 5× crop of the upper part of the table;
-- `docs/faar/frames/table-tail.png` — 6× crop of the lower part, where the last three rows sit.
+- [`poster.jpg`](https://i.ytimg.com/vi/NFxDcsCMMnM/maxresdefault.jpg) — the poster frame as served by YouTube; the upper part of the table reads at 5× enlargement, the last three rows at 6×.
 
 | On screen | Ratio | Cents | Present in `nat-tuning-table.csv` |
 |---|---:|---:|---|
@@ -271,7 +269,7 @@ Two things this does **not** establish:
 
 ## Other frames from the video
 
-YouTube's auto-generated frame thumbnails (`1.jpg`, `2.jpg`, `3.jpg`, at full `maxres` resolution) give three more moments, stored as `docs/faar/frames/t25.jpg`, `t50.jpg` and `t75.jpg` — at roughly 25%, 50% and 75% of the runtime, so about 2:28, 4:57 and 7:25:
+YouTube's auto-generated frame thumbnails (`1.jpg`, `2.jpg`, `3.jpg`, at full `maxres` resolution) give three more moments, referred to below as [`t25.jpg`](https://i.ytimg.com/vi/NFxDcsCMMnM/maxres1.jpg), [`t50.jpg`](https://i.ytimg.com/vi/NFxDcsCMMnM/maxres2.jpg) and [`t75.jpg`](https://i.ytimg.com/vi/NFxDcsCMMnM/maxres3.jpg) — at roughly 25%, 50% and 75% of the runtime, so about 2:28, 4:57 and 7:25:
 
 | Frame | What it shows |
 |---|---|

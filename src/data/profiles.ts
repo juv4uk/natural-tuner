@@ -162,7 +162,7 @@ const aChromaticFiveLimit: ProfileDefinition = {
   anchor: { numerator: 2, denominator: 1 },
   source:
     'Надана власником таблиця docs/data/nat-tuning-table.csv: 12 позицій × 10 октав від A0 = 27 Гц. A4 є незалежною опорною частотою; A3 — початкова точка таблиці. '
-    + 'Звірено з кадром відео ФAAR «Natural tuning system, 432 Hz & harmonic overtones vs 440 Hz» (NFxDcsCMMnM): таблиця на екрані збігається з цим профілем рядок у рядок — див. docs/faar/frames/table-crop.png.',
+    + 'Звірено з кадром відео ФAAR «Natural tuning system, 432 Hz & harmonic overtones vs 440 Hz» (NFxDcsCMMnM): таблиця на екрані збігається з цим профілем рядок у рядок — див. docs/FAAR_VIDEO_ANALYSIS.md.',
   notes: [
     note('a3', 'P1', 'A3', 3, 1, 1, 'Чиста прима · 1/1'),
     note('as3', 'P2', 'A♯3', 3, 25, 24, 'Мала секунда · 25/24 від A'),

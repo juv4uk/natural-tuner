@@ -6,18 +6,13 @@ Natural Tuner — авторська робота AHAPXICT під [ВОЛЬНО�
 
 Походження всіх 488 файлів репозиторію перевірено 23.12.2026 на коміті `d9dcdb94`.
 
-## Кадри з відео
+## Відео, на які спираються дослідження
 
-| Файли | Відео | Автор |
-| :--- | :--- | :--- |
-| `docs/faar/frames/`: `poster.jpg`, `t25.jpg`, `t50.jpg`, `t75.jpg` і збільшені фрагменти `table-crop.png`, `table-tail.png`, `freq-strip.png`, `f50-peaks.png`; `docs/faar-frames/`: `01-title-composite.jpg`, `02-lissajous-25pct.jpg`, `03-spectrum-216hz-50pct.jpg`, `04-cmb-75pct.jpg`, `frame-cover.jpg` і збільшений фрагмент `interval-table.png` | [Natural tuning system, 432 Hz & harmonic overtones vs 440 Hz](https://www.youtube.com/watch?v=NFxDcsCMMnM) | [ФAAR](https://www.youtube.com/@faar) |
-| `docs/faar-frames/05-ru-golden-ratio-432-440.jpg` | [російська версія того самого відео](https://www.youtube.com/watch?v=2T1Y0a09CtM) | [ФAAR](https://www.youtube.com/@faar) |
-| `docs/bras/frames/01-pipes-and-window.jpg`, `02-phone-tuner.jpg` | [I made the BIGGEST PVC overtone flutes](https://www.youtube.com/watch?v=W3N6icHfyzs) | [Nicolas Bras](https://www.youtube.com/@NicolasBras) |
-| `docs/erik/frames/01-bamboo-sax-playing.jpg` | [Alto Bamboo Sax](https://www.youtube.com/watch?v=7xunROlYji4) | [Erik The Flutemaker](https://www.youtube.com/@ErikTheFlutemaker-BambooFlutes) |
+Кадрів із чужих відео в репозиторії немає, документи ведуть до самих відео:
 
-Кадри показують те, що розбирають дослідження в `docs/`. Права на них належать авторам відео. Ці відео не позначено на YouTube ліцензією Creative Commons, тому дозвіл на інше використання кадрів дає лише автор відео.
-
-*The video frames listed above belong to the authors of the videos and are not covered by this repository's licence.*
+- [Natural tuning system, 432 Hz & harmonic overtones vs 440 Hz](https://www.youtube.com/watch?v=NFxDcsCMMnM) і [його російська версія](https://www.youtube.com/watch?v=2T1Y0a09CtM) — ФAAR;
+- [I made the BIGGEST PVC overtone flutes](https://www.youtube.com/watch?v=W3N6icHfyzs) — Nicolas Bras;
+- [Alto Bamboo Sax](https://www.youtube.com/watch?v=7xunROlYji4) — Erik The Flutemaker.
 
 ## Android-обгортка
 

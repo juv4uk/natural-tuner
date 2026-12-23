@@ -8,7 +8,7 @@
 - [FAAR-432-VS-440-SCIENCE.md](FAAR-432-VS-440-SCIENCE.md) — історія стандарту й емпірика
 - [FAAR-NUMBERS-VERIFIED.md](FAAR-NUMBERS-VERIFIED.md) — арифметика кожного числа з кадрів
 - [FAAR-SPECTRUM-AND-CMB.md](FAAR-SPECTRUM-AND-CMB.md) — фізика спектра й реліктового випромінювання
-- [faar-frames/](faar-frames/) — чотири кадри 1280×720
+- [перелік кадрів](faar/frames/README.md) — адреси чотирьох кадрів 1280×720 на YouTube
 
 ## Головний висновок у трьох реченнях
 
