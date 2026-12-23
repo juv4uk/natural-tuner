@@ -12,6 +12,8 @@
 
 ![Телефон із тюнером](bras/frames/02-phone-tuner.jpg)
 
+Обидва кадри — з відео [I made the BIGGEST PVC overtone flutes](https://www.youtube.com/watch?v=W3N6icHfyzs), автор — Nicolas Bras.
+
 Тобто «реклама тюнера» тут не випадкова: інструмент без отворів настроюється **тільки довжиною**, і тюнер — єдиний спосіб це зробити.
 
 ## Принцип, у двох реченнях

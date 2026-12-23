@@ -8,6 +8,8 @@
 
 ![Ерік грає на бамбуковому саксофоні](erik/frames/01-bamboo-sax-playing.jpg)
 
+Кадр із відео [Alto Bamboo Sax](https://www.youtube.com/watch?v=7xunROlYji4), автор — Erik The Flutemaker.
+
 ## Що це за інструмент
 
 | Параметр | Значення | Джерело |
