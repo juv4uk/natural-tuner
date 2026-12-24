@@ -82,7 +82,9 @@ describe('середньовічна теорія Сафі ад-Діна', () =>
 });
 
 describe('Bayyati: висота ступеня залежить від макаму, не від ноти', () => {
-  it('sikah у Bayyati — 135–145 ¢ над dukah', () => {
+  it('заявлена й типова межі sikah у Bayyati — 135–145 ¢ над dukah', () => {
+    expect(BAYYATI_SIKAH.minCents).toBe(135);
+    expect(BAYYATI_SIKAH.maxCents).toBe(145);
     expect(BAYYATI_SIKAH.typicalMin).toBe(135);
     expect(BAYYATI_SIKAH.typicalMax).toBe(145);
   });
