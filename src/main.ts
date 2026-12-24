@@ -9,6 +9,7 @@ import type { ProfileDefinition, TuningNote, TuningProfile } from './core/scale'
 import { parseProfileDefinition, serializeProfileDefinition } from './core/profile-io';
 import { practiceInstruments, serializePracticeSummaryCsv, summarisePractice } from './core/practice-summary';
 import { DEFAULT_TONE_LEVEL, toneLevelToGain } from './core/tone-level';
+import { microphoneStartErrorMessage } from './core/microphone-error';
 import {
   IMPORTED_PROFILES_STORAGE_KEY,
   parseImportedProfiles,
@@ -2017,14 +2018,13 @@ async function startMicrophone() {
     setStatus(true, 'Мікрофон активний');
     animationFrame = requestAnimationFrame(tick);
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Не вдалося запустити мікрофон.';
-    errorMessage.textContent = message;
+    errorMessage.textContent = microphoneStartErrorMessage(error);
     errorMessage.hidden = false;
-    await stopMicrophone();
+    await stopMicrophone('Не вдалося ввімкнути мікрофон');
   }
 }
 
-async function stopMicrophone(): Promise<void> {
+async function stopMicrophone(statusMessage = 'Мікрофон вимкнено'): Promise<void> {
   // Do not close the AudioContext while addModule() or the final Worklet block is pending.
   if (ornamentStartPromise) await ornamentStartPromise;
   if (ornamentStopPromise) {
@@ -2051,7 +2051,7 @@ async function stopMicrophone(): Promise<void> {
   lastValidAt = 0;
   renderPitch(null);
   clearAnalysis();
-  setStatus(false, 'Мікрофон вимкнено');
+  setStatus(false, statusMessage);
 }
 
 function showProfileIoError(message: string): void {
