@@ -114,7 +114,7 @@ export interface CardProblem {
 }
 
 export interface ValidateOptions {
-  /** Допустима розбіжність між `cents` і дробом. Default 0.01 цента. */
+  /** Допустима розбіжність у центах для похідних значень і кроку рівномірного поділу. Default 0.01 цента. */
   centsTolerance?: number;
 }
 
@@ -210,8 +210,28 @@ export function validateCard(card: AtlasCard, options: ValidateOptions = {}): Ca
   }
 
   if (card.construction?.method === 'equal-division') {
-    if (!Number.isInteger(card.construction.divisions) || (card.construction.divisions ?? 0) < 2) {
+    const divisions = card.construction.divisions;
+    if (!Number.isInteger(divisions) || (divisions ?? 0) < 2) {
       push('construction.divisions', 'поділ октави потребує цілої кількості частин ≥ 2');
+    } else {
+      const stepCents = 1200 / divisions!;
+      for (const [index, degree] of (card.degrees ?? []).entries()) {
+        if (typeof degree.cents !== 'number') continue;
+        if (!Number.isFinite(degree.cents)) {
+          push(`degrees[${index}].cents`, 'для рівномірного поділу цент має бути скінченним числом');
+          continue;
+        }
+
+        const nearestStep = Math.round(degree.cents / stepCents);
+        const nearestCents = nearestStep * stepCents;
+        const distance = Math.abs(degree.cents - nearestCents);
+        if (distance > tolerance) {
+          push(
+            `degrees[${index}].cents`,
+            `не кратне крокові 1200/${divisions} = ${stepCents.toFixed(6)} ¢: найближче ${nearestStep} кроків (${nearestCents.toFixed(3)} ¢), відхилення ${distance.toFixed(3)} ¢ (допуск ${tolerance} ¢)`,
+          );
+        }
+      }
     }
     if (card.degrees?.some((degree) => degree.ratio)) {
       push('degrees', 'рівномірний поділ не має раціональних ступенів — 2^(1/n) не дріб');

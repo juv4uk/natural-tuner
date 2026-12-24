@@ -105,6 +105,54 @@ describe('картка атласу: перевірка', () => {
     expect(validateCard(tet).some((p) => p.path === 'degrees')).toBe(true);
   });
 
+  it('приймає округлені позиції 53-EDO на правильній сітці', () => {
+    const card: AtlasCard = {
+      id: 'edo-53',
+      names: { uk: '53-EDO' },
+      degrees: [
+        { id: 'zero', label: '0', cents: 0 },
+        { id: 'one', label: '1', cents: 22.642 },
+        { id: 'seventeen', label: '17', cents: 384.906 },
+        { id: 'octave', label: '53', cents: 1200 },
+      ],
+      construction: { method: 'equal-division', divisions: 53 },
+      sources: [{ kind: 'specialist', citation: '53-EDO', supports: 'рівномірний поділ' }],
+    };
+
+    expect(validateCard(card)).toEqual([]);
+  });
+
+  it('відхиляє центну позицію поза сіткою рівномірного поділу', () => {
+    const card: AtlasCard = {
+      id: 'edo-53-invalid',
+      names: { uk: '53-EDO з хибною позицією' },
+      degrees: [
+        { id: 'zero', label: '0', cents: 0 },
+        { id: 'wrong', label: 'помилковий ступінь', cents: 400 },
+      ],
+      construction: { method: 'equal-division', divisions: 53 },
+      sources: [{ kind: 'specialist', citation: '53-EDO', supports: 'рівномірний поділ' }],
+    };
+
+    const problem = validateCard(card).find((entry) => entry.path === 'degrees[1].cents');
+    expect(problem).toBeDefined();
+    expect(problem!.message).toContain('407.547');
+    expect(problem!.message).toContain('відхилення 7.547 ¢');
+  });
+
+  it('застосовує centsTolerance до похибки рівномірного поділу', () => {
+    const card: AtlasCard = {
+      id: 'edo-53-tolerance',
+      names: { uk: '53-EDO з округленням' },
+      degrees: [{ id: 'one', label: '1', cents: 22.66 }],
+      construction: { method: 'equal-division', divisions: 53 },
+      sources: [{ kind: 'specialist', citation: '53-EDO', supports: 'рівномірний поділ' }],
+    };
+
+    expect(validateCard(card).some((entry) => entry.path === 'degrees[0].cents')).toBe(true);
+    expect(validateCard(card, { centsTolerance: 0.02 }).some((entry) => entry.path === 'degrees[0].cents')).toBe(false);
+  });
+
   it('ловить поділ октави без кількості частин', () => {
     const card = fiveLimitCard();
     card.construction = { method: 'equal-division' };
