@@ -10,6 +10,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { deflateSync } from 'node:zlib';
+import { crc32 } from './crc32';
 import {
   VISUAL_SCENARIOS,
   harmonicRingState,
@@ -110,18 +111,6 @@ scenarioIds.forEach((id, row) => {
   }
   drawRing(harX, harY, 82, 2, 360, [48, 54, 61]);
 });
-
-function crc32(buffer: Buffer): number {
-  const table = new Int32Array(256);
-  for (let n = 0; n < 256; n += 1) {
-    let c = n;
-    for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    table[n] = c;
-  }
-  let c = -1;
-  for (const byte of buffer) c = table[(c ^ byte) & 0xff]! ^ (c >>> 8);
-  return (c ^ -1) >>> 0;
-}
 
 function chunk(type: string, data: Buffer): Buffer {
   const length = Buffer.alloc(4);
