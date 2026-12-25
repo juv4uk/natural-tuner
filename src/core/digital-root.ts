@@ -39,22 +39,24 @@ export function hasTerminatingDecimal(numerator: number, denominator: number): b
   if (denominator === 0) throw new RangeError('Знаменник не може бути нулем.');
   // Скорочуємо: 10800/24 — це 450, хоч у знаменнику й сидить трійка.
   // Без скорочення функція казала б «нескінченний дріб» про точне ціле.
-  const divisor = greatestCommonDivisor(Math.abs(numerator), Math.abs(denominator));
-  let rest = Math.abs(denominator) / divisor;
-  while (rest % 2 === 0) rest /= 2;
-  while (rest % 5 === 0) rest /= 5;
-  return rest === 1;
+  // Рахуємо в BigInt: у float знаменник понад 2⁵³ губить точність, і
+  // ділення на 2 та 5 збивається (1/5²⁵ давало хибне «ні»).
+  const divisor = greatestCommonDivisor(BigInt(Math.abs(numerator)), BigInt(Math.abs(denominator)));
+  let rest = BigInt(Math.abs(denominator)) / divisor;
+  while (rest % 2n === 0n) rest /= 2n;
+  while (rest % 5n === 0n) rest /= 5n;
+  return rest === 1n;
 }
 
-function greatestCommonDivisor(a: number, b: number): number {
+function greatestCommonDivisor(a: bigint, b: bigint): bigint {
   let x = a;
   let y = b;
-  while (y !== 0) {
+  while (y !== 0n) {
     const rest = x % y;
     x = y;
     y = rest;
   }
-  return x === 0 ? 1 : x;
+  return x === 0n ? 1n : x;
 }
 
 /**
@@ -70,31 +72,31 @@ export function digitalRootOfFraction(numerator: number, denominator: number): D
   }
   if (numerator === 0) return { root: 0, terminates: true };
 
-  const divisor = greatestCommonDivisor(Math.abs(numerator), Math.abs(denominator));
-  const num = Math.abs(numerator) / divisor;
-  const den = Math.abs(denominator) / divisor;
+  const divisor = greatestCommonDivisor(BigInt(Math.abs(numerator)), BigInt(Math.abs(denominator)));
+  const num = BigInt(Math.abs(numerator)) / divisor;
+  const den = BigInt(Math.abs(denominator)) / divisor;
 
   // Скільки знаків після коми: стільки, скільки потрібно, щоб знаменник став
   // степенем десятки. 5 → один знак, 8 → три (бо 8 · 125 = 1000).
-  const places = Math.max(countFactor(den, 2), countFactor(den, 5));
+  const places = Math.max(countFactor(den, 2n), countFactor(den, 5n));
 
-  const scaled = Math.round((num * 10 ** places) / den);
+  const scaled = (num * 10n ** BigInt(places)) / den;
   return { root: digitalRootOfInteger(scaled), terminates: true };
 }
 
-function countFactor(value: number, factor: number): number {
+function countFactor(value: bigint, factor: bigint): number {
   let rest = value;
   let count = 0;
-  while (rest % factor === 0) {
+  while (rest % factor === 0n) {
     rest /= factor;
     count += 1;
   }
   return count;
 }
 
-function digitalRootOfInteger(value: number): number {
+function digitalRootOfInteger(value: bigint): number {
   let root = 0;
-  for (const digit of String(Math.abs(value))) root += Number(digit);
+  for (const digit of String(value < 0n ? -value : value)) root += Number(digit);
   while (root > 9) {
     let next = 0;
     for (const digit of String(root)) next += Number(digit);
