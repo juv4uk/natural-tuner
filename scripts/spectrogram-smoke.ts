@@ -14,6 +14,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { computeSpectrum } from '../src/audio/spectrum';
+import { crc32 } from './crc32';
 import {
   createSpectrogramBuffer,
   frequencyForRow,
@@ -32,23 +33,12 @@ const outPath = resolve(outIndex > -1 ? process.argv[outIndex + 1]! : 'docs/soun
 
 /** Minimal PNG writer: one 8-bit RGB image, no dependencies. */
 function writePng(path: string, width: number, height: number, rgb: Buffer): number {
-  const crcTable = new Int32Array(256);
-  for (let n = 0; n < 256; n += 1) {
-    let c = n;
-    for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    crcTable[n] = c;
-  }
-  const crc = (buffer: Buffer): number => {
-    let c = -1;
-    for (const byte of buffer) c = crcTable[(c ^ byte) & 0xff]! ^ (c >>> 8);
-    return (c ^ -1) >>> 0;
-  };
   const chunk = (type: string, data: Buffer): Buffer => {
     const length = Buffer.alloc(4);
     length.writeUInt32BE(data.length);
     const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
     const checksum = Buffer.alloc(4);
-    checksum.writeUInt32BE(crc(body));
+    checksum.writeUInt32BE(crc32(body));
     return Buffer.concat([length, body, checksum]);
   };
 
