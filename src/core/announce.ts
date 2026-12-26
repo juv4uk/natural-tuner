@@ -19,6 +19,8 @@
  * варто переказати вголос».
  */
 
+import { formatCents } from './cents';
+
 /** Стан, який має значення для слухача, а не для графіки. */
 export interface PitchAnnouncementState {
   /** Ідентифікатор активної цілі (нота профілю). */
@@ -37,16 +39,6 @@ export const IN_TUNE_CENTS = 5;
 
 /** Наскільки має змінитися відхилення, щоб про нього варто було сказати знову. */
 export const ANNOUNCE_STEP_CENTS = 10;
-
-const CENTS_FORMAT = new Intl.NumberFormat('uk-UA', {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 1,
-  signDisplay: 'exceptZero',
-});
-
-function formatCents(cents: number): string {
-  return `${CENTS_FORMAT.format(cents)}¢`;
-}
 
 /**
  * Вирішити, чи є що сказати, і що саме.

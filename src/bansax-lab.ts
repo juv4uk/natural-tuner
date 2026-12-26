@@ -1,4 +1,5 @@
 import './bansax-lab.css';
+import { formatCents } from './core/cents';
 import { detectPitchAutocorrelation } from './audio/autocorrelation';
 import { detectPitchMpm } from './audio/mpm';
 import { detectPitchYin } from './audio/yin';
@@ -218,13 +219,6 @@ function formatHz(value: number | null): string {
   });
 }
 
-function formatCents(value: number | null): string {
-  return value === null ? '—' : value.toLocaleString('uk-UA', {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  }) + ' ¢';
-}
-
 function formatModeGroup(mode: string, factor: string, factorValue: string): string {
   const value = factorValue ? ' · ' + factorValue : '';
   return modeLabel(mode as BansaxTrial['mode']) + ' · ' +
@@ -271,9 +265,9 @@ function renderSummary(): void {
       ['Діапазон повторів', group.minHz === null || group.maxHz === null
         ? '—'
         : `${formatHz(group.minHz)}–${formatHz(group.maxHz)} Гц`],
-      ['Розкид повторів', formatCents(group.repeatSpreadCents)],
+      ['Розкид повторів', formatCents(group.repeatSpreadCents, { signed: false })],
       ['Вибіркове σ', group.sampleStdDevHz === null ? '—' : formatHz(group.sampleStdDevHz) + ' Гц'],
-      ['Медіанна незгода оцінювачів', formatCents(group.medianEstimatorSpreadCents)],
+      ['Медіанна незгода оцінювачів', formatCents(group.medianEstimatorSpreadCents, { signed: false })],
     ];
     for (const [label, value] of items) {
       const wrapper = document.createElement('div');
@@ -416,7 +410,7 @@ function renderTrials(): void {
       formatHz(trial.mpmHz),
       formatHz(trial.autocorrelationHz),
       formatHz(estimatorConsensusHz(trial)),
-      formatCents(estimatorSpreadCents(trial)),
+      formatCents(estimatorSpreadCents(trial), { signed: false }),
     ];
     for (const value of values) {
       const cell = document.createElement('td');

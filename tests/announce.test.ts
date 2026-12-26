@@ -29,7 +29,7 @@ describe('озвучення виміряної висоти', () => {
 
   it('озвучує зміну цільової ноти одразу', () => {
     const said = pitchAnnouncement(state(), state({ targetId: 'd4', cents: 3 }));
-    expect(said).toBe('Ціль змінена: +3¢');
+    expect(said).toBe('Ціль змінена: +3.0 ¢');
   });
 
   it('озвучує появу попередження «поза профілем»', () => {
@@ -69,7 +69,7 @@ describe('озвучення виміряної висоти', () => {
       state({ cents: 12 }),
       state({ cents: 12 + ANNOUNCE_STEP_CENTS }),
     );
-    expect(said).toBe('+22¢');
+    expect(said).toBe('+22.0 ¢');
   });
 
   it('не заливає слухача повідомленнями, поки висота поза профілем', () => {
@@ -79,9 +79,9 @@ describe('озвучення виміряної висоти', () => {
     expect(pitchAnnouncement(previous, state({ outOfProfile: true, cents: 75 }))).toBeNull();
   });
 
-  it('форматує центи зі знаком і без зайвих нулів', () => {
+  it('озвучує те саме число, що й на екрані: один знак після коми, крапка, « ¢»', () => {
     expect(pitchAnnouncement(state({ cents: 0 }), state({ targetId: 'e4', cents: -4.25 }))).toBe(
-      'Ціль змінена: -4,3¢',
+      'Ціль змінена: -4.3 ¢',
     );
   });
 });

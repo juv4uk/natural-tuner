@@ -1,4 +1,5 @@
 import './bansax-analysis.css';
+import { formatCents } from './core/cents';
 import {
   BANSAX_LAB_STORAGE_KEY,
   BANSAX_MODES,
@@ -45,13 +46,6 @@ function formatSigned(value: number | null, suffix: string, digits: number): str
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   }) + suffix;
-}
-
-function formatCents(value: number | null): string {
-  return value === null ? '—' : value.toLocaleString('uk-UA', {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  }) + ' ¢';
 }
 
 function conditionsDescription(snapshot: BansaxModeSummary['conditionsSnapshot']): string {
@@ -142,7 +136,7 @@ function evidenceDescription(summary: BansaxModeSummary): string {
 function baselineDescription(summary: BansaxModeSummary | undefined, candidateCount: number): string {
   if (candidateCount > 1) return `Базові серії за різних умов: ${candidateCount}. Для кожної зміни потрібна база з ідентичним snapshot.`;
   if (!summary) return 'Базову групу ще не записано.';
-  return `Повтори: ${summary.repeatCount}/${BANSAX_REPEAT_TARGET} · ${evidenceDescription(summary)} · розкид: ${formatCents(summary.repeatSpreadCents)} · незгода оцінювачів: ${formatCents(summary.medianEstimatorSpreadCents)}`;
+  return `Повтори: ${summary.repeatCount}/${BANSAX_REPEAT_TARGET} · ${evidenceDescription(summary)} · розкид: ${formatCents(summary.repeatSpreadCents, { signed: false })} · незгода оцінювачів: ${formatCents(summary.medianEstimatorSpreadCents, { signed: false })}`;
 }
 
 function renderModeSummary(session: BansaxLabArchive['sessions'][number]): void {
@@ -196,8 +190,8 @@ function comparisonRow(comparison: BansaxFactorComparison): HTMLTableRowElement 
   appendCell(row, formatSigned(comparison.deltaHz, ' Гц', 2), deltaClass);
   appendCell(row, formatSigned(comparison.deltaCents, ' ¢', 1), deltaClass);
   appendCell(row, `${baseline?.repeatCount ?? '—'} / ${comparison.changed.repeatCount}`);
-  appendCell(row, `${formatCents(baseline?.repeatSpreadCents ?? null)} / ${formatCents(comparison.changed.repeatSpreadCents)}`);
-  appendCell(row, `${formatCents(baseline?.medianEstimatorSpreadCents ?? null)} / ${formatCents(comparison.changed.medianEstimatorSpreadCents)}`);
+  appendCell(row, `${formatCents(baseline?.repeatSpreadCents ?? null, { signed: false })} / ${formatCents(comparison.changed.repeatSpreadCents, { signed: false })}`);
+  appendCell(row, `${formatCents(baseline?.medianEstimatorSpreadCents ?? null, { signed: false })} / ${formatCents(comparison.changed.medianEstimatorSpreadCents, { signed: false })}`);
 
   const evidenceCell = appendCell(row, '', 'analysis-evidence-cell');
   const baselineEvidence = createElement('div', 'analysis-evidence-line');

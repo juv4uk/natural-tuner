@@ -677,7 +677,7 @@ function renderScale() {
 
     const deviation = document.createElement('span');
     deviation.className = 'scale-deviation';
-    deviation.textContent = `${formatCents(item.twelveTetDeviationCents)}¢`;
+    deviation.textContent = formatCents(item.twelveTetDeviationCents);
     deviation.title = 'Відхилення чистого інтервалу від рівномірно темперованого';
 
     row.append(label, ratio, frequency, deviation);
@@ -706,8 +706,8 @@ function updateIntervalComparison(): void {
   const [first, second] = selectedIntervalNotes();
   const comparison = compareNotes(first, second);
   intervalRatio.textContent = comparison.ratioText;
-  intervalCents.textContent = `${formatCents(comparison.cents)}¢`;
-  intervalDeviation.textContent = `${formatCents(comparison.twelveTetDeviationCents)}¢`;
+  intervalCents.textContent = formatCents(comparison.cents);
+  intervalDeviation.textContent = formatCents(comparison.twelveTetDeviationCents);
   intervalBeat.textContent = `${comparison.beatHz.toFixed(2)} Hz`;
   intervalFrequencies.textContent =
     `${formatHz(first.frequencyHz, 3)} → ${formatHz(second.frequencyHz, 3)} Hz`;
@@ -975,7 +975,7 @@ function renderPitchHistory(nowMs = performance.now()): void {
   );
   pitchHistoryLatest.classList.toggle('is-off', Math.abs(latest.centsDeviation) > 35);
   pitchHistoryLatestTitle.textContent =
-    `Останній вимір: ${formatHz(latest.frequencyHz, 2)} Hz · ${formatCents(latest.centsDeviation)}¢ до цілі`;
+    `Останній вимір: ${formatHz(latest.frequencyHz, 2)} Hz · ${formatCents(latest.centsDeviation)} до цілі`;
 }
 
 
@@ -1091,7 +1091,7 @@ function renderPitch(frequencyHz: number | null) {
     : `Ціль ${reference.label}${octaveNote}`;
   measuredNote.classList.toggle('is-out-of-profile', outOfProfile);
   // The SVG caption below the value already supplies the cents unit.
-  centsValue.textContent = formatCents(cents);
+  centsValue.textContent = formatCents(cents, { unit: false });
 
   // Озвучується не кожен кадр, а зміна, яку варто переказати вголос.
   const announcementState: PitchAnnouncementState = {
@@ -1107,7 +1107,7 @@ function renderPitch(frequencyHz: number | null) {
 
   const tempered = nearestEqualTemperedPitch(frequencyHz, profile.referenceFrequencyHz);
   dialOctave.textContent = String(Math.floor(tempered.midi / 12) - 1);
-  detectedNote.textContent = `12-TET Δ ${formatCents(tempered.cents)}¢`;
+  detectedNote.textContent = `12-TET Δ ${formatCents(tempered.cents)}`;
 
   // Свара-відлік: для індійських профілів — назва ступеня й регістр відносно
   // Са, бо «F♯4» гравцеві нічого не каже. Для західних профілів рядок
@@ -1117,7 +1117,7 @@ function renderPitch(frequencyHz: number | null) {
   moveDialNeedle(frequencyHz);
   dialDescription.textContent = dialReferenceC4Hz === null
     ? `Поточний профіль ${profile.name} не містить C4.`
-    : `Виміряно ${formatHz(frequencyHz, 3)} Hz (${tempered.label}); кут на октавному колі C4–C5 оновлюється за частотою. Активна ціль: ${reference.label}, ${formatHz(targetHz, 3)} Hz, ${formatCents(cents)}¢.`;
+    : `Виміряно ${formatHz(frequencyHz, 3)} Hz (${tempered.label}); кут на октавному колі C4–C5 оновлюється за частотою. Активна ціль: ${reference.label}, ${formatHz(targetHz, 3)} Hz, ${formatCents(cents)}.`;
 }
 
 function loadMeasurementHistory(): MeasurementRecord[] {
@@ -1216,8 +1216,7 @@ function renderPracticeSummary(): void {
 
     const detail = document.createElement('span');
     detail.className = 'practice-note';
-    const sign = summary.meanCents >= 0 ? '+' : '';
-    detail.textContent = `${sign}${summary.meanCents.toFixed(1)}¢ · ${summary.count}×`;
+    detail.textContent = `${formatCents(summary.meanCents)} · ${summary.count}×`;
 
     row.append(label, bar, detail);
     practiceSummaryRows.append(row);
@@ -1258,7 +1257,7 @@ function renderMeasurementHistory(): void {
       : `Sa ${formatHz(record.saFrequencyHz)} Hz · ${saSourceLabel}`;
     const detail = document.createElement('span');
     detail.textContent =
-      `${record.profileName} · ${record.targetLabel} · ${formatCents(record.centsDeviation)}¢` +
+      `${record.profileName} · ${record.targetLabel} · ${formatCents(record.centsDeviation)}` +
       `${context ? ` · ${context}` : ''}${saDetail ? ` · ${saDetail}` : ''}`;
     row.title = [
       record.profileSource,
@@ -1586,7 +1585,7 @@ captureSaButton.addEventListener('click', () => {
   acceptSaCandidateButton.hidden = false;
   acceptSaCandidateButton.disabled = false;
   saCaptureStatus.textContent =
-    `Кандидат Sa: ${formatHz(result.frequencyHz, 2)} Hz · розкид ${result.spreadCents.toFixed(1)}¢ · ${result.usableFrames} кадрів. Перевірте звучання й підтвердьте окремою кнопкою.`;
+    `Кандидат Sa: ${formatHz(result.frequencyHz, 2)} Hz · розкид ${formatCents(result.spreadCents, { signed: false })} · ${result.usableFrames} кадрів. Перевірте звучання й підтвердьте окремою кнопкою.`;
 });
 
 acceptSaCandidateButton.addEventListener('click', () => {
@@ -1601,7 +1600,7 @@ acceptSaCandidateButton.addEventListener('click', () => {
   clearMeasuredSaCandidate();
   const persisted = applyManualSa(String(candidate.frequencyHz), 'measured');
   saCaptureStatus.textContent =
-    `Sa підтверджено: ${formatHz(candidate.frequencyHz, 2)} Hz · ${cents >= 0 ? '+' : ''}${cents.toFixed(1)}¢ від попередньої бази. ${persisted ? 'Збережено локально.' : 'Не вдалося зберегти в цьому браузері.'}`;
+    `Sa підтверджено: ${formatHz(candidate.frequencyHz, 2)} Hz · ${formatCents(cents)} від попередньої бази. ${persisted ? 'Збережено локально.' : 'Не вдалося зберегти в цьому браузері.'}`;
 });
 
 resetSaButton.addEventListener('click', () => {
@@ -1723,14 +1722,14 @@ function renderEstimators(measuredHz: number | null) {
   } else {
     const delta = 1200 * Math.log2(lastMpmFrequency / measuredHz);
     deltas.push(delta);
-    comparisons.push(`MPM ${formatHz(lastMpmFrequency)} Hz (${formatCents(delta)}¢)`);
+    comparisons.push(`MPM ${formatHz(lastMpmFrequency)} Hz (${formatCents(delta)})`);
   }
   if (lastAutocorrelationFrequency === null) {
     comparisons.push('автокореляція шукає…');
   } else {
     const delta = 1200 * Math.log2(lastAutocorrelationFrequency / measuredHz);
     deltas.push(delta);
-    comparisons.push(`AC ${formatHz(lastAutocorrelationFrequency)} Hz (${formatCents(delta)}¢)`);
+    comparisons.push(`AC ${formatHz(lastAutocorrelationFrequency)} Hz (${formatCents(delta)})`);
   }
   estimatorNote.textContent = comparisons.join(' · ');
   estimatorNote.title = `Періодичність YIN: ${(lastYinPeriodicity * 100).toFixed(0)}%; автокореляція: ${(lastAutocorrelationPeriodicity * 100).toFixed(0)}%.`;
@@ -1813,7 +1812,7 @@ function renderHarmonics(spectrum: Spectrum | null, fundamentalHz: number | null
 
     const cents = document.createElement('span');
     cents.className = 'harmonic-cents';
-    cents.textContent = `${formatCents(peak.cents)}¢`;
+    cents.textContent = formatCents(peak.cents);
     cents.title = 'Відхилення парціала від ідеального n × f₀';
 
     const level = document.createElement('div');
@@ -2150,7 +2149,7 @@ async function importTableFile(): Promise<void> {
     profileIoStatus.textContent =
       drift.length === 0
         ? `Імпортовано таблицю: ${definition.notes.length} ступенів, частоти збігаються з відношеннями`
-        : `Імпортовано таблицю: ${definition.notes.length} ступенів, але ${drift.length} частот не збігаються з відношеннями (${drift[0]!.label}: ${drift[0]!.cents.toFixed(1)}¢)`;
+        : `Імпортовано таблицю: ${definition.notes.length} ступенів, але ${drift.length} частот не збігаються з відношеннями (${drift[0]!.label}: ${formatCents(drift[0]!.cents)})`;
   } catch (error) {
     const detail = error instanceof Error ? error.message : 'невідома помилка';
     showProfileIoError(`Не вдалося імпортувати CSV-таблицю: ${detail}`);
@@ -2432,7 +2431,7 @@ function renderOrnamentPhases(
     } else {
       const interval = phase.intervalCents === null
         ? 'інтервал не визначено'
-        : `${phase.intervalCents >= 0 ? '+' : ''}${phase.intervalCents.toFixed(1)}¢`;
+        : formatCents(phase.intervalCents);
       const rate = phase.meanRateCentsPerSecond === null
         ? ''
         : ` · ${phase.meanRateCentsPerSecond >= 0 ? '+' : ''}${phase.meanRateCentsPerSecond.toFixed(0)}¢/с`;
@@ -2451,8 +2450,7 @@ function renderOrnamentPhases(
 /** Пояснює CPN/STA-позначки вже обчисленого контуру, без другого запуску аналізатора. */
 function renderPitchContourComponents(components: PitchContourComponents): void {
   const fragment = document.createDocumentFragment();
-  const signedCents = (value: number): string =>
-    `${value >= 0 ? '+' : ''}${value.toFixed(1)}¢`;
+  const signedCents = (value: number): string => formatCents(value);
 
   const addSection = (headingText: string, rows: string[]): void => {
     const section = document.createElement('section');
@@ -2481,10 +2479,10 @@ function renderPitchContourComponents(components: PitchContourComponents): void 
   addSection('Стабільні ділянки · CPN', components.constantPitchNotes.map((note, index) => {
     const p05Offset = note.p05Cents - note.medianCents;
     const p95Offset = note.p95Cents - note.medianCents;
-    return `${index + 1}. ${(note.startTimeMs / 1000).toFixed(2)}–${(note.endTimeMs / 1000).toFixed(2)} с · ${note.medianFrequencyHz.toFixed(2)} Гц · P05 ${signedCents(p05Offset)} / P95 ${signedCents(p95Offset)} · ширина ${note.pitchSpreadCents.toFixed(1)}¢ · ${note.sampleCount} відліків`;
+    return `${index + 1}. ${(note.startTimeMs / 1000).toFixed(2)}–${(note.endTimeMs / 1000).toFixed(2)} с · ${note.medianFrequencyHz.toFixed(2)} Гц · P05 ${signedCents(p05Offset)} / P95 ${signedCents(p95Offset)} · ширина ${formatCents(note.pitchSpreadCents, { signed: false })} · ${note.sampleCount} відліків`;
   }));
   addSection('Точки повороту · STA', components.stationaryPoints.map((point, index) =>
-    `${index + 1}. ${(point.timeMs / 1000).toFixed(2)} с · ${point.extremum === 'maximum' ? 'локальний максимум' : 'локальний мінімум'} · ${point.frequencyHz.toFixed(2)} Гц · виразність ${point.prominenceCents.toFixed(1)}¢`,
+    `${index + 1}. ${(point.timeMs / 1000).toFixed(2)} с · ${point.extremum === 'maximum' ? 'локальний максимум' : 'локальний мінімум'} · ${point.frequencyHz.toFixed(2)} Гц · виразність ${formatCents(point.prominenceCents, { signed: false })}`,
   ));
 
   pitchContourComponents.replaceChildren(fragment);
@@ -2542,7 +2540,7 @@ function renderOrnamentChart(
     band.classList.add('ornament-chart-cpn');
     const title = svgElement('title');
     title.textContent =
-      `Стала нота · P05 ${note.p05Cents.toFixed(1)} ¢ · P95 ${note.p95Cents.toFixed(1)} ¢`;
+      `Стала нота · P05 ${formatCents(note.p05Cents, { signed: false })} · P95 ${formatCents(note.p95Cents, { signed: false })}`;
     band.append(title);
     return band;
   });
@@ -2555,7 +2553,7 @@ function renderOrnamentChart(
     marker.classList.add('ornament-chart-sta', `is-${point.extremum}`);
     const title = svgElement('title');
     const label = point.extremum === 'maximum' ? 'Максимум' : 'Мінімум';
-    title.textContent = `${label} · виразність ${point.prominenceCents.toFixed(1)} ¢`;
+    title.textContent = `${label} · виразність ${formatCents(point.prominenceCents, { signed: false })}`;
     marker.append(title);
     return marker;
   });
@@ -2588,7 +2586,7 @@ function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints
   ornamentResults.hidden = false;
   ornamentDuration.textContent = `${(analysis.durationMs / 1000).toFixed(2)} с`;
   ornamentSamples.textContent = String(analysis.sampleCount);
-  ornamentInterval.textContent = `${analysis.intervalCents >= 0 ? '+' : ''}${analysis.intervalCents.toFixed(1)} ¢`;
+  ornamentInterval.textContent = formatCents(analysis.intervalCents);
   ornamentGlide.textContent = `${analysis.glideRateCentsPerSecond >= 0 ? '+' : ''}${analysis.glideRateCentsPerSecond.toFixed(0)} ¢/с`;
   ornamentMonotonicity.textContent = analysis.monotonicityPercent === null
     ? 'стаціонарно'
@@ -2596,7 +2594,7 @@ function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints
   ornamentTurns.textContent = String(analysis.directionChanges);
   ornamentModulation.textContent = analysis.modulationRateHz === null
     ? 'не виявлено'
-    : `${analysis.modulationRateHz.toFixed(1)} Гц · ${(analysis.modulationDepthCents ?? 0).toFixed(0)} ¢`;
+    : `${analysis.modulationRateHz.toFixed(1)} Гц · ${formatCents(analysis.modulationDepthCents ?? 0, { signed: false })}`;
   ornamentGaps.textContent = analysis.gapCount === 0
     ? 'немає'
     : `${analysis.gapCount} · ${(analysis.totalGapDurationMs / 1000).toFixed(2)} с`;
@@ -2617,11 +2615,11 @@ function renderOrnamentAnalysis(points: ReturnType<PitchTraceRecorder['getPoints
   ornamentRegisterBreak.classList.toggle('is-crossing', crossing.crosses);
   ornamentRegisterBreak.textContent = crossing.crosses
     ? `Траєкторія перетинає злам регістра ≈${crossing.breakHz.toFixed(0)} Гц: ${crossing.pointsBelow} точок нижче, ${crossing.pointsAbove} вище. На циліндричному корпусі злам лежить на дванадцятий (19 півтонів), а не на октаву, тому безперервне ковзання через нього неможливе — це стрибок, і називати його meend не можна.`
-    : `Траєкторія лишається в одному регістрі (злам ≈${crossing.breakHz.toFixed(0)} Гц, найближче наближення ${crossing.closestCents.toFixed(0)} ¢). Ковзання тут можливе.`;
+    : `Траєкторія лишається в одному регістрі (злам ≈${crossing.breakHz.toFixed(0)} Гц, найближче наближення ${formatCents(crossing.closestCents, { signed: false })}). Ковзання тут можливе.`;
 
   ornamentNote.textContent = rate === null
     ? 'Стійкої періодичної модуляції не виявлено в цьому записі. Це не доводить її відсутності: результат залежить від тривалості та якості вимірювання.'
-    : `Кандидат періодичної модуляції: ${rate.toFixed(1)} Гц, глибина ${(analysis.modulationDepthCents ?? 0).toFixed(1)}¢. Це виміряна характеристика, а не автоматична назва прикраси чи діагноз причини коливань.`;
+    : `Кандидат періодичної модуляції: ${rate.toFixed(1)} Гц, глибина ${formatCents(analysis.modulationDepthCents ?? 0, { signed: false })}. Це виміряна характеристика, а не автоматична назва прикраси чи діагноз причини коливань.`;
 }
 
 
@@ -2648,18 +2646,18 @@ function renderOrnamentComparison(points: ReturnType<PitchTraceRecorder['getPoin
   }
 
   ornamentCompare.hidden = false;
-  ornamentCompareMean.textContent = `${comparison.meanAbsoluteDeviationCents.toFixed(1)} ¢`;
-  ornamentCompareRms.textContent = `${comparison.rootMeanSquareDeviationCents.toFixed(1)} ¢`;
-  ornamentCompareMax.textContent = `${comparison.maximumDeviationCents.toFixed(1)} ¢`;
+  ornamentCompareMean.textContent = formatCents(comparison.meanAbsoluteDeviationCents, { signed: false });
+  ornamentCompareRms.textContent = formatCents(comparison.rootMeanSquareDeviationCents, { signed: false });
+  ornamentCompareMax.textContent = formatCents(comparison.maximumDeviationCents, { signed: false });
   ornamentCompareDuration.textContent = `×${comparison.durationRatio.toFixed(2)}`;
-  ornamentCompareOffset.textContent = `${comparison.startOffsetCents >= 0 ? '+' : ''}${comparison.startOffsetCents.toFixed(1)} ¢`;
+  ornamentCompareOffset.textContent = formatCents(comparison.startOffsetCents);
 
   // Різниця між DTW і порівнянням «у той самий момент» показує, чим спроба
   // відрізняється: темпом чи формою. Це різні речі, і плутати їх легко.
   const warpGain = comparison.sameTimeMeanAbsoluteDeviationCents - comparison.meanAbsoluteDeviationCents;
   ornamentCompareNote.textContent = warpGain > 5
-    ? `Вирівнювання в часі зменшило відхилення на ${warpGain.toFixed(1)} ¢: спроба відрізняється переважно темпом, а не формою.`
-    : `Вирівнювання в часі майже не допомогло (${warpGain.toFixed(1)} ¢): різниця у формі контуру, а не в темпі.`;
+    ? `Вирівнювання в часі зменшило відхилення на ${formatCents(warpGain, { signed: false })}: спроба відрізняється переважно темпом, а не формою.`
+    : `Вирівнювання в часі майже не допомогло (${formatCents(warpGain, { signed: false })}): різниця у формі контуру, а не в темпі.`;
 }
 
 function startOrnamentRecording(): Promise<void> {

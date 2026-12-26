@@ -1,3 +1,4 @@
+import { formatCents } from './cents';
 import type {
   ConstantPitchNoteComponent,
   PitchContourComponents,
@@ -46,10 +47,6 @@ function formatSeconds(durationMs: number): string {
 
 function formatHz(frequencyHz: number): string {
   return `${frequencyHz.toFixed(1)} Гц`;
-}
-
-function formatCents(cents: number): string {
-  return `${cents.toFixed(0)} ¢`;
 }
 
 const EXTREMUM_LABEL: Record<'maximum' | 'minimum', string> = {

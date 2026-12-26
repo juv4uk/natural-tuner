@@ -1,3 +1,4 @@
+import { formatCents } from './cents';
 import type { OrnamentPhase } from './ornament';
 
 /**
@@ -32,11 +33,6 @@ const DASH = '—';
 function formatMs(durationMs: number): string {
   if (durationMs < 1000) return `${Math.round(durationMs)} мс`;
   return `${(durationMs / 1000).toFixed(2)} с`;
-}
-
-function formatCents(cents: number): string {
-  const sign = cents > 0 ? '+' : '';
-  return `${sign}${cents.toFixed(1)} ¢`;
 }
 
 function formatRate(centsPerSecond: number): string {
@@ -82,7 +78,7 @@ export function describePhases(phases: readonly OrnamentPhase[]): PhaseRow[] {
     return {
       label: 'глісандо',
       duration: formatMs(phase.durationMs),
-      interval: phase.intervalCents === null ? DASH : formatCents(phase.intervalCents),
+      interval: formatCents(phase.intervalCents),
       rate: phase.meanRateCentsPerSecond === null ? DASH : formatRate(phase.meanRateCentsPerSecond),
       direction: phase.direction === null ? DASH : DIRECTION_LABEL[phase.direction],
       phase,
