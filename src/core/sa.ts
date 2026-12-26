@@ -9,6 +9,7 @@
  * So acceptance is explicit: several frames, close together, and a decision by
  * the player. Nothing here sets Sa on its own.
  */
+import { formatCents } from './cents';
 
 export interface SaFrame {
   frequencyHz: number;
@@ -123,7 +124,7 @@ export function measureSa(frames: readonly SaFrame[], options: MeasuredSaOptions
     return {
       status: 'unstable',
       spreadCents,
-      reason: `Розкид ${spreadCents.toFixed(1)}¢ перевищує межу ${resolvedOptions.toleranceCents}¢. Тримайте ноту рівніше.`,
+      reason: `Розкид ${formatCents(spreadCents, { signed: false })} перевищує межу ${formatCents(resolvedOptions.toleranceCents, { signed: false })}. Тримайте ноту рівніше.`,
     };
   }
 

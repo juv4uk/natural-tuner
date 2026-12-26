@@ -30,6 +30,7 @@
  *
  * **Видимість.** Менше за піксель за секунду око читає як тремтіння.
  */
+import { formatCents } from './cents';
 
 /** Кадрів за секунду, для яких рахується межа аліасингу. */
 export const DISPLAY_FPS = 60;
@@ -134,9 +135,9 @@ export function strobeFrame(
 export function strobeCaption(frame: StrobeFrame): string {
   if (frame.direction === 0) return 'у цілі';
   const direction = frame.direction > 0 ? 'вище' : 'нижче';
-  const magnitude = Math.abs(frame.cents).toFixed(1);
+  const magnitude = formatCents(Math.abs(frame.cents), { signed: false });
   if (frame.aliased) {
-    return `${magnitude} ¢ ${direction} — за межею показу ${frame.limitCents.toFixed(0)} ¢, читайте за числом`;
+    return `${magnitude} ${direction} — за межею показу ${formatCents(frame.limitCents, { signed: false })}, читайте за числом`;
   }
-  return `${magnitude} ¢ ${direction}`;
+  return `${magnitude} ${direction}`;
 }

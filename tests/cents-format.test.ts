@@ -66,3 +66,31 @@ describe('формат центів', () => {
     expect(owners).toEqual(['core/cents.ts']);
   });
 });
+
+describe('одна форма центів у решті чителів', () => {
+  it('нахил занять рахує різницю в центах тією самою формою', async () => {
+    const { summariseTrend } = await import('../src/core/practice-trend');
+    const records = [-2, -1, 0, 1, 2, 10, 12, 11, 13, 14].map((cents, index) => ({
+      capturedAt: new Date(Date.UTC(2026, 11, 3, 10, index, 0)).toISOString(),
+      measuredFrequencyHz: 220 * 2 ** (cents / 1200),
+      centsDeviation: cents,
+      instrument: 'bansax',
+    }));
+    const sentence = summariseTrend(records as never).sentence;
+    // Крапка, один знак, пробіл і « ¢» — без коми й без «12 ¢».
+    expect(sentence).toMatch(/[0-9]+\.[0-9] ¢/);
+    expect(sentence).not.toMatch(/[0-9],[0-9] ¢/);
+  });
+
+  it('опора A4 показує відхилення від ISO 440 тією самою формою', async () => {
+    const { describeReferencePitch } = await import('../src/core/reference-pitch');
+    expect(describeReferencePitch(415).sentence).toMatch(/[+-][0-9]+\.[0-9] ¢ від ISO 440/);
+  });
+
+  it('підпис строба показує центи тією самою формою', async () => {
+    const { strobeFrame, strobeCaption } = await import('../src/core/strobe');
+    expect(strobeCaption(strobeFrame(440 * 2 ** (12 / 1200), 440, 1000))).toMatch(
+      /^[0-9]+\.[0-9] ¢ вище$/,
+    );
+  });
+});

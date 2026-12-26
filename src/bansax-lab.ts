@@ -303,7 +303,7 @@ function formatCaptureQualityCompact(
   const status = quality.status === 'stable' ? 'стаб.' : quality.status === 'unstable' ? 'нестаб.' : 'замало';
   const spread = quality.spreadP95P05Cents === null
     ? ''
-    : ` · ${quality.spreadP95P05Cents.toLocaleString('uk-UA', { maximumFractionDigits: 1 })} ¢`;
+    : ` · ${formatCents(quality.spreadP95P05Cents, { signed: false })}`;
   const octave = quality.octaveFlipDetected ? ' · октавний стрибок' : '';
   return `${label} ${status} ${quality.frameCount}/${totalFrameCount}${spread}${octave}`;
 }
@@ -538,7 +538,7 @@ function formatCaptureQuality(
   const support = `${quality.frameCount}/${totalFrameCount} кадрів`;
   const spread = quality.spreadP95P05Cents === null
     ? 'розкид невідомий'
-    : `P05–P95 ${quality.spreadP95P05Cents.toFixed(1)} ¢`;
+    : `P05–P95 ${formatCents(quality.spreadP95P05Cents, { signed: false })}`;
   if (quality.status === 'insufficient') return `${label} ${support}: замало надійних кадрів (${spread})`;
   if (quality.status === 'unstable') {
     return `${label} ${support}: нестабільно (${spread}${quality.octaveFlipDetected ? ', октавний стрибок' : ''})`;
@@ -1021,8 +1021,8 @@ function renderSeriesFit(
   const partials = best.matches.map((match: { partial: number }) => match.partial).join(':');
   const summary =
     `Кандидат F₀: ${best.fundamentalHz.toFixed(1)} Гц — ${best.matched} з ${best.total} піків ` +
-    `на непарних часткових ${partials}, середнє відхилення ${best.meanAbsCents.toFixed(0)} ¢, ` +
-    `найгірше ${best.worstCents.toFixed(0)} ¢.`;
+    `на непарних часткових ${partials}, середнє відхилення ${formatCents(best.meanAbsCents, { signed: false })}, ` +
+    `найгірше ${formatCents(best.worstCents, { signed: false })}.`;
   const source = best.fundamentalObserved
     ? 'Пік основної частоти присутній у виміряному спектрі.'
     : 'Пік F₀ не виявлений: кандидат математично виведений із вищих часткових тонів, це не пряме вимірювання.';

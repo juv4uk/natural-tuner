@@ -21,6 +21,7 @@
  *
  * Джерело: [FAAR-432-VS-440-SCIENCE.md](../docs/FAAR-432-VS-440-SCIENCE.md).
  */
+import { formatCents } from './cents';
 
 /** ISO 16: A4 = 440 Гц, допуск ±0,5 Гц. */
 export const ISO_REFERENCE_A4_HZ = 440;
@@ -67,7 +68,7 @@ export function describeReferencePitch(a4Hz: number): ReferencePitchFacts {
   const sentence = isPythagoreanFromC256
     ? `A4 = ${a4Hz.toFixed(1)} Гц дає точне піфагорійське співвідношення з C4 = 256 Гц (256 × 27/16). ` +
       'Це властивість 3-граничного строю, а не фізична константа.'
-    : `A4 = ${a4Hz.toFixed(1)} Гц — це ${centsFromIso >= 0 ? '+' : ''}${centsFromIso.toFixed(1)} ¢ від ISO 440. ` +
+    : `A4 = ${a4Hz.toFixed(1)} Гц — це ${formatCents(centsFromIso)} від ISO 440. ` +
       'Інтервали від цього не змінюються: змінюється лише абсолютна висота.';
 
   return {

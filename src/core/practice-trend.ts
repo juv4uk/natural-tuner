@@ -1,3 +1,4 @@
+import { formatCents } from './cents';
 import type { MeasurementRecord } from './measurement';
 
 /**
@@ -100,7 +101,7 @@ export function summariseTrend(
       driftCents,
       spanMinutes,
       verdict: 'stable',
-      sentence: `Стрій тримався${span}: різниця між половинами ${driftCents.toFixed(1)} ¢ — у межах похибки.`,
+      sentence: `Стрій тримався${span}: різниця між половинами ${formatCents(driftCents, { signed: false })} — у межах похибки.`,
     };
   }
 
@@ -118,6 +119,6 @@ export function summariseTrend(
     driftCents,
     spanMinutes,
     verdict: driftCents > 0 ? 'drifting-sharp' : 'drifting-flat',
-    sentence: `Друга половина${span} була в середньому на ${Math.abs(driftCents).toFixed(1)} ¢ ${direction} за першу.${hint}`,
+    sentence: `Друга половина${span} була в середньому на ${formatCents(Math.abs(driftCents), { signed: false })} ${direction} за першу.${hint}`,
   };
 }
