@@ -18,6 +18,7 @@ import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
 import { mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { createRequire } from 'node:module';
 import { npmCommand } from './npm-command.mjs';
@@ -27,7 +28,8 @@ const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
 
 const SAMPLE_RATE = 48_000;
-const WAV = '/tmp/journey-meend.wav';
+// Типова тека системи: на Windows теки /tmp немає, і запис WAV падав.
+const WAV = join(tmpdir(), 'journey-meend.wav');
 const OUT = '.journey-smoke';
 
 const MIME = {

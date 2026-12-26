@@ -45,6 +45,13 @@ describe('застереження для Windows', () => {
     expect(source).toContain('msedge.exe');
   });
 
+  it('жоден скрипт не тримає сталої теки /tmp', () => {
+    const offenders = scripts.filter((name) =>
+      /['"]\/tmp\//.test(readFileSync(`${root}/scripts/${name}`, 'utf8')),
+    );
+    expect(offenders).toEqual([]);
+  });
+
   it('npm кличуть через npmCommand, а не голим рядком', () => {
     const offenders = scripts.filter((name) =>
       /execFileSync\('npm'/.test(readFileSync(`${root}/scripts/${name}`, 'utf8')),
