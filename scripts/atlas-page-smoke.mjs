@@ -13,6 +13,7 @@ import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { extname, resolve, sep } from 'node:path';
 import { npmCommand } from './npm-command.mjs';
+import { findChromium } from './chromium.mjs';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
@@ -28,24 +29,6 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
 };
-
-function findChromium() {
-  for (const candidate of [
-    process.env.CHROMIUM_PATH,
-    '/usr/bin/google-chrome',
-    '/usr/bin/google-chrome-stable',
-    '/usr/local/bin/chromium',
-    '/usr/bin/chromium',
-  ].filter(Boolean)) {
-    try {
-      execFileSync(candidate, ['--version'], { stdio: 'ignore' });
-      return candidate;
-    } catch {
-      /* наступний */
-    }
-  }
-  throw new Error('Не знайдено Chromium. Вкажіть CHROMIUM_PATH.');
-}
 
 const failures = [];
 const check = (condition, message) => {

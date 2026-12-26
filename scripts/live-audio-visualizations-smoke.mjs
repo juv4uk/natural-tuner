@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { extname, join, resolve, sep } from 'node:path';
 import { createRequire } from 'node:module';
 import { npmCommand } from './npm-command.mjs';
+import { findChromium } from './chromium.mjs';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
@@ -22,26 +23,6 @@ const VIEWPORTS = [
 ];
 const failures = [];
 const results = [];
-
-function findChromium() {
-  const candidates = [
-    process.env.CHROMIUM_PATH,
-    '/usr/bin/google-chrome',
-    '/usr/bin/google-chrome-stable',
-    '/usr/local/bin/chromium',
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-  ].filter(Boolean);
-  for (const candidate of candidates) {
-    try {
-      execFileSync(candidate, ['--version'], { stdio: 'ignore' });
-      return candidate;
-    } catch {
-      // Try the next candidate.
-    }
-  }
-  throw new Error('Chromium is unavailable. Set CHROMIUM_PATH to its executable.');
-}
 
 function check(condition, message) {
   if (!condition) failures.push(message);

@@ -20,31 +20,12 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { extname, join, resolve, sep } from 'node:path';
 import { createRequire } from 'node:module';
 import { npmCommand } from './npm-command.mjs';
+import { findChromium } from './chromium.mjs';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
 
 const OUT = '.ui-smoke';
-
-function findChromium() {
-  const candidates = [
-    process.env.CHROMIUM_PATH,
-    '/usr/bin/google-chrome',
-    '/usr/bin/google-chrome-stable',
-    '/usr/local/bin/chromium',
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-  ].filter(Boolean);
-  for (const candidate of candidates) {
-    try {
-      execFileSync(candidate, ['--version'], { stdio: 'ignore' });
-      return candidate;
-    } catch {
-      /* next */
-    }
-  }
-  throw new Error('No Chromium found. Set CHROMIUM_PATH to a Chromium binary.');
-}
 
 
 const failures = [];

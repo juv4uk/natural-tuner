@@ -30,6 +30,21 @@ describe('застереження для Windows', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('Chromium шукають через спільний chromium.mjs, а не своєю копією списку', () => {
+    const offenders = scripts.filter(
+      (name) =>
+        name !== 'chromium.mjs' &&
+        /'\/usr\/bin\/google-chrome'/.test(readFileSync(`${root}/scripts/${name}`, 'utf8')),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it('спільний список кандидатів знає шляхи Windows', () => {
+    const source = readFileSync(`${root}/scripts/chromium.mjs`, 'utf8');
+    expect(source).toContain('chrome.exe');
+    expect(source).toContain('msedge.exe');
+  });
+
   it('npm кличуть через npmCommand, а не голим рядком', () => {
     const offenders = scripts.filter((name) =>
       /execFileSync\('npm'/.test(readFileSync(`${root}/scripts/${name}`, 'utf8')),

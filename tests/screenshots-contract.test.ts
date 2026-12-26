@@ -45,8 +45,12 @@ describe('screenshot acceptance contract', () => {
 
   it('knows where GitHub-hosted Chrome lives', () => {
     // ubuntu-latest has google-chrome; a hardcoded `chromium` path would make
-    // the job fail on the one machine it most needs to run on.
-    expect(source).toContain('google-chrome');
+    // the job fail on the one machine it most needs to run on. Список тепер
+    // спільний для дванадцяти скриптів — scripts/chromium.mjs — і знає також
+    // шляхи Windows, де працює власник.
+    const chromium = readFileSync(resolve(process.cwd(), 'scripts/chromium.mjs'), 'utf8');
+    expect(chromium).toContain('google-chrome');
+    expect(chromium).toContain('chrome.exe');
   });
 });
 

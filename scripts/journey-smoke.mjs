@@ -21,6 +21,7 @@ import { mkdirSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { createRequire } from 'node:module';
 import { npmCommand } from './npm-command.mjs';
+import { findChromium } from './chromium.mjs';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
@@ -38,24 +39,6 @@ const MIME = {
   '.png': 'image/png',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
-
-function findChromium() {
-  for (const candidate of [
-    process.env.CHROMIUM_PATH,
-    '/usr/bin/google-chrome',
-    '/usr/bin/google-chrome-stable',
-    '/usr/local/bin/chromium',
-    '/usr/bin/chromium',
-  ].filter(Boolean)) {
-    try {
-      execFileSync(candidate, ['--version'], { stdio: 'ignore' });
-      return candidate;
-    } catch {
-      /* next */
-    }
-  }
-  throw new Error('No Chromium found. Set CHROMIUM_PATH to a Chromium binary.');
-}
 
 /** Write a mono 16-bit WAV of a meend: hold Sa, glide to Ga, hold Ga. */
 function writeMeend(path, fromHz, toHz) {
