@@ -8,6 +8,7 @@ import { createServer } from 'node:http';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { extname, join, resolve, sep } from 'node:path';
 import { createRequire } from 'node:module';
+import { npmCommand } from './npm-command.mjs';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
@@ -161,7 +162,7 @@ function check(condition, message) {
   if (!condition) failures.push(message);
 }
 
-execFileSync('npm', ['run', 'build'], { stdio: 'inherit' });
+execFileSync(npmCommand, ['run', 'build'], { stdio: 'inherit' });
 mkdirSync(OUT, { recursive: true });
 
 const browser = await puppeteer.launch({

@@ -18,6 +18,7 @@ import { mkdirSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { createRequire } from 'node:module';
+import { npmCommand } from './npm-command.mjs';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
@@ -87,7 +88,7 @@ const check = (condition, message) => {
   if (!condition) failures.push(message);
 };
 
-execFileSync('npm', ['run', 'build'], { stdio: 'inherit' });
+execFileSync(npmCommand, ['run', 'build'], { stdio: 'inherit' });
 mkdirSync(OUT, { recursive: true });
 const wav = join(OUT, 'tone.wav');
 await writeFile(wav, writeTone(440, [1, 0.6, 0.4, 0.2]));

@@ -12,6 +12,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { extname, resolve, sep } from 'node:path';
+import { npmCommand } from './npm-command.mjs';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
@@ -52,7 +53,7 @@ const check = (condition, message) => {
 };
 
 // Будуємо саме GitHub Pages target, а не кореневу Vite-сторінку.
-execFileSync('npm', ['run', 'build:pages'], { stdio: 'inherit' });
+execFileSync(npmCommand, ['run', 'build:pages'], { stdio: 'inherit' });
 
 const server = createServer(async (request, response) => {
   let pathname;

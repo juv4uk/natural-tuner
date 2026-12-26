@@ -16,6 +16,7 @@ import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { extname, join, resolve, sep } from 'node:path';
 import { createRequire } from 'node:module';
+import { npmCommand } from './npm-command.mjs';
 
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
@@ -116,7 +117,7 @@ async function closeServer(server) {
   });
 }
 
-execFileSync('npm', ['run', 'build'], { stdio: 'inherit' });
+execFileSync(npmCommand, ['run', 'build'], { stdio: 'inherit' });
 mkdirSync(OUT, { recursive: true });
 
 const server = createStaticServer();

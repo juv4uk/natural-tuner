@@ -71,7 +71,9 @@ function missingMainGh(): string {
   return dir;
 }
 
-describe('check-already-done', () => {
+// Проба кличе bash і підставні git/gh, написані як сценарії bash: на Windows
+// їх немає, тож вона падала б через саму себе. Пропускаємо з причини.
+describe.skipIf(process.platform === 'win32')('check-already-done', () => {
   it('says the topic is free only when every source answered', () => {
     const result = run('цієїтемиточнонемає12345', emptyGh());
     expect(result.output).toContain('схоже, тема вільна');
