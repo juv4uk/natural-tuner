@@ -41,6 +41,9 @@ export type BoreRegister = 'first' | 'second';
 
 /** У якому регістрі лежить частота. */
 export function registerOf(frequencyHz: number, fundamentalHz: number): BoreRegister {
+  if (!Number.isFinite(frequencyHz) || frequencyHz <= 0) {
+    throw new RangeError('Частота мусить бути додатною скінченною.');
+  }
   return frequencyHz < registerBreakHz(fundamentalHz) ? 'first' : 'second';
 }
 
@@ -104,6 +107,10 @@ export function glideStaysInOneRegister(
   ratio = CYLINDRICAL_REGISTER_RATIO,
 ): boolean {
   const breakHz = registerBreakHz(fundamentalHz, ratio);
+  // Нечислова частота не доводить, що ковзання лежить в одному регістрі.
+  if (!Number.isFinite(fromHz) || !Number.isFinite(toHz) || fromHz <= 0 || toHz <= 0) {
+    return false;
+  }
   const low = Math.min(fromHz, toHz);
   const high = Math.max(fromHz, toHz);
   return (low < breakHz) === (high < breakHz);

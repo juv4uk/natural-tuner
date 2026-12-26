@@ -169,7 +169,9 @@ function readoutForNote(note: TuningNote, frequencyHz: number, saHz: number): Sw
 
 /** Один рядок для показу: «tivra Ma · мадгʼя · −4 ¢». */
 export function formatSwaraReadout(readout: SwaraReadout): string {
-  const sign = readout.centsOff > 0 ? '+' : readout.centsOff < 0 ? '−' : '±';
-  const cents = Math.abs(readout.centsOff).toFixed(0);
+  // Знак беремо від округленого значення, щоб не було «−0 ¢».
+  const rounded = Math.round(readout.centsOff);
+  const sign = rounded > 0 ? '+' : rounded < 0 ? '−' : '±';
+  const cents = Math.abs(rounded).toFixed(0);
   return `${swaraDisplayName(readout.swara)} · ${registerName(readout.register)} · ${sign}${cents} ¢`;
 }

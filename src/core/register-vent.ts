@@ -267,7 +267,11 @@ export function ventReadiness(options: {
   assertPositive(physicalLengthMm, 'Фізична довжина');
   assertPositive(boreRadiusMm, 'Радіус каналу');
 
-  const speed = 331.3 * Math.sqrt(1 + (options.temperatureC ?? 20) / 273.15);
+  const temperatureC = options.temperatureC ?? 20;
+  if (!Number.isFinite(temperatureC) || temperatureC <= -273.15) {
+    throw new RangeError('Температура мусить бути скінченною й вищою за абсолютний нуль.');
+  }
+  const speed = 331.3 * Math.sqrt(1 + temperatureC / 273.15);
   const fromGeometryMm = (physicalLengthMm + 0.61 * boreRadiusMm) / 3;
 
   if (measuredFundamentalHz === undefined) {

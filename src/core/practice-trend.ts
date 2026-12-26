@@ -57,6 +57,9 @@ export function summariseTrend(
 ): PracticeTrend {
   const minimumPerHalf = options.minimumPerHalf ?? 5;
   const noiseCents = options.noiseCents ?? 5;
+  if (!Number.isFinite(noiseCents) || noiseCents < 0) {
+    throw new RangeError('Поріг шуму мусить бути скінченним і невід’ємним.');
+  }
 
   const filtered = records
     .filter((record) => (options.instrument ? record.instrument === options.instrument : true))

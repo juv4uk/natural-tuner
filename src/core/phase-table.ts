@@ -31,7 +31,9 @@ export interface PhaseRow {
 const DASH = '—';
 
 function formatMs(durationMs: number): string {
-  if (durationMs < 1000) return `${Math.round(durationMs)} мс`;
+  if (!Number.isFinite(durationMs)) return DASH;
+  // Одиницю вибираємо після округлення: 999.5 мс — це вже «1.00 с», а не «1000 мс».
+  if (Math.round(durationMs) < 1000) return `${Math.round(durationMs)} мс`;
   return `${(durationMs / 1000).toFixed(2)} с`;
 }
 

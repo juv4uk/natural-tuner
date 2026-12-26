@@ -37,6 +37,9 @@ export function frequencyToMidi(frequencyHz: number, referenceA4Hz = 440): numbe
 }
 
 export function midiToLabel(midi: number): string {
+  if (!Number.isFinite(midi)) {
+    throw new RangeError('Нота MIDI мусить бути скінченним числом.');
+  }
   const rounded = Math.round(midi);
   const pitchClass = ((rounded % 12) + 12) % 12;
   const octave = Math.floor(rounded / 12) - 1;

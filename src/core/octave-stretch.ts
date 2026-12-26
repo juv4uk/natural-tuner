@@ -43,7 +43,9 @@ export function freeFreeBarPartials(count = 4): PartialSet {
  * B — параметр негармонічності; для фортепіано порядок 10⁻⁴…10⁻³.
  */
 export function stiffStringPartials(inharmonicity: number, count = 8): PartialSet {
-  if (inharmonicity < 0) throw new RangeError('Параметр негармонічності не може бути від’ємним.');
+  if (!Number.isFinite(inharmonicity) || inharmonicity < 0) {
+    throw new RangeError('Параметр негармонічності не може бути від’ємним.');
+  }
   return {
     label: `струна з B = ${inharmonicity}`,
     ratios: Array.from({ length: count }, (_, index) => {
@@ -102,6 +104,9 @@ export function predictedOctaveStretchCents(partials: PartialSet): number | null
  * Розв'язуємо відносно B — щоб було видно, чи потрібне реалістичне значення.
  */
 export function inharmonicityForStretch(stretchCents: number): number {
+  if (!Number.isFinite(stretchCents) || stretchCents < 0) {
+    throw new RangeError('Розтяг октави мусить бути скінченним і невід’ємним: інакше B вийде від’ємним.');
+  }
   const target = 2 * Math.pow(2, stretchCents / 1200);
   const squared = (target / 2) ** 2;
   // (1 + 4B)/(1 + B) = squared  →  B = (squared − 1)/(4 − squared)

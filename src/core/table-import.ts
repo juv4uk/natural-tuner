@@ -251,6 +251,9 @@ export function findTableDrift(
   rows: readonly TuningTableRow[],
   toleranceCents = 1,
 ): TableDrift[] {
+  if (!Number.isFinite(toleranceCents) || toleranceCents < 0) {
+    throw new RangeError('Допуск розбіжності мусить бути скінченним і невід’ємним.');
+  }
   if (rows.length < 2) {
     return [];
   }

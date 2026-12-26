@@ -300,6 +300,12 @@ export function effectiveLengthForPartial(
   if (!Number.isInteger(partial) || partial < 1 || partial % 2 === 0) {
     throw new RangeError('Для закрито-відкритої труби номер гармоніки мусить бути непарним.');
   }
+  if (!Number.isFinite(frequencyHz) || frequencyHz <= 0) {
+    throw new RangeError('Частота гармоніки мусить бути додатною скінченною.');
+  }
+  if (!Number.isFinite(speedOfSoundMps) || speedOfSoundMps <= 0) {
+    throw new RangeError('Швидкість звуку мусить бути додатною.');
+  }
   return (partial * speedOfSoundMps) / (4 * frequencyHz);
 }
 
@@ -315,9 +321,16 @@ export function nearestOddPartial(
   effectiveLengthM: number,
   speedOfSoundMps = speedOfSound(),
 ): { partial: number; centsOff: number } {
+  if (!Number.isFinite(frequencyHz) || frequencyHz <= 0) {
+    throw new RangeError('Виміряна частота мусить бути додатною скінченною.');
+  }
   const base = fundamentalFromEffectiveLength(effectiveLengthM, speedOfSoundMps);
+  // Шукаємо до найближчої непарної гармоніки (і на дві далі), а не лише до 9-ї:
+  // інакше точна 11-та гармоніка звітує як «9-та, 347 ¢».
+  const target = frequencyHz / base;
+  const limit = Math.min(999, Math.max(9, Math.ceil(target) + 2));
   let best = { partial: 1, centsOff: Number.POSITIVE_INFINITY };
-  for (let partial = 1; partial <= 9; partial += 2) {
+  for (let partial = 1; partial <= limit; partial += 2) {
     const centsOff = 1200 * Math.log2(frequencyHz / (base * partial));
     if (Math.abs(centsOff) < Math.abs(best.centsOff)) {
       best = { partial, centsOff };
@@ -375,8 +388,11 @@ export function cutoffFrequencyHz(options: {
   if (!(boreRadiusM > 0) || !(holeRadiusM > 0) || !(halfSpacingM > 0)) {
     throw new RangeError('Радіуси й відстань мусять бути додатними.');
   }
-  if (wallThicknessM < 0) {
+  if (!(wallThicknessM >= 0)) {
     throw new RangeError('Товщина стінки не може бути відʼємною.');
+  }
+  if (!Number.isFinite(speed) || speed <= 0) {
+    throw new RangeError('Швидкість звуку мусить бути додатною.');
   }
   const effectiveHoleLength = wallThicknessM + 1.5 * holeRadiusM;
   return (0.11 * (holeRadiusM / boreRadiusM) * speed) / Math.sqrt(halfSpacingM * effectiveHoleLength);
