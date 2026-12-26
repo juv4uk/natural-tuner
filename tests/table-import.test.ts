@@ -210,6 +210,21 @@ describe('arbitrary CSV tuning table import', () => {
     expect(() => parseTuningTableCsv('C,1/0\nD,9/8')).toThrow(/знаменник/);
   });
 
+  it('rejects a zero numerator instead of importing a 0 Hz degree', () => {
+    expect(() => parseTuningTableCsv('C,0/1\nD,9/8')).toThrow(/чисельник/);
+  });
+
+  it('rejects a ratio term above 2^53-1 instead of silently rounding it', () => {
+    // 9007199254740993 is not representable as a double: Number() gives ...992.
+    expect(() => parseTuningTableCsv('C,9007199254740993/1\nD,9/8')).toThrow(/безпечну межу/);
+    expect(() => parseTuningTableCsv('C,1/9007199254740993\nD,9/8')).toThrow(/безпечну межу/);
+  });
+
+  it('accepts the largest safe integer ratio term', () => {
+    const rows = parseTuningTableCsv('C,9007199254740991/1\nD,9/8');
+    expect(rows[0]!.ratio).toEqual({ numerator: 9007199254740991, denominator: 1 });
+  });
+
   it('rejects a malformed frequency instead of dropping it', () => {
     expect(() => parseTuningTableCsv('C,1/1,261.63\nD,9/8,abc')).toThrow(/не є додатною частотою/);
   });

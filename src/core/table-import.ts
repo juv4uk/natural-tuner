@@ -83,6 +83,17 @@ function parseRatioCell(cell: string, lineNumber: number): RationalRatio {
   if (denominator === 0) {
     throw new RangeError(`Рядок ${lineNumber}: знаменник відношення не може бути нулем.`);
   }
+  if (numerator === 0) {
+    throw new RangeError(`Рядок ${lineNumber}: чисельник відношення не може бути нулем.`);
+  }
+  // Комірка CSV може містити ціле, довше за 2^53−1. `Number()` таке число тихо
+  // округлить (9007199254740993 стане 9007199254740992), і вся таблиця непомітно
+  // поповзе. Тому відмовляємо тут — так само, як `assertRatio` робить для якоря.
+  if (!Number.isSafeInteger(numerator) || !Number.isSafeInteger(denominator)) {
+    throw new RangeError(
+      `Рядок ${lineNumber}: відношення «${cell}» має ціле понад безпечну межу точності 9007199254740991; таке число не читається без округлення.`,
+    );
+  }
   return { numerator, denominator };
 }
 
