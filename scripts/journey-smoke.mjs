@@ -210,7 +210,7 @@ try {
   check(/\d/.test(listening.frequency), 'no frequency was measured while audio was playing');
   check(listening.equalTemperedOffset.includes('12-TET Δ'), 'the 12-TET offset is missing from the supporting readout');
   check(/\d/.test(listening.centreFrequency), 'the dial centre does not show the measured frequency');
-  check(/^[+-]?\d+(?:\.\d+)?$/.test(listening.centreCents) && listening.centreCentsUnit === '¢',
+  check(/^[+-]?\d+(?:,\d+)?$/.test(listening.centreCents) && listening.centreCentsUnit === '¢',
     'the dial centre must show a numeric cents value and its separate unit caption: ' + listening.centreCents + ' ' + listening.centreCentsUnit);
   check(/^-?\d+$/.test(listening.centreOctave), 'the dial centre does not show the octave');
   check(listening.noteLabels > 0, 'note names are missing from the dial face');
