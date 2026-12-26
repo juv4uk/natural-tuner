@@ -174,3 +174,18 @@ jobs:
           path: .pitch-accuracy/
           include-hidden-files: true
           if-no-files-found: warn
+
+  verify-windows:
+    # Власник працює на Windows. Доти всі 8 job-ів були ubuntu-latest, тож
+    # Windows-регресії (шляхи, npm.cmd, кодування) бачив лише він сам.
+    # Той самий набір проб, що в `verify`, але на windows-latest.
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
