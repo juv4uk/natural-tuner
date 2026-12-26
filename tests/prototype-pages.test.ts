@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -113,8 +114,9 @@ describe('Build warnings', () => {
         // Тоді імена живуть у цілі, і перевіряти треба її.
         const reexport = moduleSource.match(/export \* from '([^']+)'/);
         if (reexport) {
-          const base = modulePath.slice(0, modulePath.lastIndexOf('/'));
-          const resolved = new URL(reexport[1]!, `file://${base}/`).pathname;
+          // resolve від dirname: на Windows file://${base}/ зі зворотними
+          // косими рисами давав хибний шлях і хибне «не вдалося розгорнути».
+          const resolved = resolve(dirname(modulePath), reexport[1]!);
           try {
             moduleSource = readFileSync(`${resolved}.ts`, 'utf8');
           } catch {

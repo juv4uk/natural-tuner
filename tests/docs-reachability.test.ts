@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -37,8 +37,9 @@ describe('Every document is reachable', () => {
   // описують, що збиралися зробити, і навмисно старіють. Тримати їх у покажчику
   // означало б обіцяти читачеві актуальність, якої вони не мають.
   const paths = collectMarkdown(`${root}/docs`)
-    .filter((path) => !path.includes('/superpowers/'));
-  const documents = paths.map((path) => path.slice(path.lastIndexOf('/') + 1));
+    .filter((path) => !path.split(sep).includes('superpowers'));
+  // basename, а не lastIndexOf('/'): на Windows роздільник — «\\».
+  const documents = paths.map((path) => basename(path));
   const linked = paths.map((path) => readFileSync(path, 'utf8')).join('\n') +
     readFileSync(`${root}/README.md`, 'utf8');
 

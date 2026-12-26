@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { CENTS_DASH, formatCents } from '../src/core/cents';
 
@@ -60,10 +61,12 @@ describe('формат центів', () => {
   });
 
   it('у сховищі лише одна реалізація — у core/cents.ts', () => {
-    const root = new URL('../src', import.meta.url).pathname;
+    // fileURLToPath, а не .pathname: на Windows .pathname дає «/D:/...»,
+    // і join складав «D:\\D:\\a\\...\\src» (ENOENT).
+    const root = fileURLToPath(new URL('../src', import.meta.url));
     const owners = sourceFiles(root)
       .filter((path) => /function\s+formatCents\b/.test(readFileSync(path, 'utf8')))
-      .map((path) => relative(root, path));
+      .map((path) => relative(root, path).split(sep).join('/'));
     expect(owners).toEqual(['core/cents.ts']);
   });
 });
