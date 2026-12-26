@@ -23,7 +23,7 @@ describe('Phase table', () => {
   it('describes a glide with its interval, rate and direction', () => {
     const [row] = describePhases([phase({})]);
     expect(row!.label).toBe('глісандо');
-    expect(row!.interval).toBe('+168.6 ¢');
+    expect(row!.interval).toBe('+168,6 ¢');
     expect(row!.rate).toBe('+1686 ¢/с');
     expect(row!.direction).toBe('вгору');
     expect(row!.duration).toBe('100 мс');
@@ -53,7 +53,7 @@ describe('Phase table', () => {
     const [row] = describePhases([
       phase({ direction: 'descending', intervalCents: -150, meanRateCentsPerSecond: -1500 }),
     ]);
-    expect(row!.interval).toBe('-150.0 ¢');
+    expect(row!.interval).toBe('-150,0 ¢');
     expect(row!.rate).toBe('-1500 ¢/с');
     expect(row!.direction).toBe('вниз');
   });

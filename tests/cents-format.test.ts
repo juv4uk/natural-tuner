@@ -7,9 +7,10 @@ import { CENTS_DASH, formatCents } from '../src/core/cents';
  * Одна форма центів на все сховище.
  *
  * Доти їх було шість, і те саме відхилення читалося по-різному: «+12.3» без
- * одиниці, «+12.3 ¢», «+12¢» без десятих, «12 ¢» без знака, «12,3 ¢» із комою.
+ * одиниці, «+12,3 ¢», «+12¢» без десятих, «12 ¢» без знака, «12,3 ¢» із комою.
  * Число на екрані не збігалося з числом у голосі. Ці проби тримають форму
- * однією: знак «+» для додатного, один знак після коми, крапка, пробіл і « ¢».
+ * однією, українською: знак «+» для додатного, один знак після коми (кома),
+ * пробіл і « ¢».
  */
 
 function sourceFiles(dir: string): string[] {
@@ -24,26 +25,26 @@ function sourceFiles(dir: string): string[] {
 
 describe('формат центів', () => {
   it('додає знак, один знак після коми й одиницю', () => {
-    expect(formatCents(12.34)).toBe('+12.3 ¢');
-    expect(formatCents(0)).toBe('0.0 ¢');
-    expect(formatCents(-150)).toBe('-150.0 ¢');
+    expect(formatCents(12.34)).toBe('+12,3 ¢');
+    expect(formatCents(0)).toBe('0,0 ¢');
+    expect(formatCents(-150)).toBe('-150,0 ¢');
   });
 
-  it('округляє половину від нуля в обидва боки', () => {
-    expect(formatCents(4.25)).toBe('+4.3 ¢');
-    expect(formatCents(-4.25)).toBe('-4.3 ¢');
-    expect(formatCents(-0.04)).toBe('0.0 ¢');
+  it('округляє половину від нуля (кома в дробі) в обидва боки', () => {
+    expect(formatCents(4.25)).toBe('+4,3 ¢');
+    expect(formatCents(-4.25)).toBe('-4,3 ¢');
+    expect(formatCents(-0.04)).toBe('0,0 ¢');
   });
 
   it('без одиниці — те саме число, лише без « ¢»', () => {
     // Центр циферблата показує число, а одиницю малює підпис під ним.
-    expect(formatCents(12.34, { unit: false })).toBe('+12.3');
-    expect(formatCents(-4.25, { unit: false })).toBe('-4.3');
+    expect(formatCents(12.34, { unit: false })).toBe('+12,3');
+    expect(formatCents(-4.25, { unit: false })).toBe('-4,3');
   });
 
   it('без знака — для розкиду, який не має напрямку', () => {
-    expect(formatCents(33.8, { signed: false })).toBe('33.8 ¢');
-    expect(formatCents(-33.8, { signed: false })).toBe('-33.8 ¢');
+    expect(formatCents(33.8, { signed: false })).toBe('33,8 ¢');
+    expect(formatCents(-33.8, { signed: false })).toBe('-33,8 ¢');
   });
 
   it('замість відсутнього числа дає прочерк', () => {
@@ -77,20 +78,20 @@ describe('одна форма центів у решті чителів', () => 
       instrument: 'bansax',
     }));
     const sentence = summariseTrend(records as never).sentence;
-    // Крапка, один знак, пробіл і « ¢» — без коми й без «12 ¢».
-    expect(sentence).toMatch(/[0-9]+\.[0-9] ¢/);
-    expect(sentence).not.toMatch(/[0-9],[0-9] ¢/);
+    // Кома, один знак, пробіл і « ¢» — без крапки й без «12 ¢».
+    expect(sentence).toMatch(/[0-9]+,[0-9] ¢/);
+    expect(sentence).not.toMatch(/[0-9]+\.[0-9] ¢/);
   });
 
   it('опора A4 показує відхилення від ISO 440 тією самою формою', async () => {
     const { describeReferencePitch } = await import('../src/core/reference-pitch');
-    expect(describeReferencePitch(415).sentence).toMatch(/[+-][0-9]+\.[0-9] ¢ від ISO 440/);
+    expect(describeReferencePitch(415).sentence).toMatch(/[+-][0-9]+,[0-9] ¢ від ISO 440/);
   });
 
   it('підпис строба показує центи тією самою формою', async () => {
     const { strobeFrame, strobeCaption } = await import('../src/core/strobe');
     expect(strobeCaption(strobeFrame(440 * 2 ** (12 / 1200), 440, 1000))).toMatch(
-      /^[0-9]+\.[0-9] ¢ вище$/,
+      /^[0-9]+,[0-9] ¢ вище$/,
     );
   });
 });
