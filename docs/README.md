@@ -142,3 +142,7 @@
 - [data/nat-tuning-table.csv](data/nat-tuning-table.csv) — 13 нот, 10 октав, база A4 = 432
 - [data/shruti-22.csv](data/shruti-22.csv) — 22 шруті
 - [faar/frames/README.md](faar/frames/README.md) — адреси й контрольні суми кадрів відео FaaR
+
+## Архів
+
+- [Попередні настанови для агентів, до 29.12.2026](archive/AGENTS-2026-12-29.md). Чинні правила: [AGENTS.md](../AGENTS.md).
